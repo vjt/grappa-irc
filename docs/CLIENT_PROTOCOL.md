@@ -1947,7 +1947,7 @@ Check `protocol_version >= 66`. A server below it never sends the key, so
 a client that relies on it learns no grade from a MODE there until the
 next `members_seeded`.
 
-### 5n. Channels in common with a nick (issue 2449)
+### 5n. Channels in common with a nick (issue 2449, v70)
 
 A query window shows the channels you share with the peer (KVIrc-style),
 next to the nick changes the window already shows. The read is a REST
@@ -1979,9 +1979,11 @@ reading has its presence paused (#1769), so a locally derived list
 would go stale for exactly the backgrounded channels — refetch on
 focus/resume instead of trusting the derivation while paused.
 
-The payload shape is additive, so `protocol_version` did not move. A
-server predating this endpoint 404s the route; treat that as "unknown",
-not "no channels in common".
+The payload shape is additive, but the protocol still moved to v70 on
+the #1393d rule: a new verb in `Session.Wire` changes the shape digest,
+and additivity describes what the server EMITS, not what a client
+REQUIRES. A server predating this endpoint 404s the route; treat that
+as "unknown", not "no channels in common".
 
 ## 6. Rate limiting & flood protection (#630)
 
