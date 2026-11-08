@@ -80,6 +80,7 @@ wire shape cic does not consume at all.
 - S_SessionWireChannelCreatedPayload
 - S_SessionWireChannelModesChangedPayload
 - S_SessionWireChannelModesWire
+- S_SessionWireCommonChannelsIndexPayload
 - S_SessionWireIsupportChangedPayload
 - S_SessionWireJoinFailedPayload
 - S_SessionWireJoinedPayload
