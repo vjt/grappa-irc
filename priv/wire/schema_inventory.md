@@ -69,7 +69,6 @@ wire shape cic does not consume at all.
 - S_PushSubscriptionProvider
 - S_RateLimitWireWebSessionSeveredEvent
 - S_ReadCursorWireReadCursorSet
-- S_ScrollbackWireArchiveCount
 - S_ScrollbackWireEvent
 - S_ServerSettingsWireAdminAutoAwayView
 - S_ServerSettingsWireAutoAwayView
