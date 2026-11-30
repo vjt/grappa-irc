@@ -19,7 +19,7 @@
   "dependencies": {
     "@solidjs/router": "^1.0.3",
     "mediabunny": "^1.65.2",
-    "phoenix": "^1.8.16",
+    "phoenix": "^1.8.17",
     "solid-js": "^1.9.19",
     "uqr": "^0.1.3"
   },
