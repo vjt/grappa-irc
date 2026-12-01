@@ -1,10 +1,6 @@
 import { type Component, createResource, createSignal, For, onCleanup, Show } from "solid-js";
-import {
-  ApiError,
-  type AvailableNetworkRow,
-  type ConnectionState,
-  getFeaturedChannels,
-} from "./lib/api";
+import { type AvailableNetworkRow, type ConnectionState, getFeaturedChannels } from "./lib/api";
+import { ApiError } from "./lib/apiError";
 import { token } from "./lib/auth";
 import { joinChannel, raiseJoinFailure, switchToChannelWindow } from "./lib/channelJoin";
 import { channelKey } from "./lib/channelKey";
