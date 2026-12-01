@@ -53,16 +53,15 @@
  * bump is READ (what moved, does a terminal care) rather than slept
  * through — nine bumps went by unnoticed before the pin existed.
  *
- * Last read, v67 -> v68 (issue 2728):
- * one new error token on both transports, `not_registered` (REST 503):
- * the session refused an IRC verb because the network has not registered
- * it yet (no 001). This client maps no error tokens — a refused send
- * prints the server's reply as it already does for every other refusal —
- * so nothing here changes.
+ * Last read, v68 -> v71 (`/clear` count door + `$server` delete, issue
+ * 2428): a new `GET /archive/:target/count` REST door and a `$server`
+ * arm on the archive DELETE. No change to anything shottino reads —
+ * no new event kind, no frame a terminal narrows — so a terminal
+ * needs nothing from this bump.
  *
  * Replace this note at the next bump rather than appending to it — the
  * question the pin asks is about the CURRENT gap, not a changelog. */
-#define WIRE_PROTOCOL_VERSION 68
+#define WIRE_PROTOCOL_VERSION 71
 
 #include <stdbool.h>
 #include <stddef.h>
