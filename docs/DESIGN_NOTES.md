@@ -8590,6 +8590,13 @@ Elixir 1.19.
 * This is not a ceiling: any number can be recorded. The ceiling is issue
   2133.
 
+Issue 2449 raises `handle_call_clauses:Grappa.Session.Server` 78 → 79: its
+`{:common_channels, nick}` clause answers the query window's channels in
+common from the live `state.members` map, with no NAMES round trip and no
+DB write. The clause predates this record (authored 2026-11-08, before
+issue 2690 landed) and the rebase onto main surfaces it as the rise; the
+pin records it in the commit that pairs this line.
+
 Also fixed: `Grappa.Session`'s moduledoc said its deps list could omit
 `Accounts`, which it has declared since issue 2597.
 <!-- entry #2691 -->
