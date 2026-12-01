@@ -6383,7 +6383,7 @@ describe("compose /clear (issue 2428)", () => {
     }
   });
 
-  it("a server below protocol 64 is refused with a named error", async () => {
+  it("a server below protocol 71 is refused with a named error", async () => {
     localStorage.setItem("grappa-token", "tok");
     const { setServerProtocol } = await import("../lib/serverProtocol");
     setServerProtocol(63);
@@ -6395,7 +6395,7 @@ describe("compose /clear (issue 2428)", () => {
     const result = await compose.submit(k, "freenode", "#a");
 
     expect(result).toEqual({
-      error: "/clear needs a server speaking wire protocol 64 or newer — this one speaks 63",
+      error: "/clear needs a server speaking wire protocol 71 or newer — this one speaks 63",
     });
     expect(api.getArchiveCount).not.toHaveBeenCalled();
     expect(dialog.confirmRequest()).toBeNull();

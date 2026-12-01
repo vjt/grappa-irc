@@ -36,13 +36,13 @@ import type { CommandHandler } from "./context";
 // A count of zero asks nothing: a modal offering to delete zero messages
 // is a question with no content, so it answers inline instead.
 
-// The count door arrived with wire protocol 64. Below it the GET falls
+// The count door arrived with wire protocol 71. Below it the GET falls
 // through to the web catch-all and answers 200 text/html (CLIENT_PROTOCOL.md
 // §8f) — the narrow would fail on the HTML, so the gate names the cause
 // instead of letting the operator read "send failed". `null` (the join
 // reply has not landed yet) proceeds: the fetch is the probe then, and its
 // failure surfaces inline the same way.
-const ARCHIVE_COUNT_PROTOCOL = 64;
+const ARCHIVE_COUNT_PROTOCOL = 71;
 
 // The count spelling is AdminNetworksTab.tsx's (`Delete network and N …`):
 // grouped thousands, singular "message" at one.
