@@ -1947,6 +1947,88 @@ defmodule Grappa.Session.ServerTest do
       :ok = GenServer.stop(pid, :normal, 1_000)
     end
 
+    # Issue 2744 — a session sitting INSIDE the +r defer: 001 handled, the
+    # built-in IDENTIFY written, no `+r` yet, and the ceiling a minute away.
+    defp inside_defer(autojoin) do
+      {server, port} = IRCServer.start_server(IRCServer.passthrough_handler())
+
+      {user, network, credential} =
+        setup_user_and_network(port, %{
+          nick: "grappa-test",
+          auth_method: :nickserv_identify,
+          password: "s3cr3t-identify",
+          autojoin_channels: autojoin
+        })
+
+      pid = nickserv_plan(user, network, credential, 60_000)
+      :ok = IRCServer.await_handshake(server, 1_000)
+      :ok = IRCServer.register(server, "grappa-test", 1_000)
+
+      {:ok, _} =
+        IRCServer.wait_for_line(
+          server,
+          &(&1 == "PRIVMSG NickServ :IDENTIFY s3cr3t-identify\r\n"),
+          1_000
+        )
+
+      {server, user, network, pid}
+    end
+
+    # Issue 2744 — the JOIN the door accepts inside the defer is held for the
+    # plan, like one accepted before 001: written at once, it reaches a +R
+    # channel unidentified (477) and leaves before ChanServ can op us. An
+    # EMPTY boot set is the case that matters most — the invite link, which
+    # connects a network and then joins one channel — and it used to arm no
+    # defer at all, so there was nothing for the JOIN to wait in.
+    for {label, autojoin} <- [{"a boot set", ["#control"]}, {"an empty boot set", []}] do
+      test "a JOIN between 001 and +r waits for the +r, with #{label} (issue 2744)" do
+        {server, user, network, pid} = inside_defer(unquote(autojoin))
+
+        assert :ok = Session.send_join({:user, user.id}, network.id, "#late", nil)
+        wire_barrier(server, pid, "w2744-held")
+
+        refute "JOIN #late\r\n" in IRCServer.sent_lines(server),
+               "the JOIN went out inside the defer, before the identify landed"
+
+        IRCServer.feed(server, ":irc.test.org MODE grappa-test :+r\r\n")
+        :ok = IRCServer.await_handled(server, 1_000)
+
+        assert Enum.count(IRCServer.sent_lines(server), &(&1 == "JOIN #late\r\n")) == 1,
+               "the +r did not release the held JOIN exactly once"
+
+        :ok = GenServer.stop(pid, :normal, 1_000)
+      end
+    end
+
+    test "a JOIN of a boot channel inside the defer goes out once, with the plan (issue 2744)" do
+      {server, user, network, pid} = inside_defer(["#control"])
+
+      assert :ok = Session.send_join({:user, user.id}, network.id, "#control", nil)
+      IRCServer.feed(server, ":irc.test.org MODE grappa-test :+r\r\n")
+      :ok = IRCServer.await_handled(server, 1_000)
+
+      assert Enum.count(IRCServer.sent_lines(server), &(&1 == "JOIN #control\r\n")) == 1,
+             "the door wrote the JOIN and the deferred plan wrote it again"
+
+      :ok = GenServer.stop(pid, :normal, 1_000)
+    end
+
+    test "a PART inside the defer of a channel the ircd put us in is written (issue 2744)" do
+      # The one channel we can be IN during the defer is one this session did
+      # not JOIN: a forced join (SAJOIN, a services auto-join) reaches us as
+      # our own JOIN echo. That channel must stay leavable, so its PART goes
+      # out even though the join plan has not fired.
+      {server, user, network, pid} = inside_defer(["#control"])
+
+      IRCServer.feed(server, ":grappa-test!grappa@test.host JOIN :#forced\r\n")
+      :ok = IRCServer.await_handled(server, 1_000)
+
+      assert :ok = Session.send_part({:user, user.id}, network.id, "#forced", nil)
+      {:ok, _} = IRCServer.wait_for_line(server, &(&1 == "PART #forced\r\n"), 1_000)
+
+      :ok = GenServer.stop(pid, :normal, 1_000)
+    end
+
     test "a PART during the +r defer cancels a JOIN held from before 001 (issue 2703)" do
       # The held JOINs ride the deferred plan, so the window in which a PART
       # can overtake one does not close at 001: it runs until the +r echo.
@@ -1969,8 +2051,8 @@ defmodule Grappa.Session.ServerTest do
       # The PART must land INSIDE the defer, not before 001: the cast is one
       # hop to the Server and the 001 is four, so without a barrier the PART
       # wins and this is the pre-001 test again. The 001 handler writes the
-      # IDENTIFY synchronously and stamps `registered_at` last, so once the
-      # line is on the fake, `get_state` returns after the whole handler.
+      # IDENTIFY synchronously, so once the line is on the fake, `get_state`
+      # returns after the whole handler.
       {:ok, _} =
         IRCServer.wait_for_line(
           server,
@@ -1984,8 +2066,10 @@ defmodule Grappa.Session.ServerTest do
       refute Enum.any?(IRCServer.sent_lines(server), &String.starts_with?(&1, "JOIN")),
              "the defer was not armed: the plan fired at 001"
 
+      # `get_state` after the cast: the PART must be handled before the +r is
+      # fed, and the two reach the Server from different senders.
       assert :ok = Session.send_part({:user, user.id}, network.id, "#gone", nil)
-      {:ok, _} = IRCServer.wait_for_line(server, &(&1 == "PART #gone\r\n"), 1_000)
+      _ = :sys.get_state(pid)
 
       IRCServer.feed(server, ":irc.test.org MODE grappa-test :+r\r\n")
       {:ok, _} = IRCServer.wait_for_line(server, &(&1 == "JOIN #control\r\n"), 1_000)
@@ -1995,6 +2079,15 @@ defmodule Grappa.Session.ServerTest do
 
       refute "JOIN #gone\r\n" in IRCServer.sent_lines(server),
              "the deferred plan sent a JOIN that a PART had cancelled"
+
+      # Issue 2744 — this test used to WAIT for `PART #gone` on the wire. It
+      # was asserting the bug: nothing ever JOINed #gone (its JOIN was held,
+      # then cancelled), so the ircd has us in no such channel and answers
+      # that line with 442 ERR_NOTONCHANNEL. The cancel this test is about is
+      # the PART's local half, and it still runs; the wire half belongs to a
+      # channel we are in.
+      refute "PART #gone\r\n" in IRCServer.sent_lines(server),
+             "a PART was written for a channel this session never joined"
 
       :ok = GenServer.stop(pid, :normal, 1_000)
     end
@@ -2032,7 +2125,7 @@ defmodule Grappa.Session.ServerTest do
              "the defer was not armed: the plan fired at 001"
 
       assert :ok = Session.send_part({:user, user.id}, network.id, "#gone", nil)
-      {:ok, _} = IRCServer.wait_for_line(server, &(&1 == "PART #gone\r\n"), 1_000)
+      _ = :sys.get_state(pid)
 
       IRCServer.feed(server, ":irc.test.org MODE grappa-test :+r\r\n")
       {:ok, _} = IRCServer.wait_for_line(server, &(&1 == "JOIN #control\r\n"), 1_000)
@@ -2042,6 +2135,11 @@ defmodule Grappa.Session.ServerTest do
 
       refute "JOIN #gone\r\n" in IRCServer.sent_lines(server),
              "the deferred plan JOINed a boot channel the subject PARTed inside the defer"
+
+      # Issue 2744 — inverted for the reason the test above gives: the plan
+      # had not JOINed #gone yet, so a PART line would only earn a 442.
+      refute "PART #gone\r\n" in IRCServer.sent_lines(server),
+             "a PART was written for a boot channel the plan had not joined yet"
 
       :ok = GenServer.stop(pid, :normal, 1_000)
     end
