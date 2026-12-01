@@ -12,5 +12,5 @@
 # This line states the COVERAGE on purpose: widening or narrowing what
 # the digest spans is not a wire-shape change, the gate cannot tell one
 # from the other, and reading the pin is the only place a review sees it.
-protocol_version = 68
-shape_digest = sha256:64b7568be097bc15f6b6921171ef97832b3d9fb06c96734668604f03e182166a
+protocol_version = 70
+shape_digest = sha256:d1ee69ed9ea969f9e57f54d86fbd9f7b7da2c03dbc85046536a269b08660e40e

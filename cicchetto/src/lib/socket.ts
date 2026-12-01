@@ -488,7 +488,13 @@ let _socket: Socket | null = null;
 // and `friendlyChannelError` name it ("still connecting"); an older server
 // answers the same moment with `upstream_unreachable` or a false success.
 // `MIN_SERVER_PROTOCOL_VERSION` stays at 9.
-export const CLIENT_PROTOCOL_VERSION = 68;
+//
+// 70 (issue 2449) — `GET /networks/:network_id/common-channels`: the channels
+// in common with a query peer, fetched when the window opens or regains
+// focus. A server predating v70 404s the route, which the client reads as
+// "unknown", not "no channels in common". `MIN_SERVER_PROTOCOL_VERSION`
+// stays at 9.
+export const CLIENT_PROTOCOL_VERSION = 70;
 
 // #193 — force the correct WS scheme from the page origin, absolutely.
 //

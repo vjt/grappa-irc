@@ -53,16 +53,15 @@
  * bump is READ (what moved, does a terminal care) rather than slept
  * through — nine bumps went by unnoticed before the pin existed.
  *
- * Last read, v67 -> v68 (issue 2728):
- * one new error token on both transports, `not_registered` (REST 503):
- * the session refused an IRC verb because the network has not registered
- * it yet (no 001). This client maps no error tokens — a refused send
- * prints the server's reply as it already does for every other refusal —
- * so nothing here changes.
+ * Last read, v68 -> v70:
+ * v69 is the admin server-PASS form (issue 2606) — console-only, nothing a
+ * terminal reads. v70 adds `GET /networks/:id/common-channels` (issue 2449),
+ * a REST snapshot for the query-window banner; shottino reads no REST and
+ * no new push, so nothing here changes.
  *
  * Replace this note at the next bump rather than appending to it — the
  * question the pin asks is about the CURRENT gap, not a changelog. */
-#define WIRE_PROTOCOL_VERSION 68
+#define WIRE_PROTOCOL_VERSION 70
 
 #include <stdbool.h>
 #include <stddef.h>
