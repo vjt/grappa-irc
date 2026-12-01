@@ -10,9 +10,9 @@ by `mix grappa.gen_wire_types` and held by the same `--check` that holds
 the two TypeScript artefacts, so it cannot go stale quietly.
 
     generated                 268
-    imported by cicchetto     89
-    reachable at runtime      165
-    never read                103
+    imported by cicchetto     90
+    reachable at runtime      166
+    never read                102
 
 "Reachable" counts a schema nested inside an imported one: the validator
 walks it, so it is load-bearing even though no module names it.
@@ -62,7 +62,6 @@ wire shape cic does not consume at all.
 - S_NetworksNetworkServicesFlavor
 - S_NetworksWireConnectionInfo
 - S_NetworksWireNetworkWithNickJson
-- S_NetworksWireServerPassJson
 - S_NetworksWireVisitorNetworkWithNickJson
 - S_PushSubscriptionJSONCreateResponse
 - S_PushSubscriptionJSONIndexResponse
