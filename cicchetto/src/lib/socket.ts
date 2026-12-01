@@ -488,7 +488,11 @@ let _socket: Socket | null = null;
 // and `friendlyChannelError` name it ("still connecting"); an older server
 // answers the same moment with `upstream_unreachable` or a false success.
 // `MIN_SERVER_PROTOCOL_VERSION` stays at 9.
-export const CLIENT_PROTOCOL_VERSION = 68;
+// 69 (issue 2606) — `server_pass_set` / `server_pass_cleared` on the admin
+// `credential_updated` event: an admin writing or wiping another user's
+// upstream PASS now leaves a trace. Admin console only, rendered as the raw
+// token, so `MIN_SERVER_PROTOCOL_VERSION` stays at 9.
+export const CLIENT_PROTOCOL_VERSION = 69;
 
 // #193 — force the correct WS scheme from the page origin, absolutely.
 //
