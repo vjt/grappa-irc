@@ -2108,6 +2108,8 @@ defmodule Grappa.Session.Server do
     ignores_changed: :local,
     list_members: :local,
     list_member_counts: :local,
+    # Issue 2449: reads the live `state.members` map — no Client, no write.
+    common_channels: :local,
     get_topic: :local,
     get_channel_modes: :local,
     get_isupport: :local,

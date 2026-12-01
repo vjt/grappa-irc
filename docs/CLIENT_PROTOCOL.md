@@ -1986,7 +1986,7 @@ focus/resume instead of trusting the derivation while paused.
 The payload shape is additive, but the protocol still moved to v70 on
 the #1393d rule: a new verb in `Session.Wire` changes the shape digest,
 and additivity describes what the server EMITS, not what a client
-REQUIRES. Check `protocol_version >= 64` before calling it: below 64
+REQUIRES. Check `protocol_version >= 70` before calling it: below 70
 the route does not exist and answers 404 with the SPA page — which is
 NOT "no shared channels", so key off the number, not the status. A
 server predating this endpoint 404s the route; treat that as "unknown",
