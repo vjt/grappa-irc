@@ -22,6 +22,7 @@ import type { MemberEntry } from "./memberTypes";
 import {
   narrowAdminFeaturedChannelResponse,
   narrowAdminFeaturedChannelsResponse,
+  narrowAdminServerPassResponse,
   narrowAdminServerResponse,
   narrowAdminServersResponse,
   narrowAdminSessionsResponse,
@@ -4068,7 +4069,7 @@ export async function adminGetServerPass(
 ): Promise<AdminServerPassState> {
   const res = await fetch(adminServerPassUrl(userId, networkId), { headers: buildHeaders(token) });
   if (!res.ok) throw await readError(res);
-  return (await res.json()) as AdminServerPassState;
+  return narrowAdminServerPassResponse(await res.json());
 }
 
 // `serverPass: ""` CLEARS the slot; omitting the call keeps it. Persists only:
@@ -4085,7 +4086,7 @@ export async function adminPutServerPass(
     body: JSON.stringify({ server_pass: serverPass }),
   });
   if (!res.ok) throw await readError(res);
-  return (await res.json()) as AdminServerPassState;
+  return narrowAdminServerPassResponse(await res.json());
 }
 
 // Session-sharing — mint endpoint. #1306 — serves a visitor AND a user
