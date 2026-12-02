@@ -1152,6 +1152,9 @@ is due. Don't just look at todo.md.
   endpoint half (payloads, Olm bodies, checks, SAS, pairing); the relay
   half is `docs/CLIENT_PROTOCOL.md` §4f/§4g. Its vectors are
   `cicchetto/src/lib/e2e/vectors/`, read by ExUnit, vitest and shottino.
+- **`docs/CALL_PROTOCOL.md`**: the design of one-to-one calls — CTCP
+  `CALL` signalling, SDP/ICE as E2E inner messages, grappa as STUN/TURN.
+  A design slice (issue 2585): nothing in it is implemented yet.
 - **`docs/DESIGN_NOTES.md`**: chronological decision log — the CURRENT
   month plus the undated preamble. Closed months are archived verbatim
   in **`docs/design_notes/YYYY-MM.md`** (#1537) and indexed from the
