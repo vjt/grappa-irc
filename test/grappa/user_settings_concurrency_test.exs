@@ -119,4 +119,35 @@ defmodule Grappa.UserSettingsConcurrencyTest do
 
     assert UserSettings.get_command_counts(subject) == %{"whois" => 2}
   end
+
+  # Issue 2755 — watchlist add/del read the pattern list OUTSIDE the write
+  # transaction, so two concurrent adds could each merge against the same old
+  # list and the second write dropped the first's pattern. With the read
+  # inside `update_data/2`, the paused writer's SELECT holds the transaction
+  # and the peer's add waits for its commit instead of landing in the gap.
+  test "two interleaved watchlist adds both land" do
+    user = user_fixture()
+    subject = {:user, user.id}
+    {:ok, _} = UserSettings.get_or_init(subject)
+
+    interleave(subject, &UserSettings.add_highlight_pattern(&1, "second"))
+
+    assert {:ok, ["first"]} = UserSettings.add_highlight_pattern(subject, "first")
+    assert_receive {:peer_done, {:ok, ["second", "first"]}}, 2_000
+
+    assert UserSettings.get_highlight_patterns(subject) == ["second", "first"]
+  end
+
+  test "an interleaved watchlist del does not drop the add that lands in its gap" do
+    user = user_fixture()
+    subject = {:user, user.id}
+    {:ok, _} = UserSettings.set_highlight_patterns(subject, ["old"])
+
+    interleave(subject, &UserSettings.add_highlight_pattern(&1, "new"))
+
+    assert {:ok, []} = UserSettings.remove_highlight_pattern(subject, "old")
+    assert_receive {:peer_done, {:ok, ["new"]}}, 2_000
+
+    assert UserSettings.get_highlight_patterns(subject) == ["new"]
+  end
 end

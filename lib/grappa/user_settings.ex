@@ -511,14 +511,8 @@ defmodule Grappa.UserSettings do
   @spec get_highlight_patterns(Subject.t()) :: [String.t()]
   def get_highlight_patterns({_, _} = subject) do
     case fetch_existing_or_nil(subject) do
-      nil ->
-        []
-
-      %Settings{data: data} ->
-        case data["highlight_patterns"] do
-          list when is_list(list) -> list
-          _ -> []
-        end
+      nil -> []
+      %Settings{data: data} -> read_highlight_patterns(data)
     end
   end
 
@@ -568,6 +562,50 @@ defmodule Grappa.UserSettings do
   def set_highlight_patterns({_, _} = subject, patterns) when is_list(patterns) do
     with :ok <- validate_patterns(patterns, subject) do
       update_data(subject, &Map.put(&1, "highlight_patterns", patterns))
+    end
+  end
+
+  @doc """
+  Adds `pattern` to the `highlight_patterns` list for `subject` and returns
+  the resulting list. Idempotent: an already-present pattern is a no-op
+  success.
+
+  The read-modify-write runs inside `update_data/2`'s one `BEGIN IMMEDIATE`
+  transaction (#2755): reading the list before the transaction let two
+  concurrent adds each merge against the same old list, and the second write
+  dropped the first's pattern. One Repo call, not two.
+
+  Validation is the same as `set_highlight_patterns/2`; a new pattern that
+  would push the list past `max_highlight_patterns/0` returns the changeset
+  error and writes nothing.
+  """
+  @spec add_highlight_pattern(Subject.t(), String.t()) ::
+          {:ok, [String.t()]} | {:error, Ecto.Changeset.t() | :db_unavailable}
+  def add_highlight_pattern({_, _} = subject, pattern) when is_binary(pattern) do
+    with :ok <- validate_patterns([pattern], subject),
+         {:ok, %Settings{data: data}} <-
+           update_data(subject, &put_highlight_pattern(&1, pattern, subject)) do
+      {:ok, read_highlight_patterns(data)}
+    end
+  end
+
+  @doc """
+  Removes `pattern` from the `highlight_patterns` list for `subject` and
+  returns the resulting list; `{:error, :not_found}` when the pattern is not
+  in the list.
+
+  Like `add_highlight_pattern/2`, the read and the write are one
+  `update_data/2` transaction (#2755), so a concurrent add cannot be dropped
+  by a delete built from a stale list. A miss rolls the transaction back, so
+  it leaves no settings row behind either.
+  """
+  @spec remove_highlight_pattern(Subject.t(), String.t()) ::
+          {:ok, [String.t()]}
+          | {:error, :not_found | Ecto.Changeset.t() | :db_unavailable}
+  def remove_highlight_pattern({_, _} = subject, pattern) when is_binary(pattern) do
+    case update_data(subject, &delete_highlight_pattern(&1, pattern)) do
+      {:ok, %Settings{data: data}} -> {:ok, read_highlight_patterns(data)}
+      {:error, _} = error -> error
     end
   end
 
@@ -2361,6 +2399,38 @@ defmodule Grappa.UserSettings do
         |> Ecto.Changeset.add_error(error_field, "does not exist")
 
       {:error, cs}
+    end
+  end
+
+  @spec read_highlight_patterns(map()) :: [String.t()]
+  defp read_highlight_patterns(data) do
+    case data["highlight_patterns"] do
+      list when is_list(list) -> list
+      _ -> []
+    end
+  end
+
+  # Runs inside `update_data/2`'s transaction: `data` is the committed blob.
+  @spec put_highlight_pattern(map(), String.t(), Subject.t()) :: map()
+  defp put_highlight_pattern(data, pattern, subject) do
+    existing = read_highlight_patterns(data)
+    next = if pattern in existing, do: existing, else: [pattern | existing]
+
+    case validate_patterns(next, subject) do
+      :ok -> Map.put(data, "highlight_patterns", next)
+      {:error, cs} -> Repo.rollback(cs)
+    end
+  end
+
+  # Runs inside `update_data/2`'s transaction: `data` is the committed blob.
+  @spec delete_highlight_pattern(map(), String.t()) :: map()
+  defp delete_highlight_pattern(data, pattern) do
+    existing = read_highlight_patterns(data)
+
+    if pattern in existing do
+      Map.put(data, "highlight_patterns", List.delete(existing, pattern))
+    else
+      Repo.rollback(:not_found)
     end
   end
 
