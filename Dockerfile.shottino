@@ -5,7 +5,7 @@
 # compose service (#1027)".
 
 # ── Stage 1: build ──────────────────────────────────────────────────────────
-FROM alpine:3.24 AS build
+FROM alpine:3.25 AS build
 
 # pkgconf is required: build-base does not carry pkg-config on alpine, and
 # `configure` fails at its first check without it. ncurses-dev ships
@@ -23,7 +23,7 @@ RUN ./configure --prefix=/usr \
     && ./frontends/shottino/shottino --help > /dev/null
 
 # ── Stage 2: runtime ────────────────────────────────────────────────────────
-FROM alpine:3.24
+FROM alpine:3.25
 
 #   ncurses-libs    — libncursesw, linked even headless
 #   openssl         — libssl/libcrypto for the HTTPS + websocket transport
