@@ -246,6 +246,79 @@ defmodule Grappa.UserSettingsTest do
   end
 
   # ---------------------------------------------------------------------------
+  # add_highlight_pattern/2 and remove_highlight_pattern/2 (#2755)
+  # ---------------------------------------------------------------------------
+
+  describe "add_highlight_pattern/2" do
+    test "adds a new pattern to the front and returns the resulting list" do
+      user = user_fixture()
+      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["old"])
+
+      assert {:ok, ["new", "old"]} = UserSettings.add_highlight_pattern({:user, user.id}, "new")
+      assert UserSettings.get_highlight_patterns({:user, user.id}) == ["new", "old"]
+    end
+
+    test "is idempotent — an already-present pattern is a no-op success" do
+      user = user_fixture()
+      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["foo"])
+
+      assert {:ok, ["foo"]} = UserSettings.add_highlight_pattern({:user, user.id}, "foo")
+      assert UserSettings.get_highlight_patterns({:user, user.id}) == ["foo"]
+    end
+
+    test "refuses a new pattern past the entry cap and writes nothing" do
+      user = user_fixture()
+      patterns = for i <- 1..UserSettings.max_highlight_patterns(), do: "pattern#{i}"
+      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, patterns)
+
+      assert {:error, %Ecto.Changeset{}} =
+               UserSettings.add_highlight_pattern({:user, user.id}, "overflow")
+
+      assert UserSettings.get_highlight_patterns({:user, user.id}) == patterns
+    end
+
+    test "still accepts a duplicate when the list is at the cap" do
+      user = user_fixture()
+      patterns = for i <- 1..UserSettings.max_highlight_patterns(), do: "pattern#{i}"
+      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, patterns)
+
+      assert {:ok, ^patterns} = UserSettings.add_highlight_pattern({:user, user.id}, "pattern1")
+    end
+
+    test "rejects an empty pattern before touching the DB" do
+      user = user_fixture()
+
+      assert {:error, %Ecto.Changeset{}} = UserSettings.add_highlight_pattern({:user, user.id}, "")
+      assert UserSettings.get_highlight_patterns({:user, user.id}) == []
+    end
+  end
+
+  describe "remove_highlight_pattern/2" do
+    test "removes a pattern and returns the remaining list" do
+      user = user_fixture()
+      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["a", "b"])
+
+      assert {:ok, ["b"]} = UserSettings.remove_highlight_pattern({:user, user.id}, "a")
+      assert UserSettings.get_highlight_patterns({:user, user.id}) == ["b"]
+    end
+
+    test "answers :not_found for an absent pattern and leaves the list unchanged" do
+      user = user_fixture()
+      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["a"])
+
+      assert {:error, :not_found} = UserSettings.remove_highlight_pattern({:user, user.id}, "missing")
+      assert UserSettings.get_highlight_patterns({:user, user.id}) == ["a"]
+    end
+
+    test "answers :not_found without creating a settings row" do
+      user = user_fixture()
+
+      assert {:error, :not_found} = UserSettings.remove_highlight_pattern({:user, user.id}, "missing")
+      assert Repo.all(Settings) == []
+    end
+  end
+
+  # ---------------------------------------------------------------------------
   # StreamData property tests
   # ---------------------------------------------------------------------------
 

@@ -1523,7 +1523,9 @@ defmodule GrappaWeb.GrappaChannel do
   # first-class subjects (V4 visitor-parity, 2026-05-15) — the bare-id
   # `Grappa.Subject.t()` tuple lives on the socket as
   # `:current_subject` so each arm dispatches straight to
-  # `UserSettings.{get,set}_highlight_patterns/2`. All heads reply with
+  # `UserSettings.get_highlight_patterns/1`,
+  # `UserSettings.add_highlight_pattern/2` or
+  # `UserSettings.remove_highlight_pattern/2`. All heads reply with
   # `{:ok, %{patterns: [...]}}` on success or `{:error, %{error: ...}}` on
   # failure, matching the `away` handler's reply-shape convention.
   #
@@ -1586,33 +1588,27 @@ defmodule GrappaWeb.GrappaChannel do
   defp arm_incognito_close({:user, _}), do: :ok
 
   # Watchlist add helper — extracted to keep handle_in nesting ≤ 2 levels.
+  # The read-modify-write is one `update_data/2` transaction inside
+  # `UserSettings.add_highlight_pattern/2` (#2755): reading the list here and
+  # writing it there let a concurrent add drop this one's pattern, and cost
+  # two Repo calls in sequence.
   @spec watchlist_add(Grappa.Subject.t(), String.t(), Phoenix.Socket.t()) ::
           {:reply, {:ok, map()} | {:error, map()}, Phoenix.Socket.t()}
   defp watchlist_add(subject, pattern, socket) do
-    existing = UserSettings.get_highlight_patterns(subject)
-    new_patterns = if pattern in existing, do: existing, else: [pattern | existing]
-
-    case UserSettings.set_highlight_patterns(subject, new_patterns) do
-      {:ok, _} -> {:reply, {:ok, %{patterns: new_patterns}}, socket}
+    case UserSettings.add_highlight_pattern(subject, pattern) do
+      {:ok, patterns} -> {:reply, {:ok, %{patterns: patterns}}, socket}
       {:error, _} -> {:reply, {:error, %{error: "save_failed"}}, socket}
     end
   end
 
-  # Watchlist del helper — extracted to keep handle_in nesting ≤ 2 levels.
+  # Watchlist del helper — same one-transaction shape as add (#2755).
   @spec watchlist_del(Grappa.Subject.t(), String.t(), Phoenix.Socket.t()) ::
           {:reply, {:ok, map()} | {:error, map()}, Phoenix.Socket.t()}
   defp watchlist_del(subject, pattern, socket) do
-    existing = UserSettings.get_highlight_patterns(subject)
-
-    if pattern in existing do
-      new_patterns = List.delete(existing, pattern)
-
-      case UserSettings.set_highlight_patterns(subject, new_patterns) do
-        {:ok, _} -> {:reply, {:ok, %{patterns: new_patterns}}, socket}
-        {:error, _} -> {:reply, {:error, %{error: "save_failed"}}, socket}
-      end
-    else
-      {:reply, {:error, %{error: "not_found"}}, socket}
+    case UserSettings.remove_highlight_pattern(subject, pattern) do
+      {:ok, patterns} -> {:reply, {:ok, %{patterns: patterns}}, socket}
+      {:error, :not_found} -> {:reply, {:error, %{error: "not_found"}}, socket}
+      {:error, _} -> {:reply, {:error, %{error: "save_failed"}}, socket}
     end
   end
 
