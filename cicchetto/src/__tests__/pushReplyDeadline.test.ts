@@ -211,7 +211,7 @@ describe("issue 2738 — a push the server never answers settles at REPLY_DEADLI
 });
 
 describe("issue 2738 — a push made while the link is down", () => {
-  it("rejects NoReply at the deadline, and is NOT sent late when the channel rejoins", async () => {
+  it("rejects NotConnected at the deadline, and is NOT sent late when the channel rejoins", async () => {
     const { socket, tf, ws } = await joinedUserChannel();
     ws.drop();
 
@@ -222,7 +222,9 @@ describe("issue 2738 — a push made while the link is down", () => {
     const outcome = p.now();
     expect(outcome.state).toBe("rejected");
     if (outcome.state !== "rejected") return;
-    expect(outcome.error).toBeInstanceOf(tf.NoReply);
+    // Known not sent, and not "unknown": this case pins phoenix's `Push.sent`,
+    // a field its docs and types do not mention.
+    expect(outcome.error).toBeInstanceOf(tf.NotConnected);
 
     // phoenix's reconnect dialled a fresh socket meanwhile; let it open and
     // the channel rejoin. A push that already timed out must not go out now,
@@ -234,5 +236,36 @@ describe("issue 2738 — a push made while the link is down", () => {
     await vi.advanceTimersByTimeAsync(1_000);
     expect(next?.events()).toContain("phx_join");
     expect(next?.events()).not.toContain("raw");
+  });
+
+  // phoenix re-arms a push's timer when it sends it, so the deadline counts
+  // from the frame and not from the call. The wait a caller can see is the time
+  // spent buffered plus one deadline: just under two deadlines at worst.
+  it("flushed by a rejoin before its deadline, it waits a full deadline from the send", async () => {
+    const { socket, tf, ws } = await joinedUserChannel();
+    ws.drop();
+    const buffered = 15_000;
+    expect(buffered).toBeLessThan(REPLY_DEADLINE_MS);
+
+    const p = track(socket.pushRaw(1, "VERSION"));
+    await vi.advanceTimersByTimeAsync(buffered);
+    const next = FakeWebSocket.instances.at(-1);
+    expect(next).not.toBe(ws);
+    expect(next?.events()).not.toContain("raw");
+    next?.open();
+    expect(next?.events()).toContain("raw");
+
+    // One deadline after the CALL: still waiting.
+    await vi.advanceTimersByTimeAsync(REPLY_DEADLINE_MS - buffered + 1);
+    expect(p.now()).toEqual({ state: "pending" });
+
+    // One deadline after the SEND: settled, and the outcome is unknown.
+    await vi.advanceTimersByTimeAsync(buffered - 2);
+    expect(p.now()).toEqual({ state: "pending" });
+    await vi.advanceTimersByTimeAsync(1);
+    const outcome = p.now();
+    expect(outcome.state).toBe("rejected");
+    if (outcome.state !== "rejected") return;
+    expect(outcome.error).toBeInstanceOf(tf.NoReply);
   });
 });

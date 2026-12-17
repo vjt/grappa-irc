@@ -51,7 +51,7 @@ export function friendlyError(e: unknown): string {
   // (vjt's D2) for the operator to judge, after any echo has had its chance.
   if (e instanceof NoReply) return "No answer from the server — it may still have gone through.";
   if (e instanceof NotConnected) {
-    return "Not connected — wait for the connection to come back, then try again.";
+    return "Not connected, so nothing was sent — try again once the connection is up.";
   }
   return "send failed";
 }

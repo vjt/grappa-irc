@@ -850,4 +850,20 @@ describe("pushChannelTopicClear (S21 — /topic -delete verb ack)", () => {
     errCb({ error: "no_session" });
     await expect(promise).rejects.toThrow();
   });
+
+  // This file's mock `Push` has no `sent` flag, which is what a phoenix release
+  // that dropped the field would look like: unknown, never "not sent".
+  it("a timeout with no `sent` flag to read is NoReply, not NotConnected", async () => {
+    localStorage.setItem("grappa-token", "tok-1");
+    const socket = await import("../lib/socket");
+    const { NoReply } = await import("../lib/transportFailure");
+    socket.joinUser("alice");
+
+    const promise = socket.pushChannelTopicClear(7, "#a");
+    const timeoutCb = h.mockPush.receive.mock.calls.find(
+      ([ev]) => ev === "timeout",
+    )?.[1] as () => void;
+    timeoutCb();
+    await expect(promise).rejects.toBeInstanceOf(NoReply);
+  });
 });
