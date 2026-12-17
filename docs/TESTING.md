@@ -99,6 +99,7 @@ scripts/integration.sh --grep "UX-6 K"   # one spec or pattern
 scripts/integration.sh --project chromium --grep "UX-6 K"  # one project
 scripts/integration.sh --project chromium --grep "UX-6 K" --repeat-each 3
 scripts/integration.sh --shard=2/4       # exactly what CI's shard 2 runs (#1519)
+scripts/integration.sh --stacks 3        # 3 shards on 3 local stacks at once
 KEEP_STACK=1 scripts/integration.sh ...  # leave testnet up after run for iterative debugging
 scripts/testnet.sh up|down|status|logs <svc>|probe|shell <svc>
 ```
@@ -1164,9 +1165,45 @@ GRAPPA_CACHE_ID=w2 scripts/check.sh
 ```
 
 Unset, everything behaves exactly as before. Full operator notes, the
-first-run cost and what the knob does **not** isolate (the docker stack:
-compose project + ports, so `integration.sh` and e2e are still
-single-occupancy) are in `docs/OPERATIONS.md`.
+first-run cost and what the knob does **not** isolate (the docker stack,
+which has its own knob, below) are in `docs/OPERATIONS.md`.
+
+## Running the e2e on N stacks at once: `--stacks N`
+
+```sh
+scripts/integration.sh --stacks 3                  # whole suite, 3 shards, 3 stacks
+scripts/integration.sh --stacks 3 --grep "UX-6"    # extra args reach every shard
+```
+
+The suite runs on ONE Playwright worker by design (`workers: 1`: the
+specs share one testnet and one seed), so a single stack is the whole
+cost. `--stacks N` (2-9, FIRST argument) starts N copies of the script as
+`--shard=k/N`, each on stack `E2E_STACK=k`, which `e2e_stack_env` in
+`scripts/_lib.sh` turns into:
+
+| | single stack (unset) | stack k |
+|---|---|---|
+| compose project | `grappa-e2e` | `grappa-e2e-k` |
+| testnet block (`TESTNET_NET`) | `172.30` | `10.(230+k)` |
+| grappa runtime + cic bundle | `runtime/e2e/` | `runtime/e2e/stack-k/` |
+| Playwright results, report, container logs | `cicchetto/e2e/` | `cicchetto/e2e/stacks/k/` |
+| runner container | `e2e-runner` | `e2e-runner-k` |
+
+Stack k's whole output is `cicchetto/e2e/stacks/k/run.log`; the parent
+prints one line per stack and exits nonzero if any shard failed.
+
+* **The bring-ups take turns, the runs overlap.** Every stack binds the
+  same repo as `/app` and writes `_build` and `cicchetto/node_modules`
+  while it boots, so the boots serialise under one `flock`
+  (`runtime/e2e/stacks.lock`). Expect stack N to start testing a few
+  minutes after stack 1.
+* **The testnet's static IPs are load-bearing** (bahamut's C/N lines,
+  leaf6's `HUB_IP`), which is why each stack gets its own address block
+  rather than dropping them: `cicchetto/e2e/infra/compose.yaml` reads
+  `TESTNET_NET`/`TESTNET_NET6`.
+* **CI does not use it**: one shard per job, one stack per job, as before.
+* Two runs in DIFFERENT worktrees can also coexist by hand, as long as
+  each picks a different `E2E_STACK`.
 
 ## Test-class gotchas (memory pointers)
 

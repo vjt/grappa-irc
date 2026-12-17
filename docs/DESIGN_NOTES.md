@@ -10084,3 +10084,51 @@ role, and `status` derives the same lookup live.
 (lookup ignores the role and takes the first pane): 5 red, including the
 2026-11-27 shape (the old id is a stranger, no role set: no keys may be sent)
 and "the nudge goes to the carrier, never a neighbour".
+<!-- entry e2e-stacks-2026-12-17 -->
+
+---
+
+## 2026-12-17 — the e2e on N stacks at once (`integration.sh --stacks N`)
+
+**Decision (vjt, in session: "dovremmo avere n testnet … misura se ci stanno
+3 stack", then "3 stacks is fine").** The local e2e runs as N Playwright
+shards on N complete stacks sharing ONE docker daemon, instead of one stack
+for about 100 minutes. `workers: 1` stays: inside a stack the specs share
+one testnet and one seed, and nothing about that changed. CI is untouched:
+one shard per job.
+
+**What made two stacks collide, and the fix for each:**
+- A pinned project name (`name: grappa-e2e`): now `COMPOSE_PROJECT_NAME`.
+- Twelve pinned `container_name`s: our 8 are gone; the testnet's 4 are
+  reset from our compose.
+- The testnet's literal `172.30.x` subnets and static IPs. These could not
+  just be dropped, because they are load-bearing: bahamut's C/N host fields
+  and leaf6's `HUB_IP` take bare IPs. azzurra-testnet now reads
+  `TESTNET_NET`/`TESTNET_NET6`, with the old plan as the default.
+- Shared host directories: grappa's runtime and the cic bundle moved under
+  `E2E_STATE_DIR`, Playwright's output under `E2E_OUT_DIR`.
+
+`e2e_stack_env` (`scripts/_lib.sh`) derives all of these from `E2E_STACK`.
+Unset, it reproduces the single stack byte for byte.
+
+**The bring-ups take turns under a flock; the runs overlap.** Every stack
+binds the same repo as `/app`, and while booting it writes `_build` (the
+seeder's `mix` run) and `cicchetto/node_modules` (`bun install`). Concurrent
+boots would race on both. The test phase writes neither, so it runs in
+parallel. Serialising only the boot costs a few minutes on the last stack
+and keeps one `_build`, so N stacks do not mean N cold compiles.
+
+**`e2e_stack_env` creates the Playwright output directories itself.** On
+the joker build VM the repo sits on a virtiofs share whose daemon runs as
+uid 1000. A bind source that docker must create gets chowned to root, the
+chown is refused, and on 2026-12-17 the first full e2e in the VM died on
+`playwright-report` before running a single spec.
+
+**Measured, 2026-12-17, joker VM (8 vCPU, 8 GiB plus 16 GiB swap), 3
+stacks, whole suite, about 32 minutes in:**
+- Progress: 360/390, 284/390 and 381/390 specs green, 0 red.
+- Peak memory: 6.5 GiB used, 1.5 GiB minimum still available, 1.3 GiB of
+  swap touched.
+- Load: about 10 on 8 vCPU.
+
+The same VM ran a single stack at 438 specs in about 60 minutes.
