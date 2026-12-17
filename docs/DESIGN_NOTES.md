@@ -714,10 +714,11 @@ heartbeat and drops everything else.
   has no exception.
 - **Totality:** `pushDoorTotality.test.ts` fails if any `.push(` in
   `lib/socket.ts` lies outside the two doors (14 strays before).
-  `pushReplyDeadline.test.ts` reads from the source which functions call which
-  door, and fails if one is not in that door's list. It keyed on export NAMES
-  at first (`push*`), which left `reportVisibility` and `notifyClientClosing`
-  outside the question.
+  `pushReplyDeadline.test.ts` reads from the source which top-level
+  declarations name which door, and fails if one is not in that door's list. It
+  keyed on export NAMES at first (`push*`), which left `reportVisibility` and
+  `notifyClientClosing` outside the question, then on `function` alone, which
+  credited an arrow helper to the function above it.
 - **Scope of that guard, stated:** it reads `socket.ts` only. A `Channel`
   handed out by `joinUser`/`joinChannel` and pushed on elsewhere is not seen,
   and there is none today.
@@ -743,15 +744,32 @@ going out after the composer had handed the line back.
 rows come back as numerics. Its refusals do not: `unsupported_list_mode`,
 `invalid_channel`, `no_session` and `rate_limited` send no numeric and no
 `banlist_bundle`, and the push reply is their only trace. Dropped, `/banlist`
-reported success and the modal said "Loading…" forever. Now the three command
-spellings (`/banlist`, `/mode #chan +b`, `/mode +b`) share `showList`, which
-awaits the reply; a refusal reaches the composer's banner and closes the modal
-it had opened. A switch or a re-query inside the modal shows its refusal there.
-- **The modal still opens before the answer.** Opening it on the ok would have
-  been less code, and was built first. It also moves the mount out of the tap
-  that sent the command, and that mount is the premise of issue 1831's e2e: by
-  reading, not by a run, the spec could then no longer tell its cure from its
-  absence. A unit test now pins that the modal opens first.
+reported success and the modal said "Loading…" forever. Now the refusal is
+shown in the modal, where the rows would have been.
+- **The modal makes the query, not the command.** `BanlistModal` asks for the
+  list of every target it is given: an open, a mode switch, a reopening. The
+  three command spellings (`/banlist`, `/mode #chan +b`, `/mode +b`) only open
+  it. An earlier cut of this PR had a second door: the command sent the opening
+  query, waited, and closed the modal on a refusal. Review measured the cost.
+  With the first reply lost, the operator pressed Refresh, the rows came, and
+  then the first query's deadline closed the modal under the mask being typed.
+  "Close only if no rows came since" was the other cure on offer, and it still
+  closes on a Refresh whose answer is on its way.
+- **Which refusal counts.** Only the latest query's, and the error goes when a
+  new query starts. A `NoReply` also goes when rows for this list arrive: it
+  means "unknown", and the rows are the answer. A refusal the server sent stays.
+  What an add or a remove ended in is a separate line, so the re-query after one
+  edit cannot wipe the refusal of another.
+- **The price:** a refused `/banlist` line is not handed back to the composer
+  (D2 is about lines whose retry is retyping them; here it is Refresh), and a
+  refusal that comes after the modal was closed or moved is not shown. The query
+  is a read, so nothing happened upstream that the operator has to know of. In
+  return the composer no longer waits for a modal's answer.
+- **The modal still opens before the answer,** with no `await` ahead of it.
+  Opening it on the ok would move the mount out of the tap that sent the
+  command, and that mount is the premise of issue 1831's e2e: by reading, not by
+  a run, the spec could then no longer tell its cure from its absence. A unit
+  test pins that the modal opens first.
 
 **The failure union's new members live in `lib/transportFailure.ts`, not
 `api.ts`.** The server-answered members (`ApiError`, `ChannelPushError`) are
