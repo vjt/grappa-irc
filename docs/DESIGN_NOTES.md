@@ -440,3 +440,57 @@ stacks, whole suite:**
 
 The same VM ran a single stack at about 7 specs a minute, which puts the
 whole suite near 100 minutes. vjt: "3 stacks is fine".
+<!-- entry #2755 -->
+
+---
+
+## 2026-12-17 — #2755: a settings change that depends on the old value is a verb
+
+**The rule.** A `Grappa.UserSettings` setter whose new value depends on the
+stored one takes a VERB (add, remove, increment) and derives that value inside
+the function `update_data/2` runs, from the `data` the function receives. It
+is never a whole-value write fed by a separate read. A setter whose value
+stands on its own (`put_upload_ttl_seconds/2`) stays a plain setter.
+
+**Why `update_data/2` alone was not enough.** #1375 put the blob's read and
+write in one `BEGIN IMMEDIATE`, which protects two writers of DIFFERENT keys.
+Two writers of the SAME key were still exposed whenever the caller read the
+list with `get_*`, computed the next one, and stored it whole: the read was
+outside the transaction, one layer up. The second write dropped the first's
+element and both writers got `{:ok, _}`.
+
+**Where it was**, each shown by an interleave test that is red on the old code
+(`user_settings_concurrency_test.exs`):
+- the highlight watchlist, `/watch add` and `/watch del`, which is what the
+  issue reported;
+- `add_ignore/5` and `remove_ignore/5`;
+- `put_notification_prefs/2`, when an old cic bundle omits `muted_targets` or
+  `notification_sound`. An omitted key means "leave the stored one", and the
+  stored one was read before the transaction.
+
+**What changed shape.**
+- `set_highlight_patterns/2` is deleted. It had no production caller left, and
+  it is the whole-list setter that made the race possible.
+- What a pattern is on its own (non-empty, byte cap) is refused before any
+  query. The entry cap needs the stored list, so it is checked in the
+  transaction and nowhere else.
+- A refusal inside the function is `Repo.rollback/1` with a plain reason
+  (`:not_found`, `:list_full`, `{:unchanged, list}`, a changeset). Dialyzer
+  follows such an atom as long as the `@spec`s of `update_data/2` and
+  `write_transaction/1` name it. The earlier belief that it cannot had put
+  `"not_found"` inside a marker changeset.
+
+**Accepted cost.** Deciding inside the transaction means taking the write lock
+first, also for a change that turns out to be none: a `/watch del` miss, a
+repeated `/ignore`, an `/unignore` of an absent mask. These used to be plain
+reads. Under write contention they can now answer `db_unavailable`
+(`save_failed` on the channel) where they used to answer the miss. They are
+typed by hand, one at a time. `Vhosts.record_client_source/2` keeps its check
+OUTSIDE the transaction for the opposite reason (issue 2004): it runs on every
+connect, and its value does not depend on the stored one.
+
+**Not cured: the same race across the network.** cic's `/alias` (`aliasList.ts`)
+and its mute picker (`notificationPrefs.ts`) GET a whole map, change one entry
+and PUT the map back. Two devices doing that at once still lose one change, and
+no transaction here can see it: the read is in the browser. The cure is the
+same rule at the REST door, an add/remove endpoint per entry.
