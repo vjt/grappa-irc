@@ -488,7 +488,13 @@ let _socket: Socket | null = null;
 // and `friendlyChannelError` name it ("still connecting"); an older server
 // answers the same moment with `upstream_unreachable` or a false success.
 // `MIN_SERVER_PROTOCOL_VERSION` stays at 9.
-export const CLIENT_PROTOCOL_VERSION = 68;
+//
+// 71 (issue 2428) — `GET …/archive/:target/count`, the count behind the
+// /clear confirm modal. The count door is the only new wire this bundle
+// speaks at 71; the DELETE it confirms already existed. The server half
+// owns the door and the `$server` delete behind it.
+// `MIN_SERVER_PROTOCOL_VERSION` stays at 9.
+export const CLIENT_PROTOCOL_VERSION = 71;
 
 // #193 — force the correct WS scheme from the page origin, absolutely.
 //
