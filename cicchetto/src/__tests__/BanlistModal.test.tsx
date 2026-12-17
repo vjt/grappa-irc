@@ -12,7 +12,7 @@ const socketMock = vi.hoisted(() => ({
   resolveUserhost: vi.fn(),
   pushChannelBan: vi.fn().mockResolvedValue(undefined),
   pushChannelUnban: vi.fn().mockResolvedValue(undefined),
-  pushChannelBanlist: vi.fn(),
+  pushChannelBanlist: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock("../lib/socket", () => socketMock);
 
@@ -48,6 +48,8 @@ vi.mock("../lib/networks", () => ({
 import BanlistModal from "../BanlistModal";
 import { setBanlistBundle } from "../lib/banlistCard";
 import { banlistModalState, closeBanlistModal, openBanlistModal } from "../lib/banlistModal";
+import { friendlyError } from "../lib/friendlyError";
+import { NoReply, REPLY_DEADLINE_MS } from "../lib/transportFailure";
 
 const BUNDLE = {
   network: "bahamut",
@@ -176,6 +178,67 @@ describe("BanlistModal", () => {
     expect(modal.textContent).toContain("Exempts: #bofh");
     // the +b rows are NOT re-labelled as exempts while the +e reply is in flight
     expect(modal.textContent).not.toContain("*!*@banned.host");
+  });
+
+  // issue 2738 — the server refuses a list query in the push reply and nowhere
+  // else: no numeric, no bundle. Dropped, the modal said "Loading…" forever.
+  describe("a list query the server does not serve", () => {
+    const err = new NoReply(REPLY_DEADLINE_MS);
+
+    it("on a switch: says why, and stops saying Loading", async () => {
+      openBanlistModal("bahamut", "#bofh", "b");
+      render(() => <BanlistModal />);
+      socketMock.pushChannelBanlist.mockRejectedValueOnce(err);
+      fireEvent.click(screen.getByTestId("banlist-mode-e"));
+
+      const shown = await screen.findByTestId("banlist-modal-error");
+      expect(shown.textContent).toBe(`couldn't load the list: ${friendlyError(err)}`);
+      expect(screen.getByTestId("banlist-modal").textContent).not.toContain("Loading");
+    });
+
+    it("on the re-query after an unban: says why, and keeps the rows it had", async () => {
+      setBanlistBundle("bahamut", BUNDLE);
+      openBanlistModal("bahamut", "#bofh", "b");
+      render(() => <BanlistModal />);
+      socketMock.pushChannelBanlist.mockRejectedValueOnce(err);
+      const [firstRemove] = screen.getAllByTestId("banlist-remove-btn");
+      if (!firstRemove) throw new Error("expected a remove button");
+      fireEvent.click(firstRemove);
+
+      const shown = await screen.findByTestId("banlist-modal-error");
+      expect(shown.textContent).toBe(`couldn't load the list: ${friendlyError(err)}`);
+      expect(screen.getByTestId("banlist-modal").textContent).toContain("*!*@banned.host");
+    });
+
+    it("answered after the modal moved on: the refusal does not land on the other list", async () => {
+      openBanlistModal("bahamut", "#bofh", "b");
+      render(() => <BanlistModal />);
+      let refuse: (e: unknown) => void = () => {};
+      socketMock.pushChannelBanlist.mockReturnValueOnce(
+        new Promise<void>((_, reject) => {
+          refuse = reject;
+        }),
+      );
+      fireEvent.click(screen.getByTestId("banlist-mode-e"));
+      fireEvent.click(screen.getByTestId("banlist-mode-I"));
+      refuse(err);
+      await new Promise((r) => setTimeout(r, 0));
+
+      expect(screen.queryByTestId("banlist-modal-error")).toBeNull();
+      expect(screen.getByTestId("banlist-modal").textContent).toContain("Loading");
+    });
+
+    it("an error does not follow the modal to another channel", async () => {
+      openBanlistModal("bahamut", "#bofh", "b");
+      render(() => <BanlistModal />);
+      socketMock.pushChannelBanlist.mockRejectedValueOnce(err);
+      fireEvent.click(screen.getByTestId("banlist-mode-e"));
+      await screen.findByTestId("banlist-modal-error");
+
+      closeBanlistModal();
+      openBanlistModal("bahamut", "#other", "b");
+      expect(screen.queryByTestId("banlist-modal-error")).toBeNull();
+    });
   });
 
   it("a single-list network (bahamut: b only) renders no switcher", () => {

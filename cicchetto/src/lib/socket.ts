@@ -1095,10 +1095,6 @@ export function pushCloseQueryWindow(networkId: number, targetNick: string): voi
 // already replies `{:reply, :ok | {:error, %{error: code}}}` for every one
 // of these verbs; the compose.ts arms now `await` the Promise so a rejection
 // propagates to the shared catch → `friendlyChannelError` inline alert.
-//
-// `banlist` stays fire-and-forget: it is a read-only query (367/368 numerics
-// route back via the numeric pipeline), not a state-changing verb whose error
-// must surface inline.
 // ---------------------------------------------------------------------------
 
 // /op <nicks...> → MODE #chan +ooo (chunked server-side per ISUPPORT MODES=).
@@ -1155,11 +1151,17 @@ export function pushChannelUnban(networkId: number, channel: string, mask: strin
 
 // /banlist → MODE #chan <mode> (type-A list query form, no sign); the server
 // replies with that list's numerics (b 367/368, e 348/349, I 346/347, z|q
-// 728/729). Read-only query — stays fire-and-forget (no error to surface
-// inline). #1251: `mode` is always sent explicitly; the server's own default
-// for an absent field is `b`, which is what a pre-#1251 client relies on.
-export function pushChannelBanlist(networkId: number, channel: string, mode: string): void {
-  pushFireAndForget("banlist", { network_id: networkId, channel, mode });
+// 728/729). The rows come back as a `banlist_bundle`, but a refusal
+// (`unsupported_list_mode`, `rate_limited`, `no_session`, …) sends no numeric
+// and no bundle: the push reply is its only trace. #1251: `mode` is always sent
+// explicitly; the server's own default for an absent field is `b`, which is
+// what a pre-#1251 client relies on.
+export function pushChannelBanlist(
+  networkId: number,
+  channel: string,
+  mode: string,
+): Promise<void> {
+  return pushWithReply<void>("banlist", { network_id: networkId, channel, mode });
 }
 
 // #386 — resolve a nick's userhost on demand. cic has NO per-member host

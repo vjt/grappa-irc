@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REPLY_DEADLINE_MS } from "../lib/transportFailure";
 
@@ -74,9 +75,9 @@ type Socket = typeof import("../lib/socket");
 // different constructor from the one socket.ts throws.
 type Failures = typeof import("../lib/transportFailure");
 
-// One case per promise helper. The guard below fails if socket.ts grows a
-// `push*` export that is in neither this table nor FIRE_AND_FORGET, so a new
-// helper cannot skip the question.
+// One case per promise helper. The guard below fails if a function in
+// socket.ts pushes through `pushWithReply` and is in neither this table nor
+// LOGS_ITS_OWN, so a new helper cannot skip the question.
 const REPLY_HELPERS: Record<string, (s: Socket) => Promise<unknown>> = {
   pushAwaySet: (s) => s.pushAwaySet("azzurra", "lunch"),
   pushAwayUnset: (s) => s.pushAwayUnset("azzurra"),
@@ -90,6 +91,7 @@ const REPLY_HELPERS: Record<string, (s: Socket) => Promise<unknown>> = {
   resolveUserhost: (s) => s.resolveUserhost(1, "alice"),
   pushChannelInvite: (s) => s.pushChannelInvite(1, "#grappa", "alice"),
   pushChannelUmode: (s) => s.pushChannelUmode(1, "+i"),
+  pushChannelBanlist: (s) => s.pushChannelBanlist(1, "#grappa", "b"),
   pushChannelMode: (s) => s.pushChannelMode(1, "#grappa", "+m", []),
   pushChannelTopicClear: (s) => s.pushChannelTopicClear(1, "#grappa"),
   pushOper: (s) => s.pushOper(1, "vjt", "hunter2"),
@@ -110,9 +112,24 @@ const REPLY_HELPERS: Record<string, (s: Socket) => Promise<unknown>> = {
   pushWatchlistList: (s) => s.pushWatchlistList(),
 };
 
-// The pushes nobody awaits (vjt's D5: open/close query window are NAMED here;
-// whether they grow a listener is issue 2741's call).
-const FIRE_AND_FORGET = ["pushOpenQueryWindow", "pushCloseQueryWindow", "pushChannelBanlist"];
+// Owed an answer, but returns void: it logs a missing ack itself.
+const LOGS_ITS_OWN = ["reportVisibility"];
+
+// The pushes nobody awaits. `client_closing` gets no reply from the server;
+// open/close query window do, and are NAMED here by vjt's D5 (whether they grow
+// a listener is issue 2741's call).
+const FIRE_AND_FORGET = ["notifyClientClosing", "pushOpenQueryWindow", "pushCloseQueryWindow"];
+
+// The top-level functions of lib/socket.ts that call `door`, read from the
+// source and not from export names: a helper called `reportVisibility` pushes
+// as much as one called `pushRaw`.
+function callersOf(door: string): string[] {
+  return readFileSync("src/lib/socket.ts", "utf8")
+    .split(/^(?=(?:export )?(?:async )?function )/m)
+    .filter((chunk) => new RegExp(`^[^/\\n]*\\b${door}[<(]`, "m").test(chunk))
+    .map((chunk) => /function (\w+)/.exec(chunk)?.[1] ?? "(module scope)")
+    .filter((name) => name !== door);
+}
 
 type Outcome = { state: "pending" } | { state: "resolved" } | { state: "rejected"; error: unknown };
 
@@ -179,15 +196,11 @@ describe("issue 2738 — a push the server never answers settles at REPLY_DEADLI
     },
   );
 
-  it("every push* export is either awaited (and in the table above) or named fire-and-forget", async () => {
-    localStorage.setItem("grappa-token", "tok-2738");
-    const socket = await import("../lib/socket");
-    const pushExports = Object.keys(socket).filter(
-      (k) => /^push[A-Z]/.test(k) || k === "resolveUserhost",
+  it("every function that pushes is classified by the door it uses", () => {
+    expect(callersOf("pushWithReply").sort()).toEqual(
+      [...Object.keys(REPLY_HELPERS), ...LOGS_ITS_OWN].sort(),
     );
-    expect(new Set(pushExports)).toEqual(
-      new Set([...Object.keys(REPLY_HELPERS), ...FIRE_AND_FORGET]),
-    );
+    expect(callersOf("pushFireAndForget").sort()).toEqual([...FIRE_AND_FORGET].sort());
   });
 
   it("a push with no user channel rejects NotConnected at once", async () => {
