@@ -665,5 +665,8 @@ on the JOIN commit and green on the PART one.
 
 The ceiling, red first on the form without it: 6 of its 7 tests red (the
 seventh, a PART cancelling a held JOIN, was already true and is covered by a
-mutant). Mutants of the ceiling, the arm at 001, the arm at the hold, the
-key match, the queue check and the PART rule are each red on a named test.
+mutant). Those tests shortened the ceiling through the state key; when the key
+went they were rewritten, and the mutants were run again on the rewritten
+ones: the value, the arm at 001, the arm at the hold, the key match, the
+discard, the in-flight entry and the PART rule are each red on a named test.
+The two in-flight tests are red on the commit before theirs.
