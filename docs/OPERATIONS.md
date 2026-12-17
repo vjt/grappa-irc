@@ -667,9 +667,11 @@ Three things to know before using it:
   remounted, so execing into the live one would silently hand back the
   shared cache. From a main checkout with the stack up, the knob
   therefore costs you the warm-exec path.
-* **It does NOT isolate the docker stack.** Compose project name and
-  host ports are still shared, so `scripts/integration.sh` and the e2e
-  stack remain a single-occupancy resource. That is a separate issue.
+* **It does NOT isolate the docker stack.** That is a different knob,
+  `E2E_STACK=<1-9>`: its own compose project, testnet address block and
+  output directories (`e2e_stack_env` in `scripts/_lib.sh`).
+  `scripts/integration.sh --stacks N` runs N shards on N such stacks at
+  once; see `docs/TESTING.md` § "Running the e2e on N stacks at once".
 
 **Every root-level file a drift-pin test READS needs its own `-v`
 override, or a worktree can never prove a fix green before merge.**

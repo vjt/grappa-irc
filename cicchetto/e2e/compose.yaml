@@ -27,6 +27,15 @@
 #   - reproducibility: a contributor can `docker compose up` the dev
 #     stack AND `scripts/integration.sh` simultaneously without
 #     conflict.
+#   - several of these stacks can run at once on ONE daemon, one per
+#     Playwright shard (`scripts/integration.sh --stacks N`). Nothing here
+#     pins a container name, the project name comes from
+#     COMPOSE_PROJECT_NAME, the testnet's address block from
+#     TESTNET_NET/TESTNET_NET6, and the two host directories a stack writes
+#     from E2E_STATE_DIR (grappa's runtime + the cic bundle) and E2E_OUT_DIR
+#     (Playwright's results + report). All of them are set by
+#     `e2e_stack_env` in scripts/_lib.sh; unset, they give the one stack
+#     this file always described.
 
 name: grappa-e2e
 
@@ -55,6 +64,7 @@ services:
   # rejected with 482. Keep the hub OFF grappa-e2e and only the leaf
   # carries the `bahamut-test` alias for client traffic.
   hub:
+    container_name: !reset null
     ports: !override []
 
   # Per vjt: client connections (both grappa-test the bouncer AND the
@@ -62,6 +72,7 @@ services:
   # are S2S routers; user-facing IRC servers are leaves. The
   # `bahamut-test` alias here is the ONE name everything points at.
   leaf-v4:
+    container_name: !reset null
     ports: !override []
     networks:
       leaf4-net: null
@@ -69,6 +80,7 @@ services:
         aliases: [leaf4.azzurra.chat, bahamut-test]
 
   leaf-v6:
+    container_name: !reset null
     ports: !override []
 
   # GH #349 — turn ON the azzurra/services outbound AUTH mail for the
@@ -81,6 +93,7 @@ services:
   # preserves the submodule's static-IP S2S link to the hub (same pattern
   # as the leaf-v4 override above); grappa-e2e is added for mailpit reach.
   services:
+    container_name: !reset null
     environment:
       SVC_EMAIL: "1"
       SVC_FORCE_AUTH: "1"
@@ -145,7 +158,6 @@ services:
       context: ./infra-solanum
       args:
         SOLANUM_REF: ${SOLANUM_REF:-main}
-    container_name: azzurra2-solanum
     hostname: solanum2.azzurra2.chat
     environment:
       SERVER_NAME: solanum2.azzurra2.chat
@@ -221,12 +233,11 @@ services:
         CONTAINER_GID: ${CONTAINER_GID:-1000}
     image: grappa:e2e
     pull_policy: never
-    container_name: grappa-e2e-seeder
     user: "${CONTAINER_UID:-1000}:${CONTAINER_GID:-1000}"
     working_dir: /app
     volumes:
       - ../..:/app
-      - ../../runtime/e2e/grappa-runtime:/app/runtime
+      - ${E2E_STATE_DIR:-../../runtime/e2e}/grappa-runtime:/app/runtime
     environment:
       MIX_ENV: dev
       ELIXIR_ERL_OPTIONS: "+fnu"
@@ -432,7 +443,6 @@ services:
         CONTAINER_GID: ${CONTAINER_GID:-1000}
     image: grappa:e2e
     pull_policy: never
-    container_name: grappa-e2e-grappa
     hostname: grappa-test
     user: "${CONTAINER_UID:-1000}:${CONTAINER_GID:-1000}"
     working_dir: /app
@@ -477,12 +487,12 @@ services:
       # to fail with `database_open_failed`. Bind-mount inherits the
       # host UID via Docker Desktop's translation on macOS / direct
       # uid-match on Linux.
-      - ../../runtime/e2e/grappa-runtime:/app/runtime
+      - ${E2E_STATE_DIR:-../../runtime/e2e}/grappa-runtime:/app/runtime
       # #485 — the built SPA dist the BEAM self-serves (dumb-proxy nginx).
       # Same host dir cicchetto-build-test writes + the runner's bundleSwap
       # fixture mutates; RO here (grappa only reads it). NOT under /app/runtime
       # (that mount point is overridden by grappa-runtime above).
-      - ../../runtime/e2e/cicchetto-dist:/app/cicchetto-dist:ro
+      - ${E2E_STATE_DIR:-../../runtime/e2e}/cicchetto-dist:/app/cicchetto-dist:ro
     environment:
       MIX_ENV: dev
       ELIXIR_ERL_OPTIONS: "+fnu"
@@ -558,7 +568,7 @@ services:
       # Host bind-mount for the dist output too — same reason. Lives
       # under runtime/e2e/cicchetto-dist (separate from the prod
       # deploy's runtime/cicchetto-dist so they can't collide).
-      - ../../runtime/e2e/cicchetto-dist:/app/dist
+      - ${E2E_STATE_DIR:-../../runtime/e2e}/cicchetto-dist:/app/dist
     tmpfs:
       - /tmp:exec,uid=${CONTAINER_UID:-1000},gid=${CONTAINER_GID:-1000}
     environment:
@@ -595,7 +605,6 @@ services:
     # nginx:alpine digest-pinned (#103 — `alpine` floats). Refresh on a bump:
     # docker buildx imagetools inspect nginx:alpine --format '{{.Manifest.Digest}}'
     image: nginx:alpine@sha256:4a73073bd557c65b759505da037898b61f1be6cbcc3c2c3aeac22d2a470c1752
-    container_name: grappa-e2e-nginx
     hostname: nginx-test
     depends_on:
       grappa-test:
@@ -629,7 +638,6 @@ services:
     build:
       context: .
       dockerfile: ./runner/Dockerfile
-    container_name: grappa-e2e-runner
     depends_on:
       nginx-test:
         condition: service_healthy
@@ -656,15 +664,15 @@ services:
       # Persist Playwright HTML reports + traces to host for post-
       # mortem (test-results/ + playwright-report/ — gitignored at
       # cicchetto/e2e/.gitignore).
-      - ./test-results:/work/test-results
-      - ./playwright-report:/work/playwright-report
+      - ${E2E_OUT_DIR:-.}/test-results:/work/test-results
+      - ${E2E_OUT_DIR:-.}/playwright-report:/work/playwright-report
       # UX-6-I.2 (2026-05-22) — real-bundle-swap fixture mounts the
       # cic dist tree RW so the swap fixture can rewrite index.html +
       # drop a synthetic bundle B asset mid-spec. #485 — grappa-test
       # mounts the same host path RO (it self-serves the SPA now); the
       # host file is the single source of truth, both containers see the
       # same bytes. See cicchetto/e2e/fixtures/bundleSwap.ts.
-      - ../../runtime/e2e/cicchetto-dist:/work/dist-test
+      - ${E2E_STATE_DIR:-../../runtime/e2e}/cicchetto-dist:/work/dist-test
     working_dir: /work
     environment:
       CI: "1"
@@ -731,7 +739,6 @@ services:
   # nothing polls it until a spec sends mail, long after boot.
   mailpit:
     image: axllent/mailpit:v1.20
-    container_name: grappa-e2e-mailpit
     environment:
       # Accept mail for any recipient; keep everything in memory (wiped
       # on teardown, like the rest of the e2e state).
@@ -751,7 +758,6 @@ services:
     build:
       context: ./push-catcher
     image: grappa-e2e-push-catcher:dev
-    container_name: grappa-e2e-push-catcher
     pull_policy: never
     networks:
       grappa-e2e:
@@ -775,7 +781,6 @@ services:
     build:
       context: ./e2e-bot
     image: grappa-e2e-bot:dev
-    container_name: grappa-e2e-bot
     pull_policy: never
     environment:
       IRC_HOST: bahamut-test
