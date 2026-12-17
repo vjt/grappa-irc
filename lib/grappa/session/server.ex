@@ -2138,7 +2138,8 @@ defmodule Grappa.Session.Server do
     # identify reaches a +R channel unidentified.
     send_join: :held,
     # The local half always; the line in `:ready`, or in `:deferring` for a
-    # channel the ircd already has us in (issue 2744).
+    # channel the ircd has us in or may put us in, because a JOIN the door
+    # released has no answer yet (issue 2744, `part_on_wire?/3`).
     send_part: :local_first,
     set_explicit_away: :desired_state,
     unset_explicit_away: :desired_state,
@@ -8643,8 +8644,8 @@ defmodule Grappa.Session.Server do
   # methods and from the deferred triggers for `:nickserv_identify` (#347).
   #
   # issue 2114 widened WHAT it fires from `state.autojoin` to `join_plan/1` —
-  # the operator set PLUS the JOINs the door held before 001 (issue 2703: no
-  # Client yet, or a socket not yet registered, minus any a later PART
+  # the operator set PLUS the JOINs the door still holds (`hold_for_plan/4`:
+  # no Client yet, no 001 yet, or inside the +r defer, minus any a later PART
   # cancelled). One loop, because the 20% that differs is the +k key and nothing
   # else: same in-flight tracking, same failure numerics.
   #
@@ -8954,7 +8955,8 @@ defmodule Grappa.Session.Server do
       KickRejoin.latest_kick?(state.kicks, channel, kicked_at_ms)
   end
 
-  # issue 2114 / issue 2703 — remember a JOIN held for 001, newest-first.
+  # issue 2114 / issue 2703 / issue 2744 — remember a JOIN held for the join
+  # plan (`hold_for_plan/4`), newest-first.
   # Deduped on the network-folded channel KEY with the newest entry winning,
   # so a re-issued JOIN supersedes its predecessor (a corrected +k key is the
   # case that matters) and the list stays bounded by the number of DISTINCT
