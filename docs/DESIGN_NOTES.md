@@ -599,7 +599,7 @@ relayed by the orchestrator): "no ma che aspettare se non arriva in boh 2 o
   1 000 ms ceiling). The wait can only get shorter, so no ref is worth it.
 - **A boot channel typed inside the defer and released at the ceiling is
   JOINed again when the plan fires.** Deliberate: if a +R channel refused the
-  first one with 477, the second is the identified retry, and
+  first one with 477, the second, at the `+r`, is the identified retry, and
   `record_in_flight_join/2` leaves a `:joined` window alone.
 
 | what the network does after the IDENTIFY | before this entry | held to the 60 s ceiling | now |
@@ -612,6 +612,21 @@ The middle row is the price: that JOIN gets what it got before this entry, a
 477 from a +R channel and no op from ChanServ, 3 s later. The 43 ms and the
 59 926 ms are the reviewer's, on another host; the last column was measured
 here, three runs each, production ceilings, on the in-process fake ircd.
+
+Two cases the table does not show:
+
+- **Welcomed on the fallback nick** (`vjt_` after a 433). The built-in
+  IDENTIFY names no nick, so it is held until the configured one is back
+  (#2380, #2392): GhostRecovery has 8 s for that, and the #2253 reclaim fires
+  at 12 s. The 3 s count from 001 all the same. A nick that takes longer than
+  that to come back means the JOIN goes out on the fallback nick, before the
+  IDENTIFY itself. Measured: `JOIN #late` on `grappa-test_` with the IDENTIFY
+  still held.
+- **A boot channel typed with a key** and refused with 477. The retry at the
+  `+r` is the boot set's copy, which never carries a key: `JOIN #control k3y`,
+  then `JOIN #control`. A +k channel answers that one with 475, the numeric
+  for which #116 asks ChanServ for an invite. The door behaved the same way
+  before this entry.
 
 ### Residue, stated
 
