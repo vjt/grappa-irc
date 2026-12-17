@@ -275,6 +275,36 @@ describe("ModeModal", () => {
       expect(socketMock.pushChannelMode).toHaveBeenCalledWith(1, "#bofh", "-l", []);
     });
 
+    // issue 2738 — the two param sinks, the twins of the flag toggle's above.
+    it("setting a param that gets no answer becomes a toast naming the mode", async () => {
+      mockModes[KEY] = { modes: [], params: {} };
+      mockMembers[KEY] = [{ nick: "vjt-grappa", modes: ["@"] }];
+      const err = new NoReply(REPLY_DEADLINE_MS);
+      socketMock.pushChannelMode.mockRejectedValueOnce(err);
+      openModeModal("bahamut", "#bofh");
+
+      const { getByTestId } = render(() => <ModeModal />);
+      fireEvent.input(getByTestId("mode-param-input-l"), { target: { value: "42" } });
+      fireEvent.click(getByTestId("mode-param-set-l"));
+      await vi.waitFor(() =>
+        expect(opsMenuToasts().map((t) => t.message)).toEqual([`Mode +l: ${friendlyError(err)}`]),
+      );
+    });
+
+    it("removing a param that gets no answer becomes a toast naming the mode", async () => {
+      mockModes[KEY] = { modes: ["l"], params: { l: "42" } };
+      mockMembers[KEY] = [{ nick: "vjt-grappa", modes: ["@"] }];
+      const err = new NoReply(REPLY_DEADLINE_MS);
+      socketMock.pushChannelMode.mockRejectedValueOnce(err);
+      openModeModal("bahamut", "#bofh");
+
+      const { getByTestId } = render(() => <ModeModal />);
+      fireEvent.click(getByTestId("mode-param-remove-l"));
+      await vi.waitFor(() =>
+        expect(opsMenuToasts().map((t) => t.message)).toEqual([`Mode -l: ${friendlyError(err)}`]),
+      );
+    });
+
     it("a non-op sees the param value read-only — no input, no Set", () => {
       mockModes[KEY] = { modes: ["k"], params: { k: "sekret" } };
       mockMembers[KEY] = [{ nick: "vjt-grappa", modes: [] }];
