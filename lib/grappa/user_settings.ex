@@ -603,19 +603,8 @@ defmodule Grappa.UserSettings do
           {:ok, [String.t()]}
           | {:error, :not_found | Ecto.Changeset.t() | :db_unavailable}
   def remove_highlight_pattern({_, _} = subject, pattern) when is_binary(pattern) do
-    case update_data(subject, &delete_highlight_pattern(&1, pattern, subject)) do
-      {:ok, %Settings{data: data}} ->
-        {:ok, read_highlight_patterns(data)}
-
-      {:error, %Ecto.Changeset{} = cs} ->
-        # A miss rolls back with a marker changeset (the fun cannot return a
-        # bare `{:error, :not_found}` through `update_data/2`): the rollback
-        # also undoes any row `get_or_init!/1` inserted, so a miss creates no
-        # settings row.
-        if not_found_changeset?(cs), do: {:error, :not_found}, else: {:error, cs}
-
-      {:error, _} = error ->
-        error
+    with {:ok, %Settings{data: data}} <- update_data(subject, &delete_highlight_pattern(&1, pattern)) do
+      {:ok, read_highlight_patterns(data)}
     end
   end
 
@@ -2308,7 +2297,7 @@ defmodule Grappa.UserSettings do
   # for this commit and then reads the merged blob, instead of overwriting it
   # from a snapshot taken before it.
   @spec update_data(Subject.t(), (map() -> map())) ::
-          {:ok, Settings.t()} | {:error, Ecto.Changeset.t() | :db_unavailable}
+          {:ok, Settings.t()} | {:error, :not_found | Ecto.Changeset.t() | :db_unavailable}
   defp update_data(subject, fun), do: write_transaction(fn -> update_data!(subject, fun) end)
 
   # The write path MINUS the frame, for a caller already inside one (#1374
@@ -2332,7 +2321,7 @@ defmodule Grappa.UserSettings do
   # `{:error, :db_unavailable}` → a clean 503 (#518) at PUT /me/settings.
   @typep write_result :: Settings.t() | :renamed | :noop
   @spec write_transaction((-> write_result())) ::
-          {:ok, write_result()} | {:error, Ecto.Changeset.t() | :db_unavailable}
+          {:ok, write_result()} | {:error, :not_found | Ecto.Changeset.t() | :db_unavailable}
   defp write_transaction(fun), do: Repo.BusyRetry.run(fn -> Repo.immediate_transaction(fun) end)
 
   # The module's only `Repo.update`. In-transaction by construction, so a
@@ -2432,37 +2421,11 @@ defmodule Grappa.UserSettings do
     end
   end
 
-  # Runs inside `update_data/2`'s transaction: `data` is the committed blob.
-  # A miss rolls back a marker changeset that `remove_highlight_pattern/2`
-  # turns into `{:error, :not_found}` — a bare rollback atom would be invisible
-  # to Dialyzer's success typing, which then flags the caller's `:not_found`
-  # clause as unreachable.
-  @spec delete_highlight_pattern(map(), String.t(), Subject.t()) :: map()
-  defp delete_highlight_pattern(data, pattern, subject) do
+  @spec delete_highlight_pattern(map(), String.t()) :: map()
+  defp delete_highlight_pattern(data, pattern) do
     existing = read_highlight_patterns(data)
-
-    if pattern in existing do
-      Map.put(data, "highlight_patterns", List.delete(existing, pattern))
-    else
-      Repo.rollback(not_found_changeset(subject))
-    end
-  end
-
-  @spec not_found_changeset(Subject.t()) :: Ecto.Changeset.t()
-  defp not_found_changeset(subject) do
-    attrs = Subject.put_subject_id(%{data: %{}}, subject)
-
-    %Settings{}
-    |> Settings.changeset(attrs)
-    |> Ecto.Changeset.add_error(:highlight_patterns, "not_found")
-  end
-
-  @spec not_found_changeset?(Ecto.Changeset.t()) :: boolean()
-  defp not_found_changeset?(%Ecto.Changeset{errors: errors}) do
-    Enum.any?(errors, fn
-      {:highlight_patterns, {"not_found", _}} -> true
-      _ -> false
-    end)
+    if pattern not in existing, do: Repo.rollback(:not_found)
+    Map.put(data, "highlight_patterns", List.delete(existing, pattern))
   end
 
   @spec validate_patterns([term()], Subject.t()) :: :ok | {:error, Ecto.Changeset.t()}
