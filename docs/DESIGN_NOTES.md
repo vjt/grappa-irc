@@ -674,7 +674,9 @@ The two in-flight tests are red on the commit before theirs.
 
 ---
 
-## 2026-11-25 — #2738: a push the server never answers settles at a deadline (PR-A, the push door)
+## 2026-12-17 — #2738: a push the server never answers settles, one deadline after it is sent (PR-A, the push door)
+
+Written 2026-11-25; revised on the date above, after review and before merge.
 
 **The defect.** phoenix.js (1.8.16, the pin) ends a push that gets no reply
 ONLY by firing its `"timeout"` hooks. The reply listener and the push's own
@@ -699,24 +701,57 @@ heartbeat and drops everything else.
 
 **The cure: one door per kind.**
 - `pushWithReply<T>` is every push owed an answer. It resolves on `ok`, rejects
-  `ChannelPushError` on `error`, `NoReply` at the deadline and `NotConnected`
-  with no user channel. The deadline is phoenix's own per-push timer
-  (`channel.push(event, payload, REPLY_DEADLINE_MS)`), so there is no second
-  timer to keep in step.
+  `ChannelPushError` on `error`, `NoReply` when the frame went out and nothing
+  came back, and `NotConnected` when it never went out. The deadline is
+  phoenix's own per-push timer (`channel.push(event, payload,
+  REPLY_DEADLINE_MS)`), so there is no second timer to keep in step.
 - `pushFireAndForget` is the named few nobody awaits: `client_closing`,
-  `banlist`, `open_query_window` and `close_query_window`.
-- All 30 helpers are one-liners now. `pushUserChannelVerb` and the 8
-  hand-rolled promise bodies are deleted, and `socket.ts` is +106 −142.
+  `open_query_window` and `close_query_window`.
+- All 31 helpers are one-liners now. `pushUserChannelVerb` and the 8
+  hand-rolled promise bodies are deleted, and `socket.ts` is +130 −150.
 - `visibility` moved onto `pushWithReply`. Its ok-ack feeds the e2e seam
   `__visibilityAck`, and a missing ack is now logged, not silent. So the guard
   has no exception.
 - **Totality:** `pushDoorTotality.test.ts` fails if any `.push(` in
   `lib/socket.ts` lies outside the two doors (14 strays before).
-  `pushReplyDeadline.test.ts` fails if a `push*` export is in neither its
-  awaited table nor its fire-and-forget list.
+  `pushReplyDeadline.test.ts` reads from the source which functions call which
+  door, and fails if one is not in that door's list. It keyed on export NAMES
+  at first (`push*`), which left `reportVisibility` and `notifyClientClosing`
+  outside the question.
 - **Scope of that guard, stated:** it reads `socket.ts` only. A `Channel`
   handed out by `joinUser`/`joinChannel` and pushed on elsewhere is not seen,
   and there is none today.
+
+**The deadline counts from the SEND, not from the call.** `Push.send()` re-arms
+the timer (`push.js:33-36`, `:98-99`). With the link up that changes nothing.
+A push made while the link is down is buffered with its timer running, and has
+two ends, both pinned on the real phoenix:
+- The link stays down for the whole deadline. phoenix drops the push and never
+  sends it, so the outcome is KNOWN and the rejection is `NotConnected`. This
+  reads `Push.sent`, which phoenix neither documents nor types, so the check is
+  `=== false`: a release that drops the field degrades to `NoReply`
+  ("unknown"), never to a false "not sent".
+- A rejoin sends it at time t, before the deadline. It then gets a full
+  deadline from t and ends in `NoReply`. Measured: call at 0, link back at
+  15 s, still pending past 20 s, rejected at 35 s. The worst wait a caller can
+  see is therefore just under two deadlines.
+Accepted over a timer anchored at the call (orch's ruling), which would have
+to fire phoenix's private `trigger("timeout")` to keep the buffered frame from
+going out after the composer had handed the line back.
+
+**`banlist` is owed an answer.** It was filed as fire-and-forget because its
+rows come back as numerics. Its refusals do not: `unsupported_list_mode`,
+`invalid_channel`, `no_session` and `rate_limited` send no numeric and no
+`banlist_bundle`, and the push reply is their only trace. Dropped, `/banlist`
+reported success and the modal said "Loading…" forever. Now the three command
+spellings (`/banlist`, `/mode #chan +b`, `/mode +b`) share `showList`, which
+awaits the reply; a refusal reaches the composer's banner and closes the modal
+it had opened. A switch or a re-query inside the modal shows its refusal there.
+- **The modal still opens before the answer.** Opening it on the ok would have
+  been less code, and was built first. It also moves the mount out of the tap
+  that sent the command, and that mount is the premise of issue 1831's e2e: by
+  reading, not by a run, the spec could then no longer tell its cure from its
+  absence. A unit test now pins that the modal opens first.
 
 **The failure union's new members live in `lib/transportFailure.ts`, not
 `api.ts`.** The server-answered members (`ApiError`, `ChannelPushError`) are
@@ -735,11 +770,11 @@ them:**
   to `watchlist`, which writes the DB inside the channel process. The price is
   that a dead link shows its error after 20 s, not 10.
 - **D2:** a `NoReply` line is handed back like any failure. The copy says "it
-  may still have gone through", because the outcome is unknown: never sent (a
-  buffered push that times out is dropped at the rejoin, `push.js:34`, pinned
-  by the test), sent with the reply lost, or answered late (the timeout
-  unbinds the reply listener). Least surprise: never lose typed text. If it
-  did go through, the echo arrives before a retype.
+  may still have gone through", because the outcome is unknown: lost on the
+  way, executed with the reply lost, or answered late (the timeout unbinds the
+  reply listener). Least surprise: never lose typed text. If it did go through,
+  the echo arrives before a retype. A `NotConnected` line is handed back too,
+  and its copy says nothing was sent.
 - **D3** (`redirect: "manual"` on every API request) belongs to PR-B.
 - **D4:** only the new members and their `friendlyError` arms ride here. The
   `actionFailures` queue, the global `unhandledrejection` listener and the
