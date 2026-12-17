@@ -972,17 +972,31 @@ export function joinAdminEvents(): Channel {
 // ---------------------------------------------------------------------------
 
 // Resolves with the server's "ok" reply. Rejects `ChannelPushError` on its
-// "error" reply, `NoReply` when neither arrives by REPLY_DEADLINE_MS, and
-// `NotConnected` when there is no user channel to push on. The deadline rides
-// phoenix's own push timer, so there is no second timer to keep in step.
+// "error" reply, `NoReply` when the frame went out and neither came back, and
+// `NotConnected` when it never went out.
+//
+// The deadline is phoenix's own push timer, so there is no second timer to
+// keep in step, and it counts from the SEND: phoenix re-arms the timer when it
+// sends. With the link up that is REPLY_DEADLINE_MS from the call. A push made
+// while the link is down is buffered with its timer running: it either expires
+// there, one deadline after the call and never sent, or a rejoin sends it and
+// it gets a full deadline from then. So a caller can wait just under two
+// deadlines, never more.
 function pushWithReply<T>(event: string, payload: object): Promise<T> {
   const ch = _userChannel;
   if (ch === null) return Promise.reject(new NotConnected());
   return new Promise<T>((resolve, reject) => {
-    ch.push(event, payload, REPLY_DEADLINE_MS)
+    const push = ch.push(event, payload, REPLY_DEADLINE_MS);
+    push
       .receive("ok", (reply: T) => resolve(reply))
       .receive("error", (err: unknown) => reject(channelPushError(err)))
-      .receive("timeout", () => reject(new NoReply(REPLY_DEADLINE_MS)));
+      .receive("timeout", () => {
+        // `sent` is phoenix's own flag, missing from its types. Compared with
+        // `=== false` so that a release which drops it reads as "unknown", not
+        // as "not sent"; pushReplyDeadline.test.ts pins that it is there.
+        const { sent } = push as { sent?: boolean };
+        reject(sent === false ? new NotConnected() : new NoReply(REPLY_DEADLINE_MS));
+      });
   });
 }
 

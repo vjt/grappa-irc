@@ -52,7 +52,7 @@ describe("friendlyError", () => {
 
   it("maps NotConnected to copy that says nothing was sent", () => {
     expect(friendlyError(new NotConnected())).toBe(
-      "Not connected — wait for the connection to come back, then try again.",
+      "Not connected, so nothing was sent — try again once the connection is up.",
     );
   });
 

@@ -1,5 +1,5 @@
-// issue 2738 — the transport half of the request failure union: what a
-// request ends with when the SERVER never said yes or no.
+// issue 2738 — the transport half of a request: how long it waits for the
+// server, and what it ends with when the SERVER never said yes or no.
 //
 // The server-answered members are `ApiError` (REST) and `ChannelPushError`
 // (WS push), both in `api.ts`. These live apart from them on purpose: they
@@ -8,7 +8,9 @@
 // a hand-copied stub in every mock that reaches an `instanceof`, a second
 // definition free to drift from this one.
 
-// How long a client→server request waits for its answer.
+// How long a client→server request waits for its answer, from the moment it is
+// SENT (a WS push buffered through an outage waits for the link first; see
+// `pushWithReply`).
 //
 // ONE deadline for both doors (vjt's D1 on issue 2738), placed ABOVE the
 // longest wait the server itself bounds: the Repo caller deadline in
@@ -20,10 +22,9 @@
 // already committed. phoenix's own default (10 s) sat below it.
 export const REPLY_DEADLINE_MS = 20_000;
 
-// The request got NO answer by its deadline. The outcome is UNKNOWN, never
-// "failed": the request may never have left (phoenix drops a buffered push
-// that times out before the channel rejoins), may have been executed with the
-// reply lost, or may be answered after the deadline (phoenix unbinds the reply
+// The request was sent and got NO answer within `deadlineMs` of the send. The
+// outcome is UNKNOWN, never "failed": it may be lost on the way, executed with
+// the reply lost, or answered after the deadline (phoenix unbinds the reply
 // listener at the timeout, so a late reply is dropped). Copy has to say so;
 // see `friendlyError`.
 export class NoReply extends Error {
@@ -36,8 +37,10 @@ export class NoReply extends Error {
   }
 }
 
-// The request is KNOWN not sent: there is no user channel to push on (before
-// the first `joinUser`, or after a logout).
+// The request is KNOWN not sent. Either there is no user channel to push on
+// (before the first `joinUser`, or after a logout), or the link stayed down for
+// the whole deadline: phoenix buffered the push, dropped it at the timeout and
+// will not send it later.
 export class NotConnected extends Error {
   constructor() {
     super("not connected");
