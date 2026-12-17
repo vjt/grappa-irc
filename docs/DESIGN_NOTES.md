@@ -786,13 +786,24 @@ class.
 
 **Rulings, orch-ruled on w1's phase 1 and declared here so vjt can overturn
 them:**
-- **D1:** ONE `REPLY_DEADLINE_MS` (20 s) for both doors, ABOVE the server's
-  longest bounded wait. That wait is the Repo caller `timeout:` rung in
-  `config/runtime.exs`, which is the SSOT and is deliberately not restated. A
-  client deadline below the server's declares "no answer" for a request the
-  server is about to answer or has committed. phoenix's 10 s did exactly that
-  to `watchlist`, which writes the DB inside the channel process. The price is
-  that a dead link shows its error after 20 s, not 10.
+- **D1:** ONE `REPLY_DEADLINE_MS` (20 s) for both doors, ABOVE the Repo
+  caller deadline: the `timeout:` rung in `config/runtime.exs`, which is the
+  SSOT and is deliberately not restated. A client deadline below the server's
+  declares "no answer" for a request the server is about to answer or has
+  committed. phoenix's 10 s did exactly that to `watchlist`, which writes the
+  DB inside the channel process. The price is that a dead link shows its error
+  after 20 s, not 10.
+  - **The claim is per Repo call, not a total.** The rung bounds one call;
+    DBConnection arms its deadline once, at checkout, so a whole transaction
+    is one call (read, not measured: `start_deadline/5` in
+    `db_connection/holder.ex`, 2.10.2). A verb making two calls in
+    sequence can spend two rungs. `watchlist` add/del did: they read the list
+    with one call and wrote it with another, so they could still commit after
+    the client had said `NoReply` (review F3). Issue 2755 is the cure: the
+    read moved inside the write transaction, and each is one call now. That
+    call runs under `Repo.BusyRetry`, which may re-attempt it within its own
+    budget, and that ride-out is one more reason this is not stated as a
+    total.
 - **D2:** a `NoReply` line is handed back like any failure. The copy says "it
   may still have gone through", because the outcome is unknown: lost on the
   way, executed with the reply lost, or answered late (the timeout unbinds the

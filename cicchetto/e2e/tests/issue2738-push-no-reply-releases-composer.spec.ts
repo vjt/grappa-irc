@@ -13,9 +13,9 @@
 // runs for real. `/quote` is the verb because `raw` carries nothing else.
 //
 // The wait is real time: the deadline is cic's REPLY_DEADLINE_MS (20 s,
-// lib/transportFailure.ts), sized above the server's own longest bounded
-// wait, and a fake clock would put phoenix's heartbeat and reconnect timers
-// under test too.
+// lib/transportFailure.ts), sized above the server's Repo caller deadline
+// (per Repo call; see there), and a fake clock would put phoenix's heartbeat
+// and reconnect timers under test too.
 
 import { composeSend, composeTextarea, loginAs, selectChannel } from "../fixtures/cicchettoPage";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
