@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { batch, createSignal } from "solid-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, type MeResponse } from "../lib/api";
+import type { MeResponse } from "../lib/api";
+import { ApiError } from "../lib/apiError";
 import { activeAudio, closeAudio, playAudio } from "../lib/audioPlayer";
 import { channelKey } from "../lib/channelKey";
 import { setDraft } from "../lib/compose";
