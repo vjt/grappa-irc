@@ -644,9 +644,9 @@ The hold and the PART, red first on PR2's head (`00dbeb4ed`), the #347
 describe in `server_test.exs`: 14 tests, 5 red, as predicted — the JOIN
 between 001 and `+r` with a boot set and with an empty one (written at once),
 the boot channel JOINed inside the defer (written twice), and the two
-inverted PART inverted PART tests (`PART #gone` written). The forced-join PART was green
-before and after. Split by commit, the two inverted PART tests are red again on the
-JOIN commit and green on the PART one.
+inverted PART tests (`PART #gone` written). The forced-join PART was green
+before and after. Split by commit, the two inverted PART tests are red again
+on the JOIN commit and green on the PART one.
 
 The ceiling, red first on the form without it: 6 of its 7 tests red (the
 seventh, a PART cancelling a held JOIN, was already true and is covered by a
