@@ -499,8 +499,23 @@ typed by hand, one at a time. `Vhosts.record_client_source/2` keeps its check
 OUTSIDE the transaction for the opposite reason (issue 2004): it runs on every
 connect, and its value does not depend on the stored one.
 
-**Not cured: the same race across the network.** cic's `/alias` (`aliasList.ts`)
-and its mute picker (`notificationPrefs.ts`) GET a whole map, change one entry
-and PUT the map back. Two devices doing that at once still lose one change, and
-no transaction here can see it: the read is in the browser. The cure is the
-same rule at the REST door, an add/remove endpoint per entry.
+**Not cured: the same race across the network (issue 2764).** Seven cic
+writers build a whole value from a copy they read earlier and PUT it back, and
+no transaction here can see it: the read is in the browser. A change made on
+another device in between is lost. The window is the age of that copy:
+- `/alias` (`aliasList.ts`), the mute picker and `/beep`
+  (`notificationPrefs.ts`) GET just before they PUT, so the two devices have
+  to act at the same moment;
+- the notification controls of the settings drawer (`SettingsDrawer.tsx`)
+  write over the copy from the drawer's mount or the last user-topic join;
+- the display prefs, per-channel presence pins included (`displayPrefs.ts`),
+  write over local signals, with one server read per login;
+- the vhost selection (`VhostSettingsPage.tsx`) writes over the view loaded
+  when the drawer mounted;
+- the day/night theme pair (`customTheme.ts`, `ThemeGallery.tsx`) writes over
+  the pair read at login.
+
+For the last four that copy can be hours old: mute a channel on the phone,
+toggle any notification checkbox on a desktop open since the morning, and the
+mute is gone. No server event refreshes these copies. The cure is the same rule
+at the REST door, an endpoint per entry, or an event that announces the change.
