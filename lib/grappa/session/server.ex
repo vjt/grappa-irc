@@ -9013,9 +9013,10 @@ defmodule Grappa.Session.Server do
 
   # CP15 B2: record an outbound JOIN as in-flight, keyed by lowercase
   # channel for case-insensitive correlation against failure-numeric
-  # echoes (RFC 2812 §2.2). Both `Session.send_join/4` calls and the
-  # 001 RPL_WELCOME autojoin loop call through here so the tracking
-  # behavior is identical regardless of who initiated the JOIN.
+  # echoes (RFC 2812 §2.2). Every JOIN line the session frames calls
+  # through here once it is written, so the tracking behavior is identical
+  # regardless of who initiated the JOIN. One the door still holds is not
+  # in flight and does not (issue 2744, `open_pending_window/2`).
   # Label is `nil` for now — labeled-response correlation lands later.
   #
   # Lazy O(1)-amortized TTL: every insert sweeps entries older than
@@ -9023,9 +9024,10 @@ defmodule Grappa.Session.Server do
   # without a separate Process.send_after timer.
   #
   # CP17 — also flips the per-channel window state to `:pending` and
-  # broadcasts `SessionWire.window_pending/2` on the user-level topic.
-  # Single producer for both `{:send_join, _}` call and 001 RPL_WELCOME
-  # autojoin paths. Broadcast goes on `Topic.user/1` (NOT per-channel)
+  # broadcasts `SessionWire.window_pending/2` on the user-level topic, both
+  # through `open_pending_window/2`: the single producer, which the door
+  # calls on its own for a JOIN it holds.
+  # Broadcast goes on `Topic.user/1` (NOT per-channel)
   # because cic only subscribes to per-channel after seeing `:pending`
   # — chicken-and-egg if we used the channel topic. cic's userTopic.ts
   # createRoot effect joins `Topic.user/1` from boot, so delivery is
@@ -9094,7 +9096,7 @@ defmodule Grappa.Session.Server do
   # ## The race (cp15-b6-pending → failed shape, pre-F1)
   #
   #   1. cic POST /join → server.send_join (call) →
-  #      `record_in_flight_join/2` broadcasts `window_pending` on
+  #      `open_pending_window/2` broadcasts `window_pending` on
   #      `Topic.user/1`. Cic IS subscribed to user-topic at boot →
   #      `setPending(channelKey)` runs.
   #   2. Cic's `subscribe.ts:533` createEffect on
