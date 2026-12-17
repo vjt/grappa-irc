@@ -721,7 +721,13 @@ heartbeat and drops everything else.
   credited an arrow helper to the function above it.
 - **Scope of that guard, stated:** it reads `socket.ts` only. A `Channel`
   handed out by `joinUser`/`joinChannel` and pushed on elsewhere is not seen,
-  and there is none today.
+  and there is none today. Within `socket.ts`, a declaration starts at an
+  unindented line that opens with a word character (`^(?=\w)`), so a
+  column-0 statement that opens with `(`, `[` or a quote is credited to the
+  declaration above it. `^(?=\S)` would see it, but a multi-line signature
+  closes with `)` at column 0 and its body would become "(module scope)"
+  (measured: with `\S`, nine helpers land there and the classification test
+  goes red). `socket.ts` has no such statement today.
 
 **The deadline counts from the SEND, not from the call.** `Push.send()` re-arms
 the timer (`push.js:33-36`, `:98-99`). With the link up that changes nothing.
