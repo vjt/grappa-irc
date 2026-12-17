@@ -1610,6 +1610,15 @@ defmodule Grappa.UserSettingsTest do
                UserSettings.remove_ignore({:user, user.id}, "azzurra", "nobody", nil, :ascii)
     end
 
+    test "removing an absent mask creates no settings row" do
+      user = user_fixture()
+
+      assert {:ok, :not_ignored, _, []} =
+               UserSettings.remove_ignore({:user, user.id}, "azzurra", "nobody", nil, :ascii)
+
+      assert Repo.all(Settings) == []
+    end
+
     # issue 2294 — a removal is the EXACT inverse of the add that wrote the
     # entry. Naming no pattern must not delete a targeted rule the operator
     # never named, and naming the wrong one must not delete anything.

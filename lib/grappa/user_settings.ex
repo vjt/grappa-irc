@@ -705,14 +705,8 @@ defmodule Grappa.UserSettings do
   @spec get_notification_prefs(Subject.t()) :: notification_prefs()
   def get_notification_prefs({_, _} = subject) do
     case fetch_existing_or_nil(subject) do
-      nil ->
-        default_notification_prefs()
-
-      %Settings{data: data} ->
-        case data[@notification_prefs_key] do
-          %{} = stored -> stored |> merge_with_defaults() |> drop_elapsed_mutes()
-          _ -> default_notification_prefs()
-        end
+      nil -> default_notification_prefs()
+      %Settings{data: data} -> read_notification_prefs(data)
     end
   end
 
@@ -762,8 +756,9 @@ defmodule Grappa.UserSettings do
           {:ok, Settings.t()} | {:error, Ecto.Changeset.t() | :db_unavailable}
   def put_notification_prefs({_, _} = subject, prefs) when is_map(prefs) do
     with {:ok, normalized} <- validate_and_normalize_prefs(prefs, subject) do
-      stringified = stringify_prefs(normalized)
-      update_data(subject, &Map.put(&1, @notification_prefs_key, stringified))
+      update_data(subject, fn data ->
+        Map.put(data, @notification_prefs_key, normalized |> resolve_unchanged(data) |> stringify_prefs())
+      end)
     end
   end
 
@@ -1129,21 +1124,11 @@ defmodule Grappa.UserSettings do
   def add_ignore({_, _} = subject, network_slug, raw_mask, raw_text, casemapping)
       when is_binary(network_slug) and is_binary(raw_mask) and is_atom(casemapping) do
     with {:ok, entry} <- Ignore.normalize(raw_mask, raw_text, casemapping) do
-      add_normalized(subject, network_slug, entry, get_ignores(subject, network_slug))
-    end
-  end
-
-  defp add_normalized(subject, slug, entry, current) do
-    cond do
-      entry in current ->
-        {:ok, :already_ignored, entry, current}
-
-      length(current) >= @ignores_max_per_network ->
-        {:error, :list_full}
-
-      true ->
-        with {:ok, next} <- persist_ignores(subject, slug, [entry | current]),
-             do: {:ok, :added, entry, next}
+      case update_data(subject, &insert_ignore(&1, network_slug, entry)) do
+        {:ok, %Settings{data: data}} -> {:ok, :added, entry, entries_for(data[@ignores_key], network_slug)}
+        {:error, {:unchanged, current}} -> {:ok, :already_ignored, entry, current}
+        {:error, _} = error -> error
+      end
     end
   end
 
@@ -1170,42 +1155,54 @@ defmodule Grappa.UserSettings do
   def remove_ignore({_, _} = subject, network_slug, raw_mask, raw_text, casemapping)
       when is_binary(network_slug) and is_binary(raw_mask) and is_atom(casemapping) do
     with {:ok, entry} <- Ignore.normalize(raw_mask, raw_text, casemapping) do
-      remove_normalized(subject, network_slug, entry, get_ignores(subject, network_slug))
+      case update_data(subject, &delete_ignore(&1, network_slug, entry)) do
+        {:ok, %Settings{data: data}} -> {:ok, :removed, entry, entries_for(data[@ignores_key], network_slug)}
+        {:error, {:unchanged, current}} -> {:ok, :not_ignored, entry, current}
+        {:error, _} = error -> error
+      end
     end
   end
 
-  defp remove_normalized(subject, slug, entry, current) do
-    if entry in current do
-      with {:ok, next} <- persist_ignores(subject, slug, List.delete(current, entry)),
-           do: {:ok, :removed, entry, next}
-    else
-      {:ok, :not_ignored, entry, current}
+  # Both run inside `update_data/2`'s transaction: `data` is the committed
+  # blob, so the membership test, the cap and the new list all describe the
+  # state this write replaces (issue 2755). A no-op rolls back with the list it
+  # saw, so it writes nothing and leaves no settings row behind.
+  @spec insert_ignore(map(), String.t(), Ignore.t()) :: map()
+  defp insert_ignore(data, slug, entry) do
+    current = entries_for(data[@ignores_key], slug)
+
+    cond do
+      entry in current -> Repo.rollback({:unchanged, current})
+      length(current) >= @ignores_max_per_network -> Repo.rollback(:list_full)
+      true -> store_ignores(data, slug, [entry | current])
     end
   end
 
-  defp persist_ignores(subject, slug, next) do
-    with {:ok, _} <- put_ignores(subject, slug, next), do: {:ok, next}
+  @spec delete_ignore(map(), String.t(), Ignore.t()) :: map()
+  defp delete_ignore(data, slug, entry) do
+    current = entries_for(data[@ignores_key], slug)
+    if entry not in current, do: Repo.rollback({:unchanged, current})
+    store_ignores(data, slug, List.delete(current, entry))
   end
 
   # An empty per-network list deletes that network's key, and an empty map
   # deletes the whole key — a fresh subject already reads `[]`, so an explicit
   # empty would be a second spelling of the default (the put_or_delete rule).
-  defp put_ignores(subject, network_slug, entries) do
-    update_data(subject, fn data ->
-      by_network =
-        case data[@ignores_key] do
-          %{} = m -> m
-          _ -> %{}
-        end
+  @spec store_ignores(map(), String.t(), [Ignore.t()]) :: map()
+  defp store_ignores(data, slug, entries) do
+    by_network =
+      case data[@ignores_key] do
+        %{} = m -> m
+        _ -> %{}
+      end
 
-      next =
-        case entries do
-          [] -> Map.delete(by_network, network_slug)
-          _ -> Map.put(by_network, network_slug, Enum.map(entries, &Ignore.encode/1))
-        end
+    next =
+      case entries do
+        [] -> Map.delete(by_network, slug)
+        _ -> Map.put(by_network, slug, Enum.map(entries, &Ignore.encode/1))
+      end
 
-      put_or_delete(data, @ignores_key, if(next == %{}, do: nil, else: next))
-    end)
+    put_or_delete(data, @ignores_key, if(next == %{}, do: nil, else: next))
   end
 
   # ---------------------------------------------------------------------------
@@ -2296,8 +2293,12 @@ defmodule Grappa.UserSettings do
   # SQLite serialises writers at the file level, so a concurrent writer waits
   # for this commit and then reads the merged blob, instead of overwriting it
   # from a snapshot taken before it.
+  #
+  # `fun` refuses by `Repo.rollback/1` with an `abort_reason()`: nothing is
+  # written, and a row `get_or_init!/1` inserted for it is undone too.
+  @typep abort_reason :: :not_found | :list_full | {:unchanged, [Ignore.t()]} | Ecto.Changeset.t()
   @spec update_data(Subject.t(), (map() -> map())) ::
-          {:ok, Settings.t()} | {:error, :not_found | Ecto.Changeset.t() | :db_unavailable}
+          {:ok, Settings.t()} | {:error, abort_reason() | :db_unavailable}
   defp update_data(subject, fun), do: write_transaction(fn -> update_data!(subject, fun) end)
 
   # The write path MINUS the frame, for a caller already inside one (#1374
@@ -2319,9 +2320,8 @@ defmodule Grappa.UserSettings do
   # connection, extending the very contention it waits on. #523's degrade
   # contract is unchanged: sustained saturation still surfaces as
   # `{:error, :db_unavailable}` → a clean 503 (#518) at PUT /me/settings.
-  @typep write_result :: Settings.t() | :renamed | :noop
-  @spec write_transaction((-> write_result())) ::
-          {:ok, write_result()} | {:error, :not_found | Ecto.Changeset.t() | :db_unavailable}
+  @spec write_transaction((-> Settings.t())) ::
+          {:ok, Settings.t()} | {:error, abort_reason() | :db_unavailable}
   defp write_transaction(fun), do: Repo.BusyRetry.run(fn -> Repo.immediate_transaction(fun) end)
 
   # The module's only `Repo.update`. In-transaction by construction, so a
@@ -2489,6 +2489,14 @@ defmodule Grappa.UserSettings do
   @prefs_list_keys ~w(channel_messages_only private_messages_only)a
   @prefs_trigger_keys ~w(channel_messages_all channel_mentions private_messages_all)a
 
+  @spec read_notification_prefs(map()) :: notification_prefs()
+  defp read_notification_prefs(data) do
+    case data[@notification_prefs_key] do
+      %{} = stored -> stored |> merge_with_defaults() |> drop_elapsed_mutes()
+      _ -> default_notification_prefs()
+    end
+  end
+
   # Reads atom + string keys from `stored` (post-DB-roundtrip is string),
   # fills missing keys from defaults so the returned shape is always
   # the full notification_prefs() type.
@@ -2597,16 +2605,19 @@ defmodule Grappa.UserSettings do
   # Whitelists are normalized regardless of corresponding `_all` flag —
   # storing the subject's list lets the UI restore it when `_all` is
   # toggled off later.
+  #
+  # The result is not yet a `notification_prefs()`: `muted_targets` and
+  # `notification_sound` may still be `:unchanged`, which only the stored blob
+  # can settle. `resolve_unchanged/2` does that inside the write transaction.
   @spec validate_and_normalize_prefs(map(), Subject.t()) ::
-          {:ok, notification_prefs()} | {:error, Ecto.Changeset.t()}
+          {:ok, map()} | {:error, Ecto.Changeset.t()}
   defp validate_and_normalize_prefs(prefs, subject) do
     with {:ok, bools} <- cast_bools(prefs, subject),
          {:ok, lists} <- cast_lists(prefs, subject),
          {:ok, muted} <- cast_muted_targets(prefs, subject),
          {:ok, sound} <- cast_notification_sound(prefs, subject),
-         normalized = bools |> Map.merge(lists) |> resolve_unchanged(muted, sound, subject),
-         :ok <- ensure_at_least_one_trigger(normalized, subject) do
-      {:ok, normalized}
+         :ok <- ensure_at_least_one_trigger(bools, subject) do
+      {:ok, bools |> Map.merge(lists) |> Map.merge(%{muted_targets: muted, notification_sound: sound})}
     end
   end
 
@@ -2723,34 +2734,23 @@ defmodule Grappa.UserSettings do
     end
   end
 
-  # Fills whichever of the two `:unchanged`-capable keys the client omitted.
+  # Fills whichever of the two `:unchanged`-capable keys the client omitted,
+  # from the `data` `update_data/2` hands its function: the value committed when
+  # this save writes. A read taken before the transaction put back the mutes of
+  # a moment earlier and dropped one saved in between (issue 2755).
   #
-  # ONE read serves both, deliberately: the client that omits either key is an
-  # old bundle, and an old bundle omits BOTH, so a per-key resolver would pay
-  # two SELECTs for one PUT and neither would be the interesting one. It reads
-  # through `get_notification_prefs/1` rather than off the raw column because
-  # that reader is also where snoozes expire — an old client's save prunes
-  # elapsed entries as a side effect instead of writing them back.
-  @spec resolve_unchanged(map(), muted_targets() | :unchanged, String.t() | :unchanged, Subject.t()) ::
-          map()
-  defp resolve_unchanged(base, muted, sound, subject) do
-    stored = unchanged_fallback(muted, sound, subject)
+  # It goes through `read_notification_prefs/1` rather than off the raw key
+  # because that reader is also where snoozes expire — an old client's save
+  # prunes elapsed entries as a side effect instead of writing them back.
+  @spec resolve_unchanged(map(), map()) :: notification_prefs()
+  defp resolve_unchanged(normalized, data) do
+    stored = read_notification_prefs(data)
 
-    base
-    |> Map.put(:muted_targets, keep_or_take(muted, stored, :muted_targets))
-    |> Map.put(:notification_sound, keep_or_take(sound, stored, :notification_sound))
+    Map.new(normalized, fn
+      {key, :unchanged} -> {key, Map.fetch!(stored, key)}
+      entry -> entry
+    end)
   end
-
-  # `%{}` on the nothing-to-resolve arm rather than `nil`: it keeps the return
-  # a `map()` for every caller, and it is never indexed — `keep_or_take/3`
-  # touches it only on the `:unchanged` arm, which is exactly the arm that
-  # forced the read.
-  defp unchanged_fallback(muted, sound, subject) do
-    if :unchanged in [muted, sound], do: get_notification_prefs(subject), else: %{}
-  end
-
-  defp keep_or_take(:unchanged, stored, key), do: Map.fetch!(stored, key)
-  defp keep_or_take(value, _, _), do: value
 
   defp normalize_muted_targets(map, subject) when map_size(map) > @muted_targets_max_count do
     {:error,
