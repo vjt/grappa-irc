@@ -8665,8 +8665,10 @@ defmodule Grappa.Session.Server do
   # the wait can only get shorter.
   #
   # A boot channel released here stays in the boot set, so the plan JOINs it
-  # again at the `+r`: the retry, identified this time, of a JOIN a +R channel
-  # refused. `record_in_flight_join/2` leaves a `:joined` window alone.
+  # again when it fires: at the `+r` that is the identified retry of a JOIN a
+  # +R channel refused. It goes without the key the JOIN was typed with, which
+  # the boot set never carries. `record_in_flight_join/2` leaves a `:joined`
+  # window alone.
   #
   # No `elapsed_ms`: the ceiling is a constant, not a measurement (#1960).
   @spec release_held_joins(t(), [{String.t(), String.t() | nil}]) :: t()
