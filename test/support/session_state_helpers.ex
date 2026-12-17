@@ -101,10 +101,6 @@ defmodule Grappa.SessionStateHelpers do
   @spec pending_auth_timeout_ms(snapshot()) :: term()
   def pending_auth_timeout_ms(state), do: state.pending_auth_timeout_ms
 
-  @doc "How long the door holds a JOIN for the `+r`, in ms (issue 2744)."
-  @spec held_join_ceiling_ms(snapshot()) :: term()
-  def held_join_ceiling_ms(state), do: state.held_join_ceiling_ms
-
   @doc "Captured registration secret awaiting the `+r` commit, or `nil`."
   @spec pending_registration_secret(snapshot()) :: term()
   def pending_registration_secret(state), do: state.pending_registration_secret
