@@ -427,10 +427,16 @@ chown is refused, and on 2026-12-17 the first full e2e in the VM died on
 `playwright-report` before running a single spec.
 
 **Measured, 2026-12-17, joker VM (8 vCPU, 8 GiB plus 16 GiB swap), 3
-stacks, whole suite, about 32 minutes in:**
-- Progress: 360/390, 284/390 and 381/390 specs green, 0 red.
+stacks, whole suite:**
+- Wall clock: 38.3 minutes. The shards took 38.3, 31.1 and 29.9 minutes,
+  and the first one waits for no boot.
+- Result: 1168 of 1170 green and 1 skipped.
+- The one red was `issue2430-interop-bot`, a flake that already existed.
+  It reproduces on the unchanged single stack: 1 in 4 with
+  `--repeat-each`, always the first run after boot. Filed as issue 2762.
 - Peak memory: 6.5 GiB used, 1.5 GiB minimum still available, 1.3 GiB of
   swap touched.
 - Load: about 10 on 8 vCPU.
 
-The same VM ran a single stack at 438 specs in about 60 minutes.
+The same VM ran a single stack at about 7 specs a minute, which puts the
+whole suite near 100 minutes. vjt: "3 stacks is fine".
