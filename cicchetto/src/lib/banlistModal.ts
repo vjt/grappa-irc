@@ -4,11 +4,10 @@ import { moduleRoot } from "./moduleRoot";
 // #386 — ban-management modal open/close store.
 //
 // Holds the target the modal is open for — `{networkSlug, channel}` — or
-// `null` when closed. Opened by `/banlist` (compose.ts) — which ALSO fires a
-// fresh `pushChannelBanlist` re-query so the list reflects the live 367/368
-// state on open (the pre-#386 `/banlist` was fire-and-forget; the modal is the
-// re-queryable surface that supersedes the #376 inline BanlistCard, mirroring
-// how the #169 /who modal replaced the inline WHO dump).
+// `null` when closed. Setting a target is all an opener does: BanlistModal asks
+// the server for the list of every target it is given, and shows the refusal if
+// there is one (issue 2738). The modal supersedes the #376 inline BanlistCard,
+// mirroring how the #169 /who modal replaced the inline WHO dump.
 //
 // BanlistModal.tsx reads `banlistModalState()` to decide whether (and for
 // which channel) to render, pulling the current ban rows from the
@@ -28,13 +27,9 @@ export type BanlistModalTarget = { networkSlug: string; channel: string; mode: s
 const exports_ = moduleRoot(() => {
   const [banlistModalState, setBanlistModalState] = createSignal<BanlistModalTarget | null>(null);
 
-  // Returns the target it opened, so the opener can tell later, by identity,
-  // whether the modal is still on it.
-  const openBanlistModal = (
-    networkSlug: string,
-    channel: string,
-    mode: string,
-  ): BanlistModalTarget => setBanlistModalState({ networkSlug, channel, mode });
+  const openBanlistModal = (networkSlug: string, channel: string, mode: string): void => {
+    setBanlistModalState({ networkSlug, channel, mode });
+  };
 
   const closeBanlistModal = (): void => {
     setBanlistModalState(null);

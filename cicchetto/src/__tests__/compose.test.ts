@@ -331,7 +331,6 @@ vi.mock("../lib/channelDirectory", () => ({
 vi.mock("../lib/banlistModal", () => ({
   openBanlistModal: vi.fn(),
   closeBanlistModal: vi.fn(),
-  banlistModalState: vi.fn(),
 }));
 
 // #1251 — compose decides "list QUERY vs mode change" from the network's 005
@@ -4560,20 +4559,22 @@ describe("compose submit — channel ops verbs", () => {
     expect(result).toEqual({ ok: true });
   });
 
-  it("/banlist opens the ban modal and re-queries the ban list", async () => {
+  // The modal asks for its list (BanlistModal.test.tsx pins the one query); a
+  // command that asked too would put two overlapping queries on the wire.
+  it("/banlist opens the ban modal inside the submit, and leaves the query to it", async () => {
     localStorage.setItem("grappa-token", "tok");
     const socket = await import("../lib/socket");
     const banlistModal = await import("../lib/banlistModal");
     const compose = await import("../lib/compose");
     const k = channelKey("freenode", "#a");
     compose.setDraft(k, "/banlist");
-    const result = await compose.submit(k, "freenode", "#a");
+    const submitted = compose.submit(k, "freenode", "#a");
 
-    // #386 — /banlist is now the modal surface (supersedes the inline card):
-    // open it AND fire a fresh 367/368 re-query so the list is live on open.
+    // Before any await: issue 1831's e2e needs the scrim mounted under the
+    // finger to mean anything.
     expect(banlistModal.openBanlistModal).toHaveBeenCalledWith("freenode", "#a", "b");
-    expect(socket.pushChannelBanlist).toHaveBeenCalledWith(1, "#a", "b");
-    expect(result).toEqual({ ok: true });
+    expect(await submitted).toEqual({ ok: true });
+    expect(socket.pushChannelBanlist).not.toHaveBeenCalled();
   });
 
   // #536/#1251 — the list-QUERY interception moved from the pure parser to
@@ -4581,7 +4582,7 @@ describe("compose submit — channel ops verbs", () => {
   // sides of the decision: a letter this network lists opens the modal, and
   // a letter it does not stays a raw MODE on the wire.
   describe("#1251 list-mode query interception", () => {
-    it("/mode #chan +b opens the list modal and re-queries — no raw MODE", async () => {
+    it("/mode #chan +b opens the list modal — no raw MODE, no query of its own", async () => {
       localStorage.setItem("grappa-token", "tok");
       const socket = await import("../lib/socket");
       const banlistModal = await import("../lib/banlistModal");
@@ -4591,7 +4592,7 @@ describe("compose submit — channel ops verbs", () => {
       const result = await compose.submit(k, "freenode", "#a");
 
       expect(banlistModal.openBanlistModal).toHaveBeenCalledWith("freenode", "#a", "b");
-      expect(socket.pushChannelBanlist).toHaveBeenCalledWith(1, "#a", "b");
+      expect(socket.pushChannelBanlist).not.toHaveBeenCalled();
       expect(socket.pushChannelMode).not.toHaveBeenCalled();
       expect(result).toEqual({ ok: true });
     });
@@ -4606,7 +4607,7 @@ describe("compose submit — channel ops verbs", () => {
       const result = await compose.submit(k, "freenode", "#a");
 
       expect(banlistModal.openBanlistModal).toHaveBeenCalledWith("freenode", "#a", "z");
-      expect(socket.pushChannelBanlist).toHaveBeenCalledWith(1, "#a", "z");
+      expect(socket.pushChannelBanlist).not.toHaveBeenCalled();
       expect(socket.pushChannelMode).not.toHaveBeenCalled();
       expect(result).toEqual({ ok: true });
     });
@@ -5120,8 +5121,7 @@ describe("compose submit — /topic branches", () => {
 // Promise and are AWAITED in compose, exactly like op/deop/kick/ban/mode and
 // the S21 /topic -delete above. `dispatch_subject_verb/3` always replies
 // `{:reply, :ok | {:error, %{error}}}` for every one, so awaiting never hangs.
-// (banlist stays fire-and-forget by design — its errors surface via the
-// 367/368 numerics; that rationale does not hold for these.)
+// (banlist is not here: BanlistModal makes that query and shows its refusal.)
 describe("compose submit — S6 no-silent-drop: invite + query verbs surface rejections", () => {
   // Each case drives one verb through a REJECTED push and asserts the failure
   // surfaces inline as { error } — NOT a green ✓ — and the draft is preserved
@@ -5202,64 +5202,6 @@ describe("issue 2738 — a push with no answer releases the composer", () => {
       expect(compose.isQueueFull(k)).toBe(false);
     },
   );
-});
-
-// issue 2738 — the three spellings of a list query. The server refuses one in
-// the push reply and nowhere else, so a dropped reply reported success over a
-// modal that loaded forever. Now it is the composer's banner, and the modal
-// closes rather than stay in front of it.
-describe("issue 2738 — a refused list query reaches the composer", () => {
-  const k = channelKey("freenode", "#a");
-  const opened = { networkSlug: "freenode", channel: "#a", mode: "b" };
-
-  async function refused(draft: string, onScreen: typeof opened | null) {
-    localStorage.setItem("grappa-token", "tok");
-    const socket = await import("../lib/socket");
-    const banlistModal = await import("../lib/banlistModal");
-    const { NoReply, REPLY_DEADLINE_MS } = await import("../lib/transportFailure");
-    const { friendlyError } = await import("../lib/friendlyError");
-    const compose = await import("../lib/compose");
-    const err = new NoReply(REPLY_DEADLINE_MS);
-    vi.mocked(socket.pushChannelBanlist).mockRejectedValueOnce(err);
-    vi.mocked(banlistModal.openBanlistModal).mockReturnValueOnce(opened);
-    vi.mocked(banlistModal.banlistModalState).mockReturnValueOnce(onScreen);
-
-    compose.setDraft(k, draft);
-    const result = await compose.submit(k, "freenode", "#a");
-    expect(result).toEqual({ error: friendlyError(err) });
-    expect(compose.getDraft(k)).toBe(draft);
-    return banlistModal;
-  }
-
-  it.each(["/banlist", "/mode #a +b", "/mode +b"])("%s", async (draft) => {
-    const banlistModal = await refused(draft, opened);
-    expect(banlistModal.closeBanlistModal).toHaveBeenCalledTimes(1);
-  });
-
-  it("leaves the modal alone when the operator has moved it to another list", async () => {
-    const banlistModal = await refused("/banlist", { ...opened, mode: "z" });
-    expect(banlistModal.closeBanlistModal).not.toHaveBeenCalled();
-  });
-
-  // issue 1831's e2e needs the scrim mounted under the finger to mean anything.
-  it("the modal opens without waiting for the server", async () => {
-    localStorage.setItem("grappa-token", "tok");
-    const socket = await import("../lib/socket");
-    const banlistModal = await import("../lib/banlistModal");
-    const compose = await import("../lib/compose");
-    let answer: () => void = () => {};
-    vi.mocked(socket.pushChannelBanlist).mockReturnValueOnce(
-      new Promise<void>((resolve) => {
-        answer = resolve;
-      }),
-    );
-
-    compose.setDraft(k, "/banlist");
-    const submitted = compose.submit(k, "freenode", "#a");
-    expect(banlistModal.openBanlistModal).toHaveBeenCalledWith("freenode", "#a", "b");
-    answer();
-    expect(await submitted).toEqual({ ok: true });
-  });
 });
 
 describe("compose submit — info verbs (TODO stubs)", () => {
@@ -6644,7 +6586,6 @@ describe("#1396 — dispatch characterization over every arm", () => {
             "networks.networkIdBySlug("freenode")",
             "networks.networkIdBySlug("freenode")",
             "selection.selectedChannel()",
-            "socket.pushChannelBanlist(1, "#a", "b")",
           ],
           "result": {
             "ok": true,
