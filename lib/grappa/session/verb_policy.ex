@@ -1,7 +1,9 @@
 defmodule Grappa.Session.VerbPolicy do
   @moduledoc """
   Issue 2728 — every request `Grappa.Session.Server` answers says, in one
-  table, what it may do before the network has registered us.
+  table, what it may do before the link is ready. "Ready" is the last phase
+  of the server's `link_phase/1` (`:no_client | :unregistered | :deferring |
+  :ready`, issue 2744): registered, and the join plan has fired.
 
   The table is the server's `@verb_policy` attribute, `%{tag => policy}`,
   where the tag is the request's atom, or the first element of its tuple.
@@ -19,7 +21,11 @@ defmodule Grappa.Session.VerbPolicy do
   untagged heads are counted too, and the only one allowed is the
   registration gate itself — exactly one `handle_call/3`, no `handle_cast/2`.
 
-  The policies (`t:t/0`) are the verb's SHAPE relative to registration:
+  The policies (`t:t/0`) are the verb's SHAPE relative to those phases.
+  `:needs_registered` and `:desired_state` draw their line at 001, so
+  `:deferring` (registered, the join plan still waiting for the `+r`) is
+  already like `:ready` for them. `:held` and `:local_first` reach past 001,
+  into `:deferring`. `:local` draws none:
 
     * `:needs_registered` — writes a line, and there is nothing worth doing
       without it. Refused with `{:error, :not_registered}` until 001, before
@@ -37,11 +43,10 @@ defmodule Grappa.Session.VerbPolicy do
 
   Only `:needs_registered` is read by code, in the gate head. The other four
   exist so the choice is made and written down per verb: what a verb in them
-  does in the window lives in its own clause, which asks the server's
-  `link_phase/1` (`:no_client | :unregistered | :deferring | :ready`).
+  does before `:ready` lives in its own clause.
   """
 
-  @typedoc "What a `Session.Server` request may do before 001."
+  @typedoc "What a `Session.Server` request may do before the link is `:ready` (`link_phase/1`)."
   @type t :: :needs_registered | :held | :local_first | :desired_state | :local
 
   @policies [:needs_registered, :held, :local_first, :desired_state, :local]

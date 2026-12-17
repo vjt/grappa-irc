@@ -120,10 +120,10 @@ defmodule GrappaWeb.ChannelsController do
   `:join_failed` event with numeric=475 → cic surfaces the failure
   in the synthetic pseudo-row (state=:failed).
 
-  issue 2114 / issue 2703 — a JOIN that arrives before the session has
-  registered (no Client yet in the reconnect backoff, or a socket that is
-  up before 001) is 202 as well, not 400: the session holds it and sends
-  it at 001 (or at the #347 +r defer), and the `:pending` window this
+  issue 2114 / issue 2703 / issue 2744 — a JOIN that arrives before the
+  session has fired its join plan (`Grappa.Session.send_join/4` lists the
+  three cases) is 202 as well, not 400: the session holds it and sends it
+  when it can, and the `:pending` window this
   returns behind is the honest state either way. A `DELETE` for the same
   channel before the JOIN goes out cancels it. The 400 `not_connected` is
   left to the case the session cannot outlive.
