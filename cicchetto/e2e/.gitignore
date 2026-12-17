@@ -19,3 +19,5 @@ bun.lock
 
 # OS
 .DS_Store
+# Per-stack Playwright output + run logs of `scripts/integration.sh --stacks N`.
+stacks/

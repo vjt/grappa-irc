@@ -223,6 +223,36 @@ e2e_export_uid() {
     fi
 }
 
+# The identity of ONE e2e stack, so several can share a docker daemon
+# (`integration.sh --stacks N`). E2E_STACK unset is the single stack the
+# suite always ran: project `grappa-e2e`, testnet block 172.30, state under
+# runtime/e2e, Playwright output beside the specs. E2E_STACK=k gives stack k
+# its own project, its own testnet address block (the testnet's static IPs
+# are load-bearing, see cicchetto/e2e/infra/compose.yaml) and its own two
+# host directories. Every variable is read by cicchetto/e2e/compose.yaml.
+# The output directories are created here and not left to docker: a bind
+# source docker has to create itself is chowned to root, and on a virtiofs
+# share (the joker build VM) that chown is refused and the run dies.
+e2e_stack_env() {
+    local e2e_dir="$SRC_ROOT/cicchetto/e2e"
+    if [ -z "${E2E_STACK:-}" ]; then
+        export COMPOSE_PROJECT_NAME=grappa-e2e
+        export TESTNET_NET=172.30 TESTNET_NET6=fd00:a22e
+        export E2E_STATE_DIR="$SRC_ROOT/runtime/e2e"
+        export E2E_OUT_DIR="$e2e_dir"
+    else
+        case "$E2E_STACK" in
+            [1-9]) ;;
+            *) die "E2E_STACK must be a single digit 1-9, got '$E2E_STACK'" ;;
+        esac
+        export COMPOSE_PROJECT_NAME="grappa-e2e-$E2E_STACK"
+        export TESTNET_NET="10.$((230 + E2E_STACK))" TESTNET_NET6="fd00:a22e:$E2E_STACK"
+        export E2E_STATE_DIR="$SRC_ROOT/runtime/e2e/stack-$E2E_STACK"
+        export E2E_OUT_DIR="$e2e_dir/stacks/$E2E_STACK"
+    fi
+    mkdir -p "$E2E_OUT_DIR/test-results" "$E2E_OUT_DIR/playwright-report"
+}
+
 # Force-remove e2e-ephemeral paths even when a prior container run left
 # ROOT-OWNED files behind: plain rm first, then non-interactive sudo for
 # whatever survives. Never blocks — it warns and lets the next compose

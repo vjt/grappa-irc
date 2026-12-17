@@ -21,6 +21,14 @@
 #   - On EVERY exit, green included, it writes a gap census beside them
 #     (#1429): the same streams, scanned in flight, a few KB.
 #   - KEEP_STACK=1 opts out of the tear-down for iterative debugging.
+#   - --stacks N (FIRST argument, 2-9) runs the suite as N Playwright
+#     shards, each on its own stack (E2E_STACK=k, see e2e_stack_env in
+#     _lib.sh), all at once. The bring-ups take turns under one flock,
+#     because the stacks share the repo's _build and cicchetto/node_modules
+#     through their /app binds and those are written while a stack boots;
+#     the test runs then overlap. Stack k logs to
+#     cicchetto/e2e/stacks/k/run.log; the exit code is nonzero when any
+#     shard failed. CI keeps one shard per job and does not use it.
 #
 # Canonical "which test runner do I use?" + e2e cascade-vs-flake-vs-real-bug
 # triage runbook: docs/TESTING.md.
@@ -31,7 +39,53 @@ set -euo pipefail
 . "$(dirname "$0")/_lib.sh"
 
 E2E_DIR="$SRC_ROOT/cicchetto/e2e"
-TESTNET="$(cd "$(dirname "$0")" && pwd)/testnet.sh"
+SCRIPTS_DIR="$(cd "$(dirname "$0")" && pwd)"
+TESTNET="$SCRIPTS_DIR/testnet.sh"
+
+run_stacks() {
+    local n="$1"
+    shift
+    case "$n" in
+        [2-9]) ;;
+        *) die "--stacks takes a count from 2 to 9, got '$n'" ;;
+    esac
+    [ -z "${E2E_STACK:-}" ] || die "--stacks cannot run inside E2E_STACK=$E2E_STACK"
+    command -v flock >/dev/null 2>&1 || die "--stacks needs flock (util-linux)"
+    local arg
+    for arg in "$@"; do
+        case "$arg" in
+            --shard|--shard=*) die "--stacks assigns the shards itself; drop $arg" ;;
+        esac
+    done
+    local lock="$SRC_ROOT/runtime/e2e/stacks.lock" k rc failed=0
+    local -a pids=()
+    mkdir -p "$SRC_ROOT/runtime/e2e"
+    for k in $(seq 1 "$n"); do
+        mkdir -p "$E2E_DIR/stacks/$k"
+        E2E_STACK="$k" E2E_STACK_LOCK="$lock" \
+            "$SCRIPTS_DIR/integration.sh" --shard="$k/$n" "$@" \
+            >"$E2E_DIR/stacks/$k/run.log" 2>&1 &
+        pids+=("$!")
+        echo "stack $k/$n: pid $! → cicchetto/e2e/stacks/$k/run.log"
+    done
+    for k in $(seq 1 "$n"); do
+        rc=0
+        wait "${pids[$((k - 1))]}" || rc=$?
+        echo "stack $k/$n: exit $rc — $(grep -E '^ +[0-9]+ (passed|failed|flaky|skipped)' "$E2E_DIR/stacks/$k/run.log" | tr -s ' ' | tr '\n' ',' | sed 's/,$//')"
+        [ "$rc" -eq 0 ] || failed=1
+    done
+    return "$failed"
+}
+
+if [ "${1:-}" = "--stacks" ]; then
+    shift
+    count="${1:-}"
+    shift || true
+    run_stacks "$count" "$@"
+    exit $?
+fi
+
+e2e_stack_env
 
 # Export the single-source version here too, NOT only in testnet.sh: the
 # `docker compose run playwright-runner` below re-resolves the stack.
@@ -47,7 +101,7 @@ export GRAPPA_VERSION
 GRAPPA_CREDITS="$("$SRC_ROOT/infra/packaging/credits.sh")"
 export GRAPPA_CREDITS
 
-LOG_DIR="$E2E_DIR/container-logs"
+LOG_DIR="$E2E_OUT_DIR/container-logs"
 CENSUS_FILE="$LOG_DIR/gap-scan.tsv"
 SCAN_AWK="$(cd "$(dirname "$0")" && pwd)/log-gap-scan.awk"
 
@@ -197,7 +251,7 @@ cleanup() {
         "$TESTNET" down 2>&1 || true
     else
         echo "KEEP_STACK=1 — leaving stack up. Tear down with:"
-        echo "  scripts/testnet.sh down"
+        echo "  ${E2E_STACK:+E2E_STACK=$E2E_STACK }scripts/testnet.sh down"
     fi
 }
 trap cleanup EXIT
@@ -209,22 +263,36 @@ trap cleanup EXIT
 e2e_export_uid
 
 # Bring up the testnet (idempotent — kills any leftover containers
-# first; rebuilds bahamut + grappa images as needed).
-"$TESTNET" up
+# first; rebuilds bahamut + grappa images as needed), then build the runner
+# image — e2e-suite-specific, not part of the testnet stack contract, hence
+# separate from `testnet up`. The #2430 e2e-bot too: `compose run` builds a
+# dependency only when its image is MISSING, so a changed e2e-bot/ would
+# otherwise run as the stale image a previous run left.
+bring_up() {
+    "$TESTNET" up
+    (cd "$E2E_DIR" && docker compose build playwright-runner e2e-bot)
+}
+
+# Under --stacks the bring-ups take turns (see the header); the runs do not.
+if [ -n "${E2E_STACK_LOCK:-}" ]; then
+    exec {stack_lock_fd}>"$E2E_STACK_LOCK"
+    flock "$stack_lock_fd"
+    bring_up
+    flock -u "$stack_lock_fd"
+    exec {stack_lock_fd}>&-
+else
+    bring_up
+fi
 
 cd "$E2E_DIR"
 
-# Build the runner image — e2e-suite-specific, not part of the testnet
-# stack contract, hence separate from `testnet up`. The #2430 e2e-bot too:
-# `compose run` builds a dependency only when its image is MISSING, so a
-# changed e2e-bot/ would otherwise run as the stale image a previous run left.
-docker compose build playwright-runner e2e-bot
-
 # Run the test suite; `compose run` exit code propagates. `--name
 # e2e-runner` keeps the container's docker-DNS PTR SHORT — do not drop it.
+# Stack k appends `-k`: name plus network suffix (`.grappa-e2e-k_grappa-e2e`)
+# is 36 chars, well inside bahamut's 63-char HOSTLEN.
 # Why: docs/OPERATIONS.md § "Developer and deploy scripts (scripts/*.sh)".
 #
 # compose run treats everything after the service name as the override
 # command, so the image's CMD is re-stated here and extra args (e.g.
 # `--grep mN-`) appended.
-docker compose run --rm --name e2e-runner playwright-runner npx playwright test "$@"
+docker compose run --rm --name "e2e-runner${E2E_STACK:+-$E2E_STACK}" playwright-runner npx playwright test "$@"

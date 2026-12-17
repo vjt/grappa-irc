@@ -53,6 +53,8 @@ if [ ! -f "$E2E_DIR/infra/.env" ]; then
     cp "$E2E_DIR/infra/.env.example" "$E2E_DIR/infra/.env"
 fi
 
+e2e_stack_env
+
 cmd="${1:-}"
 shift || true
 
@@ -64,8 +66,8 @@ case "$cmd" in
         e2e_export_uid
         mkdir -p \
             "$REPO_ROOT/runtime/bun-cache" \
-            "$SRC_ROOT/runtime/e2e/cicchetto-dist" \
-            "$SRC_ROOT/runtime/e2e/grappa-runtime"
+            "$E2E_STATE_DIR/cicchetto-dist" \
+            "$E2E_STATE_DIR/grappa-runtime"
 
         cd "$E2E_DIR"
         # Tear down first so the bring-up inherits a clean slate: a leftover
@@ -74,10 +76,10 @@ case "$cmd" in
         docker compose down -v --remove-orphans 2>&1 | tail -5 || true
         # e2e_force_rm, not plain rm — a prior run can leave these root-owned
         # (see _lib.sh).
-        e2e_force_rm "$SRC_ROOT/runtime/e2e/grappa-runtime" "$SRC_ROOT/runtime/e2e/cicchetto-dist"
+        e2e_force_rm "$E2E_STATE_DIR/grappa-runtime" "$E2E_STATE_DIR/cicchetto-dist"
         mkdir -p \
-            "$SRC_ROOT/runtime/e2e/cicchetto-dist" \
-            "$SRC_ROOT/runtime/e2e/grappa-runtime"
+            "$E2E_STATE_DIR/cicchetto-dist" \
+            "$E2E_STATE_DIR/grappa-runtime"
 
         # Phase 1: seeder oneshot, booted alone and via `compose run --rm`
         # (NOT `up --wait`).
@@ -91,13 +93,13 @@ case "$cmd" in
         # registration-wizard e2e polls for the NickServ AUTH code.
         docker compose up --build --wait hub leaf-v4 leaf-v6 services solanum-test2 grappa-test nginx-test mailpit
         echo
-        echo "testnet up. ports: nginx=http://nginx-test, irc=bahamut-test:6667 (in-network only)"
-        echo "tear down: scripts/testnet.sh down"
+        echo "testnet $COMPOSE_PROJECT_NAME up. ports: nginx=http://nginx-test, irc=bahamut-test:6667 (in-network only)"
+        echo "tear down: ${E2E_STACK:+E2E_STACK=$E2E_STACK }scripts/testnet.sh down"
         ;;
     down)
         cd "$E2E_DIR"
         docker compose down -v --remove-orphans
-        e2e_force_rm "$SRC_ROOT/runtime/e2e/grappa-runtime" "$SRC_ROOT/runtime/e2e/cicchetto-dist"
+        e2e_force_rm "$E2E_STATE_DIR/grappa-runtime" "$E2E_STATE_DIR/cicchetto-dist"
         ;;
     status)
         cd "$E2E_DIR"
@@ -112,7 +114,8 @@ case "$cmd" in
         # the netcat host (alpine, already on the grappa-e2e bridge).
         # Auto-opers so /links + /stats l show real link state; output is raw
         # IRC wire.
-        docker exec grappa-e2e-nginx sh -c '{
+        cd "$E2E_DIR"
+        docker compose exec -T nginx-test sh -c '{
             echo "NICK probe-$$";
             echo "USER probe 0 * :probe";
             sleep 1;
