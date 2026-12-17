@@ -1563,7 +1563,7 @@ defmodule Grappa.Session do
     # message. A name with no comma is a list-of-one. Fail the WHOLE line if
     # ANY element is malformed (no partial JOIN). #537 — the elements ship
     # RAW (wire stays as-typed); the Session.Server folds each window KEY
-    # network-aware in `record_in_flight_join/2` (only it knows CASEMAPPING).
+    # network-aware in `open_pending_window/2` (only it knows CASEMAPPING).
     with true <- safe_join_key?(key),
          {:ok, channels} <- validate_join_channels(String.split(channel, ",")) do
       call_session(subject, network_id, {:send_join, channels, normalize_join_key(key)})

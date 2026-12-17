@@ -27,7 +27,7 @@ defmodule Grappa.Session.WindowState do
   This module is the storage for that invariant. Every state
   transition emitted by `Session.Server.apply_effects/2`
   (`:joined`, `:join_failed`, `:kicked`, `:parted`) AND the
-  `record_in_flight_join/2` `:pending` write goes through one of
+  `open_pending_window/2` `:pending` write goes through one of
   the 5 mutators here.
 
   ## Pure data, no process
@@ -184,10 +184,10 @@ defmodule Grappa.Session.WindowState do
 
   @doc """
   Marks `channel` as `:pending`. Called by
-  `Session.Server.record_in_flight_join/2` (CP17) when an outbound
-  JOIN is recorded as in-flight — the `{:send_join, [ch, …], key}` call
-  (once per channel in the list — #382) and the 001 RPL_WELCOME autojoin
-  loop both converge here.
+  `Session.Server.open_pending_window/2` (CP17) when a JOIN is written, or
+  when the door holds one (issue 2744) — the `{:send_join, [ch, …], key}`
+  call (once per channel in the list — #382) and the 001 RPL_WELCOME
+  autojoin loop both converge here.
 
   Does NOT touch `failure_reasons` / `failure_numerics` /
   `kicked_meta`. A retry after a previous `:failed` deliberately
