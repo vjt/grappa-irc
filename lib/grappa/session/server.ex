@@ -401,8 +401,8 @@ defmodule Grappa.Session.Server do
     surface).
   - `:parked` — T32 disconnect/connect: connection is intentionally idle
     (B3 wires the broadcast).
-  - `:pending` — outbound JOIN recorded as in-flight (CP17). Written
-    by `record_in_flight_join/2`; cleared when the channel transitions
+  - `:pending` — a JOIN we wrote, or one the door still holds (CP17).
+    Written by `open_pending_window/2`; cleared when the channel transitions
     to `:joined` / `:failed` / `:kicked` or removed on PART. Broadcast
     on `Topic.user/1` (NOT per-channel — chicken-and-egg: cic only
     subscribes to per-channel after seeing `:pending`).
@@ -588,7 +588,7 @@ defmodule Grappa.Session.Server do
           # identical lifetime + supervision (in-process struct,
           # derived on boot from autojoin's natural transition flow
           # per Q5; no persistence). CP17 made `:pending` explicit
-          # (written by `record_in_flight_join/2`); self-JOIN echo
+          # (written by `open_pending_window/2`); self-JOIN echo
           # writes :joined; B2 adds :failed, B3 adds :kicked /
           # :parted / :parked. Absence after PART = :archived (derived
           # externally by cic from the archive surface, B4). See
@@ -3356,12 +3356,12 @@ defmodule Grappa.Session.Server do
   def handle_call({:send_join, channels, key}, _, state)
       when is_list(channels) and (is_nil(key) or is_binary(key)) do
     # PHASE-1 (post-cr-review cluster): converted from cast to call so
-    # the `window_pending` broadcast inside `record_in_flight_join/2`
+    # the `window_pending` broadcast inside `open_pending_window/2`
     # fires BEFORE the REST controller returns 202. Pre-conversion the
     # cast sat in the Session.Server mailbox under CI load, delaying
     # the broadcast by >5s and making cp15-b6-kicked time out at the
     # sidebar-row assertion. See `Session.send_join/4` doc for the full
-    # rationale. Reply `:ok` AFTER `record_in_flight_join` so the
+    # rationale. Reply `:ok` AFTER `open_pending_window` so the
     # caller's wall clock includes the broadcast.
     #
     # #382: `channels` is the canonical-folded list from
@@ -3607,26 +3607,17 @@ defmodule Grappa.Session.Server do
   #   * `:deferring` — for a channel we are in (a forced join, or a JOIN the
   #     door released at its ceiling), and for one whose released JOIN has no
   #     answer yet, by the rule `:ready` follows. A JOIN still held and a boot
-  #     channel the plan has not JOINed are neither. `prev` is the state
-  #     before this PART's local cleanup, which has already dropped the
-  #     channel from `members` and from the queue.
+  #     channel the plan has not JOINed are neither: a JOIN is in flight from
+  #     the moment its line is written. `prev` is the state before this PART's
+  #     local cleanup, which has already dropped the channel from `members`.
   #   * before 001 — never: we are in no channel.
   @spec part_on_wire?(link_phase(), t(), String.t()) :: boolean()
   defp part_on_wire?(:ready, _, _), do: true
 
   defp part_on_wire?(:deferring, prev, chan_key),
-    do: Map.has_key?(prev.members, chan_key) or join_unanswered?(prev, chan_key)
+    do: Map.has_key?(prev.members, chan_key) or Map.has_key?(prev.in_flight_joins, chan_key)
 
   defp part_on_wire?(_, _, _), do: false
-
-  # Issue 2744 — a JOIN of `chan_key` is on the wire and nothing answered it.
-  # The hold records its JOIN in flight too (`hold_for_plan/4`), so an entry
-  # still in the queue is the one that has NOT been written.
-  @spec join_unanswered?(t(), String.t()) :: boolean()
-  defp join_unanswered?(state, chan_key) do
-    Map.has_key?(state.in_flight_joins, chan_key) and
-      not Enum.any?(queued_joins(state), fn {c, _} -> fold_key(state, c) == chan_key end)
-  end
 
   # Deferred Client.start_link/1 from `handle_continue({:start_client, _}, _)`'s
   # backoff branch. Pairs with the Backoff lookup at start: when the
@@ -8823,7 +8814,7 @@ defmodule Grappa.Session.Server do
   # Inside the defer the wait has a ceiling of its own, shorter than the boot
   # set's (`@held_join_ceiling_ms`): armed here for a JOIN that arrives there,
   # and at 001 for one that was already held.
-  # `record_in_flight_join/2` opens the window `:pending` exactly as the
+  # `open_pending_window/2` opens the window `:pending` exactly as the
   # accepted path does, and the reply is `:ok` (202), because "queued, not
   # yet joined" is what `:pending` already means.
   #
@@ -8851,7 +8842,7 @@ defmodule Grappa.Session.Server do
 
         state =
           Enum.reduce(channels, state, fn channel, acc ->
-            acc |> queue_join(channel, key) |> record_in_flight_join(channel)
+            acc |> queue_join(channel, key) |> open_pending_window(channel)
           end)
 
         if phase == :deferring, do: :ok = arm_held_join_ceiling(Enum.map(channels, &{&1, key}))
@@ -8975,9 +8966,7 @@ defmodule Grappa.Session.Server do
 
   # issue 2703 — forget the held JOIN for one network-folded channel KEY, if
   # there is one. The supersede half of `queue_join/3`, and the whole of what a
-  # PART owes the queue. The in-flight entry the hold recorded is left to the
-  # lazy TTL sweep, as it is for a PART that overtakes a JOIN already on the
-  # wire.
+  # PART owes the queue: a JOIN that was never written is not in flight.
   @spec dequeue_join(t(), String.t()) :: t()
   defp dequeue_join(state, chan_key) do
     kept = Enum.reject(queued_joins(state), fn {c, _} -> fold_key(state, c) == chan_key end)
@@ -9061,27 +9050,34 @@ defmodule Grappa.Session.Server do
       |> Map.new()
 
     # #537 — fold the window KEY network-aware HERE (callers pass RAW from
-    # the facade, or the ASCII-canonical autojoin set). The `key` is used
-    # for the in_flight_joins map, the window_state, AND the window_pending
+    # the facade, or the ASCII-canonical autojoin set), as
+    # `open_pending_window/2` does for the window_state AND the window_pending
     # broadcast (channels have no separate display form — option B), so the
     # self-JOIN echo (EventRouter, network-folded) resolves the SAME key.
     key = fold_key(state, channel)
-    entry = {key, now_ms, nil}
-    in_flight_joins = Map.put(swept, key, entry)
+
+    open_pending_window(
+      %{state | in_flight_joins: Map.put(swept, key, {key, now_ms, nil})},
+      channel
+    )
+  end
+
+  # Issue 2744 — the window half of the above, and the whole of what a JOIN
+  # the door holds owes at once (`hold_for_plan/4`): its in-flight entry comes
+  # with its line. Recorded at the hold, the entry told a PART inside the +r
+  # defer that a JOIN nobody had written was waiting for an answer.
+  @spec open_pending_window(t(), String.t()) :: t()
+  defp open_pending_window(state, channel) do
+    key = fold_key(state, channel)
 
     case WindowState.state_of(state.window_state, key) do
       :joined ->
         # Idempotent re-JOIN: don't downgrade state + don't broadcast.
-        %{state | in_flight_joins: in_flight_joins}
+        state
 
       _ ->
         :ok = Broadcaster.to_user(state, SessionWire.window_pending(state.network_slug, key))
-
-        %{
-          state
-          | in_flight_joins: in_flight_joins,
-            window_state: WindowState.set_pending(state.window_state, key)
-        }
+        %{state | window_state: WindowState.set_pending(state.window_state, key)}
     end
   end
 

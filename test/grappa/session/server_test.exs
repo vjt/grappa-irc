@@ -2140,6 +2140,40 @@ defmodule Grappa.Session.ServerTest do
       :ok = GenServer.stop(pid, :normal, 1_000)
     end
 
+    # Issue 2744 — a JOIN is in flight from the moment its line is written,
+    # not from the moment the door holds it. The PART rule inside the defer
+    # reads that entry, so a false one puts a 442 on the wire or loses a PART.
+    test "a second PART of a JOIN the door never wrote stays off the wire (issue 2744)" do
+      {server, user, network, pid} = inside_defer([])
+
+      assert :ok = Session.send_join({:user, user.id}, network.id, "#late", nil)
+      assert :ok = Session.send_part({:user, user.id}, network.id, "#late", nil)
+      assert :ok = Session.send_part({:user, user.id}, network.id, "#late", nil)
+      wire_barrier(server, pid, "w2744-twice")
+
+      refute "PART #late\r\n" in IRCServer.sent_lines(server),
+             "a PART was written for a JOIN that never left"
+
+      :ok = GenServer.stop(pid, :normal, 1_000)
+    end
+
+    test "a PART follows a released JOIN even when the same JOIN is held again (issue 2744)" do
+      # The first JOIN left at the ceiling and has no answer yet, so the ircd
+      # may still put us in: the second one, held, does not take that away.
+      {server, user, network, pid} = inside_defer([])
+
+      assert :ok = Session.send_join({:user, user.id}, network.id, "#late", nil)
+      :ok = held_ceiling(pid, [{"#late", nil}])
+      assert :ok = Session.send_join({:user, user.id}, network.id, "#late", nil)
+      assert :ok = Session.send_part({:user, user.id}, network.id, "#late", nil)
+      wire_barrier(server, pid, "w2744-held-again")
+
+      assert Enum.filter(IRCServer.sent_lines(server), &String.ends_with?(&1, " #late\r\n")) ==
+               ["JOIN #late\r\n", "PART #late\r\n"]
+
+      :ok = GenServer.stop(pid, :normal, 1_000)
+    end
+
     test "a PART inside the defer of a channel the ircd put us in is written (issue 2744)" do
       # The one channel we can be IN during the defer is one this session did
       # not JOIN: a forced join (SAJOIN, a services auto-join) reaches us as
