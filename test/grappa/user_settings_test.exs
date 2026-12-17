@@ -1528,6 +1528,10 @@ defmodule Grappa.UserSettingsTest do
       assert {:error, :list_full} =
                UserSettings.add_ignore({:user, user.id}, "azzurra", "one-more", nil, :ascii)
 
+      # An entry already on the full list adds nothing, so the cap does not apply.
+      assert {:ok, :already_ignored, _, _} =
+               UserSettings.add_ignore({:user, user.id}, "azzurra", "n1", nil, :ascii)
+
       # The cap is per network: another network is untouched.
       assert {:ok, _, _, _} = UserSettings.add_ignore({:user, user.id}, "ircnet", "fine", nil, :ascii)
     end

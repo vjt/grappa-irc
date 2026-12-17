@@ -2442,6 +2442,7 @@ defmodule Grappa.UserSettings do
   end
 
   defp validate_pattern(_, _), do: :ok
+
   # ---------------------------------------------------------------------------
   # notification_prefs helpers
   # ---------------------------------------------------------------------------
