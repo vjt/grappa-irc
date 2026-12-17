@@ -592,9 +592,11 @@ relayed by the orchestrator): "no ma che aspettare se non arriva in boh 2 o
   and since #2703 it could wait the same 60 s: it is the invite link's JOIN.
 - **The boot set keeps its 60 s (#2380).** Nobody is looking at a boot JOIN.
 - **No timer ref is kept.** The message carries `{channel, key}` and releases
-  only an entry the queue still holds as it was, so a PART, the plan, or a
-  re-issue with another key disarms it. The same JOIN typed twice goes out at
-  the first one's ceiling.
+  only an entry the queue still holds as it was, so after a PART, the plan, or
+  a re-issue with another key it finds nothing to release. The same JOIN typed
+  again goes out at the first one's ceiling, with or without a PART in
+  between (measured: JOIN, PART at 700 ms, same JOIN, out 300 ms later on a
+  1 000 ms ceiling). The wait can only get shorter, so no ref is worth it.
 - **A boot channel typed inside the defer and released at the ceiling is
   JOINed again when the plan fires.** Deliberate: if a +R channel refused the
   first one with 477, the second is the identified retry, and

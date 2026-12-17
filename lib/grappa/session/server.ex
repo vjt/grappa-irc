@@ -8658,10 +8658,11 @@ defmodule Grappa.Session.Server do
     do: write_planned_joins(Map.put(state, :queued_joins, []), join_plan(state))
 
   # Issue 2744 — the JOINs of `held` still waiting go out unidentified. An
-  # entry is matched by channel AND key, so a JOIN cancelled by a PART, sent
-  # by the plan or superseded by a re-issue with another key is not in the
-  # queue any more and its timer does nothing; no ref is kept, as for the kick
-  # rejoin. The same JOIN typed twice goes out at the FIRST one's ceiling.
+  # entry is matched by channel AND key, so the timer of a JOIN cancelled by a
+  # PART, sent by the plan or superseded by a re-issue with another key finds
+  # nothing to release; no ref is kept, as for the kick rejoin. The same JOIN
+  # typed again goes out at the FIRST one's ceiling, a PART in between or not:
+  # the wait can only get shorter.
   #
   # A boot channel released here stays in the boot set, so the plan JOINs it
   # again at the `+r`: the retry, identified this time, of a JOIN a +R channel
