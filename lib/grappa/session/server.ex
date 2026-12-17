@@ -291,9 +291,6 @@ defmodule Grappa.Session.Server do
   # at a boot JOIN, somebody is waiting for this one. The prompt `+r` (70 ms
   # measured, #2380) is well inside it; the 29 s one is not, and that JOIN
   # goes out unidentified as it did before issue 2744.
-  #
-  # Opts-overridable (`:held_join_ceiling_ms`) as a test seam, copied into
-  # state at init like `autojoin_defer_ms`.
   @held_join_ceiling_ms 3_000
 
   # #100 — sustained-reconnect reset gate. On 001 RPL_WELCOME we arm a
@@ -518,9 +515,6 @@ defmodule Grappa.Session.Server do
           # #347 deferred-autojoin fallback window — test seam. Production
           # omits it and inherits `@autojoin_defer_ms`.
           optional(:autojoin_defer_ms) => pos_integer(),
-          # issue 2744 ceiling on a JOIN the door holds — test seam. Production
-          # omits it and inherits `@held_join_ceiling_ms`.
-          optional(:held_join_ceiling_ms) => pos_integer(),
           # issue 2388 pending-auth ceiling — test seam. Production omits it
           # and inherits `@pending_auth_timeout_ms`.
           optional(:pending_auth_timeout_ms) => pos_integer(),
@@ -675,10 +669,9 @@ defmodule Grappa.Session.Server do
           # deferred (SASL/:none fire on 001). Every session that expects an
           # identify arms it at 001, empty plan included, and the door holds
           # its JOINs while it is set (issue 2744, `deferring/1`), each for
-          # `held_join_ceiling_ms` at most. See `maybe_autojoin_or_defer/1`.
+          # `@held_join_ceiling_ms` at most. See `maybe_autojoin_or_defer/1`.
           autojoin_defer_ms: pos_integer(),
           autojoin_defer_timer: reference() | nil,
-          held_join_ceiling_ms: pos_integer(),
           # issue 2114 / issue 2703 / issue 2744 — JOINs the door accepted
           # before `:ready` (`link_phase/1`), held for the join plan,
           # oldest-last (prepend + reverse at flush), one entry per
@@ -1363,7 +1356,6 @@ defmodule Grappa.Session.Server do
       # nil until 001 arms it (only for :nickserv_identify with autojoin).
       autojoin_defer_ms: Map.get(opts, :autojoin_defer_ms, @autojoin_defer_ms),
       autojoin_defer_timer: nil,
-      held_join_ceiling_ms: Map.get(opts, :held_join_ceiling_ms, @held_join_ceiling_ms),
       # issue 2388 — the pending-auth ceiling, same init-time copy as above so
       # a hot deploy reaches a live session at its next `init`.
       pending_auth_timeout_ms: Map.get(opts, :pending_auth_timeout_ms, @pending_auth_timeout_ms),
@@ -4181,7 +4173,7 @@ defmodule Grappa.Session.Server do
     {:noreply, fire_deferred_autojoin(state, :ceiling)}
   end
 
-  # Issue 2744 — the door held these JOINs for `held_join_ceiling_ms` and no
+  # Issue 2744 — the door held these JOINs for `@held_join_ceiling_ms` and no
   # identity came. The boot set stays deferred.
   def handle_info({:held_join_ceiling, held}, state) do
     {:noreply, release_held_joins(state, held)}
@@ -8497,7 +8489,7 @@ defmodule Grappa.Session.Server do
   # one timer, and its release logs at `info` (`log_deferred_release/3`).
   #
   # The JOINs held from before 001 start waiting for the `+r` here, so their
-  # own, shorter ceiling is armed here too (`arm_held_join_ceiling/2`).
+  # own, shorter ceiling is armed here too (`arm_held_join_ceiling/1`).
   #
   # There is deliberately no "already +r, skip the defer" shortcut: `state.umodes`
   # is empty until the 221 RPL_UMODEIS reply (queried at 001, lands after), so
@@ -8512,7 +8504,7 @@ defmodule Grappa.Session.Server do
       # but re-arming cleanly keeps the two 001 timers on one pattern.
       :ok = cancel_and_drain(state.autojoin_defer_timer, :autojoin_defer)
       timer = Process.send_after(self(), :autojoin_defer, state.autojoin_defer_ms)
-      :ok = arm_held_join_ceiling(state, queued_joins(state))
+      :ok = arm_held_join_ceiling(queued_joins(state))
       %{state | autojoin_defer_timer: timer}
     else
       fire_join_plan(state)
@@ -8693,7 +8685,7 @@ defmodule Grappa.Session.Server do
 
       {due, kept} ->
         Logger.warning(
-          "held JOIN released unidentified: no identity within #{held_join_ceiling_ms(state)} ms",
+          "held JOIN released unidentified: no identity within #{@held_join_ceiling_ms} ms",
           channel: inspect(Enum.map(due, &elem(&1, 0)))
         )
 
@@ -8701,17 +8693,13 @@ defmodule Grappa.Session.Server do
     end
   end
 
-  @spec arm_held_join_ceiling(t(), [{String.t(), String.t() | nil}]) :: :ok
-  defp arm_held_join_ceiling(_, []), do: :ok
+  @spec arm_held_join_ceiling([{String.t(), String.t() | nil}]) :: :ok
+  defp arm_held_join_ceiling([]), do: :ok
 
-  defp arm_held_join_ceiling(state, held) do
-    _ = Process.send_after(self(), {:held_join_ceiling, held}, held_join_ceiling_ms(state))
+  defp arm_held_join_ceiling(held) do
+    _ = Process.send_after(self(), {:held_join_ceiling, held}, @held_join_ceiling_ms)
     :ok
   end
-
-  # `Map.get`: the hot-reload shim of `queued_joins/1`, for the same reason.
-  @spec held_join_ceiling_ms(t()) :: pos_integer()
-  defp held_join_ceiling_ms(state), do: Map.get(state, :held_join_ceiling_ms, @held_join_ceiling_ms)
 
   # The JOIN loop — records each JOIN in-flight (CP15 window-state tracking)
   # and tolerates transport loss / invalid names. Single source of truth for
@@ -8866,7 +8854,7 @@ defmodule Grappa.Session.Server do
             acc |> queue_join(channel, key) |> record_in_flight_join(channel)
           end)
 
-        if phase == :deferring, do: :ok = arm_held_join_ceiling(state, Enum.map(channels, &{&1, key}))
+        if phase == :deferring, do: :ok = arm_held_join_ceiling(Enum.map(channels, &{&1, key}))
 
         {:ok, state}
 

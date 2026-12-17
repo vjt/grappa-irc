@@ -617,13 +617,20 @@ JOIN on the wire and writes one line that earns a 442.
 
 ### Deploy
 
-COLD, for one key: `held_join_ceiling_ms` in `@type t` and `init/1`, which
-the ceiling needs to be injectable from the plan like `autojoin_defer_ms`.
-`Preflight.cli(…, "jail")` answers COLD (`state_shape`) for the branch and
-HOT for the same branch without the ceiling. The ratchet records it:
-`state_keys:Grappa.Session.Server` 101 → 102, and
-`handle_info_clauses:Grappa.Session.Server` 69 → 70 for the ceiling's
-message.
+HOT: `Preflight`, substrate `jail`, from `origin/main`. The ceiling is a
+module attribute and not a state key. A first form had the key
+(`held_join_ceiling_ms`, injectable from the plan like `autojoin_defer_ms`)
+and was COLD for it (`state_shape`), alone among the changes waiting to ship,
+although only the tests ever set it. So a test that needs the ceiling to have
+passed sends its message, as the `:pending_auth_timeout` tests do, and one
+test waits the real 3 s, which pins both places that arm it and the value.
+
+A session that is running when the code is reloaded gains the new clause and
+misses no key. A JOIN it was already holding has no timer, so that one waits
+for the `+r` or the boot set's ceiling, as before.
+
+The ratchet records `handle_info_clauses:Grappa.Session.Server` 69 → 70 for
+the ceiling's message; `state_keys:Grappa.Session.Server` stays at 101.
 
 ### Measured
 
