@@ -559,9 +559,17 @@ the door, once from the plan.
   the ircd takes the two in order); in `:deferring` for a channel that was in
   `members` before this PART's local cleanup (a forced join — SAJOIN, a
   services auto-join — or a JOIN the door released), and for one whose
-  released JOIN has no answer yet (in flight and no longer queued,
-  `join_unanswered?/2`); before 001 never. Anywhere else the line earned 442
-  ERR_NOTONCHANNEL.
+  released JOIN has no answer yet (`in_flight_joins`); before 001 never.
+  Anywhere else the line earned 442 ERR_NOTONCHANNEL.
+- **A JOIN is in flight from the moment its line is written.** The hold used
+  to record the entry too, and the PART rule had to guess from the queue
+  whether it was true. It guessed wrong twice, both measured: a second PART
+  of a held JOIN went on the wire (442), and a PART after a released JOIN was
+  lost when the same JOIN was held again, so the echo put the subject in the
+  channel they had just left. The hold now opens the `:pending` window and
+  nothing else (`open_pending_window/2`). A join-failure numeric that arrives
+  while the JOIN is held answers some other line, such as a raw JOIN, and is
+  routed as an uncorrelated one (#1345).
 - **Two tests were inverted, not weakened.** The #2703 and #2721 tests
   "a PART during the +r defer …" waited for `PART #gone` on the wire, for a
   channel nothing had joined; they now refute it and say why. What they
@@ -610,10 +618,6 @@ A raw line bypasses the hold: a perform-list `JOIN` (run at 001) or a
 the JOIN verb and a raw line is the operator's own wire. A PART of such a
 channel before its echo lands stays local; the echo then brings the window
 back, and a second PART leaves it.
-
-A PART that cancels a held JOIN leaves its in-flight entry to the TTL sweep,
-as before, so a SECOND PART of that channel inside the defer reads it as a
-JOIN on the wire and writes one line that earns a 442.
 
 ### Deploy
 
