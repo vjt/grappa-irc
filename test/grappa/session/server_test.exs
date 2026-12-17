@@ -2407,6 +2407,43 @@ defmodule Grappa.Session.ServerTest do
       assert log =~ "[warning] deferred autojoin released unidentified: no identity before the ceiling"
       assert log =~ "elapsed_ms=400"
     end
+
+    # Issue 2744 — every session that expects an identify opens the defer, an
+    # empty boot set included. The end of one that held nothing sent no JOIN,
+    # so it must not warn that JOINs went out unidentified.
+    test "a defer that ends with no JOIN waiting logs an info, not an unidentified release (issue 2744)" do
+      log =
+        capture_log(fn ->
+          {server, _, _, pid} = inside_defer([])
+
+          IRCServer.feed(
+            server,
+            ":irc.test.org 401 grappa-test NickServ :No such nick/channel\r\n"
+          )
+
+          :ok = IRCServer.await_handled(server, 1_000)
+          :ok = GenServer.stop(pid, :normal, 1_000)
+        end)
+
+      assert log =~ "[info] +r defer ended with no JOIN waiting: services_unreachable"
+      refute log =~ "released unidentified"
+    end
+
+    test "a JOIN held inside the defer, and its PART, log that the +r is awaited (issue 2744)" do
+      log =
+        capture_log(fn ->
+          {server, user, network, pid} = inside_defer([])
+
+          assert :ok = Session.send_join({:user, user.id}, network.id, "#late", nil)
+          assert :ok = Session.send_part({:user, user.id}, network.id, "#late", nil)
+          wire_barrier(server, pid, "w2744-log")
+          :ok = GenServer.stop(pid, :normal, 1_000)
+        end)
+
+      assert log =~ "[info] JOIN queued: the join plan waits for the +r"
+      assert log =~ "[info] PART not sent upstream: not in the channel, the join plan waits for the +r"
+      refute log =~ "registration still pending"
+    end
   end
 
   describe "perform list on 001 (#189)" do
