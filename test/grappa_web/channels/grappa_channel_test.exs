@@ -3495,6 +3495,21 @@ defmodule GrappaWeb.GrappaChannelTest do
       assert Enum.count(patterns, &(&1 == "foo")) == 1
     end
 
+    test "add refuses a pattern that is not a string and leaves the list alone", %{socket: socket} do
+      for bogus <- [42, nil, true, ["foo"], %{"pattern" => "foo"}] do
+        ref = push(socket, "watchlist", %{"action" => "add", "pattern" => bogus})
+        assert_reply(ref, :error, %{error: "unknown_event"})
+      end
+
+      ref = push(socket, "watchlist", %{"action" => "list"})
+      assert_reply(ref, :ok, %{patterns: []})
+    end
+
+    test "add answers save_failed for an empty pattern", %{socket: socket} do
+      ref = push(socket, "watchlist", %{"action" => "add", "pattern" => ""})
+      assert_reply(ref, :error, %{error: "save_failed"})
+    end
+
     test "del removes pattern and list reflects the change", %{socket: socket} do
       push(socket, "watchlist", %{"action" => "add", "pattern" => "bar"})
       ref = push(socket, "watchlist", %{"action" => "del", "pattern" => "bar"})

@@ -49,7 +49,7 @@ defmodule Grappa.TestSupport.SubjectResetTest do
 
     {:ok, _} = ReadCursor.set({:user, user.id}, network.id, "#bofh", msg.id)
     {:ok, _} = QueryWindows.open({:user, user.id}, network.id, "alice", user.name)
-    {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["foo"])
+    {:ok, _} = UserSettings.add_highlight_pattern({:user, user.id}, "foo")
     # #364 S1 — a watch entry must be drained too (else it re-arms the respawn).
     {:ok, _} = Notify.add({:user, user.id}, network.id, ["watched-nick"], user.name)
 
@@ -86,7 +86,7 @@ defmodule Grappa.TestSupport.SubjectResetTest do
         insert_message(%{user_id: other.id}, network.id, "#bofh", 2, "other-body")
 
       {:ok, _} = ReadCursor.set({:user, other.id}, network.id, "#bofh", other_msg.id)
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, other.id}, ["keep-me"])
+      {:ok, _} = UserSettings.add_highlight_pattern({:user, other.id}, "keep-me")
       {:ok, _} = Notify.add({:user, other.id}, network.id, ["other-watched"], other.name)
 
       assert {:ok, _} = SubjectReset.reset!(user.name, %{})

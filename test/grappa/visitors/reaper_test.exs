@@ -149,7 +149,7 @@ defmodule Grappa.Visitors.ReaperTest do
           auth_key: "a"
         })
 
-      {:ok, _} = UserSettings.set_highlight_patterns(subject, ["foo"])
+      {:ok, _} = UserSettings.add_highlight_pattern(subject, "foo")
 
       msg =
         scrollback_message_fixture(visitor: visitor, network: network, channel: "#chan")

@@ -74,7 +74,7 @@ defmodule Grappa.UserSettingsDisplayPrefsTest do
     test "returns defaults when the row exists but has no display_prefs key" do
       user = user_fixture()
       # A different accessor populates the row without a display_prefs key.
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["foo"])
+      {:ok, _} = UserSettings.add_highlight_pattern({:user, user.id}, "foo")
 
       assert UserSettings.get_display_prefs({:user, user.id}) == %{
                time_format: "hms",
@@ -150,7 +150,7 @@ defmodule Grappa.UserSettingsDisplayPrefsTest do
 
     test "false when the row exists but has no display_prefs key" do
       user = user_fixture()
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["foo"])
+      {:ok, _} = UserSettings.add_highlight_pattern({:user, user.id}, "foo")
 
       refute UserSettings.display_prefs_persisted?({:user, user.id})
     end
@@ -314,7 +314,7 @@ defmodule Grappa.UserSettingsDisplayPrefsTest do
       user = user_fixture()
       subject = {:user, user.id}
 
-      {:ok, _} = UserSettings.set_highlight_patterns(subject, ["watchme"])
+      {:ok, _} = UserSettings.add_highlight_pattern(subject, "watchme")
 
       {:ok, _} =
         UserSettings.put_notification_prefs(subject, %{
@@ -340,7 +340,7 @@ defmodule Grappa.UserSettingsDisplayPrefsTest do
       subject = {:user, user.id}
 
       {:ok, _} = UserSettings.put_display_prefs(subject, valid_wire(%{"colored_nicklist" => true}))
-      {:ok, _} = UserSettings.set_highlight_patterns(subject, ["later"])
+      {:ok, _} = UserSettings.add_highlight_pattern(subject, "later")
 
       assert UserSettings.get_display_prefs(subject).colored_nicklist == true
     end

@@ -21,7 +21,7 @@ defmodule GrappaWeb.UserSettingsControllerTest do
   """
   use GrappaWeb.ConnCase, async: true
 
-  import Grappa.AuthFixtures
+  import Grappa.{AuthFixtures, UserSettingsFixtures}
 
   alias Grappa.UserSettings
 
@@ -278,7 +278,7 @@ defmodule GrappaWeb.UserSettingsControllerTest do
     end
 
     test "highlight_patterns survives a notification_prefs PUT", %{conn: conn, user: user} do
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["foo", "bar"])
+      :ok = seed_highlight_patterns({:user, user.id}, ["foo", "bar"])
 
       conn = put(conn, "/me/settings/notification-prefs", valid_prefs_wire())
       assert json_response(conn, 200)
@@ -745,7 +745,7 @@ defmodule GrappaWeb.UserSettingsControllerTest do
 
     test "highlight_patterns survives an aliases PUT", %{conn: conn} do
       {user, session} = user_and_session()
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["foo", "bar"])
+      :ok = seed_highlight_patterns({:user, user.id}, ["foo", "bar"])
 
       conn =
         conn
@@ -1128,7 +1128,7 @@ defmodule GrappaWeb.UserSettingsControllerTest do
 
     test "highlight_patterns survives a display_prefs PUT", %{conn: conn} do
       {user, session} = user_and_session()
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["foo", "bar"])
+      :ok = seed_highlight_patterns({:user, user.id}, ["foo", "bar"])
 
       conn =
         conn
@@ -1304,7 +1304,7 @@ defmodule GrappaWeb.UserSettingsControllerTest do
 
     test "highlight_patterns survives an auto-away PUT", %{conn: conn} do
       {user, session} = user_and_session()
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["foo", "bar"])
+      :ok = seed_highlight_patterns({:user, user.id}, ["foo", "bar"])
 
       conn =
         conn

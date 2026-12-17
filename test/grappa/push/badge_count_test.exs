@@ -164,7 +164,7 @@ defmodule Grappa.Push.BadgeCountTest do
     # authored and must never contribute to the badge.
     ctx = user_ctx("vjt")
     set_prefs(ctx.subject, channel_mentions: true)
-    {:ok, _} = UserSettings.set_highlight_patterns(ctx.subject, ["oncall"])
+    {:ok, _} = UserSettings.add_highlight_pattern(ctx.subject, "oncall")
 
     anchor = insert(ctx, "peer", st: 1, sender: "vjt", dm_with: "peer", body: "hi")
     insert(ctx, "peer", st: 2, sender: "vjt", dm_with: "peer", body: "oncall reminder")
@@ -231,7 +231,7 @@ defmodule Grappa.Push.BadgeCountTest do
 
   test "mention branch also matches highlight patterns, not just own_nick" do
     ctx = user_ctx("vjt")
-    {:ok, _} = UserSettings.set_highlight_patterns(ctx.subject, ["grappa"])
+    {:ok, _} = UserSettings.add_highlight_pattern(ctx.subject, "grappa")
 
     c1 = insert(ctx, "#chan", st: 1, sender: "alice", body: "kickoff")
     insert(ctx, "#chan", st: 2, sender: "bob", body: "i love grappa")

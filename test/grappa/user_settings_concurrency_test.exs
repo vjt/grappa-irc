@@ -97,7 +97,7 @@ defmodule Grappa.UserSettingsConcurrencyTest do
 
     interleave(subject, &write_prefix/1)
 
-    assert {:ok, %Settings{}} = UserSettings.set_highlight_patterns(subject, ["ciao"])
+    assert {:ok, ["ciao"]} = UserSettings.add_highlight_pattern(subject, "ciao")
     assert_receive {:peer_done, {:ok, %Settings{}}}, 2_000
 
     assert UserSettings.get_highlight_patterns(subject) == ["ciao"]
@@ -141,7 +141,7 @@ defmodule Grappa.UserSettingsConcurrencyTest do
   test "an interleaved watchlist del does not drop the add that lands in its gap" do
     user = user_fixture()
     subject = {:user, user.id}
-    {:ok, _} = UserSettings.set_highlight_patterns(subject, ["old"])
+    {:ok, _} = UserSettings.add_highlight_pattern(subject, "old")
 
     interleave(subject, &UserSettings.add_highlight_pattern(&1, "new"))
 
