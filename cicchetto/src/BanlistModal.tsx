@@ -1,4 +1,5 @@
 import { type Component, createEffect, createSignal, For, on, Show } from "solid-js";
+import type { BanlistBundle } from "./lib/api";
 import { createBackdropDismiss } from "./lib/backdropDismiss";
 import { banlistCardBySlug } from "./lib/banlistCard";
 import { banlistModalState, closeBanlistModal, openBanlistModal } from "./lib/banlistModal";
@@ -17,6 +18,7 @@ import {
   pushChannelUnban,
   resolveUserhost,
 } from "./lib/socket";
+import { NoReply } from "./lib/transportFailure";
 
 // #386 — ban-management modal. The interactive `/banlist` surface: list the
 // channel's `+b` masks (mask · set-by · time), ADD a ban via an easy mask
@@ -26,7 +28,8 @@ import {
 //
 // Data sources (all server-owned, cic mirrors — no client state origination):
 //   * ban rows ← the #376 `banlist_bundle` store (`banlistCardBySlug`),
-//     re-queried on open + on demand (Refresh) via `pushChannelBanlist`.
+//     queried by this modal via `pushChannelBanlist`: on open, on a mode
+//     switch, after an edit, and on Refresh. Openers only set the target.
 //   * op-gate HINT ← `ownHoldsChannelEditorSigil` (op `@` or halfop `%`; the
 //     same o+h derivation ModeModal uses). vjt decision #2: this is only a
 //     visual de-emphasis — the mutating actions stay ALWAYS CLICKABLE, because
@@ -68,10 +71,9 @@ const BanlistModal: Component = () => {
   const target = () => banlistModalState();
   const [maskInput, setMaskInput] = createSignal("");
   const [form, setForm] = createSignal<BanMaskForm>("host");
-  const [error, setError] = createSignal<string | null>(null);
-  // An error is about the list it happened on: another list, another channel or
-  // a reopened modal starts clean.
-  createEffect(on(target, () => setError(null)));
+  // What an add or a remove ended in. Kept apart from a refused list query, so
+  // the re-query after one edit cannot wipe the refusal of another.
+  const [editError, setEditError] = createSignal<string | null>(null);
 
   const networkId = (): number | undefined => {
     const t = target();
@@ -111,7 +113,6 @@ const BanlistModal: Component = () => {
     const id = networkId();
     if (!t || id === undefined || t.mode === mode) return;
     openBanlistModal(t.networkSlug, t.channel, mode);
-    refresh();
   };
 
   // Op-gate HINT only (never a hard block, vjt decision #2).
@@ -123,25 +124,53 @@ const BanlistModal: Component = () => {
   };
 
   // Ask for the list on screen. The rows arrive as a bundle; a refusal arrives
-  // only here (issue 2738), up to a deadline later, so it is shown only if the
-  // modal is still on the list it was about.
+  // only as the push's rejection (issue 2738), long after in the worst case, so
+  // only the latest query's counts. `had` is the list on screen when it was
+  // asked.
+  const [refused, setRefused] = createSignal<{
+    error: unknown;
+    had: BanlistBundle | undefined;
+  } | null>(null);
+  let latest = 0;
   const refresh = (): void => {
-    const asked = target();
+    const query = ++latest;
+    setRefused(null);
+    const t = target();
     const id = networkId();
-    if (!asked || id === undefined) return;
-    pushChannelBanlist(id, asked.channel, asked.mode).catch((e: unknown) => {
-      if (target() === asked) setError(`couldn't load the list: ${friendlyError(e)}`);
+    if (!t || id === undefined) return;
+    const had = bundle();
+    pushChannelBanlist(id, t.channel, t.mode).catch((error: unknown) => {
+      if (query === latest) setRefused({ error, had });
     });
   };
 
+  // `NoReply` means "unknown", and rows that came since are the answer. What the
+  // server did refuse stays said.
+  const listError = (): string | null => {
+    const r = refused();
+    if (r === null) return null;
+    const rows = bundle();
+    if (r.error instanceof NoReply && rows !== undefined && rows !== r.had) return null;
+    return `couldn't load the list: ${friendlyError(r.error)}`;
+  };
+
+  // Every new target, a reopening on the same list included, starts clean and
+  // asks for its list. This is the ONE place an open turns into a query.
+  createEffect(
+    on(target, () => {
+      setEditError(null);
+      refresh();
+    }),
+  );
+
   const onAdd = async (): Promise<void> => {
-    setError(null);
+    setEditError(null);
     const t = target();
     const id = networkId();
     if (!t || id === undefined) return;
     const raw = maskInput().trim();
     if (raw === "") {
-      setError("enter a nick or a mask");
+      setEditError("enter a nick or a mask");
       return;
     }
 
@@ -159,12 +188,12 @@ const BanlistModal: Component = () => {
       try {
         uh = await resolveUserhost(id, raw);
       } catch (e) {
-        setError(`couldn't look up ${raw}: ${friendlyError(e)}`);
+        setEditError(`couldn't look up ${raw}: ${friendlyError(e)}`);
         return;
       }
       mask = uh ? buildBanMask(form(), { nick: raw, user: uh.user, host: uh.host }) : null;
       if (mask === null) {
-        setError(`host unknown for ${raw} — run /whois ${raw} first`);
+        setEditError(`host unknown for ${raw} — run /whois ${raw} first`);
         return;
       }
     }
@@ -172,7 +201,7 @@ const BanlistModal: Component = () => {
     // Narrow away the `nick`-form builder's `string | null` (never null for a
     // present nick, but tsc can't prove it) before the push.
     if (mask === null) {
-      setError("couldn't build a ban mask");
+      setEditError("couldn't build a ban mask");
       return;
     }
 
@@ -181,12 +210,12 @@ const BanlistModal: Component = () => {
       setMaskInput("");
       refresh();
     } catch (e) {
-      setError(`ban failed: ${friendlyError(e)}`);
+      setEditError(`ban failed: ${friendlyError(e)}`);
     }
   };
 
   const onRemove = async (mask: string): Promise<void> => {
-    setError(null);
+    setEditError(null);
     const t = target();
     const id = networkId();
     if (!t || id === undefined) return;
@@ -194,7 +223,7 @@ const BanlistModal: Component = () => {
       await pushChannelUnban(id, t.channel, mask);
       refresh();
     } catch (e) {
-      setError(`unban failed: ${friendlyError(e)}`);
+      setEditError(`unban failed: ${friendlyError(e)}`);
     }
   };
 
@@ -244,11 +273,13 @@ const BanlistModal: Component = () => {
             </header>
 
             <div class="banlist-modal-body">
-              <Show when={error()}>
-                <p class="banlist-modal-error" data-testid="banlist-modal-error">
-                  {error()}
-                </p>
-              </Show>
+              <For each={[editError(), listError()].filter((e) => e !== null)}>
+                {(message) => (
+                  <p class="banlist-modal-error" data-testid="banlist-modal-error">
+                    {message}
+                  </p>
+                )}
+              </For>
 
               {/* #1251 — one button per list this network offers. Rendered
                   only when there is a choice to make: on a network with a
@@ -319,7 +350,7 @@ const BanlistModal: Component = () => {
               <Show
                 when={bundle()}
                 fallback={
-                  <Show when={error() === null}>
+                  <Show when={listError() === null}>
                     <p class="banlist-modal-empty muted">
                       Loading {listModeLabel(t().mode).toLowerCase()}…
                     </p>

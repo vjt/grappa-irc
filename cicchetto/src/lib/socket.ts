@@ -1206,8 +1206,7 @@ export function resolveUserhost(
 // `dispatch_subject_verb/3`. Pre-fix this was fire-and-forget `: void`, so a
 // rejected or WS-down frame was swallowed and compose painted a green ✓.
 // Routed through `pushWithReply` (mirror of kick/ban) so compose can
-// `await` and surface the failure inline. banlist
-// stays fire-and-forget (its errors surface via the 367/368 numerics).
+// `await` and surface the failure inline.
 export function pushChannelInvite(networkId: number, channel: string, nick: string): Promise<void> {
   return pushWithReply<void>("invite", { network_id: networkId, channel, nick });
 }
