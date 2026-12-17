@@ -1129,6 +1129,15 @@ defmodule Grappa.Session.Server do
     |> resolve_auto_away_reason()
   end
 
+  # #162 — the stored `/ignore` list, compiled. Read by `init/1` and again on
+  # every `:ignores_changed`, so the delivery filter has one source.
+  @spec ignores_for(Grappa.Subject.t(), String.t()) :: [Ignore.compiled()]
+  defp ignores_for({_, _} = subject, network_slug) do
+    subject
+    |> UserSettings.get_ignores(network_slug)
+    |> Ignore.compile_all()
+  end
+
   @doc "Returns the via-tuple for the session registered for `(subject, network_id)`."
   @spec via(Grappa.Session.subject(), integer()) ::
           {:via, Registry, {atom(), Grappa.Session.registry_key()}}
@@ -1425,7 +1434,7 @@ defmodule Grappa.Session.Server do
       # #162: /ignore masks, read with the settings above so the very first
       # inbound line is filtered — after a reconnect AND after a crash.
       # Compiled ONCE here and on every `:ignores_changed`, never per message.
-      ignores: Ignore.compile_all(UserSettings.get_ignores(opts.subject, opts.network_slug)),
+      ignores: ignores_for(opts.subject, opts.network_slug),
       # #247: /notify presence map — seeded at the end-of-MOTD arm.
       presence: %{},
       presence_armed: false,
@@ -3035,11 +3044,13 @@ defmodule Grappa.Session.Server do
     {:reply, :ok, sync_presence(state, added, removed)}
   end
 
-  # #162 — the ignore list changed (REST add/remove). The controller hands over
-  # the whole resulting list rather than a diff: it is small, bounded, and a
-  # replace cannot drift from the DB the way an incremental patch could.
-  def handle_call({:ignores_changed, entries}, _, state) when is_list(entries) do
-    {:reply, :ok, Map.put(state, :ignores, Ignore.compile_all(entries))}
+  # #162 — the stored ignore list changed (REST add/remove), so read it again,
+  # as `init/1` does. The caller does not hand its list over: two requests at
+  # once can reach this mailbox in the opposite order of their commits, and
+  # the older list would stay in the filter (issue 2755). Whichever call runs
+  # last here reads after both commits.
+  def handle_call(:ignores_changed, _, state) do
+    {:reply, :ok, Map.put(state, :ignores, ignores_for(state.subject, state.network_slug))}
   end
 
   @doc """

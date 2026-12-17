@@ -65,9 +65,9 @@ defmodule Grappa.Session.SettingsRespawnTest do
     :ok = IRCServer.await_handshake(first_irc, 1_000)
 
     # The REST door's two steps (`IgnoresController.mutate/3`): store the
-    # entry, then push the whole list into the live session.
-    {:ok, :added, _, entries} = UserSettings.add_ignore(subject, network.slug, "spambot", nil, :ascii)
-    :ok = Session.ignores_changed(subject, network.id, entries)
+    # entry, then tell the live session to read the list again.
+    {:ok, :added, _, _} = UserSettings.add_ignore(subject, network.slug, "spambot", nil, :ascii)
+    :ok = Session.ignores_changed(subject, network.id)
 
     # Pre-state: the LIVE session holds the ignore, so whatever the
     # successor does below is about the restart, not the sync.
