@@ -162,7 +162,7 @@ defmodule Grappa.Session do
     exports: [NSInterceptor, Wire]
 
   alias Grappa.{E2eInbox, E2eKeys, E2eRequests}
-  alias Grappa.IRC.{AuthFSM, CTCP, E2e, Identifier, Ignore}
+  alias Grappa.IRC.{AuthFSM, CTCP, E2e, Identifier}
   alias Grappa.Session.{Deps, E2ePacer, FloodAllowance, ISupport, KickRejoin, Server, Wire}
 
   require Logger
@@ -2731,15 +2731,15 @@ defmodule Grappa.Session do
   end
 
   @doc """
-  #162 — pushes the current `/ignore` entry list to the live session for
-  `(subject, network_id)` so the delivery filter picks it up immediately.
-  No live session is a normal `:ok`: every session start, `:transient`
-  restarts included, reads the list from `UserSettings` in `init/1`.
+  #162 — tells the live session for `(subject, network_id)` that the stored
+  `/ignore` list changed, so it reads it again and the delivery filter picks
+  it up immediately. No live session is a normal `:ok`: every session start,
+  `:transient` restarts included, reads the list in `init/1`.
   """
-  @spec ignores_changed(subject(), integer(), [Ignore.t()]) :: :ok
-  def ignores_changed(subject, network_id, entries)
-      when is_subject(subject) and is_integer(network_id) and is_list(entries) do
-    case call_session(subject, network_id, {:ignores_changed, entries}) do
+  @spec ignores_changed(subject(), integer()) :: :ok
+  def ignores_changed(subject, network_id)
+      when is_subject(subject) and is_integer(network_id) do
+    case call_session(subject, network_id, :ignores_changed) do
       :ok ->
         :ok
 

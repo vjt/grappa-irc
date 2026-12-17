@@ -1,7 +1,7 @@
 defmodule Grappa.Session.IgnoresSpawnTest do
   @moduledoc """
   #162 — the ignore list reaches a session compiled, read by
-  `Session.Server.init/1`, and is re-synced compiled on `ignores_changed/3`.
+  `Session.Server.init/1`, and is re-synced compiled on `ignores_changed/2`.
   Pinned end-to-end against the `Grappa.IRCServer` fake. That the list also
   survives a `:transient` restart is `Grappa.Session.SettingsRespawnTest`
   (issue 2463).
@@ -60,7 +60,7 @@ defmodule Grappa.Session.IgnoresSpawnTest do
              :sys.get_state(pid).ignores
   end
 
-  test "ignores_changed/3 re-syncs the live session with the list compiled" do
+  test "ignores_changed/2 re-syncs the live session with the list compiled" do
     {server, port} = IRCServer.start_server(IRCServer.passthrough_handler())
     {user, network, _} = setup_user_and_network(port)
     subject = {:user, user.id}
@@ -69,8 +69,10 @@ defmodule Grappa.Session.IgnoresSpawnTest do
     :ok = IRCServer.await_handshake(server, 1_000)
     assert [] = :sys.get_state(pid).ignores
 
-    {:ok, entry} = Ignore.normalize("*!*@evil.example", nil, :ascii)
-    :ok = Session.ignores_changed(subject, network.id, [entry])
+    {:ok, :added, _, _} =
+      UserSettings.add_ignore(subject, network.slug, "*!*@evil.example", nil, :ascii)
+
+    :ok = Session.ignores_changed(subject, network.id)
 
     assert [
              %Ignore.Compiled{

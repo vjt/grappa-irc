@@ -460,13 +460,19 @@ outside the transaction, one layer up. The second write dropped the first's
 element and both writers got `{:ok, _}`.
 
 **Where it was**, each shown by an interleave test that is red on the old code
-(`user_settings_concurrency_test.exs`):
+(`user_settings_concurrency_test.exs`, and `ignores_controller_live_test.exs`
+for the last one):
 - the highlight watchlist, `/watch add` and `/watch del`, which is what the
   issue reported;
 - `add_ignore/5` and `remove_ignore/5`;
 - `put_notification_prefs/2`, when an old cic bundle omits `muted_targets` or
   `notification_sound`. An omitted key means "leave the stored one", and the
-  stored one was read before the transaction.
+  stored one was read before the transaction;
+- the live session's copy of the ignore list, one step AFTER the write. Each
+  request handed its own resulting list to the session once it had committed,
+  so the request that committed first could reach the session last. Both
+  entries were stored, both requests answered 201, and the delivery filter
+  kept the older list until the next ignore change or restart.
 
 **What changed shape.**
 - `set_highlight_patterns/2` is deleted. It had no production caller left, and
@@ -479,6 +485,10 @@ element and both writers got `{:ok, _}`.
   follows such an atom as long as the `@spec`s of `update_data/2` and
   `write_transaction/1` name it. The earlier belief that it cannot had put
   `"not_found"` inside a marker changeset.
+- `Session.ignores_changed/2` says THAT the list changed and no longer carries
+  it. The session reads the stored list again, with the same `ignores_for/2`
+  as `init/1`. Each call arrives after its own commit, so the last one to run
+  sees every commit before it, in whatever order they arrive.
 
 **Accepted cost.** Deciding inside the transaction means taking the write lock
 first, also for a change that turns out to be none: a `/watch del` miss, a

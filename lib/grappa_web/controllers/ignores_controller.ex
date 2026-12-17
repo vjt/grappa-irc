@@ -4,7 +4,7 @@ defmodule GrappaWeb.IgnoresController do
   `/networks/:network_id/ignores`.
 
   Thin per CLAUDE.md: parse params, call `Grappa.UserSettings` (the DB-owned
-  list) + `Grappa.Session.ignores_changed/3` (live sync), render through
+  list) + `Grappa.Session.ignores_changed/2` (live sync), render through
   `GrappaWeb.IgnoresJSON`. The same context functions back the cic `/ignore`
   + `/unignore` commands — one authoritative list, two faces.
 
@@ -29,9 +29,10 @@ defmodule GrappaWeb.IgnoresController do
 
   ## Live sync contract
 
-  Every mutation pushes the WHOLE resulting list to the live session
-  (`Session.ignores_changed/3`), which replaces `state.ignores`. No session
-  running is a normal `:ok` — the next spawn reads the list at init.
+  Every mutation tells the live session that the list changed
+  (`Session.ignores_changed/2`), and the session reads it again from the
+  database. No session running is a normal `:ok` — the next spawn reads the
+  list at init.
 
   Iso boundary: `Plugs.ResolveNetwork` collapses unknown-slug /
   not-your-network to 404 before any action runs, same as `/notify`.
@@ -81,8 +82,8 @@ defmodule GrappaWeb.IgnoresController do
 
   # Both mutations differ only in the context verb and the success status:
   # resolve the subject + this network's casemapping, run the verb, sync the
-  # live session with the WHOLE resulting list, render. Implement-once —
-  # a second copy is how the two doors would drift on the sync.
+  # live session, render. Implement-once — a second copy is how the two doors
+  # would drift on the sync.
   @spec mutate(
           Plug.Conn.t(),
           (Session.subject(), String.t(), Grappa.IRC.Identifier.casemapping() ->
@@ -99,7 +100,7 @@ defmodule GrappaWeb.IgnoresController do
     casemapping = Session.casemapping(subject, network.id)
 
     with {:ok, outcome, entry, entries} <- verb.(subject, network.slug, casemapping) do
-      :ok = Session.ignores_changed(subject, network.id, entries)
+      :ok = Session.ignores_changed(subject, network.id)
 
       conn
       |> put_status(status)
