@@ -122,10 +122,15 @@ const FIRE_AND_FORGET = ["notifyClientClosing", "pushOpenQueryWindow", "pushClos
 
 // The top-level declarations of lib/socket.ts that name `door`, read from the
 // source and not from export names: a helper called `reportVisibility` pushes
-// as much as one called `pushRaw`. Every unindented line starts a declaration
-// of its own (biome indents the rest), so an arrow helper is credited to its
-// own name and not to the function above it. A statement that declares nothing
-// is "(module scope)", which is on no list.
+// as much as one called `pushRaw`. A chunk starts at an unindented line that
+// opens with a word character (`^(?=\w)`; biome indents the rest), so an arrow
+// helper is credited to its own name and not to the function above it, and a
+// statement that declares nothing is "(module scope)", which is on no list.
+// The limit, stated: a column-0 statement that opens with anything else — `(`,
+// `[` or a quote — starts no chunk and is credited to the declaration above
+// it. `^(?=\S)` would close that, but a multi-line signature ends with `)` at
+// column 0, and its body would become "(module scope)". socket.ts has no such
+// statement today.
 function callersOf(door: string): string[] {
   return readFileSync("src/lib/socket.ts", "utf8")
     .split(/^(?=\w)/m)
