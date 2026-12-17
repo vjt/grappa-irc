@@ -2041,23 +2041,26 @@ defmodule Grappa.Session.ServerTest do
     # most `@held_join_ceiling_ms`, then goes out unidentified. The boot set
     # keeps its own ceiling (#2380), so `#control` stays out until the `+r`.
     test "the door holds a JOIN 3 s at most, from the JOIN or from 001, and the boot set longer (issue 2744)" do
-      # The one test that waits the production ceiling. `#early` is held from
-      # before 001 and counts from 001, the half second before it not included;
-      # `#late` is typed inside the defer and counts from the JOIN.
-      {server, user, network, pid} = before_001(["#control"])
-      assert :ok = Session.send_join({:user, user.id}, network.id, "#early", nil)
+      # The one test that waits the production ceiling, so the one that proves
+      # a JOIN arms its own timer. `#early` is held from before 001 and counts
+      # from 001, the half second before it not included. `#late` is typed
+      # inside the defer, then typed again with another key next to a boot
+      # channel: both count from that second JOIN and leave with its key.
+      {server, user, network, pid} = before_001(["#control", "#boot"])
+      assert :ok = Session.send_join({:user, user.id}, network.id, "#early", "k1")
       Process.sleep(500)
 
       registered_at = System.monotonic_time(:millisecond)
       enter_defer(server)
+      assert :ok = Session.send_join({:user, user.id}, network.id, "#late", "wrong")
       Process.sleep(250)
       held_at = System.monotonic_time(:millisecond)
-      assert :ok = Session.send_join({:user, user.id}, network.id, "#late", nil)
+      assert :ok = Session.send_join({:user, user.id}, network.id, "#boot,#late", "right")
 
-      {:ok, _} = IRCServer.wait_for_line(server, &(&1 == "JOIN #early\r\n"), 5_000)
+      {:ok, _} = IRCServer.wait_for_line(server, &(&1 == "JOIN #early k1\r\n"), 5_000)
       assert System.monotonic_time(:millisecond) - registered_at >= 3_000
 
-      {:ok, _} = IRCServer.wait_for_line(server, &(&1 == "JOIN #late\r\n"), 5_000)
+      {:ok, _} = IRCServer.wait_for_line(server, &(&1 == "JOIN #late right\r\n"), 5_000)
       assert System.monotonic_time(:millisecond) - held_at >= 3_000
 
       refute "JOIN #control\r\n" in IRCServer.sent_lines(server),
@@ -2069,7 +2072,13 @@ defmodule Grappa.Session.ServerTest do
       :ok = IRCServer.await_handled(server, 1_000)
 
       assert Enum.filter(IRCServer.sent_lines(server), &String.starts_with?(&1, "JOIN")) ==
-               ["JOIN #early\r\n", "JOIN #late\r\n", "JOIN #control\r\n"]
+               [
+                 "JOIN #early k1\r\n",
+                 "JOIN #boot right\r\n",
+                 "JOIN #late right\r\n",
+                 "JOIN #control\r\n",
+                 "JOIN #boot\r\n"
+               ]
 
       :ok = GenServer.stop(pid, :normal, 1_000)
     end
