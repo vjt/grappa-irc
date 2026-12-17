@@ -12,14 +12,17 @@
 // SENT (a WS push buffered through an outage waits for the link first; see
 // `pushWithReply`).
 //
-// ONE deadline for both doors (vjt's D1 on issue 2738), placed ABOVE the
-// longest wait the server itself bounds: the Repo caller deadline in
-// `config/runtime.exs` (the `timeout:` rung of the contention ladder), which a
-// DB-writing channel verb such as `watchlist` can spend in full before it
-// replies. The number is not restated here: when that rung moves, this one has
-// to stay above it. A client deadline below the server's is a lie — it
-// declares "no answer" for a request the server is about to answer, or has
-// already committed. phoenix's own default (10 s) sat below it.
+// ONE deadline for both doors (vjt's D1 on issue 2738), placed ABOVE the Repo
+// caller deadline in `config/runtime.exs` (the `timeout:` rung of the
+// contention ladder), which a DB-writing channel verb such as `watchlist` can
+// spend in full before it replies. That rung bounds ONE Repo call, and the
+// claim is per call, not a total: a verb making two calls in sequence can
+// spend two rungs. `watchlist` add/del did, reading the list outside its write
+// transaction, until issue 2755 moved the read inside it. The number is not
+// restated here: when that rung moves, this one has to stay above it. A client
+// deadline below the server's is a lie — it declares "no answer" for a request
+// the server is about to answer, or has already committed. phoenix's own
+// default (10 s) sat below it.
 export const REPLY_DEADLINE_MS = 20_000;
 
 // The request was sent and got NO answer within `deadlineMs` of the send. The

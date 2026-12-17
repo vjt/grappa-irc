@@ -192,7 +192,7 @@ describe("issue 2738 — a push the server never answers settles at REPLY_DEADLI
       expect(ws.sent.length).toBe(sentBefore + 1);
 
       // Still waiting just short of the deadline — the client does not give up
-      // before the server's own longest bounded wait (D1, N4).
+      // before the server's Repo caller deadline (D1, N4; per Repo call).
       await vi.advanceTimersByTimeAsync(REPLY_DEADLINE_MS - 1);
       expect(p.now()).toEqual({ state: "pending" });
 
