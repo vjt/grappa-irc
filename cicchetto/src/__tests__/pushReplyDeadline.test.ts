@@ -120,14 +120,20 @@ const LOGS_ITS_OWN = ["reportVisibility"];
 // a listener is issue 2741's call).
 const FIRE_AND_FORGET = ["notifyClientClosing", "pushOpenQueryWindow", "pushCloseQueryWindow"];
 
-// The top-level functions of lib/socket.ts that call `door`, read from the
+// The top-level declarations of lib/socket.ts that name `door`, read from the
 // source and not from export names: a helper called `reportVisibility` pushes
-// as much as one called `pushRaw`.
+// as much as one called `pushRaw`. Every unindented line starts a declaration
+// of its own (biome indents the rest), so an arrow helper is credited to its
+// own name and not to the function above it. A statement that declares nothing
+// is "(module scope)", which is on no list.
 function callersOf(door: string): string[] {
   return readFileSync("src/lib/socket.ts", "utf8")
-    .split(/^(?=(?:export )?(?:async )?function )/m)
-    .filter((chunk) => new RegExp(`^[^/\\n]*\\b${door}[<(]`, "m").test(chunk))
-    .map((chunk) => /function (\w+)/.exec(chunk)?.[1] ?? "(module scope)")
+    .split(/^(?=\w)/m)
+    .filter((chunk) => new RegExp(`^[^/\\n]*\\b${door}\\b`, "m").test(chunk))
+    .map(
+      (chunk) =>
+        /^(?:export )?(?:async )?(?:function|const|let) (\w+)/.exec(chunk)?.[1] ?? "(module scope)",
+    )
     .filter((name) => name !== door);
 }
 
