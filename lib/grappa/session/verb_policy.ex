@@ -25,12 +25,12 @@ defmodule Grappa.Session.VerbPolicy do
       without it. Refused with `{:error, :not_registered}` until 001, before
       any row, accumulator or credential is touched.
     * `:held` — writes a line the session keeps until it can be written
-      (JOIN: queued before 001 and through the #347 +r defer, fired with the
-      join plan — issue 2744).
+      (JOIN: queued before 001 and into the #347 +r defer, fired with the
+      join plan or at the door's own ceiling — issue 2744).
     * `:local_first` — a local half that always runs, and a wire half only
       for a channel the ircd can have us in (PART: once the join plan has
-      fired, or inside the +r defer for a channel already joined — issue
-      2744).
+      fired, or inside the +r defer for a channel already joined or whose
+      JOIN is on the wire — issue 2744).
     * `:desired_state` — records what the operator wants now; the 001
       reconcile carries it upstream (away, the notify list).
     * `:local` — writes nothing upstream.
