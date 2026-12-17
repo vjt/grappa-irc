@@ -36,7 +36,7 @@ defmodule Grappa.Visitors.CascadeTest do
           auth_key: "a"
         })
 
-      {:ok, _} = UserSettings.set_highlight_patterns(subject, ["foo"])
+      {:ok, _} = UserSettings.add_highlight_pattern(subject, "foo")
 
       msg = scrollback_message_fixture(visitor: visitor, network: network, channel: "#chan")
       {:ok, _} = ReadCursor.set(subject, network.id, "#chan", msg.id)
@@ -81,8 +81,8 @@ defmodule Grappa.Visitors.CascadeTest do
           auth_key: "a"
         })
 
-      {:ok, _} = UserSettings.set_highlight_patterns(visitor_subj, ["foo"])
-      {:ok, _} = UserSettings.set_highlight_patterns(user_subj, ["bar"])
+      {:ok, _} = UserSettings.add_highlight_pattern(visitor_subj, "foo")
+      {:ok, _} = UserSettings.add_highlight_pattern(user_subj, "bar")
 
       vmsg = scrollback_message_fixture(visitor: visitor, network: network, channel: "#chan")
       umsg = scrollback_message_fixture(user: user, network: network, channel: "#chan")

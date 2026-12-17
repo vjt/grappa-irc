@@ -107,8 +107,9 @@ function friendlyKnown(code: ErrorJSONChannelErrorToken): string {
       return "That pattern isn't in your highlight list.";
     case "save_failed":
       // #364 H (S5) — the `user_settings` write behind `/hilight add|del`
-      // failed (`set_highlight_patterns` → `{:error, _}`). Rare (DB-side),
-      // but a state-changing verb MUST NOT report a raw token.
+      // failed, or the server refused the pattern
+      // (`add_highlight_pattern` / `remove_highlight_pattern` → `{:error, _}`).
+      // A state-changing verb MUST NOT report a raw token.
       return "Couldn't save your highlight list — try again.";
     case "links_in_flight":
       // #513b — a second /links issued while one is still in flight is

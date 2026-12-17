@@ -30,7 +30,7 @@ defmodule Grappa.UserSettingsActiveThemeTest do
   end
 
   test "preserves other settings keys on write", %{subject: subject} do
-    {:ok, _} = UserSettings.set_highlight_patterns(subject, ["foo"])
+    {:ok, _} = UserSettings.add_highlight_pattern(subject, "foo")
     {:ok, _} = UserSettings.put_theme_pair(subject, 3, nil)
 
     assert UserSettings.get_highlight_patterns(subject) == ["foo"]

@@ -6,9 +6,9 @@ defmodule Grappa.UserSettingsTest do
   Property tests cover the core invariants:
 
     1. Idempotent `get_or_init/1`: repeated calls return the same row id.
-    2. Round-trip: any `[String.t()]` written via `set_highlight_patterns/2`
-       reads back identical via `get_highlight_patterns/1`.
-    3. Key isolation: `set_highlight_patterns/2` preserves other `data` keys
+    2. Round-trip: patterns added one by one via `add_highlight_pattern/2`
+       read back newest first, each once, via `get_highlight_patterns/1`.
+    3. Key isolation: `add_highlight_pattern/2` preserves other `data` keys
        already in the row (merge semantics, not replace).
     4. Defensive reader: `get_highlight_patterns/1` returns `[]` when the
        row is missing or the key is absent/malformed — never crashes.
@@ -18,7 +18,7 @@ defmodule Grappa.UserSettingsTest do
   use Grappa.DataCase, async: true
   use ExUnitProperties
 
-  import Grappa.AuthFixtures
+  import Grappa.{AuthFixtures, UserSettingsFixtures}
 
   alias Grappa.IRC.Ignore
   alias Grappa.PubSub.Topic
@@ -89,12 +89,13 @@ defmodule Grappa.UserSettingsTest do
       assert UserSettings.get_highlight_patterns({:user, user.id}) == []
     end
 
-    test "returns the list of patterns after set_highlight_patterns/2" do
+    test "returns the stored patterns, newest first" do
       user = user_fixture()
-      patterns = ["foo", "bar", "baz"]
 
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, patterns)
-      assert UserSettings.get_highlight_patterns({:user, user.id}) == patterns
+      for pattern <- ["foo", "bar", "baz"],
+          do: {:ok, _} = UserSettings.add_highlight_pattern({:user, user.id}, pattern)
+
+      assert UserSettings.get_highlight_patterns({:user, user.id}) == ["baz", "bar", "foo"]
     end
 
     test "returns [] when data has a non-list value under 'highlight_patterns'" do
@@ -125,74 +126,77 @@ defmodule Grappa.UserSettingsTest do
   end
 
   # ---------------------------------------------------------------------------
-  # set_highlight_patterns/2
+  # add_highlight_pattern/2 and remove_highlight_pattern/2 (issue 2755)
   # ---------------------------------------------------------------------------
 
-  describe "set_highlight_patterns/2" do
-    test "creates a settings row if none exists and stores the patterns" do
+  describe "add_highlight_pattern/2" do
+    test "creates a settings row if none exists and stores the pattern" do
       user = user_fixture()
 
-      assert {:ok, %Settings{} = settings} =
-               UserSettings.set_highlight_patterns({:user, user.id}, ["one", "two"])
+      assert {:ok, ["one"]} = UserSettings.add_highlight_pattern({:user, user.id}, "one")
 
-      assert settings.data["highlight_patterns"] == ["one", "two"]
+      assert [%Settings{data: %{"highlight_patterns" => ["one"]}}] = Repo.all(Settings)
     end
 
-    test "updates the patterns on an existing row" do
+    test "adds a new pattern to the front and returns the resulting list" do
       user = user_fixture()
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["alpha"])
-      {:ok, settings} = UserSettings.set_highlight_patterns({:user, user.id}, ["beta", "gamma"])
+      {:ok, _} = UserSettings.add_highlight_pattern({:user, user.id}, "old")
 
-      assert settings.data["highlight_patterns"] == ["beta", "gamma"]
+      assert {:ok, ["new", "old"]} = UserSettings.add_highlight_pattern({:user, user.id}, "new")
+      assert UserSettings.get_highlight_patterns({:user, user.id}) == ["new", "old"]
     end
 
-    test "preserves other keys in data when setting highlight_patterns" do
+    test "preserves other keys in data" do
       user = user_fixture()
       {:ok, settings} = UserSettings.get_or_init({:user, user.id})
 
       # Write a synthetic non-watchlist key via test-only backdoor.
       Repo.update!(Settings.changeset(settings, %{data: %{"other_key" => "keep-me"}}))
 
-      {:ok, updated} = UserSettings.set_highlight_patterns({:user, user.id}, ["foo"])
+      {:ok, _} = UserSettings.add_highlight_pattern({:user, user.id}, "foo")
 
-      assert updated.data["highlight_patterns"] == ["foo"]
-      assert updated.data["other_key"] == "keep-me"
+      assert Repo.reload!(settings).data == %{"highlight_patterns" => ["foo"], "other_key" => "keep-me"}
     end
 
-    test "accepts an empty list — valid 'explicitly empty' state" do
+    test "is idempotent — an already-present pattern is a no-op success" do
       user = user_fixture()
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["something"])
-      assert {:ok, settings} = UserSettings.set_highlight_patterns({:user, user.id}, [])
-      assert settings.data["highlight_patterns"] == []
+      {:ok, _} = UserSettings.add_highlight_pattern({:user, user.id}, "foo")
+
+      assert {:ok, ["foo"]} = UserSettings.add_highlight_pattern({:user, user.id}, "foo")
+      assert UserSettings.get_highlight_patterns({:user, user.id}) == ["foo"]
     end
 
-    test "accepts a list exactly at the entry cap (#1353)" do
+    test "fills the list exactly to the entry cap, then refuses a new pattern and writes nothing (#1353)" do
       # The boundary belongs to the accepted side: a cap that refuses at
       # its own number is a different cap from the one documented, and
-      # only an at-cap arm can tell the two apart.
+      # only an at-cap arm can tell the two apart. The ceiling is stated
+      # here, at the write boundary, which is what lets every reader on the
+      # other side of it take the list as given.
       user = user_fixture()
       patterns = for i <- 1..UserSettings.max_highlight_patterns(), do: "pattern#{i}"
+      :ok = seed_highlight_patterns({:user, user.id}, patterns)
 
-      assert {:ok, settings} = UserSettings.set_highlight_patterns({:user, user.id}, patterns)
-      assert length(settings.data["highlight_patterns"]) == UserSettings.max_highlight_patterns()
-    end
-
-    test "refuses a list past the entry cap (#1353)" do
-      # The ceiling is stated here, at the write boundary, which is what
-      # lets every reader on the other side of it take the list as given.
-      user = user_fixture()
-      patterns = for i <- 0..UserSettings.max_highlight_patterns(), do: "pattern#{i}"
+      assert UserSettings.get_highlight_patterns({:user, user.id}) == patterns
 
       assert {:error, %Ecto.Changeset{}} =
-               UserSettings.set_highlight_patterns({:user, user.id}, patterns)
+               UserSettings.add_highlight_pattern({:user, user.id}, "overflow")
+
+      assert UserSettings.get_highlight_patterns({:user, user.id}) == patterns
+    end
+
+    test "still accepts a duplicate when the list is at the cap" do
+      user = user_fixture()
+      patterns = for i <- 1..UserSettings.max_highlight_patterns(), do: "pattern#{i}"
+      :ok = seed_highlight_patterns({:user, user.id}, patterns)
+
+      assert {:ok, ^patterns} = UserSettings.add_highlight_pattern({:user, user.id}, "pattern1")
     end
 
     test "accepts a pattern exactly at the byte cap (#1353)" do
       user = user_fixture()
       pattern = String.duplicate("a", UserSettings.max_highlight_pattern_bytes())
 
-      assert {:ok, settings} = UserSettings.set_highlight_patterns({:user, user.id}, [pattern])
-      assert settings.data["highlight_patterns"] == [pattern]
+      assert {:ok, [^pattern]} = UserSettings.add_highlight_pattern({:user, user.id}, pattern)
     end
 
     test "refuses a pattern past the byte cap (#1353)" do
@@ -200,7 +204,7 @@ defmodule Grappa.UserSettingsTest do
       pattern = String.duplicate("a", UserSettings.max_highlight_pattern_bytes() + 1)
 
       assert {:error, %Ecto.Changeset{}} =
-               UserSettings.set_highlight_patterns({:user, user.id}, [pattern])
+               UserSettings.add_highlight_pattern({:user, user.id}, pattern)
     end
 
     test "the byte cap counts BYTES, not graphemes (#1353)" do
@@ -215,96 +219,54 @@ defmodule Grappa.UserSettingsTest do
       assert String.length(over) == UserSettings.max_highlight_pattern_bytes()
 
       assert {:error, %Ecto.Changeset{}} =
-               UserSettings.set_highlight_patterns({:user, user.id}, [over])
+               UserSettings.add_highlight_pattern({:user, user.id}, over)
     end
 
-    test "rejects a list containing an empty string" do
+    test "refuses an empty pattern without a single query, and leaves the list alone" do
       user = user_fixture()
-      assert {:error, %Ecto.Changeset{}} = UserSettings.set_highlight_patterns({:user, user.id}, [""])
-    end
+      {:ok, _} = UserSettings.add_highlight_pattern({:user, user.id}, "valid")
 
-    test "rejects a list containing an integer element" do
-      user = user_fixture()
+      test_pid = self()
+      handler_id = {__MODULE__, make_ref()}
 
-      assert {:error, %Ecto.Changeset{}} =
-               UserSettings.set_highlight_patterns({:user, user.id}, [42])
-    end
+      :telemetry.attach(
+        handler_id,
+        [:grappa, :repo, :query],
+        fn _, _, meta, _ -> if self() == test_pid, do: send(test_pid, {:query, meta.query}) end,
+        nil
+      )
 
-    test "rejects a list containing an atom element" do
-      user = user_fixture()
-
-      assert {:error, %Ecto.Changeset{}} =
-               UserSettings.set_highlight_patterns({:user, user.id}, [:foo])
-    end
-
-    test "rejects mixed valid + invalid list" do
-      user = user_fixture()
-
-      assert {:error, %Ecto.Changeset{}} =
-               UserSettings.set_highlight_patterns({:user, user.id}, ["valid", ""])
-    end
-  end
-
-  # ---------------------------------------------------------------------------
-  # add_highlight_pattern/2 and remove_highlight_pattern/2 (#2755)
-  # ---------------------------------------------------------------------------
-
-  describe "add_highlight_pattern/2" do
-    test "adds a new pattern to the front and returns the resulting list" do
-      user = user_fixture()
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["old"])
-
-      assert {:ok, ["new", "old"]} = UserSettings.add_highlight_pattern({:user, user.id}, "new")
-      assert UserSettings.get_highlight_patterns({:user, user.id}) == ["new", "old"]
-    end
-
-    test "is idempotent — an already-present pattern is a no-op success" do
-      user = user_fixture()
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["foo"])
-
-      assert {:ok, ["foo"]} = UserSettings.add_highlight_pattern({:user, user.id}, "foo")
-      assert UserSettings.get_highlight_patterns({:user, user.id}) == ["foo"]
-    end
-
-    test "refuses a new pattern past the entry cap and writes nothing" do
-      user = user_fixture()
-      patterns = for i <- 1..UserSettings.max_highlight_patterns(), do: "pattern#{i}"
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, patterns)
-
-      assert {:error, %Ecto.Changeset{}} =
-               UserSettings.add_highlight_pattern({:user, user.id}, "overflow")
-
-      assert UserSettings.get_highlight_patterns({:user, user.id}) == patterns
-    end
-
-    test "still accepts a duplicate when the list is at the cap" do
-      user = user_fixture()
-      patterns = for i <- 1..UserSettings.max_highlight_patterns(), do: "pattern#{i}"
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, patterns)
-
-      assert {:ok, ^patterns} = UserSettings.add_highlight_pattern({:user, user.id}, "pattern1")
-    end
-
-    test "rejects an empty pattern before touching the DB" do
-      user = user_fixture()
+      on_exit(fn -> :telemetry.detach(handler_id) end)
 
       assert {:error, %Ecto.Changeset{}} = UserSettings.add_highlight_pattern({:user, user.id}, "")
-      assert UserSettings.get_highlight_patterns({:user, user.id}) == []
+      refute_received {:query, _}
+
+      # The same handler does see a query, so the silence above is the verb's.
+      assert UserSettings.get_highlight_patterns({:user, user.id}) == ["valid"]
+      assert_received {:query, _}
     end
   end
 
   describe "remove_highlight_pattern/2" do
     test "removes a pattern and returns the remaining list" do
       user = user_fixture()
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["a", "b"])
+      :ok = seed_highlight_patterns({:user, user.id}, ["a", "b"])
 
       assert {:ok, ["b"]} = UserSettings.remove_highlight_pattern({:user, user.id}, "a")
       assert UserSettings.get_highlight_patterns({:user, user.id}) == ["b"]
     end
 
+    test "removing the last pattern leaves an empty list" do
+      user = user_fixture()
+      {:ok, _} = UserSettings.add_highlight_pattern({:user, user.id}, "something")
+
+      assert {:ok, []} = UserSettings.remove_highlight_pattern({:user, user.id}, "something")
+      assert UserSettings.get_highlight_patterns({:user, user.id}) == []
+    end
+
     test "answers :not_found for an absent pattern and leaves the list unchanged" do
       user = user_fixture()
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["a"])
+      {:ok, _} = UserSettings.add_highlight_pattern({:user, user.id}, "a")
 
       assert {:error, :not_found} = UserSettings.remove_highlight_pattern({:user, user.id}, "missing")
       assert UserSettings.get_highlight_patterns({:user, user.id}) == ["a"]
@@ -339,8 +301,8 @@ defmodule Grappa.UserSettingsTest do
     end
   end
 
-  describe "property: set/get round-trip for highlight_patterns" do
-    property "patterns written via set_highlight_patterns read back identical" do
+  describe "property: add/get round-trip for highlight_patterns" do
+    property "patterns added one by one read back newest first, each once" do
       check all(
               patterns <-
                 StreamData.list_of(
@@ -350,14 +312,17 @@ defmodule Grappa.UserSettingsTest do
             ) do
         user = user_fixture()
 
-        assert {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, patterns)
-        assert UserSettings.get_highlight_patterns({:user, user.id}) == patterns
+        for pattern <- patterns,
+            do: assert({:ok, _} = UserSettings.add_highlight_pattern({:user, user.id}, pattern))
+
+        assert UserSettings.get_highlight_patterns({:user, user.id}) ==
+                 patterns |> Enum.uniq() |> Enum.reverse()
       end
     end
   end
 
-  describe "property: set_highlight_patterns preserves other data keys" do
-    property "synthetic data keys survive a set_highlight_patterns call" do
+  describe "property: add_highlight_pattern preserves other data keys" do
+    property "synthetic data keys survive every add_highlight_pattern call" do
       check all(
               other_val <- StreamData.string(:alphanumeric, min_length: 1, max_length: 20),
               patterns <-
@@ -372,10 +337,10 @@ defmodule Grappa.UserSettingsTest do
         # Test-only backdoor: plant a foreign key in data.
         Repo.update!(Settings.changeset(settings, %{data: %{"synthetic_key" => other_val}}))
 
-        {:ok, updated} = UserSettings.set_highlight_patterns({:user, user.id}, patterns)
+        :ok = seed_highlight_patterns({:user, user.id}, patterns)
 
-        assert updated.data["synthetic_key"] == other_val,
-               "synthetic_key was dropped after set_highlight_patterns"
+        assert Repo.reload!(settings).data["synthetic_key"] == other_val,
+               "synthetic_key was dropped after add_highlight_pattern"
       end
     end
   end
@@ -743,7 +708,7 @@ defmodule Grappa.UserSettingsTest do
 
     test "preserves other data keys (highlight_patterns) when writing prefs" do
       user = user_fixture()
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["foo", "bar"])
+      :ok = seed_highlight_patterns({:user, user.id}, ["foo", "bar"])
 
       prefs = %{
         channel_messages_all: false,
@@ -1270,7 +1235,7 @@ defmodule Grappa.UserSettingsTest do
 
     test "preserves other data keys (notification_prefs + highlight_patterns)" do
       user = user_fixture()
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["foo"])
+      {:ok, _} = UserSettings.add_highlight_pattern({:user, user.id}, "foo")
 
       {:ok, _} =
         UserSettings.put_notification_prefs({:user, user.id}, %{
@@ -1778,7 +1743,7 @@ defmodule Grappa.UserSettingsTest do
 
     test "preserves other data keys (highlight_patterns)" do
       user = user_fixture()
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["foo"])
+      {:ok, _} = UserSettings.add_highlight_pattern({:user, user.id}, "foo")
 
       assert {:ok, _} = UserSettings.put_show_peer_profiles({:user, user.id}, true)
 
@@ -1801,8 +1766,8 @@ defmodule Grappa.UserSettingsTest do
     test "deletes the settings row so subsequent reads return defaults" do
       user = user_fixture()
       other = user_fixture()
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["foo", "bar"])
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, other.id}, ["keep-me"])
+      :ok = seed_highlight_patterns({:user, user.id}, ["foo", "bar"])
+      {:ok, _} = UserSettings.add_highlight_pattern({:user, other.id}, "keep-me")
 
       # Pre-condition: both users have custom patterns
       assert UserSettings.get_highlight_patterns({:user, user.id}) == ["foo", "bar"]
@@ -1935,7 +1900,7 @@ defmodule Grappa.UserSettingsTest do
 
     test "preserves other data keys (highlight_patterns)" do
       user = user_fixture()
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["foo", "bar"])
+      :ok = seed_highlight_patterns({:user, user.id}, ["foo", "bar"])
 
       assert {:ok, _} = UserSettings.set_aliases({:user, user.id}, %{"wii" => "whois $1 $1"})
       assert UserSettings.get_highlight_patterns({:user, user.id}) == ["foo", "bar"]
@@ -2006,7 +1971,7 @@ defmodule Grappa.UserSettingsTest do
 
     test "put preserves other data keys (highlight_patterns)" do
       user = user_fixture()
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["foo", "bar"])
+      :ok = seed_highlight_patterns({:user, user.id}, ["foo", "bar"])
 
       {:ok, _} = UserSettings.put_last_client_prefix64({:user, user.id}, Base.encode16(<<9, 9>>))
       assert UserSettings.get_highlight_patterns({:user, user.id}) == ["foo", "bar"]
@@ -2139,7 +2104,7 @@ defmodule Grappa.UserSettingsTest do
 
     test "preserves other data keys (merge semantics, not replace)" do
       user = user_fixture()
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["foo", "bar"])
+      :ok = seed_highlight_patterns({:user, user.id}, ["foo", "bar"])
 
       {:ok, _} = UserSettings.put_auto_away_debounce_seconds({:user, user.id}, 300, label(user))
 
@@ -2356,7 +2321,7 @@ defmodule Grappa.UserSettingsTest do
 
     test "preserves other data keys (merge semantics, not replace)" do
       user = user_fixture()
-      {:ok, _} = UserSettings.set_highlight_patterns({:user, user.id}, ["foo"])
+      {:ok, _} = UserSettings.add_highlight_pattern({:user, user.id}, "foo")
 
       {:ok, _} = UserSettings.put_quit_part_reason({:user, user.id}, "bbl", label(user))
 

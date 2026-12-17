@@ -25,8 +25,11 @@ defmodule Grappa.UserSettings do
 
   ## Access model
 
-  - **Writers** call a typed setter (`set_highlight_patterns/2`), which
-    routes through the ONE private write path, `update_data/2`.
+  - **Writers** call a typed setter (`put_upload_ttl_seconds/2`) when the new
+    value stands on its own, or a VERB (`add_highlight_pattern/2`,
+    `remove_ignore/5`, `increment_command_count/2`) when it depends on the
+    stored one. Both route through the ONE private write path,
+    `update_data/2`.
   - **Readers** use typed accessors directly (`get_highlight_patterns/1`),
     which return safe defaults (`[]`, `nil`, etc.) when no row exists.
     Readers do NOT auto-create the row — side-effect-free reads are
@@ -50,6 +53,15 @@ defmodule Grappa.UserSettings do
   setter MUST go through it; a second read-modify-write pair spelled by
   hand reintroduces the defect for its own key.
 
+  Going through it is not enough when the new value depends on the old one
+  (issue 2755). A list read with `get_*` and stored back whole has its read
+  OUTSIDE the transaction, so a concurrent change to the SAME key is lost,
+  one layer above the defect `update_data/2` cures. Such a change is a verb:
+  it takes the one element (a pattern, an ignore entry, a command) and derives
+  the new value inside the function `update_data/2` runs, from the `data` that
+  function receives. The same holds for a part of a whole-value write that
+  means "leave the stored one": see `resolve_unchanged/2`.
+
   ## String-key invariant
 
   Ecto encodes `:map` fields via Jason. After a DB round-trip, atom
@@ -62,7 +74,9 @@ defmodule Grappa.UserSettings do
   | Key                    | Type                   | Accessor(s)                     |
   |------------------------|------------------------|---------------------------------|
   | `"highlight_patterns"` | `list(String.t())`     | `get_highlight_patterns/1`,     |
-  |                        |                        | `set_highlight_patterns/2`      |
+  |                        |                        | `add_highlight_pattern/2`,      |
+  |                        |                        | `remove_highlight_pattern/2`    |
+  |                        |                        | (issue 2755)                    |
   | `"notification_prefs"` | `notification_prefs()` | `get_notification_prefs/1`,     |
   |                        |                        | `put_notification_prefs/2`,     |
   |                        |                        | `default_notification_prefs/0`  |
@@ -429,9 +443,9 @@ defmodule Grappa.UserSettings do
   Returns the settings row for `subject`, creating an empty one if
   it does not yet exist.
 
-  This is the write-path entry point: callers that intend to mutate
-  settings (`set_highlight_patterns/2` uses it internally) call
-  `get_or_init/1` first to ensure a row exists.
+  This is the write-path entry point: every setter needs the row to exist,
+  and its transactional twin `get_or_init!/1` is the first statement of
+  `update_data/2`'s transaction.
 
   **Race safety**: two concurrent `get_or_init/1` calls for the same
   subject race on the per-subject partial unique index. The loser
@@ -533,58 +547,31 @@ defmodule Grappa.UserSettings do
   def max_highlight_pattern_bytes, do: @max_highlight_pattern_bytes
 
   @doc """
-  Sets the `highlight_patterns` list for `subject`, preserving any
-  other keys already present in `data`.
+  Adds `pattern` to the front of the `highlight_patterns` list for `subject`
+  and returns the resulting list. Idempotent: an already-present pattern is a
+  no-op success, also when the list is full.
 
-  Calls `get_or_init/1` internally to ensure the row exists before
-  updating. The merge strategy is: fetch `data`, put
-  `"highlight_patterns" => patterns`, then update. Other `data` keys
-  are untouched.
+  The read, the cap check and the write are one `update_data/2` transaction
+  (issue 2755): reading the list before the transaction let two concurrent
+  adds each merge against the same old list, and the second write dropped the
+  first's pattern.
 
-  **Validation**: every element of `patterns` must be a non-empty
-  binary of at most `max_highlight_pattern_bytes/0` bytes, and the list
-  holds at most `max_highlight_patterns/0` of them. Returns
-  `{:error, %Ecto.Changeset{}}` if validation fails, BEFORE any DB work.
-  The two ceilings are here, at the write boundary, so every reader of
-  the list — including the ones on the inbound-message path — can stay
-  simple and take the list as given.
+  **Validation**: `pattern` must be non-empty and at most
+  `max_highlight_pattern_bytes/0` bytes, checked before any query. A new
+  pattern that would push the list past `max_highlight_patterns/0` is refused
+  inside the transaction and writes nothing. The two ceilings are here, at the
+  write boundary, so every reader of the list — including the ones on the
+  inbound-message path — can stay simple and take the list as given.
 
-  **Out of scope**: deduplication, case-folding, and regex
-  validation of pattern syntax are the responsibility of the matcher
-  logic (C7.7 / S3.5). This function stores what the caller passes
-  (after the non-empty-binary check).
-
-  The `is_list(patterns)` guard is part of the function head to make
-  the type contract explicit at the call site.
-  """
-  @spec set_highlight_patterns(Subject.t(), [String.t()]) ::
-          {:ok, Settings.t()} | {:error, Ecto.Changeset.t() | :db_unavailable}
-  def set_highlight_patterns({_, _} = subject, patterns) when is_list(patterns) do
-    with :ok <- validate_patterns(patterns, subject) do
-      update_data(subject, &Map.put(&1, "highlight_patterns", patterns))
-    end
-  end
-
-  @doc """
-  Adds `pattern` to the `highlight_patterns` list for `subject` and returns
-  the resulting list. Idempotent: an already-present pattern is a no-op
-  success.
-
-  The read-modify-write runs inside `update_data/2`'s one `BEGIN IMMEDIATE`
-  transaction (#2755): reading the list before the transaction let two
-  concurrent adds each merge against the same old list, and the second write
-  dropped the first's pattern. One Repo call, not two.
-
-  Validation is the same as `set_highlight_patterns/2`; a new pattern that
-  would push the list past `max_highlight_patterns/0` returns the changeset
-  error and writes nothing.
+  **Out of scope**: case-folding and regex validation of the pattern syntax
+  belong to the matcher (C7.7 / S3.5).
   """
   @spec add_highlight_pattern(Subject.t(), String.t()) ::
           {:ok, [String.t()]} | {:error, Ecto.Changeset.t() | :db_unavailable}
   def add_highlight_pattern({_, _} = subject, pattern) when is_binary(pattern) do
-    with :ok <- validate_patterns([pattern], subject),
+    with :ok <- validate_pattern(pattern, subject),
          {:ok, %Settings{data: data}} <-
-           update_data(subject, &put_highlight_pattern(&1, pattern, subject)) do
+           update_data(subject, &insert_highlight_pattern(&1, pattern, subject)) do
       {:ok, read_highlight_patterns(data)}
     end
   end
@@ -595,7 +582,7 @@ defmodule Grappa.UserSettings do
   in the list.
 
   Like `add_highlight_pattern/2`, the read and the write are one
-  `update_data/2` transaction (#2755), so a concurrent add cannot be dropped
+  `update_data/2` transaction (issue 2755), so a concurrent add cannot be dropped
   by a delete built from a stale list. A miss rolls the transaction back, so
   it leaves no settings row behind either.
   """
@@ -612,7 +599,7 @@ defmodule Grappa.UserSettings do
   Test-support: deletes the `user_settings` row for `user_id` so
   subsequent reads return defaults. Intended for
   `Grappa.TestSupport.SubjectReset` only — production lifecycle uses
-  per-field putters (`set_highlight_patterns/2`,
+  per-field writers (`add_highlight_pattern/2`,
   `put_notification_prefs/2`, `put_upload_ttl_seconds/2`).
   """
   @spec reset_for_user(Ecto.UUID.t()) :: :ok
@@ -713,7 +700,7 @@ defmodule Grappa.UserSettings do
   @doc """
   Sets the `notification_prefs` map for `subject`, preserving any
   other keys already present in `data` (merge semantics, not
-  replace — same shape as `set_highlight_patterns/2`).
+  replace — every setter here has that shape).
 
   ## Validation
 
@@ -801,7 +788,7 @@ defmodule Grappa.UserSettings do
   shape, see moduledoc note on `@upload_ttl_seconds_max`).
 
   Preserves other keys in `data` (merge semantics, mirror of
-  `set_highlight_patterns/2` + `put_notification_prefs/2`).
+  `put_notification_prefs/2`).
   """
   @spec put_upload_ttl_seconds(Subject.t(), pos_integer() | nil) ::
           {:ok, Settings.t()} | {:error, Ecto.Changeset.t() | :db_unavailable}
@@ -2409,15 +2396,27 @@ defmodule Grappa.UserSettings do
     end
   end
 
-  # Runs inside `update_data/2`'s transaction: `data` is the committed blob.
-  @spec put_highlight_pattern(map(), String.t(), Subject.t()) :: map()
-  defp put_highlight_pattern(data, pattern, subject) do
+  # Both run inside `update_data/2`'s transaction: `data` is the committed blob.
+  @spec insert_highlight_pattern(map(), String.t(), Subject.t()) :: map()
+  defp insert_highlight_pattern(data, pattern, subject) do
     existing = read_highlight_patterns(data)
-    next = if pattern in existing, do: existing, else: [pattern | existing]
 
-    case validate_patterns(next, subject) do
-      :ok -> Map.put(data, "highlight_patterns", next)
-      {:error, cs} -> Repo.rollback(cs)
+    cond do
+      pattern in existing ->
+        data
+
+      length(existing) >= @max_highlight_patterns ->
+        {:error, cs} =
+          settings_field_error(
+            :highlight_patterns,
+            subject,
+            "must hold at most #{@max_highlight_patterns} entries"
+          )
+
+        Repo.rollback(cs)
+
+      true ->
+        Map.put(data, "highlight_patterns", [pattern | existing])
     end
   end
 
@@ -2428,41 +2427,21 @@ defmodule Grappa.UserSettings do
     Map.put(data, "highlight_patterns", List.delete(existing, pattern))
   end
 
-  @spec validate_patterns([term()], Subject.t()) :: :ok | {:error, Ecto.Changeset.t()}
-  defp validate_patterns(patterns, subject) do
-    cond do
-      length(patterns) > @max_highlight_patterns ->
-        pattern_error(subject, "highlight_patterns must hold at most #{@max_highlight_patterns} entries")
+  # What `pattern` is on its own, so it needs no stored state and no query. The
+  # entry cap does, and lives in `insert_highlight_pattern/3`.
+  @spec validate_pattern(String.t(), Subject.t()) :: :ok | {:error, Ecto.Changeset.t()}
+  defp validate_pattern("", subject),
+    do: settings_field_error(:highlight_patterns, subject, "a pattern must not be empty")
 
-      not Enum.all?(patterns, &(is_binary(&1) and byte_size(&1) > 0)) ->
-        pattern_error(subject, "highlight_patterns elements must be non-empty strings")
-
-      not Enum.all?(patterns, &(byte_size(&1) <= @max_highlight_pattern_bytes)) ->
-        pattern_error(
-          subject,
-          "each highlight_patterns entry must be at most #{@max_highlight_pattern_bytes} bytes"
-        )
-
-      true ->
-        :ok
-    end
+  defp validate_pattern(pattern, subject) when byte_size(pattern) > @max_highlight_pattern_bytes do
+    settings_field_error(
+      :highlight_patterns,
+      subject,
+      "a pattern must be at most #{@max_highlight_pattern_bytes} bytes"
+    )
   end
 
-  # Clause order is load-bearing: the byte-size arm runs `byte_size/1`
-  # over every element, so it may only be reached once the shape arm has
-  # established they are all binaries.
-  @spec pattern_error(Subject.t(), String.t()) :: {:error, Ecto.Changeset.t()}
-  defp pattern_error(subject, message) do
-    attrs = Subject.put_subject_id(%{data: %{}}, subject)
-
-    cs =
-      %Settings{}
-      |> Settings.changeset(attrs)
-      |> Ecto.Changeset.add_error(:data, message)
-
-    {:error, cs}
-  end
-
+  defp validate_pattern(_, _), do: :ok
   # ---------------------------------------------------------------------------
   # notification_prefs helpers
   # ---------------------------------------------------------------------------
