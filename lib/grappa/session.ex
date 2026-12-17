@@ -1533,12 +1533,13 @@ defmodule Grappa.Session do
   prefix) OR the key contains CR/LF/NUL/space. Returns `:ok` once the
   broadcast has fired.
 
-  issue 2114 / issue 2703 — `:ok` ALSO covers "the session has not
-  registered yet", whether it has no Client yet (the reconnect backoff)
-  or a socket that is up before 001: the Session.Server holds
-  the JOIN and puts it on the wire at 001 (or at the #347 +r defer),
-  opening the window `:pending` in the same breath. A PART that arrives
-  in between cancels it. The caller cannot tell a held JOIN from a sent
+  issue 2114 / issue 2703 / issue 2744 — `:ok` ALSO covers "the session
+  has not fired its join plan yet": no Client yet (the reconnect backoff),
+  a socket that is up before 001, or a registered link whose NickServ
+  identify has not landed (the #347 +r defer). The Session.Server holds
+  the JOIN and puts it on the wire at 001, or inside the defer at the `+r`
+  and after 3 s at most, opening the window `:pending` in the same breath.
+  A PART that arrives in between cancels it. The caller cannot tell a held JOIN from a sent
   one, and should not: `:pending` is the server-owned state for "asked
   for, not joined", and both paths reach it. `{:error, :not_connected}`
   is only a transport error on a registered session's socket (the
@@ -1602,7 +1603,8 @@ defmodule Grappa.Session do
   Queues a PART upstream through the session. Cast (see `send_join/4`
   for the rationale): nothing the session does with it reaches the
   caller — the local half cannot fail, and the wire half is best-effort,
-  skipped before 001. `{:error, :no_session}` if no session is running.
+  skipped for a channel the ircd cannot have us in yet (before 001, or a
+  JOIN still held). `{:error, :no_session}` if no session is running.
 
   `reason` (#1208) is the optional PART message. `nil` — and the empty
   string, which is the same thing — frames the bare `PART <channel>` this

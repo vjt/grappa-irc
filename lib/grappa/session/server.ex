@@ -679,9 +679,9 @@ defmodule Grappa.Session.Server do
           autojoin_defer_ms: pos_integer(),
           autojoin_defer_timer: reference() | nil,
           held_join_ceiling_ms: pos_integer(),
-          # issue 2114 / issue 2703 — JOINs the door accepted before 001 (no
-          # Client yet, or a socket not yet registered), held for the join
-          # plan, oldest-last (prepend + reverse at flush), one entry per
+          # issue 2114 / issue 2703 / issue 2744 — JOINs the door accepted
+          # before `:ready` (`link_phase/1`), held for the join plan,
+          # oldest-last (prepend + reverse at flush), one entry per
           # network-folded channel with its optional +k key. They stay out of
           # `state.autojoin`, the boot set: folding user intent into it would
           # also hand it to `maybe_request_chanserv_invite/3`'s `in_autojoin?`
@@ -2092,8 +2092,9 @@ defmodule Grappa.Session.Server do
   defp link_phase(_), do: :ready
 
   # Issue 2728 — every request this module answers, by what it may do before
-  # 001 (`Grappa.Session.VerbPolicy` names the policies and checks this table
-  # against the clauses at compile time, both ways). Only
+  # the link is `:ready` (`link_phase/1` above). `Grappa.Session.VerbPolicy`
+  # names the policies, says which of them reach past 001 into `:deferring`,
+  # and checks this table against the clauses at compile time, both ways. Only
   # `:needs_registered` is read by code: the gate head below.
   @verb_policy %{
     # Messages: a row persisted for a line the ircd drops with 451 is a line
@@ -8751,7 +8752,7 @@ defmodule Grappa.Session.Server do
   #     issue 2721), ALWAYS keyless. Keys are not
   #     persisted; the operator re-joins a +k channel with `/join #chan key`.
   #     UX-4 bucket F: the explicit nil keeps the wire frame `JOIN #chan\r\n`.
-  #   * `queued_joins` — held at the REST door before 001, each carrying the
+  #   * `queued_joins` — held at the REST door (`hold_for_plan/4`), each carrying the
   #     +k key the caller supplied. A queued entry WINS a
   #     collision with the autojoin set precisely because of that key: the
   #     autojoin copy would frame the same channel keyless and earn a 475.
