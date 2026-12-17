@@ -1,5 +1,5 @@
 import { ownNickForNetwork } from "../api";
-import { openBanlistModal } from "../banlistModal";
+import { banlistModalState, closeBanlistModal, openBanlistModal } from "../banlistModal";
 import { casemappingForSlug } from "../casemapping";
 import { isChannelName } from "../chantypes";
 import { type IsupportEntry, isupportForNetwork } from "../isupport";
@@ -88,11 +88,33 @@ const noListMessage = (verb: string, letter: string, isupport: IsupportEntry): s
   return `/${verb}: ${cause} (${available})`;
 };
 
+// Open the list modal and ask the server for the list it shows. The modal opens
+// first, with no `await` ahead of it (issue 1831 pins what a tap does to it).
+// The rows arrive as a bundle; a refusal arrives only as the push's rejection
+// (issue 2738), and goes to the composer's banner. So the modal, which would
+// load forever in front of that banner, closes, unless the operator has already
+// closed it or moved it to another list.
+const showList = async (
+  networkSlug: string,
+  networkId: number,
+  channel: string,
+  mode: string,
+): Promise<{ ok: true }> => {
+  const opened = openBanlistModal(networkSlug, channel, mode);
+  try {
+    await pushChannelBanlist(networkId, channel, mode);
+  } catch (e) {
+    if (banlistModalState() === opened) closeBanlistModal();
+    throw e;
+  }
+  return { ok: true };
+};
+
 /**
  * #386 — `/banlist` is the channel list-mode MODAL surface (it supersedes the
  * #376 inline BanlistCard, mirroring how the #169 /who modal replaced the
  * inline WHO dump). Open the modal AND fire a fresh re-query so the list is
- * live on open (pre-#386 it was fire-and-forget only).
+ * live on open.
  *
  * An explicit `/banlist #chan` resolves in the parser; a bare `/banlist`
  * carries null → the current channel (same resolver every channel-scoped verb
@@ -112,9 +134,7 @@ export const banlistCommand: CommandHandler<"banlist"> = async (cmd, ctx) => {
   if (!isupport.listModesQueryable.includes(cmd.mode)) {
     return { error: noListMessage("banlist", cmd.mode, isupport) };
   }
-  openBanlistModal(ctx.networkSlug, chanOrErr, cmd.mode);
-  pushChannelBanlist(networkId, chanOrErr, cmd.mode);
-  return { ok: true };
+  return showList(ctx.networkSlug, networkId, chanOrErr, cmd.mode);
 };
 
 /** `/umode <modes>` — user-mode on own nick, no channel context required. */
@@ -185,9 +205,7 @@ export const modeCommand: CommandHandler<"mode"> = async (cmd, ctx) => {
     if (intent.kind === "unreadable") {
       return { error: noListMessage("mode", intent.letter, isupport) };
     }
-    openBanlistModal(ctx.networkSlug, cmd.target, intent.letter);
-    pushChannelBanlist(networkId, cmd.target, intent.letter);
-    return { ok: true };
+    return showList(ctx.networkSlug, networkId, cmd.target, intent.letter);
   }
   await pushChannelMode(networkId, cmd.target, cmd.modes, cmd.params);
   return { ok: true };
@@ -224,9 +242,7 @@ export const modeApplyCurrentCommand: CommandHandler<"mode-apply-current"> = asy
     return { error: noListMessage("mode", intent.letter, isupport) };
   }
   if (intent.kind === "query") {
-    openBanlistModal(ctx.networkSlug, chanOrErr, intent.letter);
-    pushChannelBanlist(networkId, chanOrErr, intent.letter);
-    return { ok: true };
+    return showList(ctx.networkSlug, networkId, chanOrErr, intent.letter);
   }
   await pushChannelMode(networkId, chanOrErr, cmd.modes, cmd.params);
   return { ok: true };

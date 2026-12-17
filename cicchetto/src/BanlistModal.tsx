@@ -1,4 +1,4 @@
-import { type Component, createSignal, For, Show } from "solid-js";
+import { type Component, createEffect, createSignal, For, on, Show } from "solid-js";
 import { createBackdropDismiss } from "./lib/backdropDismiss";
 import { banlistCardBySlug } from "./lib/banlistCard";
 import { banlistModalState, closeBanlistModal, openBanlistModal } from "./lib/banlistModal";
@@ -69,6 +69,9 @@ const BanlistModal: Component = () => {
   const [maskInput, setMaskInput] = createSignal("");
   const [form, setForm] = createSignal<BanMaskForm>("host");
   const [error, setError] = createSignal<string | null>(null);
+  // An error is about the list it happened on: another list, another channel or
+  // a reopened modal starts clean.
+  createEffect(on(target, () => setError(null)));
 
   const networkId = (): number | undefined => {
     const t = target();
@@ -107,9 +110,8 @@ const BanlistModal: Component = () => {
     const t = target();
     const id = networkId();
     if (!t || id === undefined || t.mode === mode) return;
-    setError(null);
     openBanlistModal(t.networkSlug, t.channel, mode);
-    pushChannelBanlist(id, t.channel, mode);
+    refresh();
   };
 
   // Op-gate HINT only (never a hard block, vjt decision #2).
@@ -120,10 +122,16 @@ const BanlistModal: Component = () => {
     return ownHoldsChannelEditorSigil(t.networkSlug, channelKey(t.networkSlug, t.channel), id);
   };
 
+  // Ask for the list on screen. The rows arrive as a bundle; a refusal arrives
+  // only here (issue 2738), up to a deadline later, so it is shown only if the
+  // modal is still on the list it was about.
   const refresh = (): void => {
-    const t = target();
+    const asked = target();
     const id = networkId();
-    if (t && id !== undefined) pushChannelBanlist(id, t.channel, t.mode);
+    if (!asked || id === undefined) return;
+    pushChannelBanlist(id, asked.channel, asked.mode).catch((e: unknown) => {
+      if (target() === asked) setError(`couldn't load the list: ${friendlyError(e)}`);
+    });
   };
 
   const onAdd = async (): Promise<void> => {
@@ -311,9 +319,11 @@ const BanlistModal: Component = () => {
               <Show
                 when={bundle()}
                 fallback={
-                  <p class="banlist-modal-empty muted">
-                    Loading {listModeLabel(t().mode).toLowerCase()}…
-                  </p>
+                  <Show when={error() === null}>
+                    <p class="banlist-modal-empty muted">
+                      Loading {listModeLabel(t().mode).toLowerCase()}…
+                    </p>
+                  </Show>
                 }
               >
                 {(b) => (

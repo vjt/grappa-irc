@@ -28,9 +28,13 @@ export type BanlistModalTarget = { networkSlug: string; channel: string; mode: s
 const exports_ = moduleRoot(() => {
   const [banlistModalState, setBanlistModalState] = createSignal<BanlistModalTarget | null>(null);
 
-  const openBanlistModal = (networkSlug: string, channel: string, mode: string): void => {
-    setBanlistModalState({ networkSlug, channel, mode });
-  };
+  // Returns the target it opened, so the opener can tell later, by identity,
+  // whether the modal is still on it.
+  const openBanlistModal = (
+    networkSlug: string,
+    channel: string,
+    mode: string,
+  ): BanlistModalTarget => setBanlistModalState({ networkSlug, channel, mode });
 
   const closeBanlistModal = (): void => {
     setBanlistModalState(null);
