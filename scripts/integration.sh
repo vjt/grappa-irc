@@ -85,7 +85,7 @@ if [ "${1:-}" = "--stacks" ]; then
     exit $?
 fi
 
-e2e_stack_env
+e2e_stack_env "$E2E_DIR"
 
 # Export the single-source version here too, NOT only in testnet.sh: the
 # `docker compose run playwright-runner` below re-resolves the stack.

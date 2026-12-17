@@ -53,7 +53,7 @@ if [ ! -f "$E2E_DIR/infra/.env" ]; then
     cp "$E2E_DIR/infra/.env.example" "$E2E_DIR/infra/.env"
 fi
 
-e2e_stack_env
+e2e_stack_env "$E2E_DIR"
 
 cmd="${1:-}"
 shift || true

@@ -233,8 +233,9 @@ e2e_export_uid() {
 # The output directories are created here and not left to docker: a bind
 # source docker has to create itself is chowned to root, and on a virtiofs
 # share (the joker build VM) that chown is refused and the run dies.
+# $1 is the e2e directory, which every caller already holds as E2E_DIR.
 e2e_stack_env() {
-    local e2e_dir="$SRC_ROOT/cicchetto/e2e"
+    local e2e_dir="${1:?e2e_stack_env: the e2e directory}"
     if [ -z "${E2E_STACK:-}" ]; then
         export COMPOSE_PROJECT_NAME=grappa-e2e
         export TESTNET_NET=172.30 TESTNET_NET6=fd00:a22e
