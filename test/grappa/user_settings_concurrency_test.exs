@@ -150,4 +150,52 @@ defmodule Grappa.UserSettingsConcurrencyTest do
 
     assert UserSettings.get_highlight_patterns(subject) == ["new"]
   end
+
+  test "two interleaved ignore adds both land" do
+    user = user_fixture()
+    subject = {:user, user.id}
+    {:ok, _} = UserSettings.get_or_init(subject)
+
+    interleave(subject, &UserSettings.add_ignore(&1, "azzurra", "second", nil, :ascii))
+
+    assert {:ok, :added, _, _} = UserSettings.add_ignore(subject, "azzurra", "first", nil, :ascii)
+    assert_receive {:peer_done, {:ok, :added, _, _}}, 2_000
+
+    assert ["second!*@*", "first!*@*"] = Enum.map(UserSettings.get_ignores(subject, "azzurra"), & &1.mask)
+  end
+
+  test "an interleaved ignore removal does not drop the add that lands in its gap" do
+    user = user_fixture()
+    subject = {:user, user.id}
+    {:ok, :added, _, _} = UserSettings.add_ignore(subject, "azzurra", "old", nil, :ascii)
+
+    interleave(subject, &UserSettings.add_ignore(&1, "azzurra", "new", nil, :ascii))
+
+    assert {:ok, :removed, _, []} = UserSettings.remove_ignore(subject, "azzurra", "old", nil, :ascii)
+    assert_receive {:peer_done, {:ok, :added, _, _}}, 2_000
+
+    assert ["new!*@*"] = Enum.map(UserSettings.get_ignores(subject, "azzurra"), & &1.mask)
+  end
+
+  # A cached cic bundle that predates `muted_targets` and `notification_sound`
+  # omits both, and an omitted key means "leave it alone". What it leaves alone
+  # has to be the value committed when this save writes, not one read before it.
+  test "a prefs save that omits the mutes and the sound keeps the ones saved in its gap" do
+    user = user_fixture()
+    subject = {:user, user.id}
+    prefs = UserSettings.default_notification_prefs()
+    {:ok, _} = UserSettings.put_notification_prefs(subject, prefs)
+
+    muted = %{"azzurra #grappa" => %{"until" => nil}}
+    newer = %{prefs | muted_targets: muted, notification_sound: "chime"}
+    interleave(subject, &UserSettings.put_notification_prefs(&1, newer))
+
+    old_bundle = Map.drop(prefs, [:muted_targets, :notification_sound])
+    assert {:ok, %Settings{}} = UserSettings.put_notification_prefs(subject, old_bundle)
+    assert_receive {:peer_done, {:ok, %Settings{}}}, 2_000
+
+    stored = UserSettings.get_notification_prefs(subject)
+    assert stored.muted_targets == muted
+    assert stored.notification_sound == "chime"
+  end
 end
