@@ -284,6 +284,18 @@ defmodule Grappa.Session.Server do
   # this default.
   @autojoin_defer_ms 60_000
 
+  # Issue 2744 — how long the door holds a JOIN for the `+r`, counted from the
+  # JOIN, or from 001 for one that arrived before it. Past it the JOIN goes
+  # out unidentified. vjt's ruling (2026-12-17): a typed JOIN does not wait
+  # out the 60 s above, which stays the BOOT set's ceiling — nobody is looking
+  # at a boot JOIN, somebody is waiting for this one. The prompt `+r` (70 ms
+  # measured, #2380) is well inside it; the 29 s one is not, and that JOIN
+  # goes out unidentified as it did before issue 2744.
+  #
+  # Opts-overridable (`:held_join_ceiling_ms`) as a test seam, copied into
+  # state at init like `autojoin_defer_ms`.
+  @held_join_ceiling_ms 3_000
+
   # #100 — sustained-reconnect reset gate. On 001 RPL_WELCOME we arm a
   # `:connection_stable` timer instead of resetting the Backoff ladder
   # immediately; only if the Session survives `@connection_stable_ms`
@@ -506,6 +518,9 @@ defmodule Grappa.Session.Server do
           # #347 deferred-autojoin fallback window — test seam. Production
           # omits it and inherits `@autojoin_defer_ms`.
           optional(:autojoin_defer_ms) => pos_integer(),
+          # issue 2744 ceiling on a JOIN the door holds — test seam. Production
+          # omits it and inherits `@held_join_ceiling_ms`.
+          optional(:held_join_ceiling_ms) => pos_integer(),
           # issue 2388 pending-auth ceiling — test seam. Production omits it
           # and inherits `@pending_auth_timeout_ms`.
           optional(:pending_auth_timeout_ms) => pos_integer(),
@@ -659,10 +674,11 @@ defmodule Grappa.Session.Server do
           # self-MODE echo or this fallback); nil = fired already / never
           # deferred (SASL/:none fire on 001). Every session that expects an
           # identify arms it at 001, empty plan included, and the door holds
-          # its JOINs while it is set (issue 2744, `deferring/1`). See
-          # `maybe_autojoin_or_defer/1`.
+          # its JOINs while it is set (issue 2744, `deferring/1`), each for
+          # `held_join_ceiling_ms` at most. See `maybe_autojoin_or_defer/1`.
           autojoin_defer_ms: pos_integer(),
           autojoin_defer_timer: reference() | nil,
+          held_join_ceiling_ms: pos_integer(),
           # issue 2114 / issue 2703 — JOINs the door accepted before 001 (no
           # Client yet, or a socket not yet registered), held for the join
           # plan, oldest-last (prepend + reverse at flush), one entry per
@@ -670,7 +686,8 @@ defmodule Grappa.Session.Server do
           # `state.autojoin`, the boot set: folding user intent into it would
           # also hand it to `maybe_request_chanserv_invite/3`'s `in_autojoin?`
           # gate, which is a different question. Emptied by
-          # `fire_join_plan/1`. Read via `Map.get` — a live pre-2114 process
+          # `fire_join_plan/1`, or entry by entry at the door's ceiling
+          # (`release_held_joins/2`). Read via `Map.get` — a live pre-2114 process
           # hot-reloaded mid-session has no such key.
           queued_joins: [{String.t(), String.t() | nil}],
           client: pid() | nil,
@@ -1346,6 +1363,7 @@ defmodule Grappa.Session.Server do
       # nil until 001 arms it (only for :nickserv_identify with autojoin).
       autojoin_defer_ms: Map.get(opts, :autojoin_defer_ms, @autojoin_defer_ms),
       autojoin_defer_timer: nil,
+      held_join_ceiling_ms: Map.get(opts, :held_join_ceiling_ms, @held_join_ceiling_ms),
       # issue 2388 — the pending-auth ceiling, same init-time copy as above so
       # a hot deploy reaches a live session at its next `init`.
       pending_auth_timeout_ms: Map.get(opts, :pending_auth_timeout_ms, @pending_auth_timeout_ms),
@@ -2122,8 +2140,9 @@ defmodule Grappa.Session.Server do
     # A NICK accepted before 001 changed `state.nick` and was then undone by
     # the 001 reclaim, which reads the configured nick (issue 2745).
     send_nick: :needs_registered,
-    # Held until `:ready`, the +r defer included (issue 2744): a JOIN that
-    # beats the identify reaches a +R channel unidentified.
+    # Held until `:ready`, the +r defer included but there for
+    # `@held_join_ceiling_ms` at most (issue 2744): a JOIN that beats the
+    # identify reaches a +R channel unidentified.
     send_join: :held,
     # The local half always; the line in `:ready`, or in `:deferring` for a
     # channel the ircd already has us in (issue 2744).
@@ -3550,8 +3569,8 @@ defmodule Grappa.Session.Server do
     # nothing for a PART to leave: the local cleanup above IS the whole PART,
     # and the line would only earn a 451 from an ircd that has not registered
     # us yet. Issue 2744 — the same holds inside the +r defer for every
-    # channel whose JOIN is still held, which is all of ours, and there the
-    # line earns a 442. See `part_on_wire?/3`.
+    # channel whose JOIN is still held, and there the line earns a 442. See
+    # `part_on_wire?/3`.
     phase = link_phase(state)
 
     if part_on_wire?(phase, prev, key) do
@@ -3592,16 +3611,29 @@ defmodule Grappa.Session.Server do
   #
   #   * `:ready` — always. A JOIN may still be in flight, and the ircd takes
   #     the two in order, so the PART that follows it leaves the channel.
-  #   * `:deferring` — only for a channel whose own JOIN echo already
-  #     reached us. Every JOIN of ours is held until the plan fires, so that
-  #     is a forced join (SAJOIN, a services auto-join), and it has to stay
-  #     leavable. `prev` is the state before this PART's local cleanup, which
-  #     has already dropped the channel from `members`.
+  #   * `:deferring` — for a channel we are in (a forced join, or a JOIN the
+  #     door released at its ceiling), and for one whose released JOIN has no
+  #     answer yet, by the rule `:ready` follows. A JOIN still held and a boot
+  #     channel the plan has not JOINed are neither. `prev` is the state
+  #     before this PART's local cleanup, which has already dropped the
+  #     channel from `members` and from the queue.
   #   * before 001 — never: we are in no channel.
   @spec part_on_wire?(link_phase(), t(), String.t()) :: boolean()
   defp part_on_wire?(:ready, _, _), do: true
-  defp part_on_wire?(:deferring, prev, chan_key), do: Map.has_key?(prev.members, chan_key)
+
+  defp part_on_wire?(:deferring, prev, chan_key),
+    do: Map.has_key?(prev.members, chan_key) or join_unanswered?(prev, chan_key)
+
   defp part_on_wire?(_, _, _), do: false
+
+  # Issue 2744 — a JOIN of `chan_key` is on the wire and nothing answered it.
+  # The hold records its JOIN in flight too (`hold_for_plan/4`), so an entry
+  # still in the queue is the one that has NOT been written.
+  @spec join_unanswered?(t(), String.t()) :: boolean()
+  defp join_unanswered?(state, chan_key) do
+    Map.has_key?(state.in_flight_joins, chan_key) and
+      not Enum.any?(queued_joins(state), fn {c, _} -> fold_key(state, c) == chan_key end)
+  end
 
   # Deferred Client.start_link/1 from `handle_continue({:start_client, _}, _)`'s
   # backoff branch. Pairs with the Backoff lookup at start: when the
@@ -4146,6 +4178,12 @@ defmodule Grappa.Session.Server do
   # fired the JOINs (latch nil).
   def handle_info(:autojoin_defer, state) do
     {:noreply, fire_deferred_autojoin(state, :ceiling)}
+  end
+
+  # Issue 2744 — the door held these JOINs for `held_join_ceiling_ms` and no
+  # identity came. The boot set stays deferred.
+  def handle_info({:held_join_ceiling, held}, state) do
+    {:noreply, release_held_joins(state, held)}
   end
 
   # #247 — end-of-MOTD (376 RPL_ENDOFMOTD / 422 ERR_NOMOTD): arm the
@@ -8457,6 +8495,9 @@ defmodule Grappa.Session.Server do
   # so its JOIN went straight past the identify. An empty plan's defer costs
   # one timer, and its release logs at `info` (`log_deferred_release/3`).
   #
+  # The JOINs held from before 001 start waiting for the `+r` here, so their
+  # own, shorter ceiling is armed here too (`arm_held_join_ceiling/2`).
+  #
   # There is deliberately no "already +r, skip the defer" shortcut: `state.umodes`
   # is empty until the 221 RPL_UMODEIS reply (queried at 001, lands after), so
   # there is no honest signal to test here.
@@ -8470,6 +8511,7 @@ defmodule Grappa.Session.Server do
       # but re-arming cleanly keeps the two 001 timers on one pattern.
       :ok = cancel_and_drain(state.autojoin_defer_timer, :autojoin_defer)
       timer = Process.send_after(self(), :autojoin_defer, state.autojoin_defer_ms)
+      :ok = arm_held_join_ceiling(state, queued_joins(state))
       %{state | autojoin_defer_timer: timer}
     else
       fire_join_plan(state)
@@ -8613,17 +8655,14 @@ defmodule Grappa.Session.Server do
 
   defp maybe_no_such_nick(_, _, _), do: :ok
 
-  # The registration JOIN loop — records each JOIN in-flight (CP15 window-state
-  # tracking) and tolerates transport loss / invalid names. Single source of
-  # truth for "put the planned JOINs on the wire," called from the 001 handler
-  # for identify-before-001 methods and from the deferred triggers for
-  # `:nickserv_identify` (#347).
+  # Fires the join plan: called from the 001 handler for identify-before-001
+  # methods and from the deferred triggers for `:nickserv_identify` (#347).
   #
   # issue 2114 widened WHAT it fires from `state.autojoin` to `join_plan/1` —
   # the operator set PLUS the JOINs the door held before 001 (issue 2703: no
   # Client yet, or a socket not yet registered, minus any a later PART
   # cancelled). One loop, because the 20% that differs is the +k key and nothing
-  # else: same in-flight tracking, same +r defer, same failure numerics.
+  # else: same in-flight tracking, same failure numerics.
   #
   # The queue is emptied BEFORE the loop, not after. A transport error inside
   # the loop means the socket we just registered on is already gone, so this
@@ -8631,10 +8670,55 @@ defmodule Grappa.Session.Server do
   # first also makes a re-entry (a second 001) unable to double-fire the same
   # queued JOIN.
   @spec fire_join_plan(t()) :: t()
-  defp fire_join_plan(state) do
-    plan = join_plan(state)
+  defp fire_join_plan(state),
+    do: write_planned_joins(Map.put(state, :queued_joins, []), join_plan(state))
 
-    Enum.reduce(plan, Map.put(state, :queued_joins, []), fn {channel, key}, acc ->
+  # Issue 2744 — the JOINs of `held` still waiting go out unidentified. An
+  # entry is matched by channel AND key, so a JOIN cancelled by a PART, sent
+  # by the plan or superseded by a re-issue with another key is not in the
+  # queue any more and its timer does nothing; no ref is kept, as for the kick
+  # rejoin. The same JOIN typed twice goes out at the FIRST one's ceiling.
+  #
+  # A boot channel released here stays in the boot set, so the plan JOINs it
+  # again at the `+r`: the retry, identified this time, of a JOIN a +R channel
+  # refused. `record_in_flight_join/2` leaves a `:joined` window alone.
+  #
+  # No `elapsed_ms`: the ceiling is a constant, not a measurement (#1960).
+  @spec release_held_joins(t(), [{String.t(), String.t() | nil}]) :: t()
+  defp release_held_joins(state, held) do
+    case Enum.split_with(queued_joins(state), &(&1 in held)) do
+      {[], _} ->
+        state
+
+      {due, kept} ->
+        Logger.warning(
+          "held JOIN released unidentified: no identity within #{held_join_ceiling_ms(state)} ms",
+          channel: inspect(Enum.map(due, &elem(&1, 0)))
+        )
+
+        write_planned_joins(Map.put(state, :queued_joins, kept), Enum.reverse(due))
+    end
+  end
+
+  @spec arm_held_join_ceiling(t(), [{String.t(), String.t() | nil}]) :: :ok
+  defp arm_held_join_ceiling(_, []), do: :ok
+
+  defp arm_held_join_ceiling(state, held) do
+    _ = Process.send_after(self(), {:held_join_ceiling, held}, held_join_ceiling_ms(state))
+    :ok
+  end
+
+  # `Map.get`: the hot-reload shim of `queued_joins/1`, for the same reason.
+  @spec held_join_ceiling_ms(t()) :: pos_integer()
+  defp held_join_ceiling_ms(state), do: Map.get(state, :held_join_ceiling_ms, @held_join_ceiling_ms)
+
+  # The JOIN loop — records each JOIN in-flight (CP15 window-state tracking)
+  # and tolerates transport loss / invalid names. Single source of truth for
+  # "put the planned JOINs on the wire", for the whole plan and for the held
+  # part of it the door's ceiling releases early.
+  @spec write_planned_joins(t(), [{String.t(), String.t() | nil}]) :: t()
+  defp write_planned_joins(state, planned) do
+    Enum.reduce(planned, state, fn {channel, key}, acc ->
       case Client.send_join(acc.client, channel, key) do
         :ok ->
           record_in_flight_join(acc, channel)
@@ -8747,6 +8831,9 @@ defmodule Grappa.Session.Server do
   # the SAME seam the autojoin set rides (001, or the #347 +r defer). Not a
   # retry timer and not a flush at `:irc_connected`: the first duplicates the
   # backoff ladder, and the second is the 451 this arm exists to avoid.
+  # Inside the defer the wait has a ceiling of its own, shorter than the boot
+  # set's (`@held_join_ceiling_ms`): armed here for a JOIN that arrives there,
+  # and at 001 for one that was already held.
   # `record_in_flight_join/2` opens the window `:pending` exactly as the
   # accepted path does, and the reply is `:ok` (202), because "queued, not
   # yet joined" is what `:pending` already means.
@@ -8777,6 +8864,8 @@ defmodule Grappa.Session.Server do
           Enum.reduce(channels, state, fn channel, acc ->
             acc |> queue_join(channel, key) |> record_in_flight_join(channel)
           end)
+
+        if phase == :deferring, do: :ok = arm_held_join_ceiling(state, Enum.map(channels, &{&1, key}))
 
         {:ok, state}
 

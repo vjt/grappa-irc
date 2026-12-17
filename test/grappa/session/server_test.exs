@@ -1948,8 +1948,15 @@ defmodule Grappa.Session.ServerTest do
     end
 
     # Issue 2744 — a session sitting INSIDE the +r defer: 001 handled, the
-    # built-in IDENTIFY written, no `+r` yet, and the ceiling a minute away.
-    defp inside_defer(autojoin) do
+    # built-in IDENTIFY written, no `+r` yet, and the boot set's ceiling a
+    # minute away. `held_join_ceiling_ms` is how long the door holds a JOIN.
+    defp inside_defer(autojoin, held_join_ceiling_ms) do
+      {server, user, network, pid} = before_001(autojoin, held_join_ceiling_ms)
+      enter_defer(server)
+      {server, user, network, pid}
+    end
+
+    defp before_001(autojoin, held_join_ceiling_ms) do
       {server, port} = IRCServer.start_server(IRCServer.passthrough_handler())
 
       {user, network, credential} =
@@ -1960,8 +1967,18 @@ defmodule Grappa.Session.ServerTest do
           autojoin_channels: autojoin
         })
 
-      pid = nickserv_plan(user, network, credential, 60_000)
+      {:ok, base_plan} = SessionPlan.resolve(credential)
+
+      plan =
+        Map.merge(base_plan, %{autojoin_defer_ms: 60_000, held_join_ceiling_ms: held_join_ceiling_ms})
+
+      {:ok, pid} = Session.start_session({:user, user.id}, network.id, plan)
       :ok = IRCServer.await_handshake(server, 1_000)
+
+      {server, user, network, pid}
+    end
+
+    defp enter_defer(server) do
       :ok = IRCServer.register(server, "grappa-test", 1_000)
 
       {:ok, _} =
@@ -1971,7 +1988,7 @@ defmodule Grappa.Session.ServerTest do
           1_000
         )
 
-      {server, user, network, pid}
+      :ok
     end
 
     # Issue 2744 — the JOIN the door accepts inside the defer is held for the
@@ -1982,7 +1999,7 @@ defmodule Grappa.Session.ServerTest do
     # defer at all, so there was nothing for the JOIN to wait in.
     for {label, autojoin} <- [{"a boot set", ["#control"]}, {"an empty boot set", []}] do
       test "a JOIN between 001 and +r waits for the +r, with #{label} (issue 2744)" do
-        {server, user, network, pid} = inside_defer(unquote(autojoin))
+        {server, user, network, pid} = inside_defer(unquote(autojoin), 60_000)
 
         assert :ok = Session.send_join({:user, user.id}, network.id, "#late", nil)
         wire_barrier(server, pid, "w2744-held")
@@ -2001,7 +2018,7 @@ defmodule Grappa.Session.ServerTest do
     end
 
     test "a JOIN of a boot channel inside the defer goes out once, with the plan (issue 2744)" do
-      {server, user, network, pid} = inside_defer(["#control"])
+      {server, user, network, pid} = inside_defer(["#control"], 60_000)
 
       assert :ok = Session.send_join({:user, user.id}, network.id, "#control", nil)
       IRCServer.feed(server, ":irc.test.org MODE grappa-test :+r\r\n")
@@ -2013,12 +2030,130 @@ defmodule Grappa.Session.ServerTest do
       :ok = GenServer.stop(pid, :normal, 1_000)
     end
 
+    # Issue 2744, vjt's ruling — the JOIN the door holds waits for the `+r` at
+    # most `held_join_ceiling_ms`, then goes out unidentified. The boot set
+    # keeps its own ceiling (#2380), so `#control` stays out until the `+r`.
+    test "a held JOIN goes out at the door's ceiling, not before, and the boot set does not (issue 2744)" do
+      {server, user, network, pid} = inside_defer(["#control"], 400)
+
+      held_at = System.monotonic_time(:millisecond)
+      assert :ok = Session.send_join({:user, user.id}, network.id, "#late", nil)
+      {:ok, _} = IRCServer.wait_for_line(server, &(&1 == "JOIN #late\r\n"), 2_000)
+      assert System.monotonic_time(:millisecond) - held_at >= 400
+
+      refute "JOIN #control\r\n" in IRCServer.sent_lines(server),
+             "the door's ceiling released the boot set"
+
+      # The `+r` that comes after the ceiling finds nothing held: the boot set
+      # goes out, the released JOIN does not go out again.
+      IRCServer.feed(server, ":irc.test.org MODE grappa-test :+r\r\n")
+      :ok = IRCServer.await_handled(server, 1_000)
+
+      assert Enum.filter(IRCServer.sent_lines(server), &String.starts_with?(&1, "JOIN")) ==
+               ["JOIN #late\r\n", "JOIN #control\r\n"]
+
+      :ok = GenServer.stop(pid, :normal, 1_000)
+    end
+
+    test "a JOIN held from before 001 waits the door's ceiling from 001 (issue 2744)" do
+      # Before 001 there is no `+r` to wait for and no line to write, so the
+      # time spent there does not count: the JOIN is still held right after a
+      # 001 that came later than the ceiling.
+      {server, user, network, pid} = before_001(["#control"], 400)
+      assert :ok = Session.send_join({:user, user.id}, network.id, "#late", nil)
+      Process.sleep(500)
+
+      registered_at = System.monotonic_time(:millisecond)
+      enter_defer(server)
+      {:ok, _} = IRCServer.wait_for_line(server, &(&1 == "JOIN #late\r\n"), 2_000)
+      assert System.monotonic_time(:millisecond) - registered_at >= 400
+
+      refute "JOIN #control\r\n" in IRCServer.sent_lines(server),
+             "the door's ceiling released the boot set"
+
+      :ok = GenServer.stop(pid, :normal, 1_000)
+    end
+
+    test "a boot channel the door released is JOINed again by the plan, and its window stays joined (issue 2744)" do
+      # The second JOIN is the identified retry of one a +R channel may have
+      # refused. When the first one worked it must not undo it.
+      {server, user, network, pid} = inside_defer(["#control"], 100)
+
+      assert :ok = Session.send_join({:user, user.id}, network.id, "#control", nil)
+      {:ok, _} = IRCServer.wait_for_line(server, &(&1 == "JOIN #control\r\n"), 2_000)
+      IRCServer.feed(server, ":grappa-test!grappa@test.host JOIN :#control\r\n")
+      IRCServer.feed(server, ":irc.test.org MODE grappa-test :+r\r\n")
+      :ok = IRCServer.await_handled(server, 1_000)
+
+      assert Enum.count(IRCServer.sent_lines(server), &(&1 == "JOIN #control\r\n")) == 2
+
+      window_state = SessionStateHelpers.window_state(SessionStateHelpers.fetch(pid))
+      assert WindowState.state_of(window_state, "#control") == :joined
+
+      :ok = GenServer.stop(pid, :normal, 1_000)
+    end
+
+    test "a re-issued JOIN with a new key is not cut short by the first one's ceiling (issue 2744)" do
+      {server, user, network, pid} = inside_defer([], 400)
+
+      assert :ok = Session.send_join({:user, user.id}, network.id, "#late", "wrong")
+      Process.sleep(200)
+      reissued_at = System.monotonic_time(:millisecond)
+      assert :ok = Session.send_join({:user, user.id}, network.id, "#late", "right")
+
+      {:ok, line} = IRCServer.wait_for_line(server, &String.starts_with?(&1, "JOIN"), 2_000)
+      assert line == "JOIN #late right\r\n"
+      assert System.monotonic_time(:millisecond) - reissued_at >= 400
+
+      :ok = GenServer.stop(pid, :normal, 1_000)
+    end
+
+    test "a PART cancels a held JOIN before the door's ceiling (issue 2744)" do
+      {server, user, network, pid} = inside_defer([], 200)
+
+      assert :ok = Session.send_join({:user, user.id}, network.id, "#late", nil)
+      assert :ok = Session.send_part({:user, user.id}, network.id, "#late", nil)
+      Process.sleep(400)
+      wire_barrier(server, pid, "w2744-cancelled")
+
+      refute Enum.any?(IRCServer.sent_lines(server), &String.ends_with?(&1, " #late\r\n")),
+             "a cancelled JOIN left a line on the wire"
+
+      :ok = GenServer.stop(pid, :normal, 1_000)
+    end
+
+    test "a PART after the door released the JOIN is written, echo or not (issue 2744)" do
+      # The passthrough fake never echoes the JOIN, so `members` does not know
+      # the channel. The JOIN is on the wire all the same, and the PART has to
+      # follow it or the echo puts us in a channel the subject left.
+      {server, user, network, pid} = inside_defer([], 100)
+
+      assert :ok = Session.send_join({:user, user.id}, network.id, "#late", nil)
+      {:ok, _} = IRCServer.wait_for_line(server, &(&1 == "JOIN #late\r\n"), 2_000)
+
+      assert :ok = Session.send_part({:user, user.id}, network.id, "#late", nil)
+      {:ok, _} = IRCServer.wait_for_line(server, &(&1 == "PART #late\r\n"), 1_000)
+
+      :ok = GenServer.stop(pid, :normal, 1_000)
+    end
+
+    test "production default: the door holds a JOIN for 3 s at most (issue 2744)" do
+      {server, port} = IRCServer.start_server(IRCServer.passthrough_handler())
+      {user, network, _} = setup_user_and_network(port)
+      pid = start_session_for(user, network)
+      :ok = IRCServer.await_handshake(server, 1_000)
+
+      assert SessionStateHelpers.held_join_ceiling_ms(SessionStateHelpers.fetch(pid)) == 3_000
+
+      :ok = GenServer.stop(pid, :normal, 1_000)
+    end
+
     test "a PART inside the defer of a channel the ircd put us in is written (issue 2744)" do
       # The one channel we can be IN during the defer is one this session did
       # not JOIN: a forced join (SAJOIN, a services auto-join) reaches us as
       # our own JOIN echo. That channel must stay leavable, so its PART goes
       # out even though the join plan has not fired.
-      {server, user, network, pid} = inside_defer(["#control"])
+      {server, user, network, pid} = inside_defer(["#control"], 60_000)
 
       IRCServer.feed(server, ":grappa-test!grappa@test.host JOIN :#forced\r\n")
       :ok = IRCServer.await_handled(server, 1_000)
@@ -2414,7 +2549,7 @@ defmodule Grappa.Session.ServerTest do
     test "a defer that ends with no JOIN waiting logs an info, not an unidentified release (issue 2744)" do
       log =
         capture_log(fn ->
-          {server, _, _, pid} = inside_defer([])
+          {server, _, _, pid} = inside_defer([], 60_000)
 
           IRCServer.feed(
             server,
@@ -2429,10 +2564,24 @@ defmodule Grappa.Session.ServerTest do
       refute log =~ "released unidentified"
     end
 
+    test "a held JOIN released at the door's ceiling warns that it went out unidentified (issue 2744)" do
+      log =
+        capture_log(fn ->
+          {server, user, network, pid} = inside_defer([], 100)
+          assert :ok = Session.send_join({:user, user.id}, network.id, "#late", nil)
+          {:ok, _} = IRCServer.wait_for_line(server, &(&1 == "JOIN #late\r\n"), 2_000)
+          :ok = GenServer.stop(pid, :normal, 1_000)
+        end)
+
+      assert log =~ "[warning] held JOIN released unidentified: no identity within 100 ms"
+      # The wait is the ceiling, a constant and not a measurement (#1960).
+      refute log =~ "elapsed_ms"
+    end
+
     test "a JOIN held inside the defer, and its PART, log that the +r is awaited (issue 2744)" do
       log =
         capture_log(fn ->
-          {server, user, network, pid} = inside_defer([])
+          {server, user, network, pid} = inside_defer([], 60_000)
 
           assert :ok = Session.send_join({:user, user.id}, network.id, "#late", nil)
           assert :ok = Session.send_part({:user, user.id}, network.id, "#late", nil)
