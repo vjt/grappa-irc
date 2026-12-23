@@ -6,6 +6,7 @@ import { formatLogInstant } from "./admin/formatInstant";
 import { useRefreshSlot } from "./admin/refreshSlot";
 import { ApiError, adminListSessionLog, assertNever } from "./lib/api";
 import { token } from "./lib/auth";
+import { formatDurationExact, formatMilliseconds } from "./lib/duration";
 import { sessionLogEvents } from "./lib/sessionLog";
 import type { SessionLogEvent, SessionLogWireT } from "./lib/wireTypes";
 
@@ -210,11 +211,12 @@ function renderDetail(ev: SessionLogWireT): string {
       const parts: string[] = [];
       if (ev.clean !== null) parts.push(ev.clean ? "clean" : "unclean");
       if (ev.reason !== null) parts.push(ev.reason);
-      if (ev.duration_ms !== null) parts.push(`up ${humanDuration(ev.duration_ms)}`);
+      if (ev.duration_ms !== null) parts.push(`up ${formatDurationExact(ev.duration_ms)}`);
       return parts.join(" — ");
     }
     case "backoff": {
-      const delay = ev.delay_ms !== null ? `retry in ${ev.delay_ms}ms` : "retry scheduled";
+      const delay =
+        ev.delay_ms !== null ? `retry in ${formatMilliseconds(ev.delay_ms)}` : "retry scheduled";
       return ev.attempt !== null ? `${delay} (attempt ${ev.attempt})` : delay;
     }
     // #618 — subjectLabel already renders the nick the session answers to
@@ -229,19 +231,6 @@ function renderDetail(ev: SessionLogWireT): string {
 
 function networkLabel(slug: string | null, id: number): string {
   return slug !== null ? slug : `net#${id}`;
-}
-
-// Compact human duration for the "session was up N" disconnect detail.
-function humanDuration(ms: number): string {
-  if (ms < 1000) return `${ms}ms`;
-  const s = Math.round(ms / 1000);
-  if (s < 60) return `${s}s`;
-  const m = Math.floor(s / 60);
-  const rs = s % 60;
-  if (m < 60) return rs === 0 ? `${m}m` : `${m}m ${rs}s`;
-  const h = Math.floor(m / 60);
-  const rm = m % 60;
-  return rm === 0 ? `${h}h` : `${h}h ${rm}m`;
 }
 
 export default AdminSessionLogTab;

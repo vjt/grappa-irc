@@ -1,4 +1,5 @@
 import { type Component, Show } from "solid-js";
+import { formatNumber, t } from "./lib/i18n";
 import { dismissLusersCard, lusersBundleByNetwork } from "./lib/lusersBundle";
 import { createOverlayEscape } from "./lib/overlayScrollLock";
 
@@ -24,7 +25,15 @@ type Props = {
   networkSlug: string;
 };
 
-const fmt = (n: number | null): string => (n === null ? "—" : n.toLocaleString());
+const fmt = (n: number | null): string => (n === null ? "—" : formatNumber(n));
+
+// Numeric 255 carries the two together, and the clients come first in it: there
+// is no count of servers without one of clients.
+const thisServer = (clients: number | null, servers: number | null): string | null =>
+  clients === null
+    ? null
+    : t("lusers.clients", { n: clients }) +
+      (servers === null ? "" : t("lusers.servers2", { n: servers }));
 
 const LusersCard: Component<Props> = (props) => {
   const snapshot = () => lusersBundleByNetwork()[props.networkSlug];
@@ -81,16 +90,17 @@ const LusersCard: Component<Props> = (props) => {
               <dt>servers</dt>
               <dd>{fmt(s.servers)}</dd>
             </Show>
-            <Show when={s.local_clients !== null || s.local_servers !== null}>
-              <dt>this server</dt>
-              {/* #579 — the one per-SERVER field on the card (RPL_LUSERME's
-                  m_client / m_server), so it is what changes when the two-token
-                  `/lusers <mask> <server>` form routes the query elsewhere. The
-                  e2e reads it by testid rather than by dt/dd adjacency. */}
-              <dd data-testid="lusers-card-this-server">
-                {fmt(s.local_clients)} clients
-                <Show when={s.local_servers !== null}>, {fmt(s.local_servers)} servers</Show>
-              </dd>
+            <Show when={thisServer(s.local_clients, s.local_servers)}>
+              {(text) => (
+                <>
+                  <dt>this server</dt>
+                  {/* #579 — the one per-SERVER field on the card (RPL_LUSERME's
+                      m_client / m_server), so it is what changes when the two-token
+                      `/lusers <mask> <server>` form routes the query elsewhere. The
+                      e2e reads it by testid rather than by dt/dd adjacency. */}
+                  <dd data-testid="lusers-card-this-server">{text()}</dd>
+                </>
+              )}
             </Show>
             <Show when={s.current_local !== null || s.max_local !== null}>
               <dt>local users</dt>

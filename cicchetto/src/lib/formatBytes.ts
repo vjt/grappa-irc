@@ -1,3 +1,5 @@
+import { formatPlain, t } from "./i18n";
+
 // #411 — human byte-size formatter. Renders a raw byte count as a readable
 // size for user-facing copy (e.g. the `file_too_large` upload cap in
 // `friendlyApiError`).
@@ -22,14 +24,19 @@
 // to "0 bytes" so a garbage size never renders as "NaN"; callers that want a
 // capless fallback must gate on the value BEFORE calling (see
 // `friendlyApiError`'s `file_too_large` arm).
-const UNITS = ["KB", "MB", "GB", "TB"] as const;
+const UNITS = [
+  t("formatBytes.kb"),
+  t("formatBytes.mb"),
+  t("formatBytes.gb"),
+  t("formatBytes.tb"),
+] as const;
+
+// Digits given as text: a size has no separator, "1023 bytes".
+const inBytes = (n: number): string => t("formatBytes.bytes", { n: `${n}` });
 
 export function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes < 1) return "0 bytes";
-  if (bytes < 1024) {
-    const n = Math.floor(bytes);
-    return n === 1 ? "1 byte" : `${n} bytes`;
-  }
+  if (!Number.isFinite(bytes) || bytes < 1) return inBytes(0);
+  if (bytes < 1024) return inBytes(Math.floor(bytes));
 
   let value = bytes / 1024;
   let unit = 0;
@@ -45,5 +52,9 @@ export function formatBytes(bytes: number): string {
   const rendered =
     value >= 10 || Number.isInteger(value) ? Math.floor(value) : Math.floor(value * 10) / 10;
 
-  return `${rendered} ${UNITS[unit]}`;
+  return `${formatPlain(rendered)} ${UNITS[unit]}`;
 }
+
+/** Always in KB, and rounded: to compare the processes of a list with each other. */
+export const formatKilobytes = (bytes: number): string =>
+  `${formatPlain(Math.round(bytes / 1024))} ${UNITS[0]}`;

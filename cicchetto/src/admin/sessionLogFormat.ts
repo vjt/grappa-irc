@@ -1,4 +1,5 @@
 import type { AdminSessionLogEntry } from "../lib/api";
+import { formatDurationTight } from "../lib/duration";
 
 // #1224 — how a lifecycle-log record reads on screen, shared by the two
 // surfaces that render one: the Sessions drill-down (a live row whose
@@ -9,23 +10,9 @@ import type { AdminSessionLogEntry } from "../lib/api";
 // the two would drift, and "lasted 1h0m" reading differently on two
 // screens of the same tab is the kind of drift nobody reports and
 // everybody notices.
-//
-// `AdminSessionLogTab.humanDuration` is a THIRD formatter with a
-// different shape (`1h 0m`, and `ms` below a second) and is deliberately
-// left alone: it renders a raw event log where sub-second spacing is the
-// story, and folding it into this one would change that tab's output for
-// no reason #1224 asks for.
 
-/** Human duration for a session that has ended. Raw milliseconds are
- * unreadable at the scale a bouncer session actually runs for. */
-export function renderDuration(ms: number): string {
-  const s = Math.floor(ms / 1000);
-  if (s < 60) return `${s}s`;
-  const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m`;
-  const h = Math.floor(m / 60);
-  return h < 24 ? `${h}h${m % 60}m` : `${Math.floor(h / 24)}d${h % 24}h`;
-}
+/** How long an ended session had been up. */
+export const renderDuration = (ms: number): string => formatDurationTight(Math.floor(ms / 1000));
 
 /** Why it stopped, and whether the stop was orderly. `null` reason is
  * "the log recorded none", which is not the same as a clean exit. */
