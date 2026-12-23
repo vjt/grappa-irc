@@ -6316,6 +6316,12 @@ html.is-ios27-band .shell {
   min-width: 0;
 }
 
+.compose-box-upload-error-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
 .compose-box-upload-progress button,
 .compose-box-upload-error button {
   background: transparent;

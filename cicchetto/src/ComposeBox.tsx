@@ -858,12 +858,14 @@ const ComposeBox: Component<Props> = (props) => {
                 {(label) => <span class="compose-box-upload-batch">{label()}</span>}
               </Show>
               <span class="compose-box-upload-error-msg">{st().error}</span>
-              <button type="button" onClick={onRetryUpload}>
-                {t("composeBox.retry")}
-              </button>
-              <button type="button" onClick={onDismissUpload}>
-                {t("composeBox.dismiss")}
-              </button>
+              <span class="compose-box-upload-error-actions">
+                <button type="button" onClick={onRetryUpload}>
+                  {t("composeBox.retry")}
+                </button>
+                <button type="button" onClick={onDismissUpload}>
+                  {t("composeBox.dismiss")}
+                </button>
+              </span>
             </div>
           </Show>
         )}
