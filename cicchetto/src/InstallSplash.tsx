@@ -91,6 +91,10 @@ const InstallSplash: Component<{ onDismiss: () => void }> = (props) => {
     const evt = installPrompt();
     if (evt === null) return;
     setInstalling(true);
+    // The event is good for one use, so it goes before the answer: Chrome can
+    // fire a new one as soon as the user refuses, and that one must stay.
+    setInstallPrompt(null);
+    window.__cicInstallPrompt = undefined;
     try {
       await evt.prompt();
       const choice = await evt.userChoice;
@@ -104,10 +108,6 @@ const InstallSplash: Component<{ onDismiss: () => void }> = (props) => {
       // "Continue from browser".
     } finally {
       setInstalling(false);
-      // The prompt event is single-use per W3C — clear so the button
-      // greys out until Chrome re-fires.
-      setInstallPrompt(null);
-      window.__cicInstallPrompt = undefined;
     }
   };
 
@@ -122,7 +122,7 @@ const InstallSplash: Component<{ onDismiss: () => void }> = (props) => {
   // ANY platform (Android / Chromium / desktop Chrome) — render the native
   // Install button and drop every manual hint there. `installing()` keeps
   // the button mounted while `.prompt()` / `userChoice` resolve (the event
-  // is single-use and cleared only in handleInstall's finally). Falling
+  // is single-use and cleared as soon as it is used). Falling
   // through: iOS Safari (no programmatic install API) gets the manual ⋯
   // path; everything else gracefully hides the CTA (see the three branches).
   const showInstallButton = () => promptAvailable() || installing();
