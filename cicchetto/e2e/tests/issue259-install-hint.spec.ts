@@ -1,166 +1,140 @@
-// issue259 install-hint — per-platform install-splash BRANCH rendering.
+// What the install page offers to each browser (issue 259, issue 2774).
 //
-// GH #259 (P0, screenshot IMG_9559): the iOS install hint misdirected
-// users — the step text skipped Safari's ⋯ (More) menu, and the
-// Add-to-Home-Screen arrow pointed ↓ at the in-page "Continue from
-// browser" button instead of the ⋯ chrome. Fix = per-platform HYBRID
-// (capability-detection order: a captured `beforeinstallprompt` → native
-// Install button; else iOS Safari + NOT standalone → corrected ⋯ steps +
-// arrow; else → graceful hide).
+// The order (InstallSplash.tsx): a captured `beforeinstallprompt` gives the
+// button; an iPhone or an iPad gets three steps; Android gets three lines; the
+// rest gets a hint. The arrow of issue 259 is gone: iOS 27 removed the button
+// that it pointed at.
 //
-// What THIS e2e proves in a REAL browser (both projects, via UA
-// emulation — same pattern as the #255 computed-contract spec) and what
-// it deliberately does NOT:
-//   * webkit-iphone-15 project (@webkit) = the iOS-Safari branch: the
-//     corrected step text (⋯ → More → Share → Add to Home Screen) with an
-//     EMPHASIZED ⋯ glyph (asserted via computed font-weight, the #259
-//     "make the target obvious" contract) and the A2HS arrow element
-//     present + ⋯-targeted; plus standalone-mode suppresses the splash.
-//   * chromium project = the Android/Chromium branch: a captured
-//     `beforeinstallprompt` yields the real native Install button and NO
-//     arrow; and non-iOS with no prompt falls to the graceful-hide branch
-//     (a manual-menu hint, NOT a dead disabled button).
-//
-// DEVICE-VERIFY (held, NOT covered here): the arrow's exact PIXEL
-// positioning relative to Safari's real ⋯ chrome, and the Android native
-// install prompt actually firing — Playwright reproduces neither Safari's
-// chrome geometry nor the OS install dialog. This spec asserts the
-// per-platform BRANCH + computed contract, never pixel position.
-//
-// `@webkit` in a test title opts it into the webkit-iphone-15 project
-// (playwright.config.ts grep); untitled tests run on chromium
-// (grepInvert: /@webkit/). One file drives both branches.
-//
-// No login/seed: the splash mounts on first visit to "/" from a fresh
-// context (no cic.installChoice, browser-tab mode) — see
-// push-install-splash.spec.ts + main.tsx `shouldShowInstallSplash`.
+// Titles with `@webkit` run on the iPhone project, the others on chromium. No
+// login: the page shows on the first visit of a fresh context.
 
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+import {
+  ANDROID_UA,
+  IPHONE_UA,
+  MAC_UA,
+  openInstallPage,
+  refuseInstall,
+} from "../fixtures/installPage";
 
-// A minimal BeforeInstallPromptEvent stand-in. The render path reads only
-// its PRESENCE (`window.__cicInstallPrompt != null` → promptAvailable());
-// we never click Install here (the native OS dialog is device-verify), so
-// the method bodies are inert. Assigned at boot via addInitScript so the
-// boot capture in main.tsx + InstallSplash's onMount read see it —
-// exactly like Chrome's early `beforeinstallprompt` fire.
-const INJECT_PROMPT = () => {
-  (window as unknown as { __cicInstallPrompt?: unknown }).__cicInstallPrompt = {
-    preventDefault() {},
-    prompt() {
-      return Promise.resolve();
-    },
-    userChoice: Promise.resolve({ outcome: "dismissed", platform: "web" }),
-    platforms: ["web"],
-  };
+const STEPS = "[data-testid=install-ios-steps]";
+const LINES = "[data-testid=install-android-lines]";
+const HINT = ".install-splash-hint";
+const BUTTON = ".install-splash-primary";
+
+const expectOnly = async (page: Page, shown: string): Promise<void> => {
+  await expect(page.locator(shown)).toBeVisible();
+  for (const other of [STEPS, LINES, HINT, BUTTON].filter((name) => name !== shown)) {
+    await expect(page.locator(other)).toHaveCount(0);
+  }
 };
 
-// Guarantee NO captured prompt so the graceful-hide + iOS branches are
-// deterministic even if the browser decides to fire `beforeinstallprompt`
-// on its own: a capture-phase listener registered before main.tsx's
-// handler swallows the event via stopImmediatePropagation, so
-// `window.__cicInstallPrompt` is never set.
-const SUPPRESS_PROMPT = () => {
-  window.addEventListener(
-    "beforeinstallprompt",
-    (e) => {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-    },
-    true,
-  );
-};
+const BROWSERS = [
+  { name: "Safari on an iPhone", ua: IPHONE_UA, size: [390, 664], touchPoints: 5, shows: STEPS },
+  {
+    name: "Chrome on an iPhone",
+    ua: IPHONE_UA.replace("Version/27.0", "CriOS/159.0.0.0"),
+    size: [390, 664],
+    touchPoints: 5,
+    shows: STEPS,
+  },
+  { name: "an iPad", ua: MAC_UA, size: [820, 1180], touchPoints: 5, shows: STEPS },
+  { name: "Android", ua: ANDROID_UA, size: [412, 839], touchPoints: 5, shows: LINES },
+  { name: "a Mac", ua: MAC_UA, size: [1280, 800], touchPoints: 0, shows: HINT },
+] as const;
 
-test.describe("issue259 install-hint — per-platform branch rendering", () => {
-  // ---- iOS Safari branch (webkit-iphone-15 project) ----------------------
-  test("@webkit issue259 — iOS Safari branch points at the ⋯ menu with emphasized glyph + arrow", async ({
-    page,
-  }) => {
-    await page.addInitScript(SUPPRESS_PROMPT);
-    await page.goto("/");
+for (const tag of ["", "@webkit "]) {
+  test.describe(`${tag}issue 2774 — the install page`, () => {
+    for (const { name, ua, size, touchPoints, shows } of BROWSERS) {
+      test.describe(name, () => {
+        test.use({ userAgent: ua, viewport: { width: size[0], height: size[1] } });
 
-    const splash = page.locator(".install-splash");
-    await expect(splash).toBeVisible({ timeout: 5_000 });
+        test("gets what it needs, and nothing else", async ({ page }) => {
+          const pictures: string[] = [];
+          page.on("request", (request) => {
+            if (request.url().endsWith(".webp")) pictures.push(request.url());
+          });
+          await openInstallPage(page, { touchPoints, installable: false });
+          await expectOnly(page, shows);
+          // Downloaded by who sees them, and by nobody else.
+          await page.waitForLoadState("networkidle");
+          expect(pictures).toHaveLength(shows === STEPS ? 4 : 0);
+        });
+      });
+    }
 
-    // Corrected step text: ⋯ (More) is the target, then Share, then Add to
-    // Home Screen. Pre-#259 it read "tap ⎙ Share, then Add to Home Screen"
-    // — no ⋯, no More (the misdirection).
-    const steps = splash.getByTestId("install-ios-steps");
-    await expect(steps).toBeVisible();
-    const stepText = (await steps.innerText()).replace(/\s+/g, " ");
-    expect(stepText).toContain("⋯");
-    expect(stepText).toMatch(/More/);
-    expect(stepText).toMatch(/Share/);
-    expect(stepText).toMatch(/Add to Home Screen/);
+    test.describe("Android with an install prompt", () => {
+      test.use({ userAgent: ANDROID_UA, viewport: { width: 412, height: 839 } });
 
-    // The ⋯ glyph is EMPHASIZED (made obvious per #259) — computed
-    // font-weight bold, unlike #204's understated pre-fix glyph (normal).
-    const glyphWeight = await splash
-      .locator(".install-splash-glyph")
-      .evaluate((el) => getComputedStyle(el).fontWeight);
-    expect(glyphWeight).toBe("700");
-
-    // The A2HS arrow element is present and its caption ALSO targets ⋯
-    // (pre-#259 the caption read "tap Share" above a ↓ aimed at the
-    // in-page "Continue from browser" button). Pixel position = device-verify.
-    const arrow = splash.getByTestId("install-a2hs-arrow");
-    await expect(arrow).toBeVisible();
-    expect(await arrow.innerText()).toContain("⋯");
-  });
-
-  test("@webkit issue259 — standalone-mode PWA suppresses the install splash", async ({ page }) => {
-    // A launched-from-home-screen PWA has no Safari chrome to point at, so
-    // the splash must not mount at all. isStandalonePwa() reads
-    // navigator.standalone (iOS pre-17) — stub it true before boot.
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator, "standalone", { value: true, configurable: true });
+      test("gets the button, and the lines after a refusal", async ({ page }) => {
+        await openInstallPage(page, { touchPoints: 5, installable: true });
+        await expectOnly(page, BUTTON);
+        await page.locator(BUTTON).click();
+        await expect(page.locator(BUTTON)).toBeDisabled();
+        await refuseInstall(page);
+        await expectOnly(page, LINES);
+      });
     });
-    await page.goto("/");
-    // Boot signal: unauthenticated fresh context redirects under the splash
-    // overlay to the login screen. Waiting for it avoids a premature
-    // count-0 false pass before the app has decided whether to mount.
-    await expect(page.locator(".login-form")).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator(".install-splash")).toHaveCount(0);
+
+    test.describe("with pictures that do not load", () => {
+      test.use({ userAgent: IPHONE_UA, viewport: { width: 320, height: 568 } });
+
+      test("keeps the sentences, inside the card", async ({ page }) => {
+        let refused = 0;
+        await page.route(/\.webp$/, (route) => {
+          refused += 1;
+          return route.abort();
+        });
+        await openInstallPage(page, { touchPoints: 5, installable: false });
+        await expect.poll(() => refused).toBe(4);
+        for (const step of await page.locator(`${STEPS} li`).all()) {
+          await expect(step).toContainText(/Share|Home Screen|Web App/);
+        }
+        const outside = await page.locator(".install-splash-card").evaluate((card) => {
+          const { left, right, top, bottom } = card.getBoundingClientRect();
+          return [...card.querySelectorAll("*")].filter((el) => {
+            const box = el.getBoundingClientRect();
+            return box.left < left || box.right > right || box.top < top || box.bottom > bottom;
+          }).length;
+        });
+        expect(outside).toBe(0);
+        await page.locator(".install-splash-secondary").click();
+        await expect(page.locator(".install-splash")).toHaveCount(0);
+      });
+    });
+
+    test.describe("a phone of 320 x 568", () => {
+      test.use({ userAgent: IPHONE_UA, viewport: { width: 320, height: 568 } });
+
+      test("scrolls the card from its title to its last button", async ({ page }) => {
+        await openInstallPage(page, { touchPoints: 5, installable: false });
+        const splash = page.locator(".install-splash");
+        const box = await splash.evaluate((el) => ({
+          overflow: getComputedStyle(el).overflowY,
+          hidden: el.scrollHeight - el.clientHeight,
+          title: el.querySelector("h1")?.getBoundingClientRect().top ?? -1,
+        }));
+        expect(box.overflow).toBe("auto");
+        expect(box.hidden).toBeGreaterThan(0);
+        expect(box.title).toBeGreaterThanOrEqual(0);
+
+        const last = splash.locator(".install-splash-secondary");
+        await expect(last).not.toBeInViewport({ ratio: 1 });
+        await splash.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+        await expect(last).toBeInViewport({ ratio: 1 });
+        await last.click();
+        await expect(splash).toHaveCount(0);
+      });
+    });
   });
+}
 
-  // ---- Android / Chromium branch (chromium project) ----------------------
-  test("issue259 — Chromium branch shows the native Install button and NO arrow", async ({
-    page,
-  }) => {
-    // Deterministically supply a captured beforeinstallprompt (headless
-    // Chromium does not reliably fire it) — the render path reads its
-    // presence and shows the native Install button, dropping the manual
-    // hint entirely.
-    await page.addInitScript(INJECT_PROMPT);
-    await page.goto("/");
-
-    const splash = page.locator(".install-splash");
-    await expect(splash).toBeVisible({ timeout: 5_000 });
-
-    const installBtn = splash.getByRole("button", { name: /Install app/i });
-    await expect(installBtn).toBeVisible();
-    await expect(installBtn).toBeEnabled();
-
-    // The manual ⋯ arrow is iOS-only — never rendered on the native path.
-    await expect(splash.getByTestId("install-a2hs-arrow")).toHaveCount(0);
+test("@webkit issue 2774 — an installed app has no install page", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "standalone", { value: true, configurable: true });
   });
-
-  test("issue259 — non-iOS with no prompt gracefully hides the CTA (menu hint, no dead button)", async ({
-    page,
-  }) => {
-    // Non-iOS (chromium UA) with NO captured prompt: pre-#259 rendered a
-    // permanently-disabled "Install app" button; #259 drops it in favour
-    // of an actionable manual-menu hint (graceful hide).
-    await page.addInitScript(SUPPRESS_PROMPT);
-    await page.goto("/");
-
-    const splash = page.locator(".install-splash");
-    await expect(splash).toBeVisible({ timeout: 5_000 });
-
-    // No dead disabled button on the else path.
-    await expect(splash.getByRole("button", { name: /Install app/i })).toHaveCount(0);
-    // An actionable manual-menu hint instead.
-    const hint = splash.locator(".install-splash-hint");
-    await expect(hint).toBeVisible();
-    await expect(hint).toContainText(/use your browser menu/i);
-  });
+  await page.goto("/");
+  // Without this wait, "no page" is also true before the app has decided.
+  await expect(page.locator(".login-form")).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator(".install-splash")).toHaveCount(0);
 });

@@ -10,16 +10,41 @@ export default {
     "Install the app for the best experience — keeps you logged in and lets you receive notifications when channels you watch get a mention.",
   "install.installing": "Installing…",
   "install.installApp": "Install app",
-  // The holes are Safari's own words, translated below: {icon} is ⋯, then "More", "Share" and "Add to Home Screen".
-  "install.iosTapMore": "On iOS: tap {icon} {more}, then {share}, then {add}.",
-  // As Apple writes it in Safari on an iPhone in this language.
-  "install.more": "More",
+  // {share} is Safari's own word, translated below. The second "Share" is the same word.
+  "install.iosMenu":
+    "Tap the menu next to the address (☰ or ⋯), then {share}. If the bar already shows Share, tap that.",
   // As Apple writes it in Safari on an iPhone in this language.
   "install.share": "Share",
+  // {add} is "Add to Home Screen", translated below.
+  "install.iosAdd": "Tap {add}.",
   // As Apple writes it in Safari on an iPhone in this language.
   "install.add": "Add to Home Screen",
-  // Next to an arrow that points at the ⋯ button of Safari.
-  "install.tapHere": "tap ⋯ here",
+  // {edit} is "Edit Actions", translated below.
+  // The arrow is a button that iOS shows after the last one of the row.
+  "install.iosMissing":
+    "Not in sight? Scroll down, or tap the down arrow at the end of the row. Still missing? Add it with {edit}, at the end of the list.",
+  // As Apple writes it at the end of the share sheet of an iPhone in this language.
+  "install.editActions": "Edit Actions",
+  // {webApp} is "Open as Web App" and {confirm} is "Add", translated below.
+  "install.iosConfirm": "Leave {webApp} on and tap {confirm}.",
+  // As Apple writes it in Safari on an iPhone in this language.
+  "install.openAsWebApp": "Open as Web App",
+  // As Apple writes it in Safari on an iPhone in this language: the button that ends it.
+  "install.confirmAdd": "Add",
+  // {create} is "Install and create shortcut" and {install} is "Install", translated below.
+  "install.chrome": "Chrome: tap ⋮, then {create}, then {install}.",
+  // As Chrome writes it on Android in this language.
+  "install.chromeCreate": "Install and create shortcut",
+  // As Chrome writes it on Android in this language.
+  "install.chromeInstall": "Install",
+  // {more} is "More" and {add} is "Add app to Home screen", translated below.
+  "install.firefox": "Firefox: tap ⋮, then {more}, then {add}.",
+  // As Firefox writes it on Android in this language.
+  "install.firefoxMore": "More",
+  // As Firefox writes it on Android in this language.
+  "install.firefoxAdd": "Add app to Home screen",
+  "install.otherBrowsers":
+    "Other browsers: open the menu and look for the entry about the Home screen.",
   "install.notInstallableBrowser":
     'Not installable from this browser yet — use your browser menu\'s "Install" or "Add to Home Screen" option.',
   "install.continueBrowser": "Continue from browser",

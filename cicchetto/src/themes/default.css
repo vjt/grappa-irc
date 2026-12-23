@@ -631,6 +631,7 @@ body {
 .server-peek-body,
 .banlist-modal-body,
 .boot-failure,
+.install-splash,
 .home-pane,
 .media-viewer-zoom-scroller,
 .media-viewer-text,
@@ -14019,17 +14020,20 @@ html.is-ios27-band .shell {
   background: rgba(0, 0, 0, 0.6);
   z-index: 200;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
+  padding: max(1rem, var(--safe-area-inset-top)) 1rem max(1rem, var(--safe-area-inset-bottom));
+  overflow-y: auto;
+  touch-action: pan-y;
 }
 
+/* `margin: auto` centres the card, and gives way when the card is taller than
+   the screen: a flex `center` would put its top out of reach. */
 .install-splash-card {
+  margin: auto;
   background: var(--bg);
   border: 1px solid var(--border);
   padding: 1.5rem;
   width: 100%;
-  max-width: 24rem;
+  max-width: 28rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -14048,79 +14052,51 @@ html.is-ios27-band .shell {
   font-size: 0.9rem;
 }
 
-.install-splash-ios {
-  background: var(--bg-alt);
-  border: 1px solid var(--border);
-  padding: 0.75rem;
+/* Issue 2774 — the steps by hand. The number is inside, so that a picture has
+   the whole width of the card. */
+.install-splash-steps {
+  margin: 0;
+  padding: 0;
+  list-style-position: inside;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
   font-size: 0.9rem;
 }
 
-.install-splash-ios p {
-  margin: 0;
+ul.install-splash-steps {
+  list-style: none;
 }
 
-/* #259 — the ⋯ (More) menu glyph in the iOS step text is the TARGET, so
-   make it obvious (accent + bold), not the pre-#259 muted decoration. */
-.install-splash-glyph {
-  display: inline-block;
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: var(--accent);
-  vertical-align: middle;
+.install-splash-steps small {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
 }
 
-/* #204/#259 — iOS Add-to-Home-Screen hint arrow. #259 re-anchors it: the
-   pre-#259 arrow lived in-card, centered, pointing ↓ straight at the
-   "Continue from browser" button (issue #259, IMG_9559 — the wrong target).
-   Now it is FIXED to the viewport bottom-right corner, pointing ↘ at
-   Safari's ⋯ (More) menu in the browser chrome — the real entry to
-   Share → Add to Home Screen. Made obvious (accent, no opacity dial-down)
-   because #204's quiet nudge failed to direct users. The gentle bob draws
-   the eye toward the corner; frozen under reduced-motion. pointer-events:
-   none so the corner hint never eats a tap meant for the card. EXACT
-   offsets are DEVICE-VERIFY on a real iPhone (Safari chrome geometry is not
-   reproducible in jsdom or Playwright). */
-.install-a2hs {
-  position: fixed;
-  right: max(0.75rem, var(--safe-area-inset-right));
-  bottom: max(0.75rem, var(--safe-area-inset-bottom));
-  z-index: 201;
+.install-splash-icons {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.15rem;
+  gap: 1.5rem;
+  margin-top: 0.5rem;
   color: var(--accent);
-  text-align: right;
-  pointer-events: none;
 }
 
-.install-a2hs-caption {
-  font-size: 0.85rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
+.install-splash-icons svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.install-a2hs-arrow {
-  font-size: 1.8rem;
-  line-height: 1;
-  align-self: flex-end;
-  animation: install-a2hs-bob 1.6s ease-in-out infinite;
-}
-
-@keyframes install-a2hs-bob {
-  0%,
-  100% {
-    transform: translate(0, 0);
-  }
-  50% {
-    transform: translate(3px, 3px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .install-a2hs-arrow {
-    animation: none;
-  }
+.install-splash-picture {
+  display: block;
+  width: 336px;
+  max-width: 100%;
+  height: auto;
+  margin-top: 0.5rem;
 }
 
 .install-splash-primary {

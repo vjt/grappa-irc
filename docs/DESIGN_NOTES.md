@@ -893,3 +893,46 @@ test asks that `it.po` be complete.
 **The service worker cannot import this module.** It is a separate build
 without the plugin, and the import fails it on the `.po`. The texts of the
 notifications need another way in, in their own slice.
+<!-- entry #2774 -->
+
+---
+
+## 2026-12-23 — #2774: the install page gives steps, and no arrow
+
+iOS 27 removed the button that the arrow of issue 259 pointed at. The page now
+gives steps, and the arrow is gone with its texts and its CSS.
+
+**The first step on an iPhone is one for everybody, with three icons.** The first
+tap is a menu with three lines, three dots or Share. It depends on the version of
+iOS and on a layout chosen in Settings, and a page can read neither: iOS 27 still
+says `OS 18_7` in its user agent (issue 2190). So the page shows the three icons
+and the user finds the one on the phone. A guess would point at the wrong
+control again at the next change by Apple.
+
+**Which browser gets what**, in this order: a captured `beforeinstallprompt`
+gives the button and nothing else; iOS and iPadOS, in any browser, give the three
+steps (`isIos()`, which knows that an iPad says it is a Macintosh); Android gives
+one line for Chrome, one for Firefox and one for the others, always all three;
+the rest keeps its hint. The lines are also what is left after a refused prompt.
+If Chrome fires a new event after the refusal, the button stays instead: the
+used event is cleared before the answer, so the new one is not lost.
+
+**The words in bold are keys of their own**, because they are Apple's, Google's
+and Mozilla's: a translator copies them from the phone. "More" and "Install"
+therefore exist once for each product that says them.
+
+**The pictures are asides.** They are screenshots of an English iPhone, the same
+in every language, so the sentence carries the local word and must stand alone:
+`alt=""`, and the page is whole when none of them loads. Only a visitor who sees
+the steps downloads them (60 kB). Two things keep it so: each file is over 4 kB,
+under which Vite writes a file inside the script, and the precache patterns of
+the service worker do not list `.webp`. A PNG would be precached.
+`installPicturesBuild.test.ts` builds the real configuration and is red in both
+cases.
+
+**French, Spanish and German have their catalogue now**, because the steps are
+wanted in five languages. They hold every text that the client has today, and
+`COMPLETE` stays English alone: nobody gets them unless the language is stored.
+
+Not proved here: the steps with the Bottom and Top layouts of Safari, on iOS 26
+and on an iPad.

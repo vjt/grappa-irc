@@ -46,18 +46,12 @@ msgctxt "install.installApp"
 msgid "Install app"
 msgstr "Installa l'app"
 
-#. The holes are Safari's own words, translated below: {icon} is ⋯, then "More", "Share" and "Add to Home Screen".
+#. {share} is Safari's own word, translated below. The second "Share" is the same word.
 #: src/InstallSplash.tsx
 #, python-brace-format
-msgctxt "install.iosTapMore"
-msgid "On iOS: tap {icon} {more}, then {share}, then {add}."
-msgstr "Su iOS: tocca {icon} {more}, poi {share}, poi {add}."
-
-#. As Apple writes it in Safari on an iPhone in this language.
-#: src/InstallSplash.tsx
-msgctxt "install.more"
-msgid "More"
-msgstr "Altro"
+msgctxt "install.iosMenu"
+msgid "Tap the menu next to the address (☰ or ⋯), then {share}. If the bar already shows Share, tap that."
+msgstr "Tocca il menu accanto all'indirizzo (☰ o ⋯), poi {share}. Se nella barra c'è già Condividi, tocca quello."
 
 #. As Apple writes it in Safari on an iPhone in this language.
 #: src/InstallSplash.tsx
@@ -65,17 +59,93 @@ msgctxt "install.share"
 msgid "Share"
 msgstr "Condividi"
 
+#. {add} is "Add to Home Screen", translated below.
+#: src/InstallSplash.tsx
+#, python-brace-format
+msgctxt "install.iosAdd"
+msgid "Tap {add}."
+msgstr "Tocca {add}."
+
 #. As Apple writes it in Safari on an iPhone in this language.
 #: src/InstallSplash.tsx
 msgctxt "install.add"
 msgid "Add to Home Screen"
 msgstr "Aggiungi alla schermata Home"
 
-#. Next to an arrow that points at the ⋯ button of Safari.
+#. {edit} is "Edit Actions", translated below. The arrow is a button that iOS shows after the last one of the row.
 #: src/InstallSplash.tsx
-msgctxt "install.tapHere"
-msgid "tap ⋯ here"
-msgstr "tocca ⋯ qui"
+#, python-brace-format
+msgctxt "install.iosMissing"
+msgid "Not in sight? Scroll down, or tap the down arrow at the end of the row. Still missing? Add it with {edit}, at the end of the list."
+msgstr "Non la vedi? Scorri in basso, o tocca la freccia in giù in fondo alla riga. Manca ancora? Aggiungila con {edit}, in fondo all'elenco."
+
+#. As Apple writes it at the end of the share sheet of an iPhone in this language.
+#: src/InstallSplash.tsx
+msgctxt "install.editActions"
+msgid "Edit Actions"
+msgstr "Modifica azioni"
+
+#. {webApp} is "Open as Web App" and {confirm} is "Add", translated below.
+#: src/InstallSplash.tsx
+#, python-brace-format
+msgctxt "install.iosConfirm"
+msgid "Leave {webApp} on and tap {confirm}."
+msgstr "Lascia attivo {webApp} e tocca {confirm}."
+
+#. As Apple writes it in Safari on an iPhone in this language.
+#: src/InstallSplash.tsx
+msgctxt "install.openAsWebApp"
+msgid "Open as Web App"
+msgstr "Apri come app web"
+
+#. As Apple writes it in Safari on an iPhone in this language: the button that ends it.
+#: src/InstallSplash.tsx
+msgctxt "install.confirmAdd"
+msgid "Add"
+msgstr "Aggiungi"
+
+#. {create} is "Install and create shortcut" and {install} is "Install", translated below.
+#: src/InstallSplash.tsx
+#, python-brace-format
+msgctxt "install.chrome"
+msgid "Chrome: tap ⋮, then {create}, then {install}."
+msgstr "Chrome: tocca ⋮, poi {create}, poi {install}."
+
+#. As Chrome writes it on Android in this language.
+#: src/InstallSplash.tsx
+msgctxt "install.chromeCreate"
+msgid "Install and create shortcut"
+msgstr "Installa e crea scorciatoia"
+
+#. As Chrome writes it on Android in this language.
+#: src/InstallSplash.tsx
+msgctxt "install.chromeInstall"
+msgid "Install"
+msgstr "Installa"
+
+#. {more} is "More" and {add} is "Add app to Home screen", translated below.
+#: src/InstallSplash.tsx
+#, python-brace-format
+msgctxt "install.firefox"
+msgid "Firefox: tap ⋮, then {more}, then {add}."
+msgstr "Firefox: tocca ⋮, poi {more}, poi {add}."
+
+#. As Firefox writes it on Android in this language.
+#: src/InstallSplash.tsx
+msgctxt "install.firefoxMore"
+msgid "More"
+msgstr "Altro"
+
+#. As Firefox writes it on Android in this language.
+#: src/InstallSplash.tsx
+msgctxt "install.firefoxAdd"
+msgid "Add app to Home screen"
+msgstr "Aggiungi app alla schermata principale"
+
+#: src/InstallSplash.tsx
+msgctxt "install.otherBrowsers"
+msgid "Other browsers: open the menu and look for the entry about the Home screen."
+msgstr "Altri browser: apri il menu e cerca la voce che parla di schermata Home."
 
 #: src/InstallSplash.tsx
 msgctxt "install.notInstallableBrowser"

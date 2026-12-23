@@ -1,26 +1,27 @@
-import { type Component, createSignal, onCleanup, onMount, Show } from "solid-js";
+import { type Component, createSignal, Match, onCleanup, onMount, Switch } from "solid-js";
+import iosBar from "./assets/install/ios-1-bar.webp";
+import iosShare from "./assets/install/ios-1-share.webp";
+import iosAdd from "./assets/install/ios-2.webp";
+import iosConfirm from "./assets/install/ios-3.webp";
 import { rich, t } from "./lib/i18n";
-import { isStandalonePwa } from "./lib/platform";
+import { isAndroid, isIos } from "./lib/platform";
 
 // Push notifications cluster B0 (2026-05-14) — pre-PWA install splash.
 //
 // Shown only when the page is loaded in browser-tab mode (NOT
 // installed-to-home-screen) AND the user hasn't previously chosen
-// "Continue from browser". The install affordance is HYBRID per
-// platform (#259, 2026-07-16) because the capability differs —
-// capability-detection order:
+// "Continue from browser". What it offers depends on the browser (issue
+// 2774), in this order:
 //
-//   1. `beforeinstallprompt` fired (Chromium-family: Android + desktop
-//      Chrome) → native "Install app" button firing the saved event's
-//      `.prompt()`. No arrow, no manual steps.
-//   2. else iOS Safari + NOT already standalone → the manual path
-//      (iOS exposes no `beforeinstallprompt`): step text + an arrow
-//      pointing at Safari's ⋯ (More) menu in the bottom-right browser
-//      chrome — the real entry to Share → Add to Home Screen. iOS Web
-//      Push only fires for installed-to-home-screen PWAs, so this path
-//      is load-bearing on iOS.
-//   3. else → graceful hide: a manual-menu hint, never a dead disabled
-//      button (Firefox Mobile, Samsung Internet, desktop Firefox/Safari).
+//   1. `beforeinstallprompt` fired (Chromium: Android + desktop) → the
+//      "Install app" button, and nothing else.
+//   2. iPhone and iPad, any browser → three steps by hand: iOS has no such
+//      event, and Web Push works there only for an installed app. The first tap
+//      depends on the iOS version and on a layout that a page cannot read, so
+//      the step shows the three possible icons and the users find their own.
+//   3. Android without the event, or after a refused prompt → one line for
+//      Chrome, one for Firefox, one for the others, always all three.
+//   4. The rest → a hint about the browser's menu.
 //
 //   - "Continue from browser" — sets
 //     `localStorage["cic.installChoice"] = "browser"` and unmounts
@@ -50,18 +51,66 @@ interface BeforeInstallPromptEvent extends Event {
 export const INSTALL_CHOICE_KEY = "cic.installChoice";
 export const INSTALL_CHOICE_BROWSER = "browser";
 
-// Conservative iOS Safari detector. Only true on actual iOS — desktop
-// Safari + Chrome-on-iOS-WebView are out of scope (Chrome-on-iOS uses
-// the WKWebView push path, which inherits the Safari install requirement
-// just the same; the inline-instruction UX still applies). We don't
-// branch on `installPromptAvailable` alone because some Android
-// browsers also drop `beforeinstallprompt` (Firefox Mobile, Samsung
-// Internet) but DO support PWA install via menu — so on those we
-// show the same generic "use your browser's Install option" text.
-function isIOSSafari(): boolean {
-  const ua = navigator.userAgent;
-  return /iPhone|iPad|iPod/.test(ua) && /Safari/.test(ua) && !/CriOS|FxiOS/.test(ua);
-}
+// Screenshots of an iPhone in English, at twice the size on the page. The
+// sentence is enough without them, so they have no `alt` text. The size keeps
+// their place while they load.
+const Picture: Component<{ src: string; height: number }> = (props) => (
+  <img class="install-splash-picture" src={props.src} width={672} height={props.height} alt="" />
+);
+
+const IosSteps: Component = () => (
+  <ol class="install-splash-steps" data-testid="install-ios-steps">
+    <li>
+      {rich("install.iosMenu", { share: <strong>{t("install.share")}</strong> })}
+      <span class="install-splash-icons" aria-hidden="true">
+        {/* The menu with three lines, the three dots, Share. */}
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4.3 12a.7.7 0 1 0 1.4 0a.7.7 0 1 0-1.4 0M11.3 12a.7.7 0 1 0 1.4 0a.7.7 0 1 0-1.4 0M18.3 12a.7.7 0 1 0 1.4 0a.7.7 0 1 0-1.4 0" />
+        </svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 15V3M8 7l4-4 4 4M8 11H5v10h14V11h-3" />
+        </svg>
+      </span>
+      <Picture src={iosBar} height={116} />
+      <Picture src={iosShare} height={230} />
+    </li>
+    <li>
+      {rich("install.iosAdd", { add: <strong>{t("install.add")}</strong> })}
+      <small>
+        {rich("install.iosMissing", { edit: <strong>{t("install.editActions")}</strong> })}
+      </small>
+      <Picture src={iosAdd} height={202} />
+    </li>
+    <li>
+      {rich("install.iosConfirm", {
+        webApp: <strong>{t("install.openAsWebApp")}</strong>,
+        confirm: <strong>{t("install.confirmAdd")}</strong>,
+      })}
+      <Picture src={iosConfirm} height={397} />
+    </li>
+  </ol>
+);
+
+const AndroidLines: Component = () => (
+  <ul class="install-splash-steps" data-testid="install-android-lines">
+    <li>
+      {rich("install.chrome", {
+        create: <strong>{t("install.chromeCreate")}</strong>,
+        install: <strong>{t("install.chromeInstall")}</strong>,
+      })}
+    </li>
+    <li>
+      {rich("install.firefox", {
+        more: <strong>{t("install.firefoxMore")}</strong>,
+        add: <strong>{t("install.firefoxAdd")}</strong>,
+      })}
+    </li>
+    <li>{t("install.otherBrowsers")}</li>
+  </ul>
+);
 
 const InstallSplash: Component<{ onDismiss: () => void }> = (props) => {
   const [installPrompt, setInstallPrompt] = createSignal<BeforeInstallPromptEvent | null>(
@@ -104,8 +153,7 @@ const InstallSplash: Component<{ onDismiss: () => void }> = (props) => {
         // the splash doesn't linger during the install animation.
         props.onDismiss();
       }
-      // If dismissed, leave splash up — user can try again or pick
-      // "Continue from browser".
+      // If dismissed, the splash stays, with the way by hand.
     } finally {
       setInstalling(false);
     }
@@ -116,16 +164,8 @@ const InstallSplash: Component<{ onDismiss: () => void }> = (props) => {
     props.onDismiss();
   };
 
-  const ios = isIOSSafari();
-  const promptAvailable = () => installPrompt() !== null;
-  // Capability-detection order (#259). A fired `beforeinstallprompt` wins on
-  // ANY platform (Android / Chromium / desktop Chrome) — render the native
-  // Install button and drop every manual hint there. `installing()` keeps
-  // the button mounted while `.prompt()` / `userChoice` resolve (the event
-  // is single-use and cleared as soon as it is used). Falling
-  // through: iOS Safari (no programmatic install API) gets the manual ⋯
-  // path; everything else gracefully hides the CTA (see the three branches).
-  const showInstallButton = () => promptAvailable() || installing();
+  // `installing()` keeps the button while `.prompt()` / `userChoice` resolve.
+  const showInstallButton = () => installPrompt() !== null || installing();
 
   return (
     <div
@@ -137,55 +177,24 @@ const InstallSplash: Component<{ onDismiss: () => void }> = (props) => {
       <div class="install-splash-card">
         <h1 id="install-splash-title">{t("install.installCicchetto")}</h1>
         <p class="install-splash-blurb">{t("install.installAppBest")}</p>
-        {/* 1. Native install — Android / Chromium / desktop Chrome fired
-            `beforeinstallprompt`. No arrow, no manual steps: the browser
-            owns the flow. */}
-        <Show when={showInstallButton()}>
-          <button
-            type="button"
-            class="install-splash-primary"
-            disabled={!promptAvailable() || installing()}
-            onClick={handleInstall}
-          >
-            {installing() ? t("install.installing") : t("install.installApp")}
-          </button>
-        </Show>
-        {/* 2. iOS Safari manual path (#259). iOS exposes NO
-            `beforeinstallprompt`, so the manual route is unavoidable — aim
-            the user at Safari's ⋯ (More) menu in the bottom-right browser
-            chrome, the REAL entry to Share → Add to Home Screen. Pre-#259
-            the copy said "tap Share" and a ↓ arrow pointed at the in-page
-            "Continue from browser" button (issue #259, IMG_9559) — the
-            wrong target. Gate on !standalone: an installed PWA has no Safari
-            chrome to point at. The exact arrow-to-⋯ geometry is DEVICE-VERIFY
-            (CSS in themes/default.css `.install-a2hs*`). */}
-        <Show when={!showInstallButton() && ios && !isStandalonePwa()}>
-          <div class="install-splash-ios">
-            <p data-testid="install-ios-steps">
-              {rich("install.iosTapMore", {
-                icon: (
-                  <span class="install-splash-glyph" aria-hidden="true">
-                    ⋯
-                  </span>
-                ),
-                more: <strong>{t("install.more")}</strong>,
-                share: <strong>{t("install.share")}</strong>,
-                add: <strong>{t("install.add")}</strong>,
-              })}
-            </p>
-          </div>
-          <div class="install-a2hs" data-testid="install-a2hs-arrow" aria-hidden="true">
-            <span class="install-a2hs-caption">{t("install.tapHere")}</span>
-            <span class="install-a2hs-arrow">↘</span>
-          </div>
-        </Show>
-        {/* 3. Graceful hide (#259). Non-iOS with no captured prompt (Firefox
-            Mobile, Samsung Internet, desktop Firefox / Safari): no
-            programmatic install AND no universal chrome to aim an arrow at.
-            Prefer a manual-menu hint over a dead disabled button. */}
-        <Show when={!showInstallButton() && !ios}>
-          <p class="install-splash-hint">{t("install.notInstallableBrowser")}</p>
-        </Show>
+        <Switch fallback={<p class="install-splash-hint">{t("install.notInstallableBrowser")}</p>}>
+          <Match when={showInstallButton()}>
+            <button
+              type="button"
+              class="install-splash-primary"
+              disabled={installing()}
+              onClick={handleInstall}
+            >
+              {installing() ? t("install.installing") : t("install.installApp")}
+            </button>
+          </Match>
+          <Match when={isIos()}>
+            <IosSteps />
+          </Match>
+          <Match when={isAndroid()}>
+            <AndroidLines />
+          </Match>
+        </Switch>
         <button type="button" class="install-splash-secondary" onClick={handleContinueBrowser}>
           {t("install.continueBrowser")}
         </button>
