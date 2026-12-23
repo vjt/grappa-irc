@@ -227,7 +227,7 @@ defmodule GrappaWeb.Admin.CredentialsController do
   GH #105). Returns `204 No Content` on success.
   """
   @spec delete(Plug.Conn.t(), map()) ::
-          Plug.Conn.t() | {:error, :not_found | :bad_request}
+          Plug.Conn.t() | {:error, :not_found | :bad_request | :db_unavailable}
   def delete(conn, %{"user_id" => raw_user_id, "network_id" => raw_network_id}) do
     with {:ok, user_id} <- parse_uuid(raw_user_id),
          {:ok, network_id} <- parse_int(raw_network_id),

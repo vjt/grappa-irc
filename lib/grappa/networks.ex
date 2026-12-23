@@ -266,7 +266,7 @@ defmodule Grappa.Networks do
   contract, including that the network itself survives its last
   binding (#105).
   """
-  @spec remove_network(User.t(), Network.t()) :: :ok
+  @spec remove_network(User.t(), Network.t()) :: :ok | {:error, :db_unavailable}
   def remove_network(%User{} = user, %Network{} = network) do
     Credentials.unbind_credential(user, network)
   end
