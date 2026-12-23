@@ -15,6 +15,7 @@ import {
   resumePoint,
 } from "./lib/audioPlayer";
 import { errorMessage } from "./lib/friendlyApiError";
+import { t } from "./lib/i18n";
 import {
   applyMediaSession,
   mediaSessionMetadata,
@@ -398,7 +399,9 @@ const AudioMiniPlayer: Component = () => {
                   class="audio-mini-player-toggle"
                   data-testid="audio-mini-player-toggle"
                   onClick={togglePlay}
-                  aria-label={playing() ? "pause" : "play"}
+                  aria-label={
+                    playing() ? t("audioMiniPlayer.pauseAria") : t("audioMiniPlayer.playAria")
+                  }
                 >
                   {playing() ? "⏸" : "▶"}
                 </button>
@@ -470,7 +473,7 @@ const AudioMiniPlayer: Component = () => {
                     fallback={
                       <>
                         <span class="audio-mini-player-live" data-testid="audio-mini-player-live">
-                          live
+                          {t("audioMiniPlayer.live")}
                         </span>
                         {/* Elapsed since tune-in, NOT a position: there is no total
                       to divide it by, so it is shown alone rather than as one
@@ -490,7 +493,7 @@ const AudioMiniPlayer: Component = () => {
                       step="any"
                       value={current()}
                       onInput={onSeek}
-                      aria-label="seek"
+                      aria-label={t("audioMiniPlayer.seekAria")}
                     />
                     <span class="audio-mini-player-time" data-testid="audio-mini-player-time">
                       {formatTime(current())} / {formatTime(duration())}
@@ -530,7 +533,7 @@ const AudioMiniPlayer: Component = () => {
                     class="audio-mini-player-share"
                     data-testid="audio-mini-player-share"
                     onClick={() => void shareSource()}
-                    aria-label="share"
+                    aria-label={t("audioMiniPlayer.shareAria")}
                   >
                     ⤴
                   </button>
@@ -546,7 +549,7 @@ const AudioMiniPlayer: Component = () => {
                   class="audio-mini-player-hide"
                   data-testid="audio-mini-player-hide"
                   onClick={hidePlayer}
-                  aria-label="hide player, keep playing"
+                  aria-label={t("audioMiniPlayer.hidePlayerKeepAria")}
                 >
                   ⌄
                 </button>
@@ -555,7 +558,7 @@ const AudioMiniPlayer: Component = () => {
                   class="audio-mini-player-close"
                   data-testid="audio-mini-player-close"
                   onClick={closeAudio}
-                  aria-label="close"
+                  aria-label={t("audioMiniPlayer.closeAria")}
                 >
                   ✕
                 </button>

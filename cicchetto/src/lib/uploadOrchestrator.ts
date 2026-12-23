@@ -5,6 +5,7 @@ import { type ConfirmAttachment, dismissConfirm, requestConfirm } from "./confir
 import { minutesOrSeconds } from "./duration";
 import { type AttachmentOutcome, sendEncryptedAttachment } from "./encryptedAttachments";
 import { formatBytes } from "./formatBytes";
+import { t } from "./i18n";
 import { sendMessage } from "./scrollback";
 import { serverProtocol } from "./serverProtocol";
 import { serverSettings } from "./serverSettings";
@@ -369,7 +370,7 @@ function unsupportedTypeMessage(host: UploadHost): string {
         .map(mimeExtLabel),
     ),
   ];
-  return `Unsupported file type — supported: ${exts.join(", ")}.`;
+  return t("uploadOrchestrator.unsupportedFileType", { types: exts.join(", ") });
 }
 
 // issue 2173 — the recourse clause the cap refusal carries, or "" when there
@@ -397,11 +398,14 @@ function overCapRecourse(
   category: UploadCategory,
   processed: boolean,
   answeredInDialog: boolean,
-): string {
-  if (category !== "video" || processed) return "";
-  return answeredInDialog
-    ? ` Tick "${VIDEO_PROCESSING_LABEL}" when sending to compress it first.`
-    : ` Turn on "${VIDEO_PROCESSING_LABEL}" in Settings to compress it first.`;
+): string[] {
+  if (category !== "video" || processed) return [];
+  const option = { option: VIDEO_PROCESSING_LABEL };
+  return [
+    answeredInDialog
+      ? t("uploadOrchestrator.tickWhenSending", option)
+      : t("uploadOrchestrator.turnSettingsCompress", option),
+  ];
 }
 
 /**
@@ -503,11 +507,10 @@ async function dispatchUpload(
       loaded: 0,
       total: 0,
       phase: "uploading",
-      error: `File is too large (max ${formatBytes(cap)}).${overCapRecourse(
-        category,
-        processVideo,
-        videoProcessing !== null,
-      )}`,
+      error: [
+        t("uploadOrchestrator.fileTooLarge", { size: formatBytes(cap) }),
+        ...overCapRecourse(category, processVideo, videoProcessing !== null),
+      ].join(" "),
     });
     return;
   }
@@ -620,7 +623,7 @@ async function dispatchEncrypted(
       },
     });
   } catch {
-    outcome = { ok: false, error: "The file could not be sent. Try again." };
+    outcome = { ok: false, error: t("uploadOrchestrator.fileCouldNot") };
   }
   if (inflight.get(key)?.controller !== controller) return;
   inflight.delete(key);
@@ -652,7 +655,7 @@ function videoMaxDurationSeconds(): number {
 }
 
 function videoTooLongMessage(maxSeconds: number): string {
-  return `Video too long (max ${minutesOrSeconds(maxSeconds)}).`;
+  return t("uploadOrchestrator.videoTooLong", { time: minutesOrSeconds(maxSeconds) });
 }
 
 // The duration ceiling's ONE rejection. Three gates can reach it — the
@@ -796,7 +799,7 @@ async function prepareVideo(
       loaded: 0,
       total: 0,
       phase: "transcoding",
-      error: `Video processing failed (${reason}); the original is too large (max ${formatBytes(cap)}).`,
+      error: t("uploadOrchestrator.videoProcessingFailed", { reason, size: formatBytes(cap) }),
     });
     return null;
   }
@@ -883,7 +886,9 @@ function toAttachment(id: string, file: File): ConfirmAttachment {
     // row is the name, the size and a plain statement; the old empty-box glyph
     // read as a picture that failed to load, which is a different claim.
     detail:
-      kind === null ? `${formatBytes(file.size)} · preview not supported` : formatBytes(file.size),
+      kind === null
+        ? t("uploadOrchestrator.previewNotSupported", { size: formatBytes(file.size) })
+        : formatBytes(file.size),
     preview: kind === null ? null : { kind, blob: file },
   };
 }
@@ -917,7 +922,7 @@ export function triggerUploads(
       loaded: 0,
       total: 0,
       phase: "uploading",
-      error: "an encrypted chat sends text only: the upload host would keep this file unencrypted",
+      error: t("uploadOrchestrator.encryptedChatSends"),
     });
     return;
   }
@@ -1018,12 +1023,12 @@ export function triggerUploads(
       // `aria-label` — the one string a screen reader announces on open, and the
       // one fact a mis-tap most needs to see. Target-neutral "to X" rather than
       // "in the channel": `channelName` is a nick on a query window.
-      title: `Send to ${channelName}?`,
+      title: t("uploadOrchestrator.send", { channel: channelName }),
       // Count-free on purpose: the rows below ARE the count, and a number baked
       // into this string would start lying the moment a row is removed (the
       // request is not re-issued on removal — see ConfirmAttachments.items).
-      body: "Each file below is uploaded and its link is posted there. This cannot be taken back.",
-      confirmLabel: "Send",
+      body: t("uploadOrchestrator.eachFileBelow"),
+      confirmLabel: t("uploadOrchestrator.send2"),
       onConfirm: () =>
         enqueueUploads(
           key,
@@ -1050,7 +1055,7 @@ export function triggerUploads(
         batchTtlSeconds() === null
           ? null
           : {
-              label: "Delete after",
+              label: t("uploadOrchestrator.choice"),
               options: confirmHost.ttlOptions.map((opt) => ({
                 value: String(opt.seconds),
                 label: opt.label,

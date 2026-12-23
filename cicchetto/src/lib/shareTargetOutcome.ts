@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import { t } from "./i18n";
 
 // #1103 — what to tell the operator when a shared file goes nowhere.
 //
@@ -46,11 +47,11 @@ export function shouldShowShareTargetBanner(): boolean {
 export function shareTargetBannerMessage(): string {
   switch (blocked()) {
     case "no-destination":
-      return "Shared file had nowhere to go — open a channel or a query, then share again.";
+      return t("shareTargetOutcome.sharedFileHad");
     case "nothing-uploadable":
-      return "Nothing in that share could be uploaded.";
+      return t("shareTargetOutcome.nothingShareCould");
     case "confirm-displaced":
-      return "Shared file was dropped when another dialog took over — share it again.";
+      return t("shareTargetOutcome.sharedFileDropped");
     default:
       // Unreachable while the banner is gated on `shouldShowShareTargetBanner`.
       // Empty rather than a placeholder: a banner with filler text in it is

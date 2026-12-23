@@ -1,3 +1,5 @@
+import { t } from "./i18n";
+
 // issue 2157 — the device-local switch for cic's client-side video transcode.
 //
 // iOS re-encodes a clip on its way OUT of the Photos picker, so by the time
@@ -63,7 +65,7 @@ export const VIDEO_PROCESSING_STORAGE_KEY = "cicchetto.videoProcessing";
  * eventually disagree with itself, and here the disagreement would send
  * someone looking for a control that is not called that.
  */
-export const VIDEO_PROCESSING_LABEL = "Shrink videos before sending";
+export const VIDEO_PROCESSING_LABEL = t("videoProcessing.shrinkVideosBefore");
 
 const DEFAULT_ON = false;
 

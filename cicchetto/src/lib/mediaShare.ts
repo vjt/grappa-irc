@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 // Media share payload and flow — issue 2468; since issue 2501 shared by the
 // media viewer and the audio mini player.
 //
@@ -137,7 +138,7 @@ export function createMediaSharer(
         value.name === "NotAllowedError"
       ) {
         linkOnly = true;
-        return "this file could not be shared — share again to send the link";
+        return t("mediaShare.fileCouldNot");
       }
       return describe(value);
     } finally {

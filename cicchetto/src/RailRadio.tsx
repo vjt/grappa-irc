@@ -1,6 +1,7 @@
 import { type Component, For, Show } from "solid-js";
 import { audioFailureLabel, closeAudio, playbackFailure, showPlayer } from "./lib/audioPlayer";
 import { createDismissOnOutsidePointer } from "./lib/dismissOnOutsidePointer";
+import { t } from "./lib/i18n";
 import { nowPlayingLabel } from "./lib/nowPlaying";
 import { createOverlayLock } from "./lib/overlayScrollLock";
 import { closeRadioPicker, radioPickerOpen, tunedStation, tuneStation } from "./lib/radio";
@@ -90,7 +91,7 @@ import PaneTopBar from "./PaneTopBar";
  * client is irssi-shaped, a bracketed token reads as a mark in a monospace
  * column, and it stays legible with the stylesheet off — which the colour it
  * carries does not. */
-export const HI_FI_BADGE = "[hi-fi]";
+export const HI_FI_BADGE = t("railRadio.hiFi");
 
 /** #1836 — the format a row DECLARES, as the picker prints it.
  *
@@ -157,7 +158,7 @@ const RailRadio: Component = () => {
               class="rail-radio-now-restore"
               data-testid="rail-radio-now-restore"
               onClick={showPlayer}
-              aria-label={`show player — ${station().title}`}
+              aria-label={t("railRadio.showPlayerAria", { station: station().title })}
             >
               <StationLogo station={station()} class="rail-radio-now-logo" />
               <div class="rail-radio-now-text">
@@ -221,7 +222,7 @@ const RailRadio: Component = () => {
               class="rail-radio-stop shell-chrome-btn"
               data-testid="rail-radio-stop"
               onClick={closeAudio}
-              aria-label="stop radio"
+              aria-label={t("railRadio.stopRadioAria")}
             >
               {"⏹"}
             </button>
@@ -256,7 +257,7 @@ const RailRadio: Component = () => {
                 class="rail-radio-picker-close shell-chrome-btn"
                 data-testid="rail-radio-picker-close"
                 onClick={closeRadioPicker}
-                aria-label="close radio picker"
+                aria-label={t("railRadio.closeRadioPickerAria")}
               >
                 {"✕"}
               </button>
@@ -264,7 +265,7 @@ const RailRadio: Component = () => {
           >
             {/* Mirrors the MembersPane `<h3>` slot (uppercased by CSS), the
                 established heading shape for rail content. */}
-            <h3 class="rail-radio-heading">radio</h3>
+            <h3 class="rail-radio-heading">{t("railRadio.radio")}</h3>
           </PaneTopBar>
           {/* The scroll moved off the picker box onto this list when the band
               arrived: the band must span the panel edge to edge, the way it

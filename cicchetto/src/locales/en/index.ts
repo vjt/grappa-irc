@@ -3,22 +3,28 @@
 // goes to the translators. After a change here: `bun run update:locales`.
 import chat from "./chat";
 import commands from "./commands";
+import credits from "./credits";
 import errors from "./errors";
 import format from "./format";
 import irc from "./irc";
 import language from "./language";
 import login from "./login";
+import media from "./media";
+import radio from "./radio";
 import settings from "./settings";
 import shell from "./shell";
 
 export default {
   ...chat,
   ...commands,
+  ...credits,
   ...errors,
   ...format,
   ...irc,
   ...language,
   ...login,
+  ...media,
+  ...radio,
   ...settings,
   ...shell,
 } as const;

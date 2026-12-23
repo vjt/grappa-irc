@@ -1,4 +1,5 @@
 import { assertNever } from "../api";
+import { t } from "../i18n";
 import { NOW_PLAYING_STALE_MS, nowPlaying, nowPlayingLine } from "../nowPlaying";
 import type { CommandHandler } from "./context";
 
@@ -44,18 +45,18 @@ export const npCommand: CommandHandler<"np"> = async (_cmd, ctx) => {
   const state = nowPlaying();
   switch (state.status) {
     case "idle":
-      return { error: "/np: nothing is playing — tune a station from the radio picker first" };
+      return { error: t("cmdRadio.npNothingPlaying") };
     case "unsupported":
-      return { error: `/np: ${state.station} publishes no track information` };
+      return { error: t("cmdRadio.npPublishesNo", { station: state.station }) };
     case "unanswered":
-      return { error: `/np: no track from ${state.station} yet — its feed has not answered` };
+      return { error: t("cmdRadio.npNoTrack", { station: state.station }) };
     case "stale": {
       // The threshold is DERIVED from the store's constant, not retyped: a
       // cadence change must move the sentence with it, or the operator is told
       // a number the code stopped using.
       const minutes = Math.round(NOW_PLAYING_STALE_MS / 60_000);
       return {
-        error: `/np: the last track from ${state.station} is over ${minutes} minutes old — not sending it`,
+        error: t("cmdRadio.npLastTrack", { station: state.station, n: `${minutes}` }),
       };
     }
     case "playing":

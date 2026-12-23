@@ -106,6 +106,7 @@ export default {
     "this permanently deletes your account and ALL associated data — scrollback, settings, sessions. it cannot be undone.",
   // {text} is the name of the account, to be typed as it is.
   "deleteAccount.typeConfirm": "type {text} to confirm:",
+  "deleteAccount.deleteFailed": "delete_failed",
   "deleteAccount.deleteMyAccount": "delete my account forever",
 
   "recover.identify": "Identifying to services",

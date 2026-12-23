@@ -8,6 +8,7 @@ import {
   confirmRequest,
   dismissConfirm,
 } from "./lib/confirmDialog";
+import { t } from "./lib/i18n";
 import { createOverlayLock } from "./lib/overlayScrollLock";
 
 // #195 — explicit confirm modal for destructive window actions (leave
@@ -125,10 +126,10 @@ const AttachmentRow: Component<{
           // Named per file: three bare × buttons are indistinguishable to a
           // screen reader, and picking the wrong one is the very mistake this
           // dialog exists to catch.
-          aria-label={`Remove ${props.item.label}`}
+          aria-label={t("confirm.removeAria", { name: props.item.label })}
           onClick={() => props.onRemove(props.item.id)}
         >
-          &times;
+          ×
         </button>
       </div>
       {/* Gabriele's ruling (2026-09-08): the video preview PLAYS. A still frame
@@ -149,7 +150,7 @@ const AttachmentRow: Component<{
           playsinline
           preload="metadata"
           // Operable, so it needs a name: "video" beside a filename is not one.
-          aria-label={`Play ${props.item.label}`}
+          aria-label={t("confirm.playAria", { name: props.item.label })}
         />
       </Show>
       <Show when={src !== null && kind === "audio"}>
@@ -162,7 +163,7 @@ const AttachmentRow: Component<{
           preload="metadata"
           // An <audio> has no accessible name of its own, and "audio" beside a
           // filename the operator cannot hear is not one.
-          aria-label={`Play ${props.item.label}`}
+          aria-label={t("confirm.playAria", { name: props.item.label })}
         />
       </Show>
       <Show when={sourceText() !== ""}>
@@ -320,7 +321,7 @@ const ConfirmModal: Component = () => {
                 data-testid="confirm-modal-cancel"
                 onClick={dismissConfirm}
               >
-                Cancel
+                {t("confirm.cancel")}
               </button>
               {/* #816 — the optional third door, between Cancel and the
                   affirmative: a DIFFERENT route to what the operator wanted,

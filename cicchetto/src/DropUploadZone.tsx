@@ -1,5 +1,6 @@
 import { type Component, createSignal, type JSX, Show } from "solid-js";
 import { dragHasFiles, dropUpload } from "./lib/dropUpload";
+import { t } from "./lib/i18n";
 
 // #351 — whole-message-pane drag-and-drop upload target.
 //
@@ -88,7 +89,7 @@ const DropUploadZone: Component<Props> = (props) => {
           depth counter) and the drop lands on the zone. */}
       <Show when={dragging()}>
         <div class="drop-upload-overlay" aria-hidden="true">
-          <span class="drop-upload-overlay-label">Drop to upload</span>
+          <span class="drop-upload-overlay-label">{t("dropUploadZone.dropUpload")}</span>
         </div>
       </Show>
     </div>
