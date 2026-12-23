@@ -199,7 +199,7 @@ const NO_RESULTS_PAGE: DirectoryPage = {
   status: "no_results",
 };
 
-import DirectoryPane, { PULL_MAX_OFFSET_PX, pulledOffset, timeAgo } from "../DirectoryPane";
+import DirectoryPane, { PULL_MAX_OFFSET_PX, pulledOffset } from "../DirectoryPane";
 
 describe("DirectoryPane", () => {
   beforeEach(() => {
@@ -273,10 +273,14 @@ describe("DirectoryPane", () => {
       expect(screen.getByText(/3 channels/i)).toBeInTheDocument();
     });
 
-    it("writes a large total with no separator", () => {
-      directoryPageMock.mockReturnValue({ ...FRESH_PAGE, total: 12345 });
+    it.each([
+      [0, "0 channels"],
+      [1, "1 channel"],
+      [12345, "12345 channels"],
+    ])("writes a total of %d as %j", (total, text) => {
+      directoryPageMock.mockReturnValue({ ...FRESH_PAGE, total });
       const { container } = render(() => <DirectoryPane networkSlug={SLUG} />);
-      expect(container.querySelector(".directory-total")?.textContent).toBe("12345 channels");
+      expect(container.querySelector(".directory-total")?.textContent).toBe(text);
     });
 
     it("renders nothing when directoryPage is undefined (no rows)", () => {
@@ -1362,27 +1366,5 @@ describe("pulledOffset (#1669 — the elastic pull curve)", () => {
     expect(PULL_MAX_OFFSET_PX - pulledOffset(PULL_COMMIT_PX)).toBeGreaterThan(
       PULL_MAX_OFFSET_PX / 10,
     );
-  });
-});
-
-describe("timeAgo (pure formatter)", () => {
-  it("returns 'just now' for sub-60-second diffs", () => {
-    const now = new Date().toISOString();
-    expect(timeAgo(now)).toBe("just now");
-  });
-
-  it("returns 'Nm ago' for diffs under an hour", () => {
-    const past = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-    expect(timeAgo(past)).toBe("5m ago");
-  });
-
-  it("returns 'Nh ago' for diffs under a day", () => {
-    const past = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
-    expect(timeAgo(past)).toBe("3h ago");
-  });
-
-  it("returns 'Nd ago' for diffs of a day or more", () => {
-    const past = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
-    expect(timeAgo(past)).toBe("2d ago");
   });
 });

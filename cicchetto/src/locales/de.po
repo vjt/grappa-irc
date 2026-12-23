@@ -6,6 +6,144 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 
+#: src/lib/duration.ts
+#, python-brace-format
+msgctxt "duration.ms"
+msgid "{n}ms"
+msgstr ""
+
+#: src/lib/duration.ts
+#, python-brace-format
+msgctxt "duration.s"
+msgid "{n}s"
+msgstr "{n} s"
+
+#: src/lib/duration.ts
+#, python-brace-format
+msgctxt "duration.m"
+msgid "{n}m"
+msgstr "{n} min"
+
+#: src/lib/duration.ts
+#, python-brace-format
+msgctxt "duration.h"
+msgid "{n}h"
+msgstr ""
+
+#: src/lib/duration.ts
+#, python-brace-format
+msgctxt "duration.d"
+msgid "{n}d"
+msgstr ""
+
+#: src/lib/duration.ts
+#, python-brace-format
+msgctxt "duration.mS"
+msgid "{m}m {s}s"
+msgstr ""
+
+#: src/lib/duration.ts
+#, python-brace-format
+msgctxt "duration.hM"
+msgid "{h}h {m}m"
+msgstr "{h} h {m} min"
+
+#: src/lib/duration.ts
+#, python-brace-format
+msgctxt "duration.dH"
+msgid "{d}d {h}h"
+msgstr "{d} Tg. {h} h"
+
+#. As "{h}h {m}m", without the space: for a narrow column.
+#: src/lib/duration.ts
+#, python-brace-format
+msgctxt "duration.hMTight"
+msgid "{h}h{m}m"
+msgstr ""
+
+#. As "{d}d {h}h", without the space: for a narrow column.
+#: src/lib/duration.ts
+#, python-brace-format
+msgctxt "duration.dHTight"
+msgid "{d}d{h}h"
+msgstr ""
+
+#: src/lib/formatBytes.ts
+msgctxt "formatBytes.kb"
+msgid "KB"
+msgstr "KB"
+
+#: src/lib/formatBytes.ts
+msgctxt "formatBytes.mb"
+msgid "MB"
+msgstr "MB"
+
+#: src/lib/formatBytes.ts
+msgctxt "formatBytes.gb"
+msgid "GB"
+msgstr "GB"
+
+#: src/lib/formatBytes.ts
+msgctxt "formatBytes.tb"
+msgid "TB"
+msgstr "TB"
+
+#: src/lib/formatBytes.ts
+#, python-brace-format
+msgctxt "formatBytes.bytes"
+msgid "{n} byte"
+msgid_plural "{n} bytes"
+msgstr[0] "{n} Byte"
+msgstr[1] "{n} Bytes"
+
+#: src/lib/duration.ts
+msgctxt "directory.justNow"
+msgid "just now"
+msgstr "gerade eben"
+
+#: src/lib/duration.ts
+#, python-brace-format
+msgctxt "directory.mAgo"
+msgid "{n}m ago"
+msgstr "vor {n} min"
+
+#: src/lib/duration.ts
+#, python-brace-format
+msgctxt "directory.hAgo"
+msgid "{n}h ago"
+msgstr "vor {n} h"
+
+#: src/lib/duration.ts
+#, python-brace-format
+msgctxt "directory.dAgo"
+msgid "{n}d ago"
+msgstr "vor {n} Tg."
+
+#: src/DirectoryPane.tsx
+#, python-brace-format
+msgctxt "directory.channels"
+msgid "{n} channel"
+msgid_plural "{n} channels"
+msgstr[0] "{n} Channel"
+msgstr[1] "{n} Channels"
+
+#: src/LusersCard.tsx
+#, python-brace-format
+msgctxt "lusers.clients"
+msgid "{n} client"
+msgid_plural "{n} clients"
+msgstr[0] "{n} Client"
+msgstr[1] "{n} Clients"
+
+#. continues "12 clients"
+#: src/LusersCard.tsx
+#, python-brace-format
+msgctxt "lusers.servers2"
+msgid ", {n} server"
+msgid_plural ", {n} servers"
+msgstr[0] ", {n} Server"
+msgstr[1] ", {n} Server"
+
 #. In the settings, before the menu with the languages.
 #: src/SettingsDrawer.tsx
 msgctxt "language.label"
@@ -325,3 +463,63 @@ msgstr "Prüfen"
 msgctxt "login.back"
 msgid "Back"
 msgstr "Zurück"
+
+#: src/lib/autoAwayLadder.ts
+msgctxt "autoAwayLadder.off"
+msgid "off"
+msgstr "aus"
+
+#: src/lib/autoAwayLadder.ts
+#, python-brace-format
+msgctxt "autoAwayLadder.hour"
+msgid "{n} hour"
+msgid_plural "{n} hours"
+msgstr[0] "{n} Stunde"
+msgstr[1] "{n} Stunden"
+
+#: src/lib/duration.ts
+#, python-brace-format
+msgctxt "autoAwayLadder.minute"
+msgid "{n} minute"
+msgid_plural "{n} minutes"
+msgstr[0] "{n} Minute"
+msgstr[1] "{n} Minuten"
+
+#: src/lib/duration.ts
+#, python-brace-format
+msgctxt "autoAwayLadder.second"
+msgid "{n} second"
+msgid_plural "{n} seconds"
+msgstr[0] "{n} Sekunde"
+msgstr[1] "{n} Sekunden"
+
+#: src/lib/autoAwayLadder.ts
+msgctxt "autoAwayLadder.useSiteDefault"
+msgid "use site default"
+msgstr "Vorgabe des Servers"
+
+#: src/lib/autoAwayLadder.ts
+#, python-brace-format
+msgctxt "autoAwayLadder.useSiteDefault2"
+msgid "use site default ({time})"
+msgstr "Vorgabe des Servers ({time})"
+
+#: src/lib/muteSnooze.ts
+msgctxt "muteSnooze.1Hour"
+msgid "for 1 hour"
+msgstr "für 1 Stunde"
+
+#: src/lib/muteSnooze.ts
+msgctxt "muteSnooze.8Hours"
+msgid "for 8 hours"
+msgstr "für 8 Stunden"
+
+#: src/lib/muteSnooze.ts
+msgctxt "muteSnooze.untilTomorrow"
+msgid "until tomorrow"
+msgstr "bis morgen"
+
+#: src/lib/muteSnooze.ts
+msgctxt "muteSnooze.untilIUnmute"
+msgid "until I unmute"
+msgstr "bis ich es aufhebe"

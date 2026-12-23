@@ -1,3 +1,5 @@
+import { t } from "./i18n";
+
 // #950 — the snooze OFFER table for the per-conversation mute (#866).
 //
 // `muted_targets[key].until` has carried unix seconds since #866 shipped, and
@@ -33,10 +35,10 @@ export type MuteSnoozeOption = {
  * the one-tap door could only ever snooze.
  */
 export const MUTE_SNOOZE_OPTIONS: readonly MuteSnoozeOption[] = [
-  { value: "1h", label: "for 1 hour" },
-  { value: "8h", label: "for 8 hours" },
-  { value: "tomorrow", label: "until tomorrow" },
-  { value: "forever", label: "until I unmute" },
+  { value: "1h", label: t("muteSnooze.1Hour") },
+  { value: "8h", label: t("muteSnooze.8Hours") },
+  { value: "tomorrow", label: t("muteSnooze.untilTomorrow") },
+  { value: "forever", label: t("muteSnooze.untilIUnmute") },
 ];
 
 const HOUR_SECONDS = 3_600;

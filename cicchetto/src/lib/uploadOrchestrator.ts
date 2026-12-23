@@ -2,6 +2,7 @@ import { createSignal } from "solid-js";
 import { previewKindOf } from "./attachmentPreview";
 import type { ChannelKey } from "./channelKey";
 import { type ConfirmAttachment, dismissConfirm, requestConfirm } from "./confirmDialog";
+import { minutesOrSeconds } from "./duration";
 import { type AttachmentOutcome, sendEncryptedAttachment } from "./encryptedAttachments";
 import { formatBytes } from "./formatBytes";
 import { sendMessage } from "./scrollback";
@@ -650,19 +651,8 @@ function videoMaxDurationSeconds(): number {
   return serverSettings()?.uploadVideoMaxDurationSeconds ?? MAX_DURATION_SECONDS;
 }
 
-// Deliberately NOT `formatDuration` from duration.ts: that one floors
-// (90s → "1m"), which would UNDERSTATE a ceiling and tell the operator
-// a 75s clip was over a "1m" limit. A cap has to name itself exactly.
-function durationLabel(seconds: number): string {
-  if (seconds % 60 === 0) {
-    const minutes = seconds / 60;
-    return `${minutes} minute${minutes === 1 ? "" : "s"}`;
-  }
-  return `${seconds} second${seconds === 1 ? "" : "s"}`;
-}
-
 function videoTooLongMessage(maxSeconds: number): string {
-  return `Video too long (max ${durationLabel(maxSeconds)}).`;
+  return `Video too long (max ${minutesOrSeconds(maxSeconds)}).`;
 }
 
 // The duration ceiling's ONE rejection. Three gates can reach it — the
