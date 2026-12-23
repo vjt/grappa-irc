@@ -1092,3 +1092,14 @@ session from an edit was ruled out: an edit has never connected anybody.
 **A disconnect clears the away in the same UPDATE as the park.** It was a second
 write. That one never raised, but its error was logged as a harmless race, so
 a network could be parked with the old away waiting for the next connect.
+
+**Unbind has one function again.** `unbind_credential/2` had a twin that did the
+same with a retry. The one left retries: the unbind of the admin console, the
+rollback of an attach and the teardown of the browser tests (#2654) all go
+through it. After the error the session is stopped and the row is as it was.
+
+**The other writes behind a click got the same wrap:** the edits of a
+credential, the bind, the create and the settings of a network. The writes that
+a session makes by itself are left as they were. One of these edits runs inside
+the visitor login, before the session exists: there a fresh visitor row that
+cannot take its ident is purged, or it would hold the nick until its expiry.

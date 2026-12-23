@@ -306,6 +306,9 @@ defmodule GrappaWeb.Admin.CredentialsController do
       {:ok, cred} ->
         {:ok, cred}
 
+      {:error, :db_unavailable} = err ->
+        err
+
       {:error, %Ecto.Changeset{errors: errors} = cs} ->
         if pk_collision?(errors), do: {:error, :already_exists}, else: {:error, cs}
     end

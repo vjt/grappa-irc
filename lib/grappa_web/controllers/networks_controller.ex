@@ -232,7 +232,7 @@ defmodule GrappaWeb.NetworksController do
   """
   @spec profile(Plug.Conn.t(), map()) ::
           Plug.Conn.t()
-          | {:error, :bad_request | :not_found | Ecto.Changeset.t()}
+          | {:error, :bad_request | :not_found | :db_unavailable | Ecto.Changeset.t()}
   def profile(conn, params) do
     subject = conn.assigns.current_subject
     network = conn.assigns.network
@@ -258,7 +258,7 @@ defmodule GrappaWeb.NetworksController do
   """
   @spec keep_nick(Plug.Conn.t(), map()) ::
           Plug.Conn.t()
-          | {:error, :bad_request | :not_found | {:invalid_setting, String.t()} | Ecto.Changeset.t()}
+          | {:error, :bad_request | :not_found | :db_unavailable | {:invalid_setting, String.t()} | Ecto.Changeset.t()}
   def keep_nick(conn, params) do
     subject = conn.assigns.current_subject
     network = conn.assigns.network
@@ -308,7 +308,7 @@ defmodule GrappaWeb.NetworksController do
   """
   @spec avatar(Plug.Conn.t(), map()) ::
           Plug.Conn.t()
-          | {:error, :bad_request | :not_found | :unsupported_media_type | Ecto.Changeset.t()}
+          | {:error, :bad_request | :not_found | :db_unavailable | :unsupported_media_type | Ecto.Changeset.t()}
   def avatar(conn, params) do
     subject = conn.assigns.current_subject
     network = conn.assigns.network
@@ -334,7 +334,7 @@ defmodule GrappaWeb.NetworksController do
   if the credential itself vanished; 401 without a Bearer.
   """
   @spec delete_avatar(Plug.Conn.t(), map()) ::
-          Plug.Conn.t() | {:error, :not_found | Ecto.Changeset.t()}
+          Plug.Conn.t() | {:error, :not_found | :db_unavailable | Ecto.Changeset.t()}
   def delete_avatar(conn, _) do
     subject = conn.assigns.current_subject
     network = conn.assigns.network
@@ -479,7 +479,7 @@ defmodule GrappaWeb.NetworksController do
   """
   @spec update_perform(Plug.Conn.t(), map()) ::
           Plug.Conn.t()
-          | {:error, :not_found | :nickserv_pass_retired | Ecto.Changeset.t()}
+          | {:error, :not_found | :db_unavailable | :nickserv_pass_retired | Ecto.Changeset.t()}
   def update_perform(conn, params) do
     subject = conn.assigns.current_subject
     network = conn.assigns.network
@@ -529,7 +529,7 @@ defmodule GrappaWeb.NetworksController do
   Bearer.
   """
   @spec update_server_pass(Plug.Conn.t(), map()) ::
-          Plug.Conn.t() | {:error, :not_found | Ecto.Changeset.t()}
+          Plug.Conn.t() | {:error, :not_found | :db_unavailable | Ecto.Changeset.t()}
   def update_server_pass(conn, params) do
     subject = conn.assigns.current_subject
     network = conn.assigns.network

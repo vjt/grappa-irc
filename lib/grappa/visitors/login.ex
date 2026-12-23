@@ -430,6 +430,13 @@ defmodule Grappa.Visitors.Login do
           :ok = NetworkCircuit.record_failure(network.id)
           err
 
+        # Issue 2775 — our own database was busy BEFORE the spawn: no session
+        # to keep and nothing dialled, so the row goes and the circuit, which
+        # every visitor of the network shares, does not move.
+        {:error, :ident_not_written} ->
+          :ok = Visitors.purge_if_anon(visitor.id)
+          {:error, :db_unavailable}
+
         {:error, reason} = err ->
           :ok = maybe_record_circuit_failure(reason, network.id)
           # Purge the just-provisioned anon row so a retry starts
@@ -527,7 +534,7 @@ defmodule Grappa.Visitors.Login do
   # 400s (the caller purges the fresh row on this error, same as a spawn
   # failure). No-op when neither field is set (guest / plain login).
   @spec apply_login_identity(Visitor.t(), Networks.Network.t(), input()) ::
-          :ok | {:error, :malformed_ident | :upstream_unreachable}
+          :ok | {:error, :malformed_ident | :upstream_unreachable | :ident_not_written}
   defp apply_login_identity(visitor, network, input) do
     identity = login_identity_attrs(input)
 
@@ -549,6 +556,11 @@ defmodule Grappa.Visitors.Login do
         # well-formed ident.
         {:error, :not_found} ->
           {:error, :upstream_unreachable}
+
+        # Its own reason, because `dispatch/4` reads `:db_unavailable` as "the
+        # session is live" and here nothing was dialled (issue 2775).
+        {:error, :db_unavailable} ->
+          {:error, :ident_not_written}
       end
     end
   end

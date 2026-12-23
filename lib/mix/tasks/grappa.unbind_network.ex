@@ -40,7 +40,7 @@ defmodule Mix.Tasks.Grappa.UnbindNetwork do
       {:ok, network} ->
         case Networks.remove_network(user, network) do
           :ok -> IO.puts("unbound #{user.name} from #{slug}")
-          {:error, :db_unavailable} -> Mix.raise("#{slug} NOT unbound: the database is busy, try again")
+          {:error, :db_unavailable} -> Mix.raise("#{slug}: the database is busy, try again")
         end
 
       {:error, :not_found} ->

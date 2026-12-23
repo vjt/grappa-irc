@@ -644,6 +644,29 @@ defmodule GrappaWeb.Admin.CredentialsControllerTest do
                Credentials.get_credential(target_user, network)
     end
 
+    test "503 when the row itself cannot be written: nothing bound (issue 2775)", %{conn: conn} do
+      network = network_fixture()
+      target_user = user_fixture()
+      session = admin_session()
+
+      :ok = BusyRetry.inject_transient_faults(10_000)
+
+      busy =
+        conn
+        |> put_bearer(session.id)
+        |> post("/admin/credentials", %{
+          "user_id" => target_user.id,
+          "network_id" => network.id,
+          "nick" => "vjt",
+          "auth_method" => "none"
+        })
+
+      :ok = BusyRetry.inject_transient_faults(0)
+
+      assert json_response(busy, 503)["error"] == "db_unavailable"
+      assert {:error, :not_found} = Credentials.get_credential(target_user, network)
+    end
+
     # Issue 2775 — not a `session_error`: the spawn worked, its row did not.
     test "503 when the session is up but its row cannot be written: bound, parked, no session",
          %{conn: conn} do
@@ -653,10 +676,11 @@ defmodule GrappaWeb.Admin.CredentialsControllerTest do
       session = admin_session()
 
       # `fire_on` counts the `BusyRetry.run/1` attempts of the request: the
-      # promotion to `:connected` is the one meant here.
+      # insert of the row is the first, the promotion to `:connected` the
+      # one meant here.
       test = self()
       on_exit(fn -> BusyRetry.disarm_faults(test) end)
-      :ok = BusyRetry.arm_faults(self(), 10_000, fire_on: 1)
+      :ok = BusyRetry.arm_faults(self(), 10_000, fire_on: 2)
 
       busy =
         conn

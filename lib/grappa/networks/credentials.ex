@@ -52,14 +52,16 @@ defmodule Grappa.Networks.Credentials do
   given) is encrypted into `:password_encrypted` before insert.
   """
   @spec bind_credential(User.t(), Network.t(), map()) ::
-          {:ok, Credential.t()} | {:error, Ecto.Changeset.t()}
+          {:ok, Credential.t()} | {:error, :db_unavailable | Ecto.Changeset.t()}
   def bind_credential(%User{id: user_id}, %Network{id: network_id}, attrs) when is_map(attrs) do
     attrs =
       attrs
       |> Map.put(:user_id, user_id)
       |> Map.put(:network_id, network_id)
 
-    case %Credential{} |> Credential.changeset(attrs) |> Repo.insert() do
+    changeset = Credential.changeset(%Credential{}, attrs)
+
+    case Repo.BusyRetry.run(fn -> Repo.insert(changeset) end) do
       {:ok, cred} ->
         # Preload `:network` so HTTP callers (M-cluster M-6 admin
         # endpoint, admin-panel bucket 3 strict-create) can render
@@ -72,6 +74,13 @@ defmodule Grappa.Networks.Credentials do
         err
     end
   end
+
+  # The write behind every edit a person makes: it rides out a busy database,
+  # and past the retry budget the door answers 503 (issue 2775). A stale row
+  # still raises, for the caller's own `rescue`.
+  @spec update_row(Ecto.Changeset.t()) ::
+          {:ok, Credential.t()} | {:error, :db_unavailable | Ecto.Changeset.t()}
+  defp update_row(changeset), do: Repo.BusyRetry.run(fn -> Repo.update(changeset) end)
 
   @doc """
   Updates the credential bound to `(user, network)`. Same validation
@@ -103,11 +112,11 @@ defmodule Grappa.Networks.Credentials do
   where typo-loudness matters.
   """
   @spec update_credential(User.t(), Network.t(), map()) ::
-          {:ok, Credential.t()} | {:error, :not_found | Ecto.Changeset.t()}
+          {:ok, Credential.t()} | {:error, :not_found | :db_unavailable | Ecto.Changeset.t()}
   def update_credential(%User{} = user, %Network{} = network, attrs) when is_map(attrs) do
     case get_credential(user, network) do
       {:ok, cred} ->
-        case cred |> Credential.changeset(attrs) |> Repo.update() do
+        case cred |> Credential.changeset(attrs) |> update_row() do
           # Preload :network so HTTP callers (M-6 admin endpoint) can
           # render the operator wire shape (which carries
           # network_slug) without a Repo dep at the GrappaWeb
@@ -683,9 +692,9 @@ defmodule Grappa.Networks.Credentials do
   (mirrors `commit_password/3`'s H14 stale-struct handling).
   """
   @spec update_credential_identity(Credential.t(), map()) ::
-          {:ok, Credential.t()} | {:error, :not_found | Ecto.Changeset.t()}
+          {:ok, Credential.t()} | {:error, :not_found | :db_unavailable | Ecto.Changeset.t()}
   def update_credential_identity(%Credential{} = credential, attrs) when is_map(attrs) do
-    case credential |> Credential.identity_changeset(attrs) |> Repo.update() do
+    case credential |> Credential.identity_changeset(attrs) |> update_row() do
       # Preload :network so the HTTP caller can render the credential wire
       # shape (which carries the network slug) without a Repo dep at the
       # GrappaWeb boundary. Mirrors `update_credential/3`.
@@ -714,9 +723,9 @@ defmodule Grappa.Networks.Credentials do
   network_id, _}, state)` clause filters on `network_id` itself.
   """
   @spec update_credential_profile(Credential.t(), map()) ::
-          {:ok, Credential.t()} | {:error, :not_found | Ecto.Changeset.t()}
+          {:ok, Credential.t()} | {:error, :not_found | :db_unavailable | Ecto.Changeset.t()}
   def update_credential_profile(%Credential{} = credential, attrs) when is_map(attrs) do
-    case credential |> Credential.profile_changeset(attrs) |> Repo.update() do
+    case credential |> Credential.profile_changeset(attrs) |> update_row() do
       {:ok, updated} ->
         updated = Repo.preload(updated, [:network, :avatar_upload])
         :ok = broadcast_profile_change(updated)
@@ -758,9 +767,9 @@ defmodule Grappa.Networks.Credentials do
   field, is a changeset error; a concurrent unbind is `{:error, :not_found}`.
   """
   @spec update_kick_rejoin(Credential.t(), map()) ::
-          {:ok, Credential.t()} | {:error, :not_found | Ecto.Changeset.t()}
+          {:ok, Credential.t()} | {:error, :not_found | :db_unavailable | Ecto.Changeset.t()}
   def update_kick_rejoin(%Credential{} = credential, attrs) when is_map(attrs) do
-    case credential |> Credential.kick_rejoin_changeset(attrs) |> Repo.update() do
+    case credential |> Credential.kick_rejoin_changeset(attrs) |> update_row() do
       {:ok, updated} ->
         :ok = broadcast_kick_rejoin_change(updated)
         {:ok, updated}
@@ -796,9 +805,9 @@ defmodule Grappa.Networks.Credentials do
   Two audiences, two shapes, one write — the `Grappa.UserSettings` posture.
   """
   @spec update_credential_keep_nick(Credential.t(), map()) ::
-          {:ok, Credential.t()} | {:error, :not_found | Ecto.Changeset.t()}
+          {:ok, Credential.t()} | {:error, :not_found | :db_unavailable | Ecto.Changeset.t()}
   def update_credential_keep_nick(%Credential{} = credential, attrs) when is_map(attrs) do
-    case credential |> Credential.keep_nick_changeset(attrs) |> Repo.update() do
+    case credential |> Credential.keep_nick_changeset(attrs) |> update_row() do
       {:ok, updated} ->
         updated = Repo.preload(updated, [:network, :avatar_upload])
         :ok = broadcast_keep_nick_change(updated)
@@ -854,7 +863,7 @@ defmodule Grappa.Networks.Credentials do
     with {:ok, new_upload} <-
            Uploads.create(bytes, attrs, caps, storage_root: Uploads.storage_root()),
          {:ok, updated} <-
-           credential |> Ecto.Changeset.change(avatar_upload_id: new_upload.id) |> Repo.update() do
+           credential |> Ecto.Changeset.change(avatar_upload_id: new_upload.id) |> update_row() do
       :ok = retire_previous_avatar(credential.avatar_upload_id, new_upload.id)
       updated = Repo.preload(updated, [:network, :avatar_upload], force: true)
       :ok = broadcast_avatar_change(updated)
@@ -875,7 +884,7 @@ defmodule Grappa.Networks.Credentials do
   end
 
   def clear_avatar(%Credential{} = credential) do
-    case credential |> Ecto.Changeset.change(avatar_upload_id: nil) |> Repo.update() do
+    case credential |> Ecto.Changeset.change(avatar_upload_id: nil) |> update_row() do
       {:ok, updated} ->
         :ok = retire_previous_avatar(credential.avatar_upload_id, nil)
         updated = Repo.preload(updated, [:network, :avatar_upload], force: true)
@@ -983,7 +992,7 @@ defmodule Grappa.Networks.Credentials do
   `{:error, :not_found}` on a concurrent unbind (H14 stale-struct race).
   """
   @spec update_credential_password(Credential.t(), String.t()) ::
-          {:ok, Credential.t()} | {:error, :not_found | Ecto.Changeset.t()}
+          {:ok, Credential.t()} | {:error, :not_found | :db_unavailable | Ecto.Changeset.t()}
   def update_credential_password(%Credential{} = credential, password)
       when is_binary(password) do
     changeset =
@@ -992,7 +1001,7 @@ defmodule Grappa.Networks.Credentials do
       |> Credential.promote_none_to_nickserv_identify()
       |> vet_nickserv_password(credential, password)
 
-    case Repo.update(changeset) do
+    case update_row(changeset) do
       {:ok, updated} -> {:ok, Repo.preload(updated, [:network, :avatar_upload])}
       {:error, _} = err -> err
     end
@@ -1047,9 +1056,9 @@ defmodule Grappa.Networks.Credentials do
   concurrent unbind as `{:error, :not_found}`.
   """
   @spec update_perform_list(Credential.t(), map()) ::
-          {:ok, Credential.t()} | {:error, :not_found | Ecto.Changeset.t()}
+          {:ok, Credential.t()} | {:error, :not_found | :db_unavailable | Ecto.Changeset.t()}
   def update_perform_list(%Credential{} = credential, attrs) when is_map(attrs) do
-    case credential |> Credential.perform_changeset(attrs) |> Repo.update() do
+    case credential |> Credential.perform_changeset(attrs) |> update_row() do
       {:ok, updated} -> {:ok, updated}
       {:error, _} = err -> err
     end
@@ -1077,9 +1086,9 @@ defmodule Grappa.Networks.Credentials do
   surfaces as `{:error, :not_found}`.
   """
   @spec update_server_pass(Credential.t(), map()) ::
-          {:ok, Credential.t()} | {:error, :not_found | Ecto.Changeset.t()}
+          {:ok, Credential.t()} | {:error, :not_found | :db_unavailable | Ecto.Changeset.t()}
   def update_server_pass(%Credential{} = credential, attrs) when is_map(attrs) do
-    case credential |> Credential.server_pass_changeset(attrs) |> Repo.update() do
+    case credential |> Credential.server_pass_changeset(attrs) |> update_row() do
       {:ok, updated} -> {:ok, updated}
       {:error, _} = err -> err
     end

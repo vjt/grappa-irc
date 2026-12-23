@@ -102,6 +102,7 @@ if Mix.env() in [:dev, :test] do
             {:network_not_found, String.t()}
             | {:user_invalid, Ecto.Changeset.t()}
             | {:credential_invalid, Ecto.Changeset.t()}
+            | :db_unavailable
             | {:reconnect_timeout, String.t()}
             | {:reconnect_failed, String.t(), term()}
             | {:autojoin_timeout, String.t(), [String.t()]}
@@ -155,6 +156,9 @@ if Mix.env() in [:dev, :test] do
       case bound do
         {:ok, cred} ->
           seed_then_settle(params, user, cred, %{create_ms: create_ms, bind_ms: bind_ms}, started_at: started_at)
+
+        {:error, :db_unavailable} ->
+          rollback(user, :db_unavailable)
 
         {:error, changeset} ->
           rollback(user, {:credential_invalid, changeset})
