@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "gen:emoji": "bun scripts/gen-emoji.ts",
+    "update:locales": "bun scripts/po-update.ts",
     "sync:radio-logos": "bun scripts/sync-radio-logos.ts"
   },
   "dependencies": {

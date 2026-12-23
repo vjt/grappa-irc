@@ -1,5 +1,6 @@
 import solid from "vite-plugin-solid";
 import { defineConfig } from "vitest/config";
+import { poFiles } from "./scripts/po-plugin";
 
 // SolidJS components compile to fine-grained reactive primitives — vitest
 // needs the same `vite-plugin-solid` transform the dev server uses, or
@@ -10,7 +11,7 @@ import { defineConfig } from "vitest/config";
 // (which side-effects to localStorage) run unmodified. `setupTests.ts`
 // installs jest-dom matchers.
 export default defineConfig({
-  plugins: [solid()],
+  plugins: [solid(), poFiles()],
   test: {
     environment: "jsdom",
     globals: true,

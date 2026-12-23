@@ -1,0 +1,185 @@
+msgid ""
+msgstr ""
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgctxt "connectingMessages.connectingIrc"
+msgid "connecting to IRC…"
+msgstr "connessione a IRC…"
+
+msgctxt "connectingMessages.authenticating"
+msgid "authenticating…"
+msgstr "autenticazione…"
+
+msgctxt "connectingMessages.waitingWelcomeBanner"
+msgid "waiting for the welcome banner…"
+msgstr "aspetto il benvenuto del server…"
+
+msgctxt "connectingMessages.almostThere"
+msgid "almost there…"
+msgstr "ci siamo quasi…"
+
+msgctxt "install.installCicchetto"
+msgid "Install Cicchetto"
+msgstr "Installa Cicchetto"
+
+msgctxt "install.installAppBest"
+msgid "Install the app for the best experience — keeps you logged in and lets you receive notifications when channels you watch get a mention."
+msgstr "Installa l'app per usarla al meglio: l'accesso resta attivo e ricevi una notifica quando ti nominano nei canali che segui."
+
+msgctxt "install.installing"
+msgid "Installing…"
+msgstr "Installazione…"
+
+msgctxt "install.installApp"
+msgid "Install app"
+msgstr "Installa l'app"
+
+#. The holes are Safari's own words, translated below: {icon} is ⋯, then "More", "Share" and "Add to Home Screen".
+#, python-brace-format
+msgctxt "install.iosTapMore"
+msgid "On iOS: tap {icon} {more}, then {share}, then {add}."
+msgstr "Su iOS: tocca {icon} {more}, poi {share}, poi {add}."
+
+#. As Apple writes it in Safari on an iPhone in this language.
+msgctxt "install.iosMore"
+msgid "More"
+msgstr "Altro"
+
+#. As Apple writes it in Safari on an iPhone in this language.
+msgctxt "install.iosShare"
+msgid "Share"
+msgstr "Condividi"
+
+#. As Apple writes it in Safari on an iPhone in this language.
+msgctxt "install.iosAddHomeScreen"
+msgid "Add to Home Screen"
+msgstr "Aggiungi alla schermata Home"
+
+#. Next to an arrow that points at the ⋯ button of Safari.
+msgctxt "install.tapHere"
+msgid "tap ⋯ here"
+msgstr "tocca ⋯ qui"
+
+msgctxt "install.notInstallableBrowser"
+msgid "Not installable from this browser yet — use your browser menu's \"Install\" or \"Add to Home Screen\" option."
+msgstr "Da questo browser non si può ancora installare: usa la voce \"Installa\" o \"Aggiungi a schermata Home\" del menu del browser."
+
+msgctxt "install.continueBrowser"
+msgid "Continue from browser"
+msgstr "Continua dal browser"
+
+#. The checkbox of a session that is deleted when the browser closes.
+msgctxt "login.incognitoDeleteSession"
+msgid "Incognito — delete this session and its history when I close the browser"
+msgstr "Incognito — cancella questa sessione e la sua cronologia quando chiudo il browser"
+
+#. It must promise neither more nor less than this: some things survive the session.
+msgctxt "login.closingBrowserDeletes"
+msgid "Closing the browser deletes this session and its message history. Some things aren't tied to that: files you upload follow their own expiry (1 hour by default here, adjustable up to 72 hours), themes you've published stay in the gallery, your nick stays in the admin audit log, and everyone you talk to keeps their own copy of the conversation."
+msgstr "Alla chiusura del browser questa sessione e la sua cronologia dei messaggi vengono cancellate. Alcune cose non dipendono da questo: i file che carichi hanno una scadenza propria (qui 1 ora, se non la cambi, fino a 72 ore), i temi che hai pubblicato restano nella galleria, il tuo nick resta nel registro degli amministratori e chi parla con te conserva la sua copia della conversazione."
+
+msgctxt "login.loginFailed"
+msgid "login_failed"
+msgstr "Accesso non riuscito."
+
+msgctxt "login.captchaUnavailableDisable"
+msgid "Captcha unavailable. Disable ad-blocker or try again."
+msgstr "Captcha non disponibile. Disattiva l'ad-blocker o riprova."
+
+msgctxt "login.doesntLookLike"
+msgid "That doesn't look like a valid email address. Check for typos."
+msgstr "Non sembra un indirizzo email valido. Controlla gli errori di battitura."
+
+msgctxt "login.pleasePickValid"
+msgid "Please pick a valid nickname — it must start with a letter and contain no spaces."
+msgstr "Scegli un nick valido: deve iniziare con una lettera e non avere spazi."
+
+msgctxt "login.enterAccountName"
+msgid "Enter your account name or email first."
+msgstr "Prima scrivi il nome dell'account o l'email."
+
+msgctxt "login.enterRecoveryCode"
+msgid "Enter your recovery code."
+msgstr "Scrivi il codice di recupero."
+
+msgctxt "login.wereDisconnectedSending"
+msgid "You were disconnected for sending too fast. Please sign in again."
+msgstr "La sessione è stata chiusa perché inviavi troppo in fretta. Accedi di nuovo."
+
+msgctxt "login.nickEmail"
+msgid "Nick or email"
+msgstr "Nick o email"
+
+msgctxt "login.passwordOptional"
+msgid "Password (optional)"
+msgstr "Password (facoltativa)"
+
+msgctxt "login.leaveBlankJoin"
+msgid "Leave blank to join as a guest. Enter your account password to log into a registered account."
+msgstr "Lascia vuoto per entrare come ospite. Metti la password del tuo account per usare un account registrato."
+
+#. The button when the section is open.
+msgctxt "login.advanced"
+msgid "▾ Advanced"
+msgstr "▾ Avanzate"
+
+#. The button when the section is closed.
+msgctxt "login.advanced2"
+msgid "▸ Advanced"
+msgstr "▸ Avanzate"
+
+msgctxt "login.realName"
+msgid "Real name"
+msgstr "Nome reale"
+
+#. The IRC term for the user name in nick!ident@host.
+msgctxt "login.ident"
+msgid "Ident"
+msgstr "Ident"
+
+msgctxt "login.realNameIdent"
+msgid "Real name and ident are optional and shown to other users. Leave blank to use the defaults."
+msgstr "Nome reale e ident sono facoltativi e gli altri utenti li vedono. Lasciali vuoti per usare quelli predefiniti."
+
+msgctxt "login.passkey"
+msgid "Passkey"
+msgstr "Passkey"
+
+msgctxt "login.recoveryCode"
+msgid "Recovery code"
+msgstr "Codice di recupero"
+
+msgctxt "login.recoverAccount"
+msgid "Recover account"
+msgstr "Recupera account"
+
+msgctxt "login.connect"
+msgid "Connect"
+msgstr "Connetti"
+
+msgctxt "login.twoFactorAuthentication"
+msgid "two-factor authentication"
+msgstr "autenticazione a due fattori"
+
+#. {reason} is a whole sentence, with its full stop.
+#, python-brace-format
+msgctxt "login.passkeySignDidnt"
+msgid "Passkey sign-in didn't complete. {reason} Use your authenticator or a recovery code instead."
+msgstr "Accesso con passkey non riuscito. {reason} Usa l'app di autenticazione o un codice di recupero."
+
+#. The code comes from an authenticator app, or from the list of recovery codes.
+msgctxt "login.authenticatorRecoveryCode"
+msgid "Authenticator or recovery code"
+msgstr "Codice dell'app di autenticazione o di recupero"
+
+msgctxt "login.verify"
+msgid "Verify"
+msgstr "Verifica"
+
+msgctxt "login.back"
+msgid "Back"
+msgstr "Indietro"
