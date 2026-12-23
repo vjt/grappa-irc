@@ -1,8 +1,8 @@
 import { encode } from "uqr";
 import { describe, expect, it } from "vitest";
-import { qrSvg } from "../lib/qr";
+import { qrSvgWithLabel } from "../lib/qr";
 
-// #392 — qrSvg wraps uqr's matrix into a self-contained, theme-independent
+// #392 — qrSvgWithLabel wraps uqr's matrix into a self-contained, theme-independent
 // SVG (black modules on white, viewBox-scaled). The scannability of the
 // symbol is uqr's contract; these tests pin OUR wrapper: correct dims,
 // non-empty dark modules, determinism, and the theme-independent colours
@@ -11,9 +11,9 @@ import { qrSvg } from "../lib/qr";
 
 const SAMPLE = "https://grappa.example/share/abc123";
 
-describe("qrSvg", () => {
+describe("qrSvgWithLabel", () => {
   it("returns an <svg> with a viewBox sized to the QR matrix plus quiet zone", () => {
-    const svg = qrSvg(SAMPLE);
+    const svg = qrSvgWithLabel(SAMPLE, "1");
     const { size } = encode(SAMPLE, { ecc: "M" });
     // QUIET = 2 modules of margin on every side.
     const dim = size + 4;
@@ -22,14 +22,14 @@ describe("qrSvg", () => {
   });
 
   it("emits dark modules (finder patterns etc.) as rects", () => {
-    const svg = qrSvg(SAMPLE);
+    const svg = qrSvgWithLabel(SAMPLE, "1");
     const rectCount = (svg.match(/<rect /g) ?? []).length;
     // Background rect + at least the three finder patterns' worth of modules.
     expect(rectCount).toBeGreaterThan(20);
   });
 
   it("renders black-on-white regardless of theme (scannability guard)", () => {
-    const svg = qrSvg(SAMPLE);
+    const svg = qrSvgWithLabel(SAMPLE, "1");
     expect(svg).toContain('fill="#fff"');
     expect(svg).toContain('fill="#000"');
     // Never inherits theme colour — a light-on-dark QR is unscannable.
@@ -37,7 +37,7 @@ describe("qrSvg", () => {
   });
 
   it("is deterministic for the same input", () => {
-    expect(qrSvg(SAMPLE)).toBe(qrSvg(SAMPLE));
+    expect(qrSvgWithLabel(SAMPLE, "1")).toBe(qrSvgWithLabel(SAMPLE, "1"));
   });
 
   it("encodes a longer payload into a larger matrix", () => {

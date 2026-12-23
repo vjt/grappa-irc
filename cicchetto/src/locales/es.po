@@ -4383,6 +4383,12 @@ msgctxt "shareSession.scanCodeAnother"
 msgid "scan this code on another device to access your session"
 msgstr "escanea este código con otro dispositivo para abrir allí tu sesión"
 
+#. What a screen reader says of the QR code.
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.qrAria"
+msgid "session QR code"
+msgstr "código QR de la sesión"
+
 #: src/ShareSessionModal.tsx
 msgctxt "shareSession.alternativelySendYourself"
 msgid "alternatively, send yourself a link"

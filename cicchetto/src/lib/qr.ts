@@ -23,12 +23,8 @@ const QUIET = 2;
  * Returns the SVG markup string; the caller injects it (e.g. via
  * `innerHTML`) into a sized container — no fixed px width/height, so CSS
  * controls the rendered size while modules stay crisp at any scale.
+ * `ariaLabel` says what the code is for.
  */
-export function qrSvg(text: string): string {
-  return qrSvgWithLabel(text, "session QR code");
-}
-
-/** Same QR renderer with a caller-owned accessible label. */
 export function qrSvgWithLabel(text: string, ariaLabel: string): string {
   const { data, size } = encode(text, { ecc: "M" });
   const dim = size + QUIET * 2;
