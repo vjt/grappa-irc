@@ -973,7 +973,7 @@ for (const { tag, width } of [
         services_flavor: "azzurra",
       }));
       await answerFetchInPage(page, { url: NETWORKS, method: "GET" }, () => json(200, networks));
-      await answerFetchInPage(page, { url: SEND, method: "POST" }, () => json(200, {}));
+      await answerFetchInPage(page, { url: SEND, method: "POST" }, () => json(202, {}));
       const push = await serverEvents(page);
       await openShell(page, { windowBar: true });
 
@@ -1047,7 +1047,9 @@ for (const { tag, width } of [
         await share.click();
         await expect(page.getByTestId("share-countdown")).toBeVisible();
         await expect(page.getByTestId("share-native")).toBeVisible();
-        await expectPseudoUnder(page, ".share-modal", same);
+        await expectPseudoTexts(page, ".share-modal", same);
+        // Not the header itself: its × reaches into the padding of the window on purpose.
+        await expectFits(page, ".share-modal-header h2, .share-modal > :not(header)", NO_NAMES);
       } finally {
         await reapVisitors(getSeededAdmin().token, visitor.id);
       }
@@ -1118,10 +1120,12 @@ for (const { tag, width } of [
       await picker.setInputFiles(preview);
       await expect(page.getByTestId("confirm-modal-attachment")).toHaveCount(preview.length);
       await expect(page.getByTestId("confirm-modal-attachment-source")).toBeVisible();
-      await expectPseudoUnder(page, DIALOG, { names: NO_NAMES, values });
+      // How long the server keeps a file is a list of slice 5, still in English.
+      await expectPseudoUnder(page, DIALOG, { names: "option", values });
       await confirmModalCancel(page);
 
       await picker.setInputFiles({ name: "6.zip", mimeType: "application/zip", buffer: png });
+      await confirmModalYes(page);
       const failed = page.locator(".compose-box-upload-error-msg");
       await expect(failed).toBeVisible();
       // The types it takes, "jpg, png, …", are names.
@@ -1215,7 +1219,10 @@ for (const { tag, width } of [
             .evaluateAll((all) => all.map((row) => row.getAttribute("title") ?? ""))),
         ],
       });
-      await expectPseudoUnder(page, ".audio-mini-player", { names: NO_NAMES, values: [station] });
+      await expectPseudoUnder(page, ".audio-mini-player", {
+        names: ".audio-mini-player-label", // the station
+        values: [],
+      });
       await page.getByTestId("rail-radio-picker-close").click();
       if (width < 1000) await closeMembersDrawer(page);
       await expectAnswer();
@@ -1224,9 +1231,10 @@ for (const { tag, width } of [
 
     subjectTest("the window of the credits", async ({ page }) => {
       await openShell(page, { windowBar: true });
+      await selectChannel(page, NETWORK_SLUG, CHANNEL, { ownNick: specNick() });
       await say(page, "/credits");
       await expect(page.getByTestId("credits-modal")).toBeVisible();
-      // The roll moves, so only its texts. Its prose is English in every language.
+      // The roll moves and the bar has only icons, so only the texts. The prose is English in every language.
       await expectPseudoTexts(page, ".credits-modal", {
         names: [
           ".credits-movement",
@@ -1242,7 +1250,6 @@ for (const { tag, width } of [
         ].join(", "),
         values: [],
       });
-      await expectFits(page, ".credits-chrome");
     });
   });
 }
