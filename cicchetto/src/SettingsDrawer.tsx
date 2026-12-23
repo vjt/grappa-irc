@@ -193,19 +193,19 @@ export type Props = {
 // — `dd/mm/yyyy` beside a live preview is a second spelling of the same fact
 // and the one that will drift.
 const DATE_FORMAT_LABELS: Record<DateFormatKey, string> = {
-  auto: "auto",
-  dmy: "day first",
-  mdy: "month first",
-  ymd: "year first",
+  auto: t("settings.auto"),
+  dmy: t("settings.dmy"),
+  mdy: t("settings.mdy"),
+  ymd: t("settings.ymd"),
 };
 
 // issue 2347 — what each ban type bans, in the words an op reads a mask in.
 // A Record so a new form in `BanMaskForm` fails to compile here until it has
 // a label; insertion order is the option order, the default first.
 const BAN_MASK_FORM_LABELS: Record<BanMaskForm, string> = {
-  host: "*!*@host — anyone on their host (default)",
-  nick: "nick!*@* — their nick, on any host",
-  user_host: "*!user@host — their ident on their host",
+  host: t("settings.host"),
+  nick: t("settings.nick"),
+  user_host: t("settings.userHost"),
 };
 
 const SettingsDrawer: Component<Props> = (props) => {
@@ -586,7 +586,7 @@ const SettingsDrawer: Component<Props> = (props) => {
       setProfileSaved(true);
     } catch (err) {
       setProfileError(
-        err instanceof ApiError ? friendlyApiError(err) : "Couldn't save profile. Try again.",
+        err instanceof ApiError ? friendlyApiError(err) : t("settings.couldntSaveProfile"),
       );
     } finally {
       setProfileSaving(false);
@@ -602,7 +602,7 @@ const SettingsDrawer: Component<Props> = (props) => {
       await uploadAvatar(net.slug, file);
     } catch (err) {
       setAvatarError(
-        err instanceof ApiError ? friendlyApiError(err) : "Couldn't upload avatar. Try again.",
+        err instanceof ApiError ? friendlyApiError(err) : t("settings.couldntUploadAvatar"),
       );
     } finally {
       setAvatarUploading(false);
@@ -618,7 +618,7 @@ const SettingsDrawer: Component<Props> = (props) => {
       await deleteAvatar(net.slug);
     } catch (err) {
       setAvatarError(
-        err instanceof ApiError ? friendlyApiError(err) : "Couldn't remove avatar. Try again.",
+        err instanceof ApiError ? friendlyApiError(err) : t("settings.couldntRemoveAvatar"),
       );
     } finally {
       setAvatarUploading(false);
@@ -679,9 +679,7 @@ const SettingsDrawer: Component<Props> = (props) => {
         applied = true;
       } catch (err) {
         setPasswordError(
-          err instanceof ApiError
-            ? friendlyApiError(err)
-            : "Couldn't save the password. Try again.",
+          err instanceof ApiError ? friendlyApiError(err) : t("settings.couldntSavePassword"),
         );
         return;
       } finally {
@@ -705,7 +703,7 @@ const SettingsDrawer: Component<Props> = (props) => {
         applied = true;
       } catch (err) {
         setIdentityError(
-          err instanceof ApiError ? friendlyApiError(err) : "Couldn't apply identity. Try again.",
+          err instanceof ApiError ? friendlyApiError(err) : t("settings.couldntApplyIdentity"),
         );
         return;
       } finally {
@@ -747,10 +745,10 @@ const SettingsDrawer: Component<Props> = (props) => {
   });
 
   const refreshDevices = async () => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     try {
-      const list = await listPushDevices(t);
+      const list = await listPushDevices(bearer);
       setDevices(list);
     } catch {
       /* swallowed — device list is informational */
@@ -758,10 +756,10 @@ const SettingsDrawer: Component<Props> = (props) => {
   };
 
   const refreshPrefs = async () => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     try {
-      const loaded = await getNotificationPrefs(t);
+      const loaded = await getNotificationPrefs(bearer);
       // #868 — feed the live notify path the same authoritative map the form
       // renders, so the beep obeys a pref the moment it is read, not on the
       // next user-topic rejoin. Since issue 1480 the form renders THIS, and
@@ -784,32 +782,32 @@ const SettingsDrawer: Component<Props> = (props) => {
     void refreshPrefs();
     void refreshDevices();
     void probeLocalSubscription();
-    const t = token();
-    if (t !== null) {
+    const bearer = token();
+    if (bearer !== null) {
       // UX-4 bucket M — populate the cic-side upload-TTL cache so the
       // fieldset's `<select>` reflects the server value before the
       // first user interaction.
-      void loadUploadTtlSeconds(t);
-      void loadUploadConfirmEnabled(t);
+      void loadUploadTtlSeconds(bearer);
+      void loadUploadConfirmEnabled(bearer);
       // issue 2347 — same reason: the ban-type select must show what the
       // server stored, not the cache's "host" default.
-      void loadBanMaskForm(t);
+      void loadBanMaskForm(bearer);
       // #348 — same reason: the auto-away control must show what the
       // server stored, not a client-side guess.
-      void loadAutoAwayDebounce(t);
+      void loadAutoAwayDebounce(bearer);
       // issue 2150 — same reason again for the two leave-reason inputs.
       // No draft seeding here: the inputs READ THROUGH to the cache until
       // the user types (see `quitPartReasonText`), so this async load
       // surfaces on its own, as does a later push from another device.
-      void loadQuitPartReason(t);
-      void loadAutoAwayReason(t);
-      void loadAwayNickSuffix(t);
+      void loadQuitPartReason(bearer);
+      void loadAutoAwayReason(bearer);
+      void loadAwayNickSuffix(bearer);
       // M2 — same reason: the peer-profiles toggle must show the
       // subject's actual opt-in, not a client-side guess.
-      void loadShowPeerProfiles(t);
+      void loadShowPeerProfiles(bearer);
       // #228, #251 — load the source-bind (vhost) view so the widget
       // reflects the server's allow-set + current selection.
-      void loadVhostSettings(t);
+      void loadVhostSettings(bearer);
     }
   });
 
@@ -900,12 +898,12 @@ const SettingsDrawer: Component<Props> = (props) => {
   // discipline asks for — the parallel structure WAS the bug, and a third
   // per-key patch would only have deferred the next one.
   const savePrefs = async (next: NotificationPrefs) => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setSavingPrefs(true);
     setPrefsError(null);
     try {
-      const saved = await putNotificationPrefs(t, next);
+      const saved = await putNotificationPrefs(bearer, next);
       // #868 — mirror the server's NORMALIZED echo (not `next`): the whitelists
       // come back folded, which is the form the predicate compares against.
       mirrorNotificationPrefs(saved);
@@ -1027,11 +1025,11 @@ const SettingsDrawer: Component<Props> = (props) => {
   };
 
   const onMasterToggle = async (checked: boolean) => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setPushBanner(null);
     if (checked) {
-      const result: EnablePushResult = await enablePush(t);
+      const result: EnablePushResult = await enablePush(bearer);
       if (result.status === "enabled") {
         setPushEnabled(true);
         // #964 — the drawer does NOT remount after the toggle, so the mount-time
@@ -1040,20 +1038,16 @@ const SettingsDrawer: Component<Props> = (props) => {
         await refreshDevices();
       } else if (result.status === "permission_denied") {
         setPushEnabled(false);
-        setPushBanner(
-          "Browser notifications are blocked. Open your browser site settings, allow notifications for this site, then try again.",
-        );
+        setPushBanner(t("settings.browserNotificationsBlocked"));
       } else if (result.status === "permission_dismissed") {
         setPushEnabled(false);
-        setPushBanner("Permission prompt dismissed. Toggle again to re-prompt.");
+        setPushBanner(t("settings.permissionPromptDismissed"));
       } else {
         setPushEnabled(false);
-        setPushBanner(
-          "Push notifications are not supported in this browser. Install Cicchetto to your home screen for the best experience.",
-        );
+        setPushBanner(t("settings.pushNotificationsNot"));
       }
     } else {
-      await disablePush(t);
+      await disablePush(bearer);
       setPushEnabled(false);
       setCurrentDeviceId(null);
       await refreshDevices();
@@ -1079,10 +1073,10 @@ const SettingsDrawer: Component<Props> = (props) => {
   // length cap is the user's own input coming back, and silently dropping
   // it would look like the rename simply did not take.
   const commitRename = async (id: SubscriptionId) => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     try {
-      await renamePushDevice(t, id, renameDraft());
+      await renamePushDevice(bearer, id, renameDraft());
       setRenamingId(null);
       setRenameError(null);
       await refreshDevices();
@@ -1092,10 +1086,10 @@ const SettingsDrawer: Component<Props> = (props) => {
   };
 
   const removeDevice = async (id: SubscriptionId) => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     try {
-      await deletePushSubscription(t, id);
+      await deletePushSubscription(bearer, id);
       await refreshDevices();
     } catch {
       /* swallowed — UI will refresh on next drawer open */
@@ -1127,11 +1121,11 @@ const SettingsDrawer: Component<Props> = (props) => {
   // server's to enforce, so a refusal is surfaced verbatim rather than
   // pre-empted by a second copy of the bounds here.
   const saveAutoAway = async (seconds: number | null) => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setAutoAwaySavingError(null);
     try {
-      await saveAutoAwayDebounce(t, seconds);
+      await saveAutoAwayDebounce(bearer, seconds);
     } catch (err) {
       setAutoAwaySavingError(err instanceof Error ? err.message : "save_failed");
     }
@@ -1142,11 +1136,11 @@ const SettingsDrawer: Component<Props> = (props) => {
   // gates the lazy query for nicks seen from here on.
   const onShowPeerProfilesChange = async (e: Event) => {
     const enabled = (e.currentTarget as HTMLInputElement).checked;
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setShowPeerProfilesSavingError(null);
     try {
-      await saveShowPeerProfiles(t, enabled);
+      await saveShowPeerProfiles(bearer, enabled);
     } catch (err) {
       setShowPeerProfilesSavingError(err instanceof Error ? err.message : "save_failed");
     }
@@ -1189,11 +1183,11 @@ const SettingsDrawer: Component<Props> = (props) => {
   // for a cleared one), and dropping the draft afterwards snaps the input
   // back to READING THROUGH that answer rather than to a value cic made up.
   const onQuitPartReasonSave = async () => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setQuitPartReasonSavingError(null);
     try {
-      await saveQuitPartReason(t, quitPartReasonText());
+      await saveQuitPartReason(bearer, quitPartReasonText());
       setQuitPartReasonDraft(null);
     } catch (err) {
       setQuitPartReasonSavingError(err instanceof Error ? err.message : "save_failed");
@@ -1201,11 +1195,11 @@ const SettingsDrawer: Component<Props> = (props) => {
   };
 
   const onAutoAwayReasonSave = async () => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setAutoAwayReasonSavingError(null);
     try {
-      await saveAutoAwayReason(t, autoAwayReasonText());
+      await saveAutoAwayReason(bearer, autoAwayReasonText());
       setAutoAwayReasonDraft(null);
     } catch (err) {
       setAutoAwayReasonSavingError(err instanceof Error ? err.message : "save_failed");
@@ -1241,11 +1235,11 @@ const SettingsDrawer: Component<Props> = (props) => {
   // switched back off. The server answers with what it stored and the
   // dropped draft snaps the input back to reading through that answer.
   const onAwayNickSuffixSave = async () => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setAwayNickSuffixSavingError(null);
     try {
-      await saveAwayNickSuffix(t, awayNickSuffixText());
+      await saveAwayNickSuffix(bearer, awayNickSuffixText());
       setAwayNickSuffixDraft(null);
     } catch (err) {
       setAwayNickSuffixSavingError(err instanceof Error ? err.message : "save_failed");
@@ -1264,7 +1258,7 @@ const SettingsDrawer: Component<Props> = (props) => {
     const raw = autoAwayCustomDraft().trim();
     const seconds = Number(raw);
     if (raw === "" || !Number.isInteger(seconds)) {
-      setAutoAwaySavingError("enter a whole number of seconds");
+      setAutoAwaySavingError(t("settings.enterWholeNumber"));
       return;
     }
     await saveAutoAway(seconds);
@@ -1276,15 +1270,15 @@ const SettingsDrawer: Component<Props> = (props) => {
   // Empty-string value = "use default" sentinel → PUTs `null` to clear
   // the server-side preference.
   const onUploadTtlChange = async (e: Event) => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     const select = e.currentTarget as HTMLSelectElement;
     const v = select.value;
     const next: number | null =
       v === "" ? null : (activeHost().ttlOptions.find((o) => o.value === v)?.seconds ?? null);
     setUploadTtlSavingError(null);
     try {
-      await saveUploadTtlSeconds(t, next);
+      await saveUploadTtlSeconds(bearer, next);
     } catch (err) {
       const code = err instanceof Error ? err.message : "save_failed";
       setUploadTtlSavingError(code);
@@ -1295,12 +1289,12 @@ const SettingsDrawer: Component<Props> = (props) => {
   // the checkbox reflects the cached mirror, and the PUT updates it so the very
   // next upload honours the change with no reload.
   const onUploadConfirmChange = async (e: Event) => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     const next = (e.currentTarget as HTMLInputElement).checked;
     setUploadConfirmSavingError(null);
     try {
-      await saveUploadConfirmEnabled(t, next);
+      await saveUploadConfirmEnabled(bearer, next);
     } catch (err) {
       const code = err instanceof Error ? err.message : "save_failed";
       setUploadConfirmSavingError(code);
@@ -1312,14 +1306,14 @@ const SettingsDrawer: Component<Props> = (props) => {
   // Solid does not re-assign a `value` whose signal did not change, and the
   // control would otherwise show a type that was never stored.
   const onBanMaskFormChange = async (e: Event) => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     const el = e.currentTarget as HTMLSelectElement;
     const next = el.value;
     if (!isBanMaskForm(next)) return;
     setBanMaskFormSavingError(null);
     try {
-      await saveBanMaskForm(t, next);
+      await saveBanMaskForm(bearer, next);
     } catch (err) {
       el.value = banMaskFormValue();
       const code = err instanceof Error ? err.message : "save_failed";
@@ -1352,12 +1346,12 @@ const SettingsDrawer: Component<Props> = (props) => {
   // widget renders only when the view is non-null, so a failed load simply
   // keeps the section hidden — same informational-load posture as
   // refreshDevices, but surfaced inline for diagnostics).
-  const loadVhostSettings = async (t: string): Promise<void> => {
+  const loadVhostSettings = async (bearer: string): Promise<void> => {
     try {
-      const view = await getVhostSettings(t);
+      const view = await getVhostSettings(bearer);
       setVhostView(view);
     } catch (err) {
-      const code = err instanceof ApiError ? err.code : "load_failed";
+      const code = err instanceof ApiError ? err.code : t("settings.loadFailed");
       setVhostError(code);
     }
   };
@@ -1367,11 +1361,11 @@ const SettingsDrawer: Component<Props> = (props) => {
   // selection → update the view → surface a `forbidden_vhost` /
   // `bad_request` code inline); the sub-page reports the new selection up.
   const saveVhostSelection = async (addresses: string[]): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setVhostError(null);
     try {
-      const view = await putVhostSelection(t, addresses);
+      const view = await putVhostSelection(bearer, addresses);
       setVhostView(view);
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "save_failed";
@@ -1394,7 +1388,7 @@ const SettingsDrawer: Component<Props> = (props) => {
       await reconnectConnectedNetworks();
     } catch (err) {
       setReconnectError(
-        err instanceof ApiError ? friendlyApiError(err) : "reconnect failed (unknown error)",
+        err instanceof ApiError ? friendlyApiError(err) : t("settings.reconnectFailedUnknown"),
       );
     } finally {
       setReconnecting(false);
@@ -1406,8 +1400,8 @@ const SettingsDrawer: Component<Props> = (props) => {
   // of band after the drawer-open GET, per the non-blocking cache — a
   // second read on sub-page entry shows the names instead of raw IPs).
   const enterVhostPage = (): void => {
-    const t = token();
-    if (t !== null) void loadVhostSettings(t);
+    const bearer = token();
+    if (bearer !== null) void loadVhostSettings(bearer);
     // #282 review — clear a stale reconnect error so a back→re-enter within an
     // open drawer never strands a prior failure (close-effect clears it too,
     // but the within-drawer re-entry path is the gap the drawer close misses).
@@ -1423,8 +1417,8 @@ const SettingsDrawer: Component<Props> = (props) => {
   // present (the row is gated on the OR of the two), so it is never empty.
   const generalSubtitle = (): string => {
     const parts: string[] = [];
-    if (activeHost().ttlOptions.length > 0) parts.push("upload retention");
-    if (hasNetworks()) parts.push("per-network identity");
+    if (activeHost().ttlOptions.length > 0) parts.push(t("settings.uploadRetention"));
+    if (hasNetworks()) parts.push(t("settings.perNetworkIdentity"));
     return formatList(parts);
   };
 
@@ -1445,10 +1439,10 @@ const SettingsDrawer: Component<Props> = (props) => {
         type="button"
         class="settings-back"
         data-testid={backTestId}
-        aria-label="back to settings"
+        aria-label={t("settings.backSettingsAria")}
         onClick={() => setSettingsPage(backTo)}
       >
-        ‹ back
+        {t("settings.back")}
       </button>
       <h3>{title}</h3>
     </header>
@@ -1466,7 +1460,7 @@ const SettingsDrawer: Component<Props> = (props) => {
   // picker is noise, and the group's own heading says the scope).
   const networkScopePicker = () => (
     <Show when={identityNetworks().length > 1}>
-      <label for="settings-identity-network">Network</label>
+      <label for="settings-identity-network">{t("settings.network")}</label>
       {/* Lock the target while an apply is in flight — the save captured a
           specific network; switching mid-reconnect would surface its result
           banner under the wrong row. */}
@@ -1510,7 +1504,7 @@ const SettingsDrawer: Component<Props> = (props) => {
         class="settings-drawer"
         classList={{ open: props.open }}
         role="dialog"
-        aria-label="settings"
+        aria-label={t("settings.settingsAria")}
       >
         {/* UX-4 bucket L (2026-05-19) — sticky header with × close
             (desktop parity, top-right corner of the drawer). The
@@ -1518,11 +1512,11 @@ const SettingsDrawer: Component<Props> = (props) => {
             mobile thumb-reach case where the × is awkward to tap at
             the top of a tall drawer. */}
         <header class="settings-drawer-header">
-          <h2>settings</h2>
+          <h2>{t("settings.settings")}</h2>
           <button
             type="button"
             class="settings-drawer-close"
-            aria-label="close settings"
+            aria-label={t("settings.closeSettingsAria")}
             data-testid="settings-drawer-close"
             onClick={props.onClose}
           >
@@ -1553,7 +1547,7 @@ const SettingsDrawer: Component<Props> = (props) => {
               onClick={() => setSettingsPage("general")}
             >
               <span class="settings-nav-row-text">
-                <span class="settings-nav-row-label">general</span>
+                <span class="settings-nav-row-label">{t("settings.general")}</span>
                 <span class="settings-nav-row-subtitle">{generalSubtitle()}</span>
               </span>
               <span class="settings-nav-row-chevron" aria-hidden="true">
@@ -1571,10 +1565,8 @@ const SettingsDrawer: Component<Props> = (props) => {
               onClick={() => setSettingsPage("security")}
             >
               <span class="settings-nav-row-text">
-                <span class="settings-nav-row-label">security</span>
-                <span class="settings-nav-row-subtitle">
-                  password and two-factor authentication
-                </span>
+                <span class="settings-nav-row-label">{t("settings.security")}</span>
+                <span class="settings-nav-row-subtitle">{t("settings.passwordTwoFactor")}</span>
               </span>
               <span class="settings-nav-row-chevron" aria-hidden="true">
                 ›
@@ -1590,8 +1582,8 @@ const SettingsDrawer: Component<Props> = (props) => {
             onClick={() => setSettingsPage("display")}
           >
             <span class="settings-nav-row-text">
-              <span class="settings-nav-row-label">display</span>
-              <span class="settings-nav-row-subtitle">text size, timestamps, colored nicklist</span>
+              <span class="settings-nav-row-label">{t("settings.display")}</span>
+              <span class="settings-nav-row-subtitle">{t("settings.textSizeTimestamps")}</span>
             </span>
             <span class="settings-nav-row-chevron" aria-hidden="true">
               ›
@@ -1608,8 +1600,8 @@ const SettingsDrawer: Component<Props> = (props) => {
             onClick={() => setSettingsPage("themes")}
           >
             <span class="settings-nav-row-text">
-              <span class="settings-nav-row-label">themes</span>
-              <span class="settings-nav-row-subtitle">browse and apply color themes</span>
+              <span class="settings-nav-row-label">{t("settings.themes")}</span>
+              <span class="settings-nav-row-subtitle">{t("settings.browseApplyColor")}</span>
             </span>
             <span class="settings-nav-row-chevron" aria-hidden="true">
               ›
@@ -1625,8 +1617,8 @@ const SettingsDrawer: Component<Props> = (props) => {
             onClick={() => setSettingsPage("push")}
           >
             <span class="settings-nav-row-text">
-              <span class="settings-nav-row-label">notifications</span>
-              <span class="settings-nav-row-subtitle">push permission and per-trigger alerts</span>
+              <span class="settings-nav-row-label">{t("settings.notifications")}</span>
+              <span class="settings-nav-row-subtitle">{t("settings.pushPermissionPer")}</span>
             </span>
             <span class="settings-nav-row-chevron" aria-hidden="true">
               ›
@@ -1644,8 +1636,8 @@ const SettingsDrawer: Component<Props> = (props) => {
             onClick={() => setSettingsPage("watchlists")}
           >
             <span class="settings-nav-row-text">
-              <span class="settings-nav-row-label">watch lists</span>
-              <span class="settings-nav-row-subtitle">presence notify and keyword highlight</span>
+              <span class="settings-nav-row-label">{t("settings.watchLists")}</span>
+              <span class="settings-nav-row-subtitle">{t("settings.presenceNotifyKeyword")}</span>
             </span>
             <span class="settings-nav-row-chevron" aria-hidden="true">
               ›
@@ -1662,8 +1654,8 @@ const SettingsDrawer: Component<Props> = (props) => {
             onClick={() => setSettingsPage("ignores")}
           >
             <span class="settings-nav-row-text">
-              <span class="settings-nav-row-label">ignore list</span>
-              <span class="settings-nav-row-subtitle">masks whose messages are dropped</span>
+              <span class="settings-nav-row-label">{t("settings.ignoreList")}</span>
+              <span class="settings-nav-row-subtitle">{t("settings.masksWhoseMessages")}</span>
             </span>
             <span class="settings-nav-row-chevron" aria-hidden="true">
               ›
@@ -1680,8 +1672,8 @@ const SettingsDrawer: Component<Props> = (props) => {
             onClick={() => setSettingsPage("aliases")}
           >
             <span class="settings-nav-row-text">
-              <span class="settings-nav-row-label">aliases</span>
-              <span class="settings-nav-row-subtitle">your own slash-command shortcuts</span>
+              <span class="settings-nav-row-label">{t("settings.aliases")}</span>
+              <span class="settings-nav-row-subtitle">{t("settings.ownSlashCommand")}</span>
             </span>
             <span class="settings-nav-row-chevron" aria-hidden="true">
               ›
@@ -1698,8 +1690,8 @@ const SettingsDrawer: Component<Props> = (props) => {
             onClick={() => setSettingsPage("perform")}
           >
             <span class="settings-nav-row-text">
-              <span class="settings-nav-row-label">on-connect commands</span>
-              <span class="settings-nav-row-subtitle">raw IRC commands run on connect</span>
+              <span class="settings-nav-row-label">{t("settings.connectCommands")}</span>
+              <span class="settings-nav-row-subtitle">{t("settings.rawIrcCommands")}</span>
             </span>
             <span class="settings-nav-row-chevron" aria-hidden="true">
               ›
@@ -1718,8 +1710,8 @@ const SettingsDrawer: Component<Props> = (props) => {
               onClick={enterVhostPage}
             >
               <span class="settings-nav-row-text">
-                <span class="settings-nav-row-label">source address (vhost)</span>
-                <span class="settings-nav-row-subtitle">the address you connect from</span>
+                <span class="settings-nav-row-label">{t("settings.sourceAddressVhost")}</span>
+                <span class="settings-nav-row-subtitle">{t("settings.addressConnect")}</span>
               </span>
               <span class="settings-nav-row-chevron" aria-hidden="true">
                 ›
@@ -1753,9 +1745,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                   the name settled, the second line earns its place by saying
                   what the door actually shows: the modal is a QR code plus a
                   single-use link, not a settings toggle. */}
-              <span class="settings-share-button-subtitle muted">
-                scan a QR code, or send yourself a single-use link
-              </span>
+              <span class="settings-share-button-subtitle muted">{t("settings.scanQrCode")}</span>
             </button>
           </Show>
 
@@ -1790,7 +1780,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                 data-testid="delete-account-btn"
                 onClick={() => setDeleteOpen(true)}
               >
-                delete account
+                {t("settings.deleteAccount")}
               </button>
               <p class="settings-section-blurb" data-testid="delete-account-hint">
                 {deleteAccountBody()}
@@ -1820,9 +1810,7 @@ const SettingsDrawer: Component<Props> = (props) => {
             onClick={() => openCreditsModal()}
           >
             <span class="settings-share-button-label">{CREDITS_LABEL}</span>
-            <span class="settings-share-button-subtitle muted">
-              who built this, and out of what
-            </span>
+            <span class="settings-share-button-subtitle muted">{t("settings.whoBuiltOut")}</span>
           </button>
 
           {/* Issue 1974 — running bundle vs deployed bundle. UNGATED on vjt's
@@ -1848,7 +1836,7 @@ const SettingsDrawer: Component<Props> = (props) => {
             data-testid="settings-drawer-done"
             onClick={props.onClose}
           >
-            done
+            {t("settings.done")}
           </button>
         </Show>
 
@@ -1865,7 +1853,7 @@ const SettingsDrawer: Component<Props> = (props) => {
             inside one of the four cards it governs. */}
         <Show when={settingsPage() === "general"}>
           <section class="settings-subpage general-subpage" data-testid="general-subpage">
-            {subpageHeader("general", "general-back", "main")}
+            {subpageHeader(t("settings.general"), "general-back", "main")}
 
             {/* #476 / #478 — per-network identity editor, both subjects. It
               targets the SELECTED network row (focused-network default), with a
@@ -1882,7 +1870,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                     the picker on a single network, so on that (common) path
                     this line is the only thing saying what the cards below
                     are keyed to. */}
-                <h4 class="settings-section-heading">per-network</h4>
+                <h4 class="settings-section-heading">{t("settings.perNetwork")}</h4>
                 {networkScopePicker()}
 
                 {/* #335 — identity sits inside a titled .settings-section card. */}
@@ -1890,9 +1878,9 @@ const SettingsDrawer: Component<Props> = (props) => {
                   class="settings-section settings-section-card"
                   data-testid="settings-section-identity"
                 >
-                  <h4 class="settings-section-heading">identity</h4>
+                  <h4 class="settings-section-heading">{t("settings.identity")}</h4>
                   <div class="settings-identity" data-testid="settings-identity">
-                    <label for="settings-nick">Nick</label>
+                    <label for="settings-nick">{t("settings.nick2")}</label>
                     <input
                       id="settings-nick"
                       type="text"
@@ -1903,7 +1891,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                       onInput={(e) => setNickText(e.currentTarget.value)}
                     />
 
-                    <label for="settings-realname">Real name</label>
+                    <label for="settings-realname">{t("settings.realName")}</label>
                     <input
                       id="settings-realname"
                       type="text"
@@ -1914,7 +1902,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                       onInput={(e) => setRealnameText(e.currentTarget.value)}
                     />
 
-                    <label for="settings-ident">Ident</label>
+                    <label for="settings-ident">{t("settings.ident")}</label>
                     <input
                       id="settings-ident"
                       type="text"
@@ -1932,14 +1920,14 @@ const SettingsDrawer: Component<Props> = (props) => {
                       "Network password" reads as the server PASS (#1044's
                       distinct secret, which has its own door), and what this
                       writes is what identifies you to NickServ. */}
-                    <label for="settings-network-password">NickServ password</label>
+                    <label for="settings-network-password">{t("settings.nickservPassword")}</label>
                     <input
                       id="settings-network-password"
                       type="password"
                       autocapitalize="none"
                       autocorrect="off"
                       spellcheck={false}
-                      placeholder="leave blank to keep"
+                      placeholder={t("settings.leaveBlankKeepPlaceholder")}
                       value={passwordText()}
                       data-testid="settings-network-password-input"
                       onInput={(e) => {
@@ -1947,13 +1935,15 @@ const SettingsDrawer: Component<Props> = (props) => {
                         setApplyResult(null);
                       }}
                     />
-                    <p class="settings-identity-hint">
-                      A blank password keeps the stored one, and applying reconnects your session.
-                    </p>
+                    <p class="settings-identity-hint">{t("settings.blankPasswordKeeps")}</p>
 
                     <InlineConfirmButton
-                      idleLabel={identitySaving() || passwordSaving() ? "applying…" : "apply"}
-                      confirmLabel="apply — this reconnects"
+                      idleLabel={
+                        identitySaving() || passwordSaving()
+                          ? t("settings.applying")
+                          : t("settings.apply")
+                      }
+                      confirmLabel={t("settings.applyReconnects")}
                       testId="settings-identity-apply"
                       armed={applyArmed()}
                       onArm={() => setApplyArmed(true)}
@@ -1990,7 +1980,9 @@ const SettingsDrawer: Component<Props> = (props) => {
                     <Show when={applyResult()}>
                       {(result) => (
                         <p class="settings-identity-ok" data-testid="settings-identity-ok">
-                          {result() === "applied" ? "Applied." : "No changes to apply."}
+                          {result() === "applied"
+                            ? t("settings.applied")
+                            : t("settings.noChangesApply")}
                         </p>
                       )}
                     </Show>
@@ -2014,10 +2006,8 @@ const SettingsDrawer: Component<Props> = (props) => {
               onClick={() => setSettingsPage("profile")}
             >
               <span class="settings-nav-row-text">
-                <span class="settings-nav-row-label">profile</span>
-                <span class="settings-nav-row-subtitle">
-                  your CTCP USERINFO fields and avatar, and whether to ask other people for theirs
-                </span>
+                <span class="settings-nav-row-label">{t("settings.profile")}</span>
+                <span class="settings-nav-row-subtitle">{t("settings.ctcpUserinfoFields")}</span>
               </span>
               <span class="settings-nav-row-chevron" aria-hidden="true">
                 ›
@@ -2034,7 +2024,7 @@ const SettingsDrawer: Component<Props> = (props) => {
               stores integer seconds, cic translates at this boundary. */}
             <Show when={activeHost().ttlOptions.length > 0}>
               <fieldset class="upload-ttl-fieldset">
-                <legend>upload retention</legend>
+                <legend>{t("settings.uploadRetention")}</legend>
                 {/* #1227 — the visible "upload duration:" text was a second
                     name for the control the legend already names, and on a
                     phone it ate the width the select needed (the option text
@@ -2044,14 +2034,16 @@ const SettingsDrawer: Component<Props> = (props) => {
                     control nameless for a screen reader. */}
                 <label>
                   <select
-                    aria-label="upload duration"
+                    aria-label={t("settings.uploadDurationAria")}
                     data-testid="upload-ttl-select"
                     value={uploadTtlSelectValue()}
                     onChange={(e) => {
                       void onUploadTtlChange(e);
                     }}
                   >
-                    <option value="">use site default ({defaultTtlLabel()})</option>
+                    <option value="">
+                      {t("settings.useSiteDefault", { time: defaultTtlLabel() })}
+                    </option>
                     <For each={activeHost().ttlOptions}>
                       {(opt) => <option value={opt.value}>{opt.label}</option>}
                     </For>
@@ -2067,9 +2059,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                     the copy pass was about LENGTH, not about dropping what
                     #462 measured a user cannot guess. */}
                 <p class="settings-section-blurb" data-testid="upload-ttl-hint">
-                  Your preference over the site default: the host deletes each new upload when its
-                  time is up, and files you have already uploaded keep the duration they were sent
-                  with.
+                  {t("settings.preferenceOverSite")}
                 </p>
                 <Show when={uploadTtlSavingError() !== null}>
                   <p class="upload-ttl-error" role="alert" data-testid="upload-ttl-error">
@@ -2094,14 +2084,13 @@ const SettingsDrawer: Component<Props> = (props) => {
                       void onUploadConfirmChange(e);
                     }}
                   />
-                  Ask before sending a file
+                  {t("settings.askBeforeSending")}
                 </label>
                 {/* Says what it costs as well as what it buys: the whole reason
                     this is a setting is that the confirm was friction for the
                     operators who did not want it. */}
                 <p class="settings-section-blurb" data-testid="upload-confirm-hint">
-                  Off by default; when on, every file you pick, drop, paste or share to Grappa waits
-                  for you to confirm before it is uploaded and its link posted.
+                  {t("settings.offDefaultWhen")}
                 </p>
                 <Show when={uploadConfirmSavingError() !== null}>
                   <p class="upload-ttl-error" role="alert" data-testid="upload-confirm-error">
@@ -2124,7 +2113,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                 desktop browser where the transcode is the only thing that
                 shrinks a 200MB capture to something the cap accepts. */}
             <fieldset class="video-processing-fieldset">
-              <legend>video processing</legend>
+              <legend>{t("settings.videoProcessing")}</legend>
               <label>
                 <input
                   type="checkbox"
@@ -2147,9 +2136,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                   issue 1993 pins the shape of every blurb on this page, and
                   four facts in one line is what that costs. */}
               <p class="settings-section-blurb" data-testid="video-processing-hint">
-                On this device only: Grappa shrinks a clip to fit the upload limit before sending
-                it, iPhones already re-encode on export, and with this off an over-limit clip is
-                refused instead of shrunk while the length limit still applies.
+                {t("settings.deviceOnlyGrappa")}
               </p>
             </fieldset>
 
@@ -2161,7 +2148,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                 and shown to visitors too, whose sessions auto-away like
                 everyone else's. */}
             <fieldset class="auto-away-fieldset">
-              <legend>auto-away</legend>
+              <legend>{t("settings.autoAway")}</legend>
               {/* #1766 — the visible "mark me away after:" text is GONE (vjt:
                   "e' gia' incluso nel titolo del fieldset"). It was a second
                   name for the control the legend already names, with the blurb
@@ -2182,7 +2169,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                   fieldsets share; the markup here is unchanged. */}
               <label>
                 <select
-                  aria-label="auto-away delay"
+                  aria-label={t("settings.autoAwayDelayAria")}
                   data-testid="auto-away-select"
                   value={autoAwaySelectValue()}
                   onChange={(e) => {
@@ -2195,16 +2182,16 @@ const SettingsDrawer: Component<Props> = (props) => {
                   <option value="">
                     {siteDefaultLabel(serverSettings()?.autoAwayDefaultSeconds ?? null)}
                   </option>
-                  <option value="off">never — stay online</option>
+                  <option value="off">{t("settings.neverStayOnline")}</option>
                   <For each={AUTO_AWAY_PRESETS}>
                     {(preset) => <option value={String(preset.seconds)}>{preset.label}</option>}
                   </For>
-                  <option value="custom">custom…</option>
+                  <option value="custom">{t("settings.custom")}</option>
                 </select>
               </label>
               <Show when={autoAwaySelectValue() === "custom"}>
                 <label>
-                  seconds:
+                  {t("settings.seconds")}
                   <input
                     type="number"
                     inputmode="numeric"
@@ -2219,13 +2206,12 @@ const SettingsDrawer: Component<Props> = (props) => {
                       void onAutoAwayCustomSave();
                     }}
                   >
-                    save
+                    {t("settings.save")}
                   </button>
                 </label>
               </Show>
               <p class="settings-section-blurb" data-testid="auto-away-hint">
-                How long after your last device closes before the bouncer tells the network you are
-                away — it stays connected either way, and "never" keeps the flag off entirely.
+                {t("settings.howLongAfter")}
               </p>
               <Show when={autoAwaySavingError() !== null}>
                 <p class="auto-away-error" role="alert" data-testid="auto-away-error">
@@ -2248,13 +2234,13 @@ const SettingsDrawer: Component<Props> = (props) => {
                   <label>, so the implicit association is untouched and the
                   input keeps its accessible name. */}
               <label class="leave-reason-row">
-                <span class="leave-reason-label">reason:</span>
+                <span class="leave-reason-label">{t("settings.reason")}</span>
                 <input
                   type="text"
                   autocapitalize="none"
                   autocorrect="off"
                   spellcheck={false}
-                  placeholder="leave empty for the default"
+                  placeholder={t("settings.leaveEmptyDefaultPlaceholder")}
                   data-testid="auto-away-reason-input"
                   value={autoAwayReasonText()}
                   onInput={(e) => setAutoAwayReasonDraft(e.currentTarget.value)}
@@ -2281,13 +2267,13 @@ const SettingsDrawer: Component<Props> = (props) => {
                   `-away` as a placeholder would read as "this is what will
                   happen", and nothing happens until a suffix is stored. */}
               <label class="leave-reason-row">
-                <span class="leave-reason-label">nick suffix:</span>
+                <span class="leave-reason-label">{t("settings.nickSuffix")}</span>
                 <input
                   type="text"
                   autocapitalize="none"
                   autocorrect="off"
                   spellcheck={false}
-                  placeholder="leave empty to keep your nick"
+                  placeholder={t("settings.leaveEmptyKeepPlaceholder")}
                   data-testid="away-nick-suffix-input"
                   value={awayNickSuffixText()}
                   onInput={(e) => setAwayNickSuffixDraft(e.currentTarget.value)}
@@ -2318,15 +2304,15 @@ const SettingsDrawer: Component<Props> = (props) => {
                 different question, and outside the host-gated upload block
                 because it has nothing to do with uploads. */}
             <fieldset class="leave-reason-fieldset">
-              <legend>leave message</legend>
+              <legend>{t("settings.leaveMessage")}</legend>
               <label class="leave-reason-row">
                 <input
                   type="text"
                   autocapitalize="none"
                   autocorrect="off"
                   spellcheck={false}
-                  placeholder="leave empty for none"
-                  aria-label="quit and part message"
+                  placeholder={t("settings.leaveEmptyNonePlaceholder")}
+                  aria-label={t("settings.quitPartMessageAria")}
                   data-testid="quit-part-reason-input"
                   value={quitPartReasonText()}
                   onInput={(e) => setQuitPartReasonDraft(e.currentTarget.value)}
@@ -2343,8 +2329,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                   counts full stops across every `.settings-section-blurb`
                   and fails a second one. */}
               <p class="settings-section-blurb" data-testid="quit-part-reason-hint">
-                Sent when you leave a channel or disconnect without typing your own message — one
-                typed on the spot still wins, and an empty box sends none.
+                {t("settings.sentWhenLeave")}
               </p>
               <Show when={quitPartReasonSavingError() !== null}>
                 <p class="auto-away-error" role="alert" data-testid="quit-part-reason-error">
@@ -2358,10 +2343,10 @@ const SettingsDrawer: Component<Props> = (props) => {
                 what the next command you type sends without you spelling it
                 out. Ban nick / Ban host in the menus never read it. */}
             <fieldset class="ban-mask-form-fieldset">
-              <legend>ban type</legend>
+              <legend>{t("settings.banType")}</legend>
               <label class="ban-mask-form-row">
                 <select
-                  aria-label="ban type for /kb and Kickban"
+                  aria-label={t("settings.banTypeKbAria")}
                   data-testid="ban-mask-form-select"
                   value={banMaskFormValue()}
                   onChange={(e) => {
@@ -2375,8 +2360,7 @@ const SettingsDrawer: Component<Props> = (props) => {
               </label>
               {/* ONE sentence — the general-page blurb test counts full stops. */}
               <p class="settings-section-blurb" data-testid="ban-mask-form-hint">
-                Used by /kb and the Kickban menu entry, while Ban nick and Ban host keep their own
-                mask — a ban whose part is unknown is not sent, and the kick still is.
+                {t("settings.usedKbKickban")}
               </p>
               <Show when={banMaskFormSavingError() !== null}>
                 <p class="auto-away-error" role="alert" data-testid="ban-mask-form-error">
@@ -2397,11 +2381,11 @@ const SettingsDrawer: Component<Props> = (props) => {
             the layout states today's truth rather than anticipating it. */}
         <Show when={settingsPage() === "profile"}>
           <section class="settings-subpage profile-subpage" data-testid="profile-subpage">
-            {subpageHeader("profile", "profile-back", "general")}
+            {subpageHeader(t("settings.profile"), "profile-back", "general")}
 
             <Show when={hasNetworks()}>
               <section class="settings-network-scope" data-testid="settings-network-scope">
-                <h4 class="settings-section-heading">per-network</h4>
+                <h4 class="settings-section-heading">{t("settings.perNetwork")}</h4>
                 {networkScopePicker()}
 
                 {/* KVIrc-style CTCP USERINFO profile (age/gender/location/
@@ -2415,9 +2399,9 @@ const SettingsDrawer: Component<Props> = (props) => {
                   class="settings-section settings-section-card"
                   data-testid="settings-section-profile"
                 >
-                  <h4 class="settings-section-heading">profile</h4>
+                  <h4 class="settings-section-heading">{t("settings.profile")}</h4>
                   <div class="settings-identity" data-testid="settings-profile">
-                    <label for="settings-profile-age">Age</label>
+                    <label for="settings-profile-age">{t("settings.age")}</label>
                     <input
                       id="settings-profile-age"
                       type="text"
@@ -2428,20 +2412,20 @@ const SettingsDrawer: Component<Props> = (props) => {
                       onInput={(e) => setProfileAge(e.currentTarget.value)}
                     />
 
-                    <label for="settings-profile-gender">Gender</label>
+                    <label for="settings-profile-gender">{t("settings.gender")}</label>
                     <select
                       id="settings-profile-gender"
                       data-testid="settings-profile-gender"
                       value={profileGender()}
                       onChange={(e) => setProfileGender(e.currentTarget.value)}
                     >
-                      <option value="">unset</option>
-                      <option value="male">male</option>
-                      <option value="female">female</option>
-                      <option value="nonbinary">non-binary</option>
+                      <option value="">{t("settings.unset")}</option>
+                      <option value="male">{t("settings.male")}</option>
+                      <option value="female">{t("settings.female")}</option>
+                      <option value="nonbinary">{t("settings.nonBinary")}</option>
                     </select>
 
-                    <label for="settings-profile-location">Location</label>
+                    <label for="settings-profile-location">{t("settings.location")}</label>
                     <input
                       id="settings-profile-location"
                       type="text"
@@ -2452,7 +2436,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                       onInput={(e) => setProfileLocation(e.currentTarget.value)}
                     />
 
-                    <label for="settings-profile-languages">Languages</label>
+                    <label for="settings-profile-languages">{t("settings.languages")}</label>
                     <input
                       id="settings-profile-languages"
                       type="text"
@@ -2463,7 +2447,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                       onInput={(e) => setProfileLanguages(e.currentTarget.value)}
                     />
 
-                    <label for="settings-profile-custom">Custom</label>
+                    <label for="settings-profile-custom">{t("settings.custom2")}</label>
                     <input
                       id="settings-profile-custom"
                       type="text"
@@ -2473,9 +2457,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                       value={profileCustom()}
                       onInput={(e) => setProfileCustom(e.currentTarget.value)}
                     />
-                    <p class="settings-identity-hint">
-                      Answered to a CTCP USERINFO query, and a blank field clears it.
-                    </p>
+                    <p class="settings-identity-hint">{t("settings.answeredCtcpUserinfo")}</p>
 
                     <button
                       type="button"
@@ -2484,7 +2466,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                       disabled={profileSaving()}
                       onClick={() => void onSaveProfile()}
                     >
-                      {profileSaving() ? "saving…" : "save profile"}
+                      {profileSaving() ? t("settings.saving") : t("settings.saveProfile")}
                     </button>
 
                     <Show when={profileError()}>
@@ -2500,7 +2482,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                     </Show>
                     <Show when={profileSaved()}>
                       <p class="settings-identity-ok" data-testid="settings-profile-ok">
-                        Profile saved.
+                        {t("settings.profileSaved")}
                       </p>
                     </Show>
                   </div>
@@ -2515,13 +2497,13 @@ const SettingsDrawer: Component<Props> = (props) => {
                   class="settings-section settings-section-card"
                   data-testid="settings-section-avatar"
                 >
-                  <h4 class="settings-section-heading">avatar</h4>
+                  <h4 class="settings-section-heading">{t("settings.avatar")}</h4>
                   <div class="settings-identity" data-testid="settings-avatar">
                     <Show when={selectedIdentityNetwork()?.avatar_url}>
                       {(url) => (
                         <img
                           src={url()}
-                          alt="Current avatar"
+                          alt={t("settings.currentAvatarAlt")}
                           class="settings-avatar-preview"
                           width={64}
                           height={64}
@@ -2540,7 +2522,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                         if (file) void onUploadAvatar(file);
                       }}
                     />
-                    <p class="settings-identity-hint">Answered to a CTCP AVATAR query.</p>
+                    <p class="settings-identity-hint">{t("settings.answeredCtcpAvatar")}</p>
 
                     <Show when={selectedIdentityNetwork()?.avatar_url}>
                       <button
@@ -2550,13 +2532,13 @@ const SettingsDrawer: Component<Props> = (props) => {
                         disabled={avatarUploading()}
                         onClick={() => void onDeleteAvatar()}
                       >
-                        remove avatar
+                        {t("settings.removeAvatar")}
                       </button>
                     </Show>
 
                     <Show when={avatarUploading()}>
                       <p class="settings-identity-hint" data-testid="settings-avatar-uploading">
-                        uploading…
+                        {t("settings.uploading")}
                       </p>
                     </Show>
                     <Show when={avatarError()}>
@@ -2581,7 +2563,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                 bouncer just for existing in a shared channel. ACCOUNT-wide,
                 so it sits outside the per-network group above. */}
             <fieldset class="show-peer-profiles-fieldset">
-              <legend>peer profiles</legend>
+              <legend>{t("settings.peerProfiles")}</legend>
               <label>
                 <input
                   type="checkbox"
@@ -2591,11 +2573,10 @@ const SettingsDrawer: Component<Props> = (props) => {
                   }}
                   data-testid="show-peer-profiles-toggle"
                 />
-                show other people's profile info (gender badge)
+                {t("settings.showOtherPeoples")}
               </label>
               <p class="settings-section-blurb" data-testid="show-peer-profiles-hint">
-                Off by default; when on, grappa asks each new person's client for their public
-                profile and shows a gender badge when they answer.
+                {t("settings.offDefaultWhenGrappa")}
               </p>
               <Show when={showPeerProfilesSavingError() !== null}>
                 <p
@@ -2614,7 +2595,7 @@ const SettingsDrawer: Component<Props> = (props) => {
             colored-nicklist toggle (#443 section moved VERBATIM). */}
         <Show when={settingsPage() === "display"}>
           <section class="settings-subpage display-subpage" data-testid="display-subpage">
-            {subpageHeader("display", "display-back", "main")}
+            {subpageHeader(t("settings.display"), "display-back", "main")}
 
             {/* #299 — the legacy auto/mirc-light/irssi-dark radio selector was
                 removed. It is superseded by the #75 theme gallery (a themes
@@ -2623,7 +2604,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                 toggling the radio did nothing visible. The base look is
                 OS-resolved at boot (lib/theme.applyTheme). */}
             <section class="settings-section" data-testid="settings-section-display">
-              <h4 class="settings-section-heading">display options</h4>
+              <h4 class="settings-section-heading">{t("settings.displayOptions")}</h4>
 
               {/* issue 2164 — six rungs now (XS at the ruled 11px), driven off
                   lib/fontSize's ladder rather than written out one by one: the
@@ -2634,7 +2615,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                   escape hatch; nothing is checked while it holds a size no
                   rung offers, which is the honest render of that state. */}
               <fieldset class="font-size-fieldset">
-                <legend>text size</legend>
+                <legend>{t("settings.textSize")}</legend>
                 <For each={FONT_SIZE_PRESETS}>
                   {(preset) => (
                     <label>
@@ -2651,14 +2632,14 @@ const SettingsDrawer: Component<Props> = (props) => {
                   )}
                 </For>
                 <label>
-                  px:
+                  {t("settings.px")}
                   <input
                     type="number"
                     inputmode="numeric"
                     min={FONT_SIZE_MIN_PX}
                     max={FONT_SIZE_MAX_PX}
                     step="1"
-                    aria-label="custom text size in pixels"
+                    aria-label={t("settings.customTextSizeAria")}
                     data-testid="font-size-custom-input"
                     value={fontPx()}
                     onChange={onFontSizeCustomChange}
@@ -2670,7 +2651,7 @@ const SettingsDrawer: Component<Props> = (props) => {
               seconds), client-only, persisted in localStorage. Mirrors the
               text-size radio-group pattern. */}
               <fieldset class="time-format-fieldset">
-                <legend>timestamp format</legend>
+                <legend>{t("settings.timestampFormat")}</legend>
                 <label>
                   <input
                     type="radio"
@@ -2680,7 +2661,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                     onChange={onTimeFormatChange}
                     data-testid="time-format-hms"
                   />
-                  with seconds (HH:MM:SS)
+                  {t("settings.secondsHhMm")}
                 </label>
                 <label>
                   <input
@@ -2691,7 +2672,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                     onChange={onTimeFormatChange}
                     data-testid="time-format-hm"
                   />
-                  no seconds (HH:MM)
+                  {t("settings.noSecondsHh")}
                 </label>
               </fieldset>
 
@@ -2720,7 +2701,7 @@ const SettingsDrawer: Component<Props> = (props) => {
               viewer's resolved locale gives, so a viewer whose browser already
               renders correctly can SEE that before deciding to override. */}
               <label class="date-format-row">
-                date format:
+                {t("settings.dateFormat")}
                 <select
                   data-testid="date-format-select"
                   value={dateFmt()}
@@ -2774,7 +2755,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                 is what makes the churn free. The `data-testid`s are the real
                 contract and stay VERBATIM; the e2e suite addresses them. */}
               <fieldset class="display-checkboxes-fieldset">
-                <legend>options</legend>
+                <legend>{t("settings.options")}</legend>
 
                 {/* #443 — per-nick colors in the members pane. Off by default:
                   the nicklist stays monochrome so its color reads as the mode
@@ -2788,7 +2769,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                     onChange={onColoredNicklistChange}
                     data-testid="colored-nicklist-toggle"
                   />
-                  show colored nicklist
+                  {t("settings.showColoredNicklist")}
                 </label>
 
                 {/* #2029 — strip mIRC formatting on render. OFF by default:
@@ -2808,7 +2789,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                     onChange={onStripFormattingChange}
                     data-testid="strip-formatting-toggle"
                   />
-                  strip colours and formatting from messages
+                  {t("settings.stripColoursFormatting")}
                 </label>
 
                 {/* issue 2167 — bold on own-nick mention rows, ON by default:
@@ -2832,7 +2813,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                     onChange={onBoldMentionsChange}
                     data-testid="bold-mentions-toggle"
                   />
-                  bold the rows that mention your nick
+                  {t("settings.boldRowsMention")}
                 </label>
 
                 {/* #2037 B — the events badge, OFF by default. vjt's ruling:
@@ -2856,7 +2837,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                     onChange={onShowEventBadgeChange}
                     data-testid="show-event-badge-toggle"
                   />
-                  count joins, parts and other events in the sidebar badge
+                  {t("settings.countJoinsParts")}
                 </label>
 
                 {/* #1766 — the mobile window bar (BottomBar), ON by default:
@@ -2875,7 +2856,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                     onChange={onShowBottomBarChange}
                     data-testid="show-bottom-bar-toggle"
                   />
-                  show the window bar on mobile
+                  {t("settings.showWindowBar")}
                 </label>
 
                 {/* #914 — hide the #235 "jump to next active window" (»N)
@@ -2889,7 +2870,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                     onChange={onHideNextActiveChange}
                     data-testid="hide-next-active-toggle"
                   />
-                  hide the jump-to-next-active button
+                  {t("settings.hideJumpNext")}
                 </label>
 
                 {/* issue 2584 — the `/` command menu, and how many entries it
@@ -2905,10 +2886,10 @@ const SettingsDrawer: Component<Props> = (props) => {
                     onChange={onCommandMenuChange}
                     data-testid="command-menu-toggle"
                   />
-                  offer commands when a line starts with /
+                  {t("settings.offerCommandsWhen")}
                 </label>
                 <label>
-                  commands offered{" "}
+                  {t("settings.commandsOffered")}{" "}
                   <select
                     value={String(getCommandMenuEntries())}
                     onChange={onCommandMenuEntriesChange}
@@ -2934,7 +2915,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                     onChange={onServerPeekChange}
                     data-testid="server-peek-toggle"
                   />
-                  show $server replies to a command over the window, on a phone
+                  {t("settings.showServerReplies")}
                 </label>
 
                 {/* The one thing the merge HIDES, said out loud rather than
@@ -2952,8 +2933,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                   time one arrives, silently, because nothing type-checks a
                   sentence. */}
                 <p class="settings-section-blurb" data-testid="display-checkboxes-hint">
-                  The jump button, the command menu and the $server replies card are remembered on
-                  this device alone — the rest follow your account onto every device you use.
+                  {t("settings.jumpButtonCommand")}
                 </p>
               </fieldset>
             </section>
@@ -2964,10 +2944,10 @@ const SettingsDrawer: Component<Props> = (props) => {
             prefs + device list). Moved VERBATIM from the old flat main page. */}
         <Show when={settingsPage() === "push"}>
           <section class="settings-subpage push-subpage" data-testid="push-subpage">
-            {subpageHeader("notifications", "push-back", "main")}
+            {subpageHeader(t("settings.notifications"), "push-back", "main")}
 
             <fieldset class="notifications-fieldset">
-              <legend>notifications</legend>
+              <legend>{t("settings.notifications")}</legend>
               <label class="master-toggle">
                 <input
                   type="checkbox"
@@ -2983,12 +2963,11 @@ const SettingsDrawer: Component<Props> = (props) => {
                   }}
                   data-testid="push-master-toggle"
                 />
-                enable browser notifications
+                {t("settings.enableBrowserNotifications")}
               </label>
               <Show when={!pushAvailable()}>
                 <p class="push-banner" role="status" data-testid="push-unavailable">
-                  Push notifications aren't available in this browser. On iOS, install Cicchetto to
-                  your home screen first.
+                  {t("settings.pushNotificationsArent")}
                 </p>
               </Show>
               <Show when={pushBanner() !== null}>
@@ -3005,13 +2984,10 @@ const SettingsDrawer: Component<Props> = (props) => {
                   that answers it; the checkboxes answer "when", which is the
                   question you ask second. Default is `silent`, so for most
                   subjects this select is the opt-IN. */}
-              <h3>sound</h3>
-              <p class="prefs-hint">
-                Played in the app when a conversation you are not looking at notifies you. Silent by
-                default — the browser notification is a separate switch above.
-              </p>
+              <h3>{t("settings.sound")}</h3>
+              <p class="prefs-hint">{t("settings.playedAppWhen")}</p>
               <label class="prefs-list">
-                notification sound:
+                {t("settings.notificationSound")}
                 <select
                   value={notificationPrefs().notification_sound ?? DEFAULT_NOTIFICATION_SOUND}
                   disabled={savingPrefs()}
@@ -3043,7 +3019,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                 }
                 data-testid="pref-notification-sound-preview"
               >
-                preview
+                {t("settings.preview")}
               </button>
 
               <hr />
@@ -3055,7 +3031,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                   question ("when do channels notify me?", "when do DMs?",
                   "what never does?") is answered in one place, and so the mute
                   list has a home rather than being bolted onto the end. */}
-              <h3>channels</h3>
+              <h3>{t("settings.channels")}</h3>
               <label>
                 <input
                   type="checkbox"
@@ -3069,15 +3045,15 @@ const SettingsDrawer: Component<Props> = (props) => {
                   }
                   data-testid="pref-channel-all"
                 />
-                all channel messages
+                {t("settings.allChannelMessages")}
               </label>
               <label class="prefs-list">
-                only in channels:
+                {t("settings.onlyChannels")}
                 <input
                   type="text"
                   value={channelsOnlyText()}
                   disabled={notificationPrefs().channel_messages_all || savingPrefs()}
-                  placeholder="#sbiffo, #grappa"
+                  placeholder={t("settings.sbiffoGrappaPlaceholder")}
                   onInput={(e) => setChannelsOnlyText((e.currentTarget as HTMLInputElement).value)}
                   onBlur={commitChannelsOnly}
                   data-testid="pref-channels-only"
@@ -3093,10 +3069,10 @@ const SettingsDrawer: Component<Props> = (props) => {
                   }
                   data-testid="pref-channel-mentions"
                 />
-                channel mentions
+                {t("settings.channelMentions")}
               </label>
 
-              <h3>private messages</h3>
+              <h3>{t("settings.privateMessages")}</h3>
               <label>
                 <input
                   type="checkbox"
@@ -3110,15 +3086,15 @@ const SettingsDrawer: Component<Props> = (props) => {
                   }
                   data-testid="pref-private-all"
                 />
-                all private messages
+                {t("settings.allPrivateMessages")}
               </label>
               <label class="prefs-list">
-                only from nicks:
+                {t("settings.onlyNicks")}
                 <input
                   type="text"
                   value={nicksOnlyText()}
                   disabled={notificationPrefs().private_messages_all || savingPrefs()}
-                  placeholder="alice, bob"
+                  placeholder={t("settings.aliceBobPlaceholder")}
                   onInput={(e) => setNicksOnlyText((e.currentTarget as HTMLInputElement).value)}
                   onBlur={commitNicksOnly}
                   data-testid="pref-nicks-only"
@@ -3131,7 +3107,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                   here, these gate ONLY push — the in-app toast fires either
                   way — so "watched nick comes online" would read as "notify
                   me at all". */}
-              <h3>watched nicks</h3>
+              <h3>{t("settings.watchedNicks")}</h3>
               <label>
                 <input
                   type="checkbox"
@@ -3142,7 +3118,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                   }
                   data-testid="pref-presence-online"
                 />
-                push when a watched nick comes online
+                {t("settings.pushWhenWatched")}
               </label>
               <label>
                 <input
@@ -3154,16 +3130,13 @@ const SettingsDrawer: Component<Props> = (props) => {
                   }
                   data-testid="pref-presence-offline"
                 />
-                push when a watched nick goes offline
+                {t("settings.pushWhenWatchedNick")}
               </label>
 
-              <h3>muted conversations</h3>
-              <p class="prefs-hint">
-                A muted conversation never notifies — not even when someone says your nick. A mute
-                belongs to one network: the same channel elsewhere stays audible.
-              </p>
+              <h3>{t("settings.mutedConversations")}</h3>
+              <p class="prefs-hint">{t("settings.mutedConversationNever")}</p>
               <label class="prefs-list">
-                mute:
+                {t("settings.mute")}
                 <select
                   disabled={savingPrefs() || muteCandidates().length === 0}
                   // Value resets to "" so the same conversation can be muted,
@@ -3178,7 +3151,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                   }}
                   data-testid="pref-mute-picker"
                 >
-                  <option value="">pick a conversation…</option>
+                  <option value="">{t("settings.pickConversation")}</option>
                   <For each={muteCandidates()}>
                     {(candidate) => <option value={candidate.key}>{candidate.label}</option>}
                   </For>
@@ -3214,17 +3187,28 @@ const SettingsDrawer: Component<Props> = (props) => {
                             lib/muteSnooze.ts on the unexamined skew). */}
                         <Show when={muted.until !== null}>
                           <span class="muted" data-testid={`pref-muted-until-${muted.key}`}>
-                            {formatDuration(
-                              Math.max(0, (muted.until as number) - Math.floor(Date.now() / 1000)),
-                            )}{" "}
-                            left
+                            {t("settings.left", {
+                              time: formatDuration(
+                                Math.max(
+                                  0,
+                                  (muted.until as number) - Math.floor(Date.now() / 1000),
+                                ),
+                              ),
+                            })}
                           </span>
                         </Show>
                         <button
                           type="button"
                           class="watchlists-remove"
                           disabled={savingPrefs()}
-                          aria-label={`Unmute ${muted.target}${muted.network === null ? "" : ` on ${muted.network}`}`}
+                          aria-label={
+                            muted.network === null
+                              ? t("settings.unmuteAria", { name: muted.target })
+                              : t("settings.unmuteOnAria", {
+                                  name: muted.target,
+                                  network: muted.network,
+                                })
+                          }
                           onClick={() => unmuteConversation(muted.key)}
                         >
                           ×
@@ -3242,7 +3226,7 @@ const SettingsDrawer: Component<Props> = (props) => {
               </Show>
 
               <Show when={devices().length > 0}>
-                <h3>devices</h3>
+                <h3>{t("settings.devices")}</h3>
                 <ul class="devices-list" data-testid="devices-list">
                   <For each={deviceRows(devices())}>
                     {(row) => {
@@ -3273,7 +3257,10 @@ const SettingsDrawer: Component<Props> = (props) => {
                             when={editing()}
                             fallback={
                               <>
-                                <span class="device-ua" title={d.user_agent ?? "(unknown browser)"}>
+                                <span
+                                  class="device-ua"
+                                  title={d.user_agent ?? t("settings.unknownBrowserTitle")}
+                                >
                                   <span class="device-ua-icon" aria-hidden="true">
                                     {deviceClassIcon(parsed.deviceClass)}
                                   </span>
@@ -3284,7 +3271,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                                       </span>
                                       <Show when={isCurrent()}>
                                         <span class="device-current" data-testid="device-current">
-                                          ● this device
+                                          {t("settings.device")}
                                         </span>
                                       </Show>
                                     </span>
@@ -3310,7 +3297,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                                   data-testid="device-rename"
                                   onClick={() => startRename(d)}
                                 >
-                                  rename
+                                  {t("settings.rename")}
                                 </button>
                                 <button
                                   type="button"
@@ -3319,7 +3306,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                                     void removeDevice(d.id);
                                   }}
                                 >
-                                  remove
+                                  {t("settings.remove")}
                                 </button>
                               </>
                             }
@@ -3329,7 +3316,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                                 type="text"
                                 class="device-rename-input"
                                 data-testid="device-name-input"
-                                aria-label="device name"
+                                aria-label={t("settings.deviceNameAria")}
                                 // Empty draft = no label yet; the placeholder shows
                                 // what the row falls back to, so clearing the field
                                 // is a visible choice rather than a blank row.
@@ -3360,7 +3347,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                                 void commitRename(d.id);
                               }}
                             >
-                              save
+                              {t("settings.save")}
                             </button>
                             <button
                               type="button"
@@ -3368,7 +3355,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                               data-testid="device-rename-cancel"
                               onClick={cancelRename}
                             >
-                              cancel
+                              {t("settings.cancel")}
                             </button>
                           </Show>
                         </li>

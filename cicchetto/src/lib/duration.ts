@@ -12,6 +12,8 @@ import { t } from "./i18n";
  *   <60s → "45s"; <60m → "12m"; <24h → "4h 12m"; else → "2d 3h".
  * Returns null for a null input so callers can `<Show>`-gate the row.
  */
+export function formatDuration(seconds: number): string;
+export function formatDuration(seconds: number | null): string | null;
 export function formatDuration(seconds: number | null): string | null {
   if (seconds === null) return null;
   if (seconds < 3600) return formatAge(seconds);
