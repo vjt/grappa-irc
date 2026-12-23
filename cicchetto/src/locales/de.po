@@ -10,31 +10,31 @@ msgstr ""
 #: src/SettingsDrawer.tsx
 msgctxt "language.label"
 msgid "language:"
-msgstr ""
+msgstr "Sprache:"
 
 #. The first entry of that menu: the page takes the language of the browser.
 #: src/SettingsDrawer.tsx
 msgctxt "language.auto"
 msgid "browser language"
-msgstr ""
+msgstr "Sprache des Browsers"
 
 #. Under the menu, before the person picks: the choice reloads the page at once.
 #: src/SettingsDrawer.tsx
 msgctxt "language.reloads"
 msgid "Changing it reloads the page."
-msgstr ""
+msgstr "Beim Ändern wird die Seite neu geladen."
 
 #. A banner at the top of the page, with the button "Reload".
 #: src/lib/errorBanners.ts
 msgctxt "language.changed"
 msgid "The language was changed on another device."
-msgstr ""
+msgstr "Die Sprache wurde auf einem anderen Gerät geändert."
 
 #. The button of that banner. It reloads the page in the new language.
 #: src/lib/errorBanners.ts
 msgctxt "language.reload"
 msgid "Reload"
-msgstr ""
+msgstr "Neu laden"
 
 #: src/lib/connectingMessages.ts
 msgctxt "connectingMessages.connectingIrc"
