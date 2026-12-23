@@ -11,7 +11,7 @@
 // on the message POST paints the throttle copy in `.compose-box-error`, NOT
 // the themes-quota copy, and the draft is preserved for retry.
 //
-// Why mock the 429 (page.route) rather than flood the real bucket: the bucket
+// Why mock the 429 rather than flood the real bucket: the bucket
 // is burst-tolerant with a refill, so driving it to the hard cap from the
 // browser is slow and load-flaky; the issue explicitly scopes this to the cic
 // surface (map the 429 → dedicated copy). The unit matrix
@@ -27,14 +27,14 @@
 // user class or browser engine.
 
 import { composeTextarea, loginAs, selectChannel } from "../fixtures/cicchettoPage";
+import { answerFetchInPage } from "../fixtures/fetchInPage";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
 const CHANNEL = AUTOJOIN_CHANNELS[0];
 const MESSAGE_BODY = `issue342-throttle-${Date.now()}`;
 
-// POST /networks/{slug}/channels/{channel}/messages (no query string); the GET
-// pagination variant carries `?before=`/`?after=` and is let through untouched.
+// POST /networks/{slug}/channels/{channel}/messages.
 const SEND_POST_RE = /\/channels\/[^/]+\/messages(\?|$)/;
 
 test.setTimeout(60_000);
@@ -42,6 +42,16 @@ test.setTimeout(60_000);
 test("#342 — a 429 rate_limited on send paints the throttle copy (not themes' quota copy); draft preserved", async ({
   page,
 }) => {
+  // The ingress-throttle rejection: the send POST 429s with the A7 envelope
+  // `{error: "rate_limited"}`, exactly what #340's FallbackController arm
+  // renders. Answered inside the page and not with `page.route`, which lost this
+  // POST in CI (issue 2754): the wrapper rides in on the first load.
+  await answerFetchInPage(page, { url: SEND_POST_RE, method: "POST" }, () => ({
+    status: 429,
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ error: "rate_limited" }),
+  }));
+
   const vjt = specUser();
   await loginAs(page, vjt);
   await selectChannel(page, NETWORK_SLUG, CHANNEL, { ownNick: specNick() });
@@ -50,21 +60,6 @@ test("#342 — a 429 rate_limited on send paints the throttle copy (not themes' 
 
   // Idle: no error affordance.
   await expect(errorBanner).toHaveCount(0);
-
-  // Force the ingress-throttle rejection: the send POST 429s with the A7
-  // envelope `{error: "rate_limited"}`, exactly what #340's FallbackController
-  // arm renders. Non-POST (GET pagination) traffic is continued untouched.
-  await page.route(SEND_POST_RE, async (route) => {
-    if (route.request().method() === "POST") {
-      await route.fulfill({
-        status: 429,
-        contentType: "application/json",
-        body: JSON.stringify({ error: "rate_limited" }),
-      });
-      return;
-    }
-    await route.continue();
-  });
 
   // Type a message and fire the send.
   const ta = composeTextarea(page);
