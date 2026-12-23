@@ -56,8 +56,9 @@ const STAGES: readonly Stage[] = [
   // `undefined`.
   { name: "rest reads (unvalidated .json() ratchet, issue 2694)", argv: ["bun", "scripts/rest-reads.ts"] },
   // Issue 362 — the same kind of ratchet on English texts written in the code.
-  // biome sees the ones between two tags; this stage sees the readable
-  // attributes and the strings of two words, which no lint rule covers.
+  // biome refuses the ones between two tags, but not in the files on its list;
+  // this stage counts those too, with the readable attributes and the strings
+  // of two words, which no lint rule covers.
   { name: "raw texts (untranslatable text ratchet, issue 362)", argv: ["bun", "scripts/raw-texts.ts"] },
   { name: "biome (src + e2e)", argv: ["biome", "check", "--max-diagnostics=none"] },
   { name: "tsc (src)", argv: ["tsc", "--noEmit"] },
