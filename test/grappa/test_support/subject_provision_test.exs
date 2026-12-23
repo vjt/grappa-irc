@@ -114,6 +114,21 @@ defmodule Grappa.TestSupport.SubjectProvisionTest do
       assert Accounts.get_user_by_name(user.name) == nil
     end
 
+    test "a credential that cannot be deleted is an error and the user stays (issue 2775)" do
+      {user, network, _} = user_with_credential(6667, %{})
+
+      :ok = Repo.BusyRetry.inject_transient_faults(10_000)
+      busy = SubjectProvision.teardown!(user.name)
+      :ok = Repo.BusyRetry.inject_transient_faults(0)
+
+      assert busy == {:error, :db_unavailable}
+      assert Accounts.get_user_by_name(user.name)
+      assert {:ok, _} = Networks.Credentials.get_credential(user, network)
+
+      assert :ok = SubjectProvision.teardown!(user.name)
+      assert Accounts.get_user_by_name(user.name) == nil
+    end
+
     test "removes the user, its credential and everything keyed to it" do
       user = user_fixture(name: unique_name())
       network = network_fixture()

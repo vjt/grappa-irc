@@ -24,10 +24,12 @@ defmodule Grappa.Release.CLITest do
   use GrappaWeb.ConnCase, async: false
 
   import ExUnit.CaptureIO
+  import Grappa.AuthFixtures, only: [user_with_credential: 2]
 
   alias Grappa.{Accounts, Networks, Session}
   alias Grappa.Networks.{Credential, Credentials, SessionPlan}
   alias Grappa.Release.{CLI, LiveNode}
+  alias Grappa.Repo.BusyRetry
 
   # #1685 — the live-node outcome, substituted through the seam
   # `Grappa.Release.LiveNode` owns. A module and not a real second node on
@@ -309,6 +311,18 @@ defmodule Grappa.Release.CLITest do
       assert {:ok, message} = CLI.run(["remove-network", name, "azzurra"])
       assert message =~ "azzurra"
       assert Credentials.list_credentials_for_user(user) == []
+    end
+
+    test "remove-network says the database is busy and keeps the access (issue 2775)" do
+      {user, network, _} = user_with_credential(6667, %{})
+
+      :ok = BusyRetry.inject_transient_faults(10_000)
+      busy = CLI.run(["remove-network", user.name, network.slug])
+      :ok = BusyRetry.inject_transient_faults(0)
+
+      assert {:error, message} = busy
+      assert message =~ "database is busy"
+      assert {:ok, _} = Credentials.get_credential(user, network)
     end
 
     test "remove-network on an unknown network says so, and stays quiet otherwise",

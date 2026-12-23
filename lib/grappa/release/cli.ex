@@ -91,6 +91,8 @@ defmodule Grappa.Release.CLI do
   }
   @auth_strings Map.keys(@auth_map)
 
+  @db_busy "the database is busy, nothing was written — try again"
+
   @usage """
   Usage: grappa COMMAND [ARGS]
 
@@ -161,9 +163,12 @@ defmodule Grappa.Release.CLI do
   defp remove_network_verb([user_name, slug])
        when is_binary(user_name) and is_binary(slug) do
     with {:ok, user} <- fetch_user(user_name),
-         {:ok, network} <- fetch_network(slug) do
-      :ok = Networks.remove_network(user, network)
+         {:ok, network} <- fetch_network(slug),
+         :ok <- Networks.remove_network(user, network) do
       {:ok, "#{user.name} no longer has access to #{slug}"}
+    else
+      {:error, :db_unavailable} -> {:error, "removing #{slug}: #{@db_busy}"}
+      {:error, message} = err when is_binary(message) -> err
     end
   end
 

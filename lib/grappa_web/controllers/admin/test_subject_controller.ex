@@ -107,7 +107,7 @@ if Mix.env() in [:dev, :test] do
       end
     end
 
-    @spec delete(Plug.Conn.t(), map()) :: Plug.Conn.t()
+    @spec delete(Plug.Conn.t(), map()) :: Plug.Conn.t() | {:error, :db_unavailable}
     @doc """
     `DELETE /admin/test/subject/:name` — unbind every credential (which
     stops the live session) and delete the user with everything the FK
@@ -127,6 +127,9 @@ if Mix.env() in [:dev, :test] do
 
         {:error, :last_admin} ->
           conn |> put_status(:unprocessable_entity) |> json(%{error: "last_admin", name: name})
+
+        {:error, :db_unavailable} = err ->
+          err
       end
     end
 

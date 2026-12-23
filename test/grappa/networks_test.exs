@@ -31,6 +31,7 @@ defmodule Grappa.NetworksTest do
   alias Grappa.IRC.Identifier
   alias Grappa.Networks.{Credential, Credentials, Network, Server, Servers, SessionPlan}
   alias Grappa.PubSub.Topic
+  alias Grappa.Repo.BusyRetry
   alias Grappa.Session.Backoff
   alias Grappa.Visitors.Visitor
 
@@ -1334,6 +1335,20 @@ defmodule Grappa.NetworksTest do
 
       assert :ok = Credentials.unbind_credential(user, net)
       assert_raise Ecto.NoResultsError, fn -> Credentials.get_credential!(user, net) end
+    end
+
+    test "a delete retried for its whole budget is an error, the row stays, the next one lands (issue 2775)" do
+      {user, network, _} = user_with_credential(6667, %{})
+
+      :ok = BusyRetry.inject_transient_faults(10_000)
+      busy = Credentials.unbind_credential(user, network)
+      :ok = BusyRetry.inject_transient_faults(0)
+
+      assert busy == {:error, :db_unavailable}
+      assert {:ok, _} = Credentials.get_credential(user, network)
+
+      assert :ok = Credentials.unbind_credential(user, network)
+      assert {:error, :not_found} = Credentials.get_credential(user, network)
     end
 
     test "keeps the network + servers after the last user unbinds (no auto-delete)" do

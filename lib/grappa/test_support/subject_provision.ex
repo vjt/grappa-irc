@@ -220,20 +220,27 @@ if Mix.env() in [:dev, :test] do
     Returns `{:error, :user_not_found}` for an unknown name — the
     caller asked to remove something that is not there, and a teardown
     that cannot find its subject is a bug worth surfacing, not a no-op.
+    `{:error, :db_unavailable}` stops at the first credential that could
+    not be deleted: the user is still there and the teardown can be asked
+    again.
     """
-    @spec teardown!(String.t()) :: :ok | {:error, :user_not_found | :last_admin}
+    @spec teardown!(String.t()) :: :ok | {:error, :user_not_found | :last_admin | :db_unavailable}
     def teardown!(name) when is_binary(name) do
       case Accounts.get_user_by_name(name) do
         nil ->
           {:error, :user_not_found}
 
         user ->
-          user
-          |> Networks.Credentials.list_credentials_for_user()
-          |> Enum.each(fn cred -> :ok = Networks.Credentials.unbind_credential(user, cred.network) end)
-
-          Accounts.delete_user(user)
+          with :ok <- unbind_all(user, Networks.Credentials.list_credentials_for_user(user)),
+               do: Accounts.delete_user(user)
       end
+    end
+
+    defp unbind_all(_, []), do: :ok
+
+    defp unbind_all(user, [cred | rest]) do
+      with :ok <- Networks.Credentials.unbind_credential(user, cred.network),
+           do: unbind_all(user, rest)
     end
 
     # A failed provision must not leave a user row behind: it would show

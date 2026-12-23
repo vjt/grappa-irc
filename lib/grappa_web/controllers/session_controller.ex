@@ -242,7 +242,7 @@ defmodule GrappaWeb.SessionController do
   end
 
   # The revive twin of `spawn_or_rollback/4`, and it must NOT be that
-  # function. Its rollback is `unbind_credential_resilient/2`, a DELETE:
+  # function. Its rollback is `unbind_credential/2`, a DELETE:
   # firing it here would destroy the nick, secrets, perform list and
   # autojoin the subject detached precisely in order to keep, turning a
   # refused spawn into the data loss the reversible verb exists to avoid.
@@ -295,10 +295,9 @@ defmodule GrappaWeb.SessionController do
   #
   # Binding `:parked` is load-bearing, not cosmetic. The tempting shape — bind
   # `:connected` (schema default) then DELETE on failure — is a trap: that
-  # delete (`Credentials.unbind_credential/2` → a NAKED `Repo.delete_all`, no
-  # `Repo.BusyRetry`) can itself RAISE under WAL + `pool_size > 1`, and the
+  # delete can itself FAIL on a busy database, past the retry budget, and the
   # rollback fires PRECISELY on admission refusal — i.e. under exactly the load
-  # where SQLite write contention is likeliest. A raised rollback would leave
+  # where SQLite write contention is likeliest. A failed rollback would leave
   # the row `:connected` with no session: the very wedge this closes (UI shows
   # CONNECTED with a climbing uptime, `POST /messages` 404s, reconnect 409s
   # `already_attached`, escapable only by Disconnect+Reconnect). Binding
@@ -310,7 +309,7 @@ defmodule GrappaWeb.SessionController do
   # every rejection out of `NetworkSpawn.orchestrate` (`:ip_cap_exceeded` /
   # `:user_cap_exceeded`, the `{:network_circuit_open, _}` / `{:start_failed,
   # _}` tuples, the subject-row-gone `:not_found`) — the just-bound credential
-  # is rolled back best-effort via `Credentials.unbind_credential_resilient/2`
+  # is rolled back best-effort via `Credentials.unbind_credential/2`
   # so nothing stays attached and a later attempt starts clean without
   # Disconnect+Reconnect. That rollback rides out a transient DB fault and, on
   # sustained saturation, degrades to leaving the credential `:parked` rather
@@ -328,8 +327,8 @@ defmodule GrappaWeb.SessionController do
         # Best-effort: surface the ORIGINAL refusal on a transient rollback
         # fault (it degrades to :db_unavailable, discarded here, leaving the
         # credential safely :parked); a non-transient corruption fault still
-        # raises loudly out of unbind_credential_resilient/2 (BusyRetry contract).
-        _ = Credentials.unbind_credential_resilient(user, network)
+        # raises loudly out of unbind_credential/2 (BusyRetry contract).
+        _ = Credentials.unbind_credential(user, network)
         err
     end
   end

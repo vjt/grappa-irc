@@ -815,6 +815,22 @@ defmodule GrappaWeb.Admin.CredentialsControllerTest do
       assert {:error, :not_found} = Credentials.get_credential(user, network)
     end
 
+    test "503 when the row cannot be deleted, and the next click deletes it (issue 2775)", %{conn: conn} do
+      {user, network, _} = bound_credential()
+      session = admin_session()
+      path = "/admin/credentials/#{user.id}/#{network.id}"
+
+      :ok = BusyRetry.inject_transient_faults(10_000)
+      busy = conn |> put_bearer(session.id) |> delete(path)
+      :ok = BusyRetry.inject_transient_faults(0)
+
+      assert json_response(busy, 503)["error"] == "db_unavailable"
+      assert {:ok, _} = Credentials.get_credential(user, network)
+
+      assert response(build_conn() |> put_bearer(session.id) |> delete(path), 204) == ""
+      assert {:error, :not_found} = Credentials.get_credential(user, network)
+    end
+
     test "404 when binding doesn't exist", %{conn: conn} do
       session = admin_session()
       bogus_user_id = Ecto.UUID.generate()

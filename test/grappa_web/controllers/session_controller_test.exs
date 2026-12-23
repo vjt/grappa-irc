@@ -257,7 +257,7 @@ defmodule GrappaWeb.SessionControllerTest do
     # over bind-`:connected`-then-delete — the two shapes diverge only when
     # the rollback delete itself RAISES under write contention, which the
     # `pool_size: 1` SQL sandbox cannot reproduce. That structural guarantee
-    # rests on `unbind_credential_resilient/2` (BusyRetry) + the DESIGN_NOTES
+    # rests on `unbind_credential/2` (BusyRetry) + the DESIGN_NOTES
     # reasoning, not an assertion here.
     test "user accretion rolls the credential back when the spawn is refused, and a retry works (#642)",
          %{conn: conn} do
