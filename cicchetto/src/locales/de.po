@@ -10,7 +10,7 @@ msgstr ""
 #, python-brace-format
 msgctxt "duration.ms"
 msgid "{n}ms"
-msgstr ""
+msgstr "{n} ms"
 
 #: src/lib/duration.ts
 #, python-brace-format
@@ -28,19 +28,19 @@ msgstr "{n} min"
 #, python-brace-format
 msgctxt "duration.h"
 msgid "{n}h"
-msgstr ""
+msgstr "{n} h"
 
 #: src/lib/duration.ts
 #, python-brace-format
 msgctxt "duration.d"
 msgid "{n}d"
-msgstr ""
+msgstr "{n} Tg."
 
 #: src/lib/duration.ts
 #, python-brace-format
 msgctxt "duration.mS"
 msgid "{m}m {s}s"
-msgstr ""
+msgstr "{m} min {s} s"
 
 #: src/lib/duration.ts
 #, python-brace-format
@@ -59,14 +59,14 @@ msgstr "{d} Tg. {h} h"
 #, python-brace-format
 msgctxt "duration.hMTight"
 msgid "{h}h{m}m"
-msgstr ""
+msgstr "{h}h{m}m"
 
 #. As "{d}d {h}h", without the space: for a narrow column.
 #: src/lib/duration.ts
 #, python-brace-format
 msgctxt "duration.dHTight"
 msgid "{d}d{h}h"
-msgstr ""
+msgstr "{d}T{h}h"
 
 #: src/lib/formatBytes.ts
 msgctxt "formatBytes.kb"

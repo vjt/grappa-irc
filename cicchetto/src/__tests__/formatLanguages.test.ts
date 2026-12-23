@@ -119,3 +119,18 @@ it("the spans of the admin pages in English: tight, exact, one unit", async () =
     [999, 1499, 59_600, 65_000, 3_605_000, 3_660_000, 90_000_000].map(formatDurationExact),
   ).toEqual(["999ms", "1s", "1m", "1m 5s", "1h", "1h 1m", "25h"]);
 });
+
+it.each([
+  ["it", "1g1h", "1 g", "1 min 5 s", "999 ms"],
+  ["fr", "1j1h", "1 j", "1 min 5 s", "999 ms"],
+  ["es", "1d1h", "1 d", "1 min 5 s", "999 ms"],
+  ["de", "1T1h", "1 Tg.", "1 min 5 s", "999 ms"],
+])("the spans of the admin pages in %s", async (language, tight, age, exact, ms) => {
+  const { formatAge, formatDurationExact, formatDurationTight } = await pageIn(language);
+  expect([
+    formatDurationTight(90_000),
+    formatAge(90_000),
+    formatDurationExact(65_000),
+    formatDurationExact(999),
+  ]).toEqual([tight, age, exact, ms]);
+});
