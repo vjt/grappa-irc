@@ -10,8 +10,10 @@
 //      translated later adds itself here.
 //
 // Not reached here: the banner of a session cut for flooding (it needs the
-// server to cut one), and the reason of a failed passkey, whose words belong to
-// a slice still to come.
+// server to cut one), the reason of a failed passkey, whose words belong to a
+// slice still to come, and in the chat: the lines for IRC operators (KILL,
+// WALLOPS, GLOBOPS), a peer that changes host, an encrypted message that was
+// lost or is arriving, the bar and the buttons of a long scrollback.
 //
 // Titles with `@webkit` run on the iPhone project, the others on chromium.
 
@@ -24,15 +26,18 @@ import {
   composeTextarea,
   confirmModalCancel,
   confirmModalYes,
+  inviteBanner,
+  inviteBannerJoin,
   loginAs,
   openAdminSessionDetail,
   openAdminSessionsTab,
+  openMembersDrawer,
   openRailMenu,
   selectChannel,
 } from "../fixtures/cicchettoPage";
 import { box, meet } from "../fixtures/cornerFloats";
 import { answerFetchInPage, type FetchAnswer } from "../fixtures/fetchInPage";
-import { setDisplayPref } from "../fixtures/grappaApi";
+import { fetchAllMessagesAsc, setDisplayPref } from "../fixtures/grappaApi";
 import {
   ANDROID_UA,
   IPHONE_UA,
@@ -40,6 +45,7 @@ import {
   openInstallPage,
   refuseInstall,
 } from "../fixtures/installPage";
+import { IrcPeer } from "../fixtures/ircClient";
 import {
   expectAllPseudo,
   expectPseudoTexts,
@@ -402,6 +408,260 @@ for (const tag of ["", "@webkit "]) {
       await openList();
       await expect(list.locator(".sidebar-away-badge")).toBeVisible();
       await expectList();
+    });
+  });
+}
+
+// The chat and the answers of the commands. What people write here is digits,
+// so that a plain letter on the screen can only be a text of the client.
+// The IRC server holds back a client that sends many commands, for longer than
+// the 5 s that `expect` waits.
+const eventually = expect.configure({ timeout: 25_000 });
+const rand = () => crypto.randomUUID().slice(0, 6);
+
+/** Types in the message box. Not `composeSend`, which finds the button by its English name. */
+async function say(page: Page, text: string): Promise<void> {
+  const message = composeTextarea(page);
+  await message.fill(text);
+  await message.press("Enter");
+}
+
+const serverRows = (channel: string) =>
+  fetchAllMessagesAsc(specUser().token, NETWORK_SLUG, channel);
+
+/** What the server wrote or passed on in a window: hosts, reasons, the words of a CTCP. */
+async function serverWords(channel: string): Promise<string[]> {
+  const leaves = (value: unknown): string[] => {
+    if (typeof value === "string") return [value];
+    return typeof value === "object" && value !== null ? Object.values(value).flatMap(leaves) : [];
+  };
+  const rows = await serverRows(channel);
+  return (
+    rows
+      .flatMap((row) => leaves([row.sender, row.body, row.meta]))
+      // A letter or two could hide a piece of an English word.
+      .filter((word) => word.length > 2)
+  );
+}
+
+for (const { tag, width } of [
+  { tag: "", width: 1280 },
+  { tag: "", width: 393 },
+  { tag: "@webkit ", width: 393 },
+]) {
+  subjectTest.describe(`${tag}issue 362 — the pseudo-language in the chat, ${width} px`, () => {
+    subjectTest.use({ viewport: { width, height: 800 }, hasTouch: width < 1000 });
+    subjectTest.setTimeout(120_000);
+
+    const lines = (page: Page, kind: string) =>
+      page.locator(`[data-testid="scrollback-line"][data-kind="${kind}"]`);
+
+    /** The shell in `channel`, which `/join` opens. */
+    const openChannel = async (page: Page, channel: string) => {
+      await openShell(page, { windowBar: true });
+      await selectChannel(page, NETWORK_SLUG, CHANNEL, { ownNick: specNick() });
+      await say(page, `/join ${channel}`);
+      await eventually(page.locator(".topic-bar-channel")).toHaveText(channel);
+      await selectChannel(page, NETWORK_SLUG, channel, { ownNick: specNick() });
+    };
+
+    subjectTest("a line of every kind, and the menu of a message", async ({ page }) => {
+      const channel = `#i362-${rand()}`;
+      const peer = await IrcPeer.connect({ nick: `p-${rand()}` });
+      // Three people, because the server slows down one who sends too much.
+      const talker = await IrcPeer.connect({ nick: `t-${rand()}` });
+      const guest = await IrcPeer.connect({ nick: `g-${rand()}` });
+      const guestNicks = [guest.nick];
+      try {
+        talker.answerCtcpPing();
+        await peer.join(channel);
+        await talker.join(channel);
+        await peer.topic(channel, "1 2 3");
+        await openChannel(page, channel);
+        await eventually(page.getByTestId("topic-join-line")).toBeVisible();
+
+        talker.privmsg(channel, "11 12 13");
+        const message = lines(page, "privmsg").filter({ hasText: "11 12 13" });
+        await eventually(message).toBeVisible();
+        await message.click({ button: "right" });
+        await eventually(page.locator(".context-menu")).toBeVisible();
+        await expectPseudoUnder(page, ".context-menu", {
+          names: NO_NAMES,
+          values: ["!addquote"],
+        });
+        await page.keyboard.press("Escape");
+        await eventually(page.locator(".context-menu")).toHaveCount(0);
+
+        talker.action(channel, "21");
+        talker.notice(channel, "31");
+        await guest.join(channel);
+        const renamed = `r-${rand()}`;
+        guestNicks.push(renamed);
+        await guest.changeNick(renamed);
+        await guest.part(channel, "41");
+        await guest.join(channel);
+        await peer.kick(channel, renamed, "51");
+        await peer.mode(channel, "+o", specNick());
+        await eventually(lines(page, "mode")).toBeVisible();
+        await say(page, "/topic -delete");
+        await eventually(lines(page, "topic")).toBeVisible();
+        await say(page, "/topic");
+        await eventually(page.getByTestId("topic-show-line")).toBeVisible();
+        await say(page, `/notice ${talker.nick} 71`);
+        await say(page, `/ctcp ${talker.nick} VERSION`);
+        await eventually(lines(page, "privmsg").filter({ hasText: "CTCP VERSION" })).toBeVisible();
+        await say(page, `/ping ${talker.nick}`);
+        // Their notice, ours, and the time of the ping.
+        await eventually.poll(() => lines(page, "notice").count()).toBeGreaterThanOrEqual(3);
+        await talker.disconnect("61");
+        await peer.topic(channel, "81");
+        await eventually(lines(page, "topic")).toHaveCount(2);
+        for (const kind of ["action", "join", "part", "quit", "nick_change", "kick"]) {
+          await eventually(lines(page, kind).first(), kind).toBeVisible();
+        }
+
+        await selectChannel(page, NETWORK_SLUG, CHANNEL, { ownNick: specNick() });
+        peer.privmsg(channel, "91");
+        await eventually
+          .poll(async () => (await serverRows(channel)).some((row) => row.body === "91"))
+          .toBe(true);
+        await selectChannel(page, NETWORK_SLUG, channel, { ownNick: specNick() });
+        await eventually(page.getByTestId("unread-marker")).toBeVisible();
+
+        await expectPseudoUnder(page, '[data-testid="scrollback"]', {
+          names: ".scrollback-day-separator", // slice 4
+          values: [
+            ...known(),
+            channel,
+            peer.nick,
+            talker.nick,
+            ...guestNicks,
+            "+o",
+            "CTCP VERSION",
+            "CTCP PING",
+            ...(await serverWords(channel)),
+            ...(await serverWords("$server")),
+          ],
+        });
+      } finally {
+        await guest.disconnect("0").catch(() => {});
+        await talker.disconnect("0").catch(() => {});
+        await peer.disconnect("0").catch(() => {});
+      }
+    });
+
+    subjectTest("the topic and the members of a channel of your own", async ({ page }) => {
+      const channel = `#i362-${rand()}`;
+      await openChannel(page, channel);
+      const same = { names: NO_NAMES, values: [...known(), channel] };
+      const strip = page.getByTestId("topic-strip");
+      await eventually(strip).toBeVisible();
+      await expectPseudoTexts(page, ".topic-bar", same);
+
+      const edit = page.getByTestId("topic-modal-edit");
+      const modal = page.locator(".topic-modal");
+      await strip.click();
+      await eventually(edit).toBeVisible();
+      await expectPseudoUnder(page, ".topic-modal", same);
+      await edit.click();
+      await eventually(page.getByTestId("topic-modal-editor")).toBeVisible();
+      await expectPseudoUnder(page, ".topic-modal", same);
+      await page.getByTestId("topic-modal-editor").fill("1 2 3");
+      await page.getByTestId("topic-modal-save").click();
+      await eventually(modal).toHaveCount(0);
+      await eventually(strip).toContainText("1 2 3");
+      await strip.click();
+      await eventually(page.locator(".topic-modal-meta")).toBeVisible();
+      await expectPseudoUnder(page, ".topic-modal", same);
+      await page.locator(".topic-modal-close").click();
+
+      if (width < 1000) await openMembersDrawer(page);
+      await eventually(page.locator(".members-pane .member-name")).toBeVisible();
+      await expectPseudoUnder(page, ".members-pane", same);
+    });
+
+    subjectTest("the invitations, sent and received", async ({ page }) => {
+      const channel = `#i362-${rand()}`;
+      const other = `#i362-${rand()}`;
+      const peer = await IrcPeer.connect({ nick: `p-${rand()}` });
+      try {
+        await openChannel(page, channel);
+        await say(page, `/invite ${peer.nick} ${channel}`);
+        await peer.join(other);
+        peer.rawInvite(specNick(), other);
+        const expectRow = async (row: string, window: string) => {
+          await eventually(page.locator(row).first()).toBeVisible();
+          await expectPseudoUnder(page, row, {
+            names: NO_NAMES,
+            values: [...known(), channel, other, peer.nick, ...(await serverWords(window))],
+          });
+        };
+        // The line of an invitation is in the channel it invites to.
+        await eventually(inviteBanner(page, NETWORK_SLUG, other)).toBeVisible();
+        await inviteBannerJoin(page, NETWORK_SLUG, other).click();
+        await eventually(page.locator(".topic-bar-channel")).toHaveText(other);
+        await expectRow('[data-testid="scrollback-line"]:has(.scrollback-invite-join)', other);
+        await selectChannel(page, NETWORK_SLUG, "Server", { awaitWsReady: false });
+        await expectRow('[data-testid="invite-ack-row"]', "$server");
+        await expectRow('[data-testid="scrollback-line"][data-kind="mode"]', "$server");
+      } finally {
+        await peer.disconnect("0").catch(() => {});
+      }
+    });
+
+    subjectTest("the mentions of an absence, and a person who is away", async ({ page }) => {
+      const peer = await IrcPeer.connect({ nick: `p-${rand()}` });
+      try {
+        await openShell(page, { windowBar: true });
+        await selectChannel(page, NETWORK_SLUG, CHANNEL, { ownNick: specNick() });
+        const same = { names: NO_NAMES, values: [...known(), peer.nick] };
+        await peer.join(CHANNEL);
+        await say(page, "/away 1");
+        await eventually(page.locator(".compose-box-notice")).toBeVisible();
+        const mark = `${Date.now()}`;
+        peer.privmsg(CHANNEL, `${specNick()} ${mark}`);
+        await eventually(lines(page, "privmsg").filter({ hasText: mark })).toBeVisible();
+        await say(page, "/away");
+        await eventually(page.getByTestId("mentions-row")).toBeVisible();
+        await expectPseudoUnder(page, ".mentions-header, .mentions-list", same);
+        await page.getByTestId("mentions-close").click();
+
+        await peer.away("2");
+        await say(page, `/msg ${peer.nick} 3`);
+        await eventually(page.getByTestId("peer-away-banner")).toBeVisible();
+        await expectPseudoUnder(page, ".peer-away-banner", same);
+      } finally {
+        await peer.disconnect("0").catch(() => {});
+      }
+    });
+
+    subjectTest("the answers of the commands", async ({ page }) => {
+      const channel = `#i362-${rand()}`;
+      const nobody = `n-${rand()}`;
+      await openChannel(page, channel);
+      // The commands that an answer names in a hole.
+      const same = { names: NO_NAMES, values: [...known(), channel, nobody, "whois", "amsg"] };
+      const failed = ".compose-box-error";
+      const done = ".compose-box-notice";
+      // `shows` is what stays as it is typed: it tells this answer from the one before.
+      for (const { command, at, shows } of [
+        { command: "/kick", at: failed, shows: "kick" },
+        { command: "/zzz", at: failed, shows: "zzz" },
+        { command: `/mode ${nobody}`, at: failed, shows: nobody },
+        { command: "/query NickServ", at: failed, shows: "NickServ" },
+        { command: "/alias zzz whois", at: done, shows: "zzz" },
+        { command: `/notify ${nobody}`, at: done, shows: nobody },
+        { command: "/amsg 1", at: done, shows: channel },
+        {
+          command: `/ignore ${nobody} 1*`,
+          at: '[data-testid="command-output-line"]',
+          shows: nobody,
+        },
+      ]) {
+        await say(page, command);
+        await eventually(page.locator(at), command).toContainText(shows);
+        await expectPseudoUnder(page, at, { ...same, values: [...same.values, shows] });
+      }
     });
   });
 }
