@@ -20,6 +20,50 @@
       "preset": "recommended",
       "suspicious": {
         "noImportCycles": "error"
+      },
+      "style": {
+        "noJsxLiterals": {
+          "level": "error",
+          "options": {
+            "allowedStrings": [
+              "IRC",
+              "cicchetto",
+              "·",
+              "»",
+              "×",
+              "‹",
+              "›",
+              "↑",
+              "→",
+              "↓",
+              "↘",
+              "−",
+              "⊙",
+              "⋯",
+              "⌄",
+              "⏩",
+              "█",
+              "▚",
+              "▮",
+              "▾",
+              "⚙️",
+              "⚠",
+              "✅",
+              "✏️",
+              "✕",
+              "❌",
+              "⤴",
+              "🏠",
+              "👤",
+              "📇",
+              "📝",
+              "📱",
+              "🔑",
+              "🔒",
+              "🔧"
+            ]
+          }
+        }
       }
     }
   },
@@ -29,5 +73,102 @@
       "semicolons": "always",
       "trailingCommas": "all"
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["src/__tests__/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noJsxLiterals": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/AddDeviceOffer.tsx",
+        "src/AddDevicePanel.tsx",
+        "src/AdminDebugTab.tsx",
+        "src/AdminEndedSessionsPage.tsx",
+        "src/AdminNetworksTab.tsx",
+        "src/AdminOverviewStats.tsx",
+        "src/AdminPane.tsx",
+        "src/AdminSessionsTab.tsx",
+        "src/AdminSettingsTab.tsx",
+        "src/AdminUserPage.tsx",
+        "src/AdminUsersTab.tsx",
+        "src/AdminVhostsTab.tsx",
+        "src/AliasSettings.tsx",
+        "src/ArchiveModal.tsx",
+        "src/AudioMiniPlayer.tsx",
+        "src/BanlistModal.tsx",
+        "src/BootErrorBoundary.tsx",
+        "src/BottomBar.tsx",
+        "src/BundleReadout.tsx",
+        "src/CommandMenu.tsx",
+        "src/ComposeBox.tsx",
+        "src/ConfirmModal.tsx",
+        "src/CreditsModal.tsx",
+        "src/CrtSplash.tsx",
+        "src/DeleteAccountModal.tsx",
+        "src/DiagFloat.tsx",
+        "src/DirectoryPane.tsx",
+        "src/DropUploadZone.tsx",
+        "src/E2eRequestBanner.tsx",
+        "src/E2eRequestCard.tsx",
+        "src/EncryptedChatPane.tsx",
+        "src/EncryptedRail.tsx",
+        "src/HomePane.tsx",
+        "src/IgnoresSettings.tsx",
+        "src/LinksModal.tsx",
+        "src/LusersCard.tsx",
+        "src/MediaViewerModal.tsx",
+        "src/MembersPane.tsx",
+        "src/MentionsWindow.tsx",
+        "src/ModeModal.tsx",
+        "src/NamesModal.tsx",
+        "src/PairJoin.tsx",
+        "src/PairResults.tsx",
+        "src/PasskeySettings.tsx",
+        "src/PeerAwayBanner.tsx",
+        "src/PerformSettings.tsx",
+        "src/PrivacyModal.tsx",
+        "src/RailActions.tsx",
+        "src/RailRadio.tsx",
+        "src/RecoverModal.tsx",
+        "src/RegistrationWizardModal.tsx",
+        "src/ScrollbackPane.tsx",
+        "src/ServerInfoCard.tsx",
+        "src/ServerReplyModal.tsx",
+        "src/ServiceModal.tsx",
+        "src/SettingsDrawer.tsx",
+        "src/ShareConsume.tsx",
+        "src/ShareSessionModal.tsx",
+        "src/Sidebar.tsx",
+        "src/StartEncryptedChat.tsx",
+        "src/SubjectAutocomplete.tsx",
+        "src/ThemeEditor.tsx",
+        "src/ThemeGallery.tsx",
+        "src/Toasts.tsx",
+        "src/TopicBar.tsx",
+        "src/TotpSettings.tsx",
+        "src/UmodeModal.tsx",
+        "src/VhostSettingsPage.tsx",
+        "src/WatchlistsSettings.tsx",
+        "src/WhoModal.tsx",
+        "src/WhoisCard.tsx",
+        "src/WhowasCard.tsx",
+        "src/WindowBadges.tsx",
+        "src/admin/AdminStatus.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noJsxLiterals": "off"
+          }
+        }
+      }
+    }
+  ]
 }

@@ -2,13 +2,12 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { isProductionSource, productionSources } from "../../scripts/ratchet-core";
 import {
   CONTROLS,
   countReads,
   EXCLUSIONS,
-  isProductionSource,
   PIN,
-  productionSources,
   runSelfTest,
   unvalidatedReads,
   verdict,
@@ -181,7 +180,7 @@ describe("rest reads — the verdict is exact in both directions", () => {
 
     expect(got.ok).toBe(false);
     expect(got.lines).toEqual([
-      "src/lib/feed.ts: the exclusion names 1 read(s) and 0 remain — shrink it",
+      "src/lib/feed.ts: the exclusion names 1 unvalidated read(s) and 0 remain — shrink it",
     ]);
   });
 });

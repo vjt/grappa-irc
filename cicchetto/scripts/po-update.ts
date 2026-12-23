@@ -6,7 +6,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import en from "../src/locales/en";
 import { updatePo } from "./po-core";
-import { productionSources } from "./rest-reads-core";
+import { productionSources } from "./ratchet-core";
 
 const LOCALES = "src/locales";
 const read = (path: string): string => readFileSync(path, "utf8");
