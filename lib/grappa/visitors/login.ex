@@ -645,16 +645,18 @@ defmodule Grappa.Visitors.Login do
       # plan (password from the EncryptedBinary roundtrip) — pass `nil` for
       # the login-form password so `SessionPlan.with_login_identify/2`
       # no-ops and the resolved plan stays intact.
-      with {:ok, _} <- spawn_and_await(visitor, network, nil, timeouts) do
-        :ok = NetworkCircuit.record_success(network.id)
-        # #211 phase 6 — reconcile the anchor credential to :connected. A
-        # registered visitor who PARKED this network then re-logs in lands a
-        # live session via the raw spawn above (which doesn't touch
-        # connection_state); leaving the DB row :parked would desync the
-        # /networks view AND let the next reboot's Bootstrap parked-skip
-        # silently drop the session. Logging in via the anchor IS "bring me
-        # back on". Idempotent on an already-:connected row.
-        :ok = Visitors.mark_anchor_connected(visitor, network.id)
+      #
+      # #211 phase 6 — then reconcile the anchor credential to :connected. A
+      # registered visitor who PARKED this network then re-logs in lands a
+      # live session via the raw spawn (which doesn't touch
+      # connection_state); leaving the DB row :parked would desync the
+      # /networks view AND let the next reboot's Bootstrap parked-skip
+      # silently drop the session. Logging in via the anchor IS "bring me
+      # back on". Idempotent on an already-:connected row; a row that cannot
+      # be written is the same 503 as the revoke above (issue 2775).
+      with {:ok, _} <- spawn_and_await(visitor, network, nil, timeouts),
+           :ok = NetworkCircuit.record_success(network.id),
+           :ok <- Visitors.mark_anchor_connected(visitor, network.id) do
         issue_token(visitor, input)
       end
     end

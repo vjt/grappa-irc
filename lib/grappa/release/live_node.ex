@@ -109,6 +109,7 @@ defmodule Grappa.Release.LiveNode do
           | :ip_cap_exceeded
           | :visitor_cap_exceeded
           | :user_cap_exceeded
+          | :db_unavailable
           | {:network_circuit_open, non_neg_integer()}
           | {:start_failed, term()}
 

@@ -465,6 +465,22 @@ defmodule GrappaWeb.Admin.SessionsControllerTest do
       assert reloaded.connection_state == :parked
     end
 
+    test "503 when the row cannot be written, and the next click parks it (issue 2775)", %{conn: conn} do
+      {user, network, cred} = user_with_credential(6667, %{})
+      session = admin_session()
+      path = "/admin/sessions/#{build_session_id({:user, user.id}, network.id)}/disconnect"
+
+      :ok = Repo.BusyRetry.inject_transient_faults(10_000)
+      busy = conn |> put_bearer(session.id) |> post(path)
+      :ok = Repo.BusyRetry.inject_transient_faults(0)
+
+      assert json_response(busy, 503)["error"] == "db_unavailable"
+      assert reload_credential(cred).connection_state == :connected
+
+      assert response(build_conn() |> put_bearer(session.id) |> post(path), 204) == ""
+      assert reload_credential(cred).connection_state == :parked
+    end
+
     test "204 (idempotent) on user credential already :parked", %{conn: conn} do
       {user, _} = user_and_session()
       {admin, admin_sess} = user_and_session()

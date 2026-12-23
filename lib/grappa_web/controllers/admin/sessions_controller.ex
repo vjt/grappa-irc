@@ -162,7 +162,7 @@ defmodule GrappaWeb.Admin.SessionsController do
   """
   @spec disconnect(Plug.Conn.t(), map()) ::
           Plug.Conn.t()
-          | {:error, :bad_request | :not_found | :cannot_disconnect_self}
+          | {:error, :bad_request | :not_found | :cannot_disconnect_self | :db_unavailable}
   def disconnect(conn, %{"id" => id}) do
     with {:ok, {subject, network_id}} <- parse_session_id(id),
          :ok <-

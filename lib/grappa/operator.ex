@@ -515,7 +515,7 @@ defmodule Grappa.Operator do
   budget-exhaustion line (see `session.ex:230-238`).
   """
   @spec disconnect_session(Session.subject(), integer(), Ecto.UUID.t() | nil) ::
-          :ok | {:error, :not_found | :cannot_disconnect_self}
+          :ok | {:error, :not_found | :cannot_disconnect_self | :db_unavailable}
   def disconnect_session(subject, network_id, actor_user_id) do
     disconnect_session(subject, network_id, actor_user_id, nil)
   end
@@ -526,7 +526,7 @@ defmodule Grappa.Operator do
   user_name}` for admin REST callers.
   """
   @spec disconnect_session(Session.subject(), integer(), Ecto.UUID.t() | nil, actor()) ::
-          :ok | {:error, :not_found | :cannot_disconnect_self}
+          :ok | {:error, :not_found | :cannot_disconnect_self | :db_unavailable}
   def disconnect_session({:user, user_id} = subject, network_id, actor_user_id, actor)
       when is_binary(user_id) and is_integer(network_id) and
              (is_binary(actor_user_id) or is_nil(actor_user_id)) do
@@ -585,28 +585,22 @@ defmodule Grappa.Operator do
   defp guard_not_self(_, _), do: :ok
 
   @spec disconnect_user_session(Session.subject(), integer(), Ecto.UUID.t() | nil) ::
-          {:ok, :transitioned | :noop} | {:error, :not_found}
+          {:ok, :transitioned | :noop} | {:error, :not_found | :db_unavailable}
   defp disconnect_user_session({:user, user_id} = subject, network_id, actor_user_id) do
     case Credentials.get_credential_by_ids(user_id, network_id) do
       {:ok, %{connection_state: state} = cred} when state in [:connected, :failing] ->
-        # Networks.disconnect/2 guarantees {:ok, _} on :connected AND
-        # :failing input (it only short-circuits on parked/failed); the
-        # bare match crashes loudly if a future refactor changes the
-        # shape — preferable to a defensive case that hides the contract
-        # (CLAUDE.md "Dialyzer warnings are design signals").
-        #
         # #1675 — `:failing` belongs on this arm, not the noop one below:
         # the row owns a live session hammering a dead upstream, which is
         # exactly the session an admin reaches for this verb to stop.
-        {:ok, _} = Networks.disconnect(cred, @disconnect_reason)
+        with {:ok, _} <- Networks.disconnect(cred, @disconnect_reason) do
+          Logger.info(
+            "admin disconnected user session " <>
+              "(subject=#{inspect(subject)} network_id=#{network_id} " <>
+              "actor_user_id=#{inspect(actor_user_id)})"
+          )
 
-        Logger.info(
-          "admin disconnected user session " <>
-            "(subject=#{inspect(subject)} network_id=#{network_id} " <>
-            "actor_user_id=#{inspect(actor_user_id)})"
-        )
-
-        {:ok, :transitioned}
+          {:ok, :transitioned}
+        end
 
       {:ok, %{connection_state: state}} when state in [:parked, :failed] ->
         Logger.info(
@@ -829,8 +823,13 @@ defmodule Grappa.Operator do
       admission check and the spawn (`Session.Server.init/1` → `:ignore`).
     * `Admission.capacity_error()` / `{:start_failed, term()}` — verbatim
       from `SpawnOrchestrator.spawn/4`.
+    * `{:error, :db_unavailable}` — the session came up but the row could
+      not be written, so it was stopped again (`Networks.connect/1`). Not a
+      `spawn_error/0`: the spawn worked, and the wire has no such
+      `session_error`.
   """
-  @spec connect_credential(Credential.t()) :: {:ok, Credential.t()} | {:error, spawn_error()}
+  @spec connect_credential(Credential.t()) ::
+          {:ok, Credential.t()} | {:error, spawn_error() | :db_unavailable}
   def connect_credential(%Credential{user_id: user_id, network_id: network_id} = credential)
       when is_binary(user_id) do
     with {:ok, plan} <- resolve_user_plan(credential),
@@ -925,7 +924,7 @@ defmodule Grappa.Operator do
   """
   @spec update_credential(User.t(), Networks.Network.t(), map()) ::
           {:ok, Credential.t(), :left_alone | :spawned | {:stopped, restart_error()}}
-          | {:error, :not_found | Ecto.Changeset.t()}
+          | {:error, :not_found | :db_unavailable | Ecto.Changeset.t()}
   def update_credential(%User{} = user, %Networks.Network{} = network, attrs) when is_map(attrs) do
     with {:ok, updated} <- Credentials.update_credential(user, network, attrs) do
       if restartable?(updated, attrs),
@@ -956,6 +955,7 @@ defmodule Grappa.Operator do
 
   @spec restart_credential(Credential.t()) ::
           {:ok, Credential.t(), :left_alone | :spawned | {:stopped, restart_error()}}
+          | {:error, :db_unavailable}
   defp restart_credential(%Credential{} = credential) do
     case resolve_user_plan(credential) do
       {:ok, plan} ->
@@ -972,6 +972,7 @@ defmodule Grappa.Operator do
 
   @spec bounce_credential(Credential.t(), Session.start_opts()) ::
           {:ok, Credential.t(), :spawned | {:stopped, restart_error()}}
+          | {:error, :db_unavailable}
   defp bounce_credential(%Credential{user_id: user_id, network_id: network_id} = credential, plan) do
     case bounce_user({:user, user_id}, network_id, plan) do
       :ok ->
@@ -996,13 +997,13 @@ defmodule Grappa.Operator do
             "(user_id=#{user_id} network_id=#{network_id} reason=#{inspect(reason)})"
         )
 
-        {:ok, parked} =
-          Networks.mark_parked(
-            credential,
-            "credentials changed; restart refused: #{Credentials.AdminWire.error_tag(reason)}"
-          )
-
-        {:ok, parked, {:stopped, reason}}
+        with {:ok, parked} <-
+               Networks.mark_parked(
+                 credential,
+                 "credentials changed; restart refused: #{Credentials.AdminWire.error_tag(reason)}"
+               ) do
+          {:ok, parked, {:stopped, reason}}
+        end
     end
   end
 

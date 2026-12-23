@@ -613,13 +613,13 @@ defmodule Grappa.Networks.Credential do
   @doc """
   Narrow changeset for `connection_state` transitions.
 
-  REV-J M13: pre-fix `Networks.transition!/3` cast via raw
+  REV-J M13: pre-fix `Networks.transition/3` cast via raw
   `Ecto.Changeset.change/2`, which skipped every changeset rule
   including the `safe_line_token` guard on `:connection_state_reason`.
   Reasons come from controlled internal sources today
   (`Networks.disconnect/2` callers gate user input upstream), so this
   is defense-in-depth rather than a live bug — but a future caller
-  threading an unvalidated string through `transition!/3` would land
+  threading an unvalidated string through `transition/3` would land
   CR/LF in the column, splitting log lines on any downstream
   log-shipping consumer and confusing the operator-visible error
   trail.

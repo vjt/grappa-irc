@@ -17,11 +17,13 @@ defmodule Grappa.Networks.ConnectionStateTest do
   """
   use Grappa.DataCase, async: false
 
+  import ExUnit.CaptureLog
   import Grappa.AuthFixtures
 
   alias Grappa.{IRCServer, Networks, Repo, Session}
   alias Grappa.Networks.{Credential, Credentials}
   alias Grappa.PubSub.Topic
+  alias Grappa.Repo.BusyRetry
 
   # Sets connection_state on a credential row directly (bypasses
   # validation — tests need to seed `:parked` / `:failed` rows
@@ -579,6 +581,86 @@ defmodule Grappa.Networks.ConnectionStateTest do
                  network.id,
                  {:failing, "gone"}
                )
+    end
+  end
+
+  # The two doors a person clicks are tested against a real held lock, in
+  # `GrappaWeb.ConnectionStateBusyTest`.
+  describe "the write retried for its whole budget and still failing (issue 2775)" do
+    setup do
+      {user, network, cred} = user_with_credential(6667, %{})
+      %{user: user, network: network, cred: cred}
+    end
+
+    defp while_busy(fun) do
+      :ok = BusyRetry.inject_transient_faults(10_000)
+      fun.()
+    after
+      BusyRetry.inject_transient_faults(0)
+    end
+
+    test "mark_failed_by_ids/3 answers :ok and warns what was not written", ctx do
+      log =
+        capture_log(fn ->
+          assert :ok =
+                   while_busy(fn ->
+                     Networks.mark_failed_by_ids(ctx.user.id, ctx.network.id, "k-line: G:Lined")
+                   end)
+        end)
+
+      assert log =~ "[warning]"
+      assert log =~ "NOT written, the row still says connected and should say failed"
+      assert reload_credential(ctx.cred).connection_state == :connected
+    end
+
+    test "report_link_state/3 answers :ok and warns what was not written", ctx do
+      log =
+        capture_log(fn ->
+          assert :ok =
+                   while_busy(fn ->
+                     Networks.report_link_state(
+                       {:user, ctx.user.id},
+                       ctx.network.id,
+                       {:failing, "connection refused"}
+                     )
+                   end)
+        end)
+
+      assert log =~ ~s({:failing, "connection refused"} NOT written)
+      assert reload_credential(ctx.cred).connection_state == :connected
+    end
+
+    test "mark_parked/2 returns the error and broadcasts nothing", ctx do
+      :ok = Phoenix.PubSub.subscribe(Grappa.PubSub, Topic.user(ctx.user.name))
+
+      assert {:error, :db_unavailable} =
+               while_busy(fn -> Networks.mark_parked(ctx.cred, "restart refused") end)
+
+      refute_received %Phoenix.Socket.Broadcast{payload: %{kind: :connection_state_changed}}
+      assert reload_credential(ctx.cred).connection_state == :connected
+    end
+
+    test "detach/2 leaves the network attached, from both arms that write, and the retry lands", ctx do
+      for state <- [:connected, :failed] do
+        cred = set_state(reload_credential(ctx.cred), state, nil)
+
+        assert {:error, :db_unavailable} = while_busy(fn -> Networks.detach(cred, "wrong network") end)
+        assert %{connection_state: ^state, detached_at: nil} = reload_credential(cred)
+
+        assert {:ok, %{connection_state: :parked, detached_at: %DateTime{}} = detached} =
+                 Networks.detach(cred, "wrong network")
+
+        {:ok, _} = Networks.reattach(detached)
+      end
+    end
+
+    test "Visitors.mark_anchor_connected/2 returns the error the login turns into a 503" do
+      {visitor, network} = visitor_with_network(6667)
+      {:ok, cred} = Credentials.get_visitor_credential(visitor.id, network.id)
+      _ = set_state(cred, :parked, "manual")
+
+      assert {:error, :db_unavailable} =
+               while_busy(fn -> Grappa.Visitors.mark_anchor_connected(visitor, network.id) end)
     end
   end
 
