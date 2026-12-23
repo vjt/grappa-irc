@@ -62,7 +62,7 @@ scripts/test.sh --cover                  # coverage
 
 # cic (Solid / TS)
 scripts/bun.sh run test                  # vitest
-scripts/bun.sh run check                 # lock drift + biome + tsc — src AND e2e (#484); all 4 stages, union of failures (#1469)
+scripts/bun.sh run check                 # every static cic gate, biome + tsc on src AND e2e (#484); all stages run, union of failures (#1469)
 
 # Full CI gate locally
 scripts/check.sh                         # mix ci.check + wireTypes drift gate + bats
@@ -254,6 +254,23 @@ one real error behind this tree's 59 standing warnings — a red naming no file
 at all. `run build` still short-circuits on purpose: there `tsc` is a
 precondition for `vite build`, which WRITES `dist/`, so the second stage must
 not run when the first is red.
+
+**The stage "raw texts" is red on an English text written in the code (issue
+362).** A text that a person reads goes in `cicchetto/src/locales/en/` and is
+shown with `t()` or `rich()` from `lib/i18n.ts`. After any change there, run
+`scripts/bun.sh run update:locales`: it brings `messages.pot` and every `.po` up
+to date, and marks as fuzzy the translations of a text that changed. The counts
+are exact in both directions, so a file with fewer raw texts needs a lower pin in
+`cicchetto/scripts/raw-texts-pin.json`, in the same commit. A string that no
+person reads goes in `EXCLUSIONS` (`raw-texts-core.ts`), with its reason. A file
+with no text left between two tags must also leave the last override of
+`cicchetto/biome.json`; the stage says so.
+
+**A screen that gets translated adds itself to
+`issue362-pseudo-language.spec.ts`.** Open it after `speakPseudo(page)` and call
+`expectAllPseudo`: it is red on any plain letter on the screen, and on a box that
+a text 40 % longer does not fit. It is the only net that sees a single English
+word in code.
 
 **`scripts/bun.sh run build`/`run check` can FALSE-PASS a type error in a
 `src/__tests__/*` file.** `tsc`'s incremental `*.tsbuildinfo` cache (under
