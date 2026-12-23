@@ -941,3 +941,58 @@ under another name; that was tried, and it did.
 
 Not proved here: the steps with the Bottom and Top layouts of Safari, on iOS 26
 and on an iPad.
+<!-- entry #362-s0b -->
+
+---
+
+## 2026-12-23 — #362-s0b: the language is a preference of the account
+
+`language` is the ninth display preference: `auto`, or a language code. Protocol 69.
+What the client does with it follows from one fact of slice 0: a page never
+changes its language, another language is another start.
+
+**It comes with the login.** Every login door answers through
+`AuthJSON.login/1`, which carries the value next to `token` and `subject`. The
+first design asked for the preferences before the session, with a limit of two
+seconds: one more request at every login, and a limit that nobody could justify.
+When the language is not the one of the page, the client writes the token to the
+storage only and loads `/`. So the socket and the shell start once, on the new
+page.
+
+**A reload is decided on the copy, never on the screen.** The page compares the
+language that the copy in the browser leads to now with the one it led to at the
+start, after the write. The language on the screen is the wrong thing to compare
+with: when `it.po` does not load the page is in English and the copy says `it`,
+so the page would ask for a reload at every start. And a browser that drops
+every write never reloads, because the copy that it reads back has not changed.
+
+**Another device is a notice, not a reload.** A half-written message in an
+encrypted chat does not survive a reload. The notice comes when the preferences
+are read, at the start of the page: the server announces nothing to a page that
+is open.
+
+**A choice that did not reach the server has a mark of its own.** The mark that
+the other preferences share means "send the whole map". With it, a lost change
+of the time format would also send the language of this browser, over one chosen
+since on another device. So the map carries the language only while that mark is
+set, and a `PUT` without the key keeps the stored value. That rule also covers
+an old client on another device, whose map has no such key.
+
+**The set of codes is open on the server.** The client with a new language may
+be deployed before the server, and one refused code refuses the whole map. The
+server checks shape and length; the client reads a code it does not have as
+`auto`.
+
+**The row in the settings exists only when `COMPLETE` has two languages.**
+Today a choice of Italian would reload the page and change nothing in it: the
+screens already translated all come before the session. This narrows the issue,
+which lets a person choose an incomplete language by hand.
+
+**After a logout the login page keeps its language until the next start.** The
+copy goes back to `auto` at once, so the next person gets their own language at
+their login, or the browser's. A reload at the logout would lose the reason of a
+disconnection for flooding, which is only in memory.
+
+**Settled from slice 0:** the listener for `beforeinstallprompt` is now the
+first import of `main.tsx`, in a module that waits for nothing. A browser test
+that holds the Italian texts back loses the event with the old order.
