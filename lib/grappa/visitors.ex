@@ -306,15 +306,16 @@ defmodule Grappa.Visitors do
   in via the anchor IS a deliberate "bring me back on" — so flip it
   `:connected`. Idempotent (`Networks.connect/1` no-ops on an
   already-`:connected` row); `:parked | :failed → :connected` transitions
-  + broadcasts. Best-effort — a missing credential (should not happen
-  post-provision) is a no-op.
+  + broadcasts. A missing credential (should not happen post-provision) is
+  a no-op. `{:error, :db_unavailable}` (issue 2775) when the row could not be
+  written: `Networks.connect/1` has then stopped the session, and the login
+  answers 503.
   """
-  @spec mark_anchor_connected(Visitor.t(), pos_integer()) :: :ok
+  @spec mark_anchor_connected(Visitor.t(), pos_integer()) :: :ok | {:error, :db_unavailable}
   def mark_anchor_connected(%Visitor{id: id}, network_id) when is_integer(network_id) do
     case Credentials.get_visitor_credential(id, network_id) do
       {:ok, cred} ->
-        {:ok, _} = Networks.connect(cred)
-        :ok
+        with {:ok, _} <- Networks.connect(cred), do: :ok
 
       {:error, :not_found} ->
         :ok

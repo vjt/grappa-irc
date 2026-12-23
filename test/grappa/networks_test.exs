@@ -1111,7 +1111,7 @@ defmodule Grappa.NetworksTest do
   # These tests fabricate an out-of-enum `connection_state` on a struct
   # literal (no DB write — the schema `Ecto.Enum` cast would reject the
   # write at the changeset boundary, which is the in-place state-writer
-  # `transition!/3`'s pre-write guard, distinct from the function-clause
+  # `transition/3`'s pre-write guard, distinct from the function-clause
   # discipline these tests pin).
   describe "REV-B H6 — closed-set fallthrough on unknown connection_state" do
     test "connect/1 raises ArgumentError on unknown state" do

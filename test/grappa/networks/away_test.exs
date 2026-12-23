@@ -163,11 +163,9 @@ defmodule Grappa.Networks.AwayTest do
     end
 
     test "manual disconnect on a VISITOR credential is a safe no-op for away" do
-      # Visitor away is never persisted, so the clear must be a no-op. The
-      # user_id guard on `clear_away_on_manual_park/1` is load-bearing: without
-      # it, `update_away/4`'s `is_binary(user_id)` guard would crash the
-      # visitor disconnect — a real path via the phase-6 self-service
-      # `PATCH /networks/:id`. This locks that guard down.
+      # Visitor away is never persisted, so the clear `disconnect/2` puts in
+      # the same UPDATE is nil over nil. A real path, via the phase-6
+      # self-service `PATCH /networks/:id`.
       {visitor, network} = visitor_with_network(6667)
       {:ok, cred} = Credentials.get_visitor_credential(visitor.id, network.id)
 

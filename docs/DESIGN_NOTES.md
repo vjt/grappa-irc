@@ -1050,3 +1050,45 @@ that has it. The captcha and the recovery code are in that form already.
 The page reads `window.__cicInstallPrompt` each time it mounts, a used event is
 cleared before its answer, and `lib/installPrompt.ts` keeps one that comes while
 the page is closed. With no event the page shows the steps by hand.
+<!-- entry #2775 -->
+
+---
+
+## 2026-12-23 — #2775: a busy database can no longer break the connection state
+
+The write of `connection_state` was a bare `Repo.update!`. Another writer
+holding the lock past `busy_timeout` made it raise, after the session had
+already been started or stopped. `Networks.transition/3` now goes through
+`Repo.BusyRetry`, and past the retry budget the answer is
+`{:error, :db_unavailable}`: a 503 for a person, a warning that says what was
+not written where nobody asked.
+
+**The error means "the row does not say it".** After a spent budget the row is
+read back, and when it already holds the wanted state, reason and (for a
+disconnect) away, the answer is ok. Two cases need it. A `:connection_closed`
+fault loses only the answer: the row was written. And of two connects at once,
+one can win while the other fails. Without the read-back the failed connect
+would stop a good session behind a `connected` row, the wedge of #2474. The
+time of the change is not compared: another winner has another time, and the
+row is right.
+
+**What each door leaves behind after the error:**
+
+- connect: the context stops the session, not the doors, because every door
+  spawns first. Row down, no session, the next click works.
+- disconnect and the terminal failure: the session is stopped first, as before.
+  Row up, no session. A second disconnect parks it; a reboot dials again.
+- detach: nothing is marked, the network stays attached, the retry works.
+- the two reports of the session (`:failing`, `:registered`): the first is
+  written again at the next attempt. The second stays `failing` until the next
+  001, or a disconnect and a connect.
+
+**One case does not heal by repeating the same click.** An edit of the identity
+or of the password whose restart is refused parks the row (`mark_parked/2`).
+If that write fails too, the row says up with no session, and the same edit
+again only saves. A disconnect, a connect or a reboot puts it right. Starting a
+session from an edit was ruled out: an edit has never connected anybody.
+
+**A disconnect clears the away in the same UPDATE as the park.** It was a second
+write. That one never raised, but its error was logged as a harmless race, so
+a network could be parked with the old away waiting for the next connect.

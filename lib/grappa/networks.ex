@@ -1042,17 +1042,30 @@ defmodule Grappa.Networks do
   `connection_state` now, park/reconnect via the SAME PATCH users do).
   The credential's XOR FK (`user_id` / `visitor_id`) drives the subject;
   the broadcast fans out on the subject's own user-rooted topic.
+
+  Issue 2775: `{:error, :db_unavailable}` when the row could not be written.
+  Every door spawns BEFORE it calls this, so the session is stopped here,
+  once for all of them, and none is left behind a row that says down. The
+  next connect starts it again. That includes a session that was already
+  alive behind the row before the request: it stops too.
   """
-  @spec connect(Credential.t()) :: {:ok, Credential.t()}
+  @spec connect(Credential.t()) :: {:ok, Credential.t()} | {:error, :db_unavailable}
   def connect(%Credential{connection_state: state} = cred) when state in [:connected, :failing] do
     {:ok, preload_credential_assocs(cred)}
   end
 
   def connect(%Credential{connection_state: from} = cred) when from in [:parked, :failed] do
     cred = preload_credential_assocs(cred)
-    updated = transition!(cred, :connected, nil)
-    broadcast_state_change(updated, from, :connected, nil)
-    {:ok, updated}
+
+    case transition(cred, :connected, nil) do
+      {:ok, updated} ->
+        broadcast_state_change(updated, from, :connected, nil)
+        {:ok, updated}
+
+      {:error, :db_unavailable} = err ->
+        :ok = Session.stop_session(subject_of(cred), cred.network_id)
+        err
+    end
   end
 
   # REV-B / H6 (2026-05-22 codebase review): explicit fallthrough raises
@@ -1086,9 +1099,17 @@ defmodule Grappa.Networks do
   message rather than the abrupt socket close from the supervised
   stop. Then terminates `Session.Server` via `Session.stop_session/2`,
   writes the DB transition, and broadcasts.
+
+  GH #417: a DELIBERATE park also clears the persisted explicit away, in the
+  same UPDATE; an automatic one (`mark_parked/2`, `mark_failed/2`) keeps it.
+
+  Issue 2775: `{:error, :db_unavailable}` when the row could not be written.
+  The session is already gone by then and the row still says up; a second
+  disconnect takes this same clause and lands it. A reboot before that
+  respawns the session, because the row still asks for it.
   """
   @spec disconnect(Credential.t(), String.t()) ::
-          {:ok, Credential.t()} | {:error, :not_connected}
+          {:ok, Credential.t()} | {:error, :not_connected | :db_unavailable}
   def disconnect(%Credential{connection_state: from} = cred, reason)
       when from in [:connected, :failing] and is_binary(reason) do
     cred = preload_credential_assocs(cred)
@@ -1097,12 +1118,19 @@ defmodule Grappa.Networks do
     _ = best_effort_quit(subject, cred.network_id, reason)
     :ok = Session.stop_session(subject, cred.network_id)
 
-    updated = transition!(cred, :parked, reason)
-    # GH #417 — a DELIBERATE park clears the persisted explicit away (see
-    # clear_away_on_manual_park/1 for the manual-vs-automatic rationale).
-    :ok = clear_away_on_manual_park(cred)
-    broadcast_state_change(updated, from, :parked, reason)
-    {:ok, updated}
+    # `force_change`: the struct may be older than the `/away`, and a nil over
+    # a stale nil would be dropped from the UPDATE. On a visitor row, whose
+    # away is never persisted, it writes nil over nil.
+    changeset =
+      cred
+      |> state_changeset(:parked, reason)
+      |> Ecto.Changeset.force_change(:away_reason, nil)
+      |> Ecto.Changeset.force_change(:away_since, nil)
+
+    with {:ok, updated} <- write_transition(changeset) do
+      broadcast_state_change(updated, from, :parked, reason)
+      {:ok, updated}
+    end
   end
 
   def disconnect(%Credential{connection_state: state}, _)
@@ -1140,16 +1168,23 @@ defmodule Grappa.Networks do
   It differs from `disconnect/2` on one count, on purpose: the persisted
   away survives. GH #417 clears it on a DELIBERATE park and keeps it on an
   automatic one, and nobody chose this teardown.
+
+  Issue 2775: `{:error, :db_unavailable}` leaves the row up with no session,
+  the very wedge this verb cures. Repeating the edit that led here does not
+  heal it (with no live session the edit only persists); a disconnect, a
+  connect or a reboot does.
   """
-  @spec mark_parked(Credential.t(), String.t()) :: {:ok, Credential.t()}
+  @spec mark_parked(Credential.t(), String.t()) ::
+          {:ok, Credential.t()} | {:error, :db_unavailable}
   def mark_parked(%Credential{connection_state: from} = cred, reason)
       when from in [:connected, :failing] and is_binary(reason) do
     cred = preload_credential_assocs(cred)
     :ok = Session.stop_session(subject_of(cred), cred.network_id, reason)
 
-    updated = transition!(cred, :parked, reason)
-    broadcast_state_change(updated, from, :parked, reason)
-    {:ok, updated}
+    with {:ok, updated} <- transition(cred, :parked, reason) do
+      broadcast_state_change(updated, from, :parked, reason)
+      {:ok, updated}
+    end
   end
 
   def mark_parked(%Credential{connection_state: state} = cred, reason)
@@ -1215,7 +1250,8 @@ defmodule Grappa.Networks do
   def detach(%Credential{} = cred, reason) when is_binary(reason) do
     cred = preload_credential_assocs(cred)
 
-    with {:ok, detached} <- cred |> park_for_detach(reason) |> Credentials.mark_detached() do
+    with {:ok, parked} <- park_for_detach(cred, reason),
+         {:ok, detached} <- Credentials.mark_detached(parked) do
       broadcast_network_detached(detached)
       {:ok, detached}
     end
@@ -1223,25 +1259,27 @@ defmodule Grappa.Networks do
 
   # The three arms onto `:parked`. Each returns a credential whose
   # associations are still loaded — `disconnect/2` preloads the same ones
-  # and `Repo.update!` carries them onto what it returns — so the caller
-  # never has to rebuild a struct for the broadcast.
-  @spec park_for_detach(Credential.t(), String.t()) :: Credential.t()
+  # and the transition carries them onto what it returns — so the caller
+  # never has to rebuild a struct for the broadcast. A park that did not
+  # land is not marked: the network stays attached and the detach retries.
+  @spec park_for_detach(Credential.t(), String.t()) ::
+          {:ok, Credential.t()} | {:error, :db_unavailable}
   defp park_for_detach(%Credential{connection_state: state} = cred, reason)
-       when state in [:connected, :failing] do
-    {:ok, updated} = disconnect(cred, reason)
-    updated
-  end
+       when state in [:connected, :failing],
+       do: disconnect(cred, reason)
 
   defp park_for_detach(%Credential{connection_state: :failed} = cred, reason) do
     :ok = Session.stop_session(subject_of(cred), cred.network_id, reason)
-    updated = transition!(cred, :parked, reason)
-    broadcast_state_change(updated, :failed, :parked, reason)
-    updated
+
+    with {:ok, updated} <- transition(cred, :parked, reason) do
+      broadcast_state_change(updated, :failed, :parked, reason)
+      {:ok, updated}
+    end
   end
 
   defp park_for_detach(%Credential{connection_state: :parked} = cred, reason) do
     :ok = Session.stop_session(subject_of(cred), cred.network_id, reason)
-    cred
+    {:ok, cred}
   end
 
   @doc """
@@ -1316,9 +1354,12 @@ defmodule Grappa.Networks do
   merely down (backoff running) can then earn a k-line or a permanent
   SASL rejection, and terminal must win over non-terminal. The reverse
   edge does not exist; see `mark_failing/2`.
+
+  Issue 2775: `{:error, :db_unavailable}` leaves the row up with no session.
+  A disconnect parks it; a reboot dials again and earns the same refusal.
   """
   @spec mark_failed(Credential.t(), String.t()) ::
-          {:ok, Credential.t()} | {:error, :user_parked}
+          {:ok, Credential.t()} | {:error, :user_parked | :db_unavailable}
   def mark_failed(%Credential{connection_state: :failed} = cred, _), do: {:ok, cred}
 
   def mark_failed(%Credential{connection_state: from} = cred, reason)
@@ -1328,9 +1369,10 @@ defmodule Grappa.Networks do
 
     :ok = Session.stop_session(subject, cred.network_id, reason)
 
-    updated = transition!(cred, :failed, reason)
-    broadcast_state_change(updated, from, :failed, reason)
-    {:ok, updated}
+    with {:ok, updated} <- transition(cred, :failed, reason) do
+      broadcast_state_change(updated, from, :failed, reason)
+      {:ok, updated}
+    end
   end
 
   def mark_failed(%Credential{connection_state: :parked}, _),
@@ -1375,6 +1417,15 @@ defmodule Grappa.Networks do
             Logger.warning(
               "mark_failed_by_ids: credential is :parked, dropping terminal transition " <>
                 "(user_id=#{user_id} network_id=#{network_id})",
+              reason: reason
+            )
+
+            :ok
+
+          {:error, :db_unavailable} ->
+            Logger.warning(
+              "mark_failed_by_ids: NOT written, the row still says #{cred.connection_state} " <>
+                "and should say failed (user_id=#{user_id} network_id=#{network_id})",
               reason: reason
             )
 
@@ -1449,15 +1500,17 @@ defmodule Grappa.Networks do
   would otherwise have to re-derive it from a log line that lies.
   """
   @spec mark_failing(Credential.t(), String.t()) ::
-          {:ok, Credential.t()} | {:error, :user_parked | :terminal}
+          {:ok, Credential.t()} | {:error, :user_parked | :terminal | :db_unavailable}
   def mark_failing(%Credential{connection_state: :failing} = cred, _), do: {:ok, cred}
 
   def mark_failing(%Credential{connection_state: :connected} = cred, reason)
       when is_binary(reason) do
     cred = preload_credential_assocs(cred)
-    updated = transition!(cred, :failing, reason)
-    broadcast_state_change(updated, :connected, :failing, reason)
-    {:ok, updated}
+
+    with {:ok, updated} <- transition(cred, :failing, reason) do
+      broadcast_state_change(updated, :connected, :failing, reason)
+      {:ok, updated}
+    end
   end
 
   def mark_failing(%Credential{connection_state: :parked}, _), do: {:error, :user_parked}
@@ -1485,14 +1538,17 @@ defmodule Grappa.Networks do
   stop the session BEFORE writing), and resurrecting the row from a late
   001 would undo an operator's decision.
   """
-  @spec mark_registered(Credential.t()) :: {:ok, Credential.t()} | {:error, :not_failing}
+  @spec mark_registered(Credential.t()) ::
+          {:ok, Credential.t()} | {:error, :not_failing | :db_unavailable}
   def mark_registered(%Credential{connection_state: :connected} = cred), do: {:ok, cred}
 
   def mark_registered(%Credential{connection_state: :failing} = cred) do
     cred = preload_credential_assocs(cred)
-    updated = transition!(cred, :connected, nil)
-    broadcast_state_change(updated, :failing, :connected, nil)
-    {:ok, updated}
+
+    with {:ok, updated} <- transition(cred, :connected, nil) do
+      broadcast_state_change(updated, :failing, :connected, nil)
+      {:ok, updated}
+    end
   end
 
   def mark_registered(%Credential{connection_state: state}) when state in [:parked, :failed],
@@ -1554,8 +1610,20 @@ defmodule Grappa.Networks do
         ) :: :ok
   defp log_link_state_outcome({:ok, _}, _, _, _), do: :ok
 
+  # Issue 2775: this one IS a warning, because the row is now wrong. A lost
+  # `:failing` is written by the next backoff attempt; a lost `:registered`
+  # stays until the next 001, or until somebody disconnects and connects.
+  defp log_link_state_outcome({:error, :db_unavailable}, subject, network_id, link_state) do
+    Logger.warning(
+      "report_link_state: #{inspect(link_state)} NOT written, database unavailable " <>
+        "(subject=#{inspect(subject)} network_id=#{network_id})"
+    )
+
+    :ok
+  end
+
   defp log_link_state_outcome({:error, why}, subject, network_id, link_state) do
-    # Not a warning: every one of these is a legitimate race with a
+    # Not a warning: every other refusal is a legitimate race with a
     # teardown that already won (park / terminal failure), and the row is
     # correct as it stands. Logged because a silent drop here is how a
     # future genuinely-wrong transition would hide.
@@ -1575,71 +1643,57 @@ defmodule Grappa.Networks do
   defp fetch_credential_for_subject({:visitor, visitor_id}, network_id),
     do: Credentials.get_visitor_credential(visitor_id, network_id)
 
-  # REV-J M13: routes through `Credential.connection_state_changeset/2`
-  # so the same `safe_line_token` guard that protects `realname`,
-  # `sasl_user`, `password`, and `auth_command_template` from CR/LF/NUL
-  # bytes also covers `connection_state_reason`. Pre-fix this used
-  # `Ecto.Changeset.change/2` which skipped every changeset rule; today
-  # reasons come from controlled internal sources so the gap was
-  # defense-in-depth, but the bypass meant a future schema validation
-  # (e.g. "auth_method MUST be compatible with current connection_state")
-  # would silently NOT fire here. The narrow changeset is the consistent
-  # shape with `Accounts.User.admin_changeset/2`.
-  @spec transition!(Credential.t(), Credential.connection_state(), String.t() | nil) ::
-          Credential.t()
-  defp transition!(%Credential{} = cred, new_state, reason) do
-    now = DateTime.truncate(DateTime.utc_now(), :second)
+  # Issue 2775: the ONE write of `connection_state`. It rides out a busy
+  # database like every other write, and `{:error, :db_unavailable}` means
+  # "the row does not say it": callers broadcast only on `{:ok, _}`.
+  #
+  # `Repo.update!/1` stays a bang on purpose. A changeset error here is a
+  # malformed reason (CR/LF/NUL, REV-J M13), i.e. a bug of ours, and it must
+  # not turn into a 422 blamed on the person.
+  @spec transition(Credential.t(), Credential.connection_state(), String.t() | nil) ::
+          {:ok, Credential.t()} | {:error, :db_unavailable}
+  defp transition(%Credential{} = cred, new_state, reason),
+    do: cred |> state_changeset(new_state, reason) |> write_transition()
 
-    cred
-    |> Credential.connection_state_changeset(%{
+  @spec state_changeset(Credential.t(), Credential.connection_state(), String.t() | nil) ::
+          Ecto.Changeset.t()
+  defp state_changeset(%Credential{} = cred, new_state, reason) do
+    Credential.connection_state_changeset(cred, %{
       connection_state: new_state,
       connection_state_reason: reason,
-      connection_state_changed_at: now
+      connection_state_changed_at: DateTime.truncate(DateTime.utc_now(), :second)
     })
-    |> Repo.update!()
   end
 
-  # GH #417 — a DELIBERATE park clears the persisted explicit away; an
-  # AUTOMATIC one keeps it (vjt ruling). The away is tied to the connection
-  # the user chose to tear down, so a manual `/disconnect` / `/quit` (this is
-  # `disconnect/2`, whose only callers are NetworksController's user-driven
-  # disconnect + Operator's CLI verb — both deliberate) drops it. Automatic
-  # paths never reach here: a transient backoff/crash/network loss stays
-  # `:connected` (the session reconnects and re-asserts the away at 001), a
-  # hard upstream failure goes `:failed` via `mark_failed/2`, and a refused
-  # server restart goes `:parked` via `mark_parked/2` (#2474). Neither of
-  # those two clears, so a recovering row resumes its away. USER-only:
-  # visitor away is never persisted, so there is nothing to clear.
-  #
-  # Routes through `Credentials.update_away/4` (a FRESH `Repo.get_by` + null),
-  # NOT a changeset on the passed struct: a caller could pass a `cred` whose
-  # in-memory `away_reason` predates the user's `/away` (today's two callers
-  # happen to reload fresh), and a nil-over-stale-nil changeset would no-op
-  # while the DB still held the away. The fresh read is the robust clear
-  # regardless of caller freshness.
-  @spec clear_away_on_manual_park(Credential.t()) :: :ok
-  defp clear_away_on_manual_park(%Credential{user_id: uid, network_id: nid})
-       when is_binary(uid) do
-    case Credentials.update_away(uid, nid, nil, nil) do
-      :ok ->
-        :ok
-
-      {:error, reason} ->
-        # A concurrent unbind in the window after `transition!` already
-        # parked the row — the away died with the row, so this is benign.
-        # Log (don't silently swallow) for symmetry with
-        # `mark_failed_by_ids/3`'s `:not_found` handling.
-        Logger.warning("clear_away_on_manual_park: away not cleared",
-          user_id: uid,
-          network_id: nid,
-          reason: inspect(reason)
-        )
-
-        :ok
+  # The error is not the last word: a `:connection_closed` fault means the
+  # row WAS written and only the answer was lost, and a concurrent request
+  # may have written the same thing. So the row is read back. The read needs
+  # no write lock under WAL; when it fails too, the answer is the error.
+  @spec write_transition(Ecto.Changeset.t()) ::
+          {:ok, Credential.t()} | {:error, :db_unavailable}
+  defp write_transition(changeset) do
+    with {:error, :db_unavailable} = err <-
+           Repo.BusyRetry.run(fn -> {:ok, Repo.update!(changeset)} end) do
+      wanted = Ecto.Changeset.apply_changes(changeset)
+      if row_says?(wanted, changeset), do: {:ok, wanted}, else: err
     end
   end
 
-  defp clear_away_on_manual_park(%Credential{}), do: :ok
+  # State AND reason AND, for a disconnect, the away. Not the state alone:
+  # `mark_failing/2` over a row already `:failing` for another cause was not
+  # written. Not the timestamp: when another request won it differs, and the
+  # row is right all the same.
+  @spec row_says?(Credential.t(), Ecto.Changeset.t()) :: boolean()
+  defp row_says?(%Credential{id: id} = wanted, changeset) do
+    fields =
+      [:connection_state, :connection_state_reason | Map.keys(changeset.changes)] --
+        [:connection_state_changed_at]
+
+    case Repo.BusyRetry.run(fn -> {:ok, Repo.get(Credential, id)} end) do
+      {:ok, %Credential{} = row} -> Map.take(row, fields) == Map.take(wanted, fields)
+      _ -> false
+    end
+  end
 
   # Best-effort upstream QUIT before the supervised stop. `:no_session`
   # means the row's `Session.Server` already isn't running (crashed,

@@ -123,7 +123,7 @@ defmodule GrappaWeb.Admin.CredentialsController do
   through `Operator.update_credential/3` (#2474).
   """
   @spec update(Plug.Conn.t(), map()) ::
-          Plug.Conn.t() | {:error, :not_found | :bad_request | Ecto.Changeset.t()}
+          Plug.Conn.t() | {:error, :not_found | :bad_request | :db_unavailable | Ecto.Changeset.t()}
   def update(conn, %{"user_id" => raw_user_id, "network_id" => raw_network_id} = params) do
     with {:ok, user_id} <- parse_uuid(raw_user_id),
          {:ok, network_id} <- parse_int(raw_network_id),
@@ -162,16 +162,17 @@ defmodule GrappaWeb.Admin.CredentialsController do
   `session_action: "not_spawned"` + `session_error:` naming the refusal.
   """
   @spec create(Plug.Conn.t(), map()) ::
-          Plug.Conn.t() | {:error, :not_found | :already_exists | :bad_request | Ecto.Changeset.t()}
+          Plug.Conn.t()
+          | {:error, :not_found | :already_exists | :bad_request | :db_unavailable | Ecto.Changeset.t()}
   def create(conn, params) do
     with {:ok, user_id} <- get_required_uuid(params, "user_id"),
          {:ok, network_id} <- get_required_int(params, "network_id"),
          {:ok, attrs} <- create_attrs(params),
          {:ok, user} <- fetch_user(user_id),
          {:ok, network} <- fetch_network(network_id),
-         {:ok, cred} <- bind_with_conflict_classification(user, network, attrs) do
-      :ok = emit_credential_bound(user, network, cred, conn)
-      {cred, outcome} = connect_bound_credential(cred)
+         {:ok, cred} <- bind_with_conflict_classification(user, network, attrs),
+         :ok = emit_credential_bound(user, network, cred, conn),
+         {:ok, cred, outcome} <- connect_bound_credential(cred) do
       live = LiveIntrospection.lookup_session({:user, cred.user_id}, cred.network_id)
       touch = user_touch(cred.user_id)
 
@@ -202,14 +203,20 @@ defmodule GrappaWeb.Admin.CredentialsController do
   # input). It stays `:parked` per the U-0 ordering the caller set up, and
   # the outcome rides out in the response body: no exception, but no
   # silence either.
+  #
+  # Issue 2775 — `:db_unavailable` is not a refused spawn: the session came up
+  # and its row could not be written. It is the 503 every busy write answers;
+  # the credential stays bound and `:parked`, and a connect finishes the job.
   @spec connect_bound_credential(Credential.t()) ::
-          {Credential.t(),
+          {:ok, Credential.t(),
            :spawned
            | {:not_spawned, AdminWire.spawn_error() | {AdminWire.spawn_error(), term()}}}
+          | {:error, :db_unavailable}
   defp connect_bound_credential(cred) do
     case Operator.connect_credential(cred) do
-      {:ok, connected} -> {connected, :spawned}
-      {:error, reason} -> {cred, {:not_spawned, reason}}
+      {:ok, connected} -> {:ok, connected, :spawned}
+      {:error, :db_unavailable} = err -> err
+      {:error, reason} -> {:ok, cred, {:not_spawned, reason}}
     end
   end
 

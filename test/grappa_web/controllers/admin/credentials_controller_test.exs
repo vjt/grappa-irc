@@ -26,6 +26,7 @@ defmodule GrappaWeb.Admin.CredentialsControllerTest do
   alias Grappa.Bootstrap.Result
   alias Grappa.Networks.{Credential, Credentials, Servers}
   alias Grappa.PubSub.Topic
+  alias Grappa.Repo.BusyRetry
 
   setup do
     AdmissionStateHelpers.reset_all()
@@ -641,6 +642,40 @@ defmodule GrappaWeb.Admin.CredentialsControllerTest do
 
       assert {:ok, %Credential{connection_state: :connected}} =
                Credentials.get_credential(target_user, network)
+    end
+
+    # Issue 2775 — not a `session_error`: the spawn worked, its row did not.
+    test "503 when the session is up but its row cannot be written: bound, parked, no session",
+         %{conn: conn} do
+      {_, port} = IRCServer.start_server(IRCServer.passthrough_handler())
+      {network, _} = network_with_server(port: port, slug: "bind-busy-#{uniq()}")
+      target_user = user_fixture(name: "bind-busy-#{uniq()}")
+      session = admin_session()
+
+      # `fire_on` counts the `BusyRetry.run/1` attempts of the request: the
+      # promotion to `:connected` is the one meant here.
+      test = self()
+      on_exit(fn -> BusyRetry.disarm_faults(test) end)
+      :ok = BusyRetry.arm_faults(self(), 10_000, fire_on: 1)
+
+      busy =
+        conn
+        |> put_bearer(session.id)
+        |> post("/admin/credentials", %{
+          "user_id" => target_user.id,
+          "network_id" => network.id,
+          "nick" => "vjt",
+          "auth_method" => "none"
+        })
+
+      :ok = BusyRetry.disarm_faults(self())
+
+      assert json_response(busy, 503)["error"] == "db_unavailable"
+
+      assert {:ok, %Credential{connection_state: :parked}} =
+               Credentials.get_credential(target_user, network)
+
+      assert Session.whereis({:user, target_user.id}, network.id) == nil
     end
 
     test "201 + a network with no enabled server keeps the row :parked and says so", %{conn: conn} do

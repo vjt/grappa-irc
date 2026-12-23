@@ -154,7 +154,7 @@ defmodule GrappaWeb.NetworksController do
   """
   @spec update(Plug.Conn.t(), map()) ::
           Plug.Conn.t()
-          | {:error, :bad_request | :forbidden | :not_found | :not_connected}
+          | {:error, :bad_request | :forbidden | :not_found | :not_connected | :db_unavailable}
   def update(conn, params) do
     with {:ok, target_state} <- parse_connection_state(params),
          {:ok, reason} <- parse_reason(params),
@@ -197,19 +197,20 @@ defmodule GrappaWeb.NetworksController do
   """
   @spec identity(Plug.Conn.t(), map()) ::
           Plug.Conn.t()
-          | {:error, :bad_request | :not_found | Ecto.Changeset.t()}
+          | {:error, :bad_request | :not_found | :db_unavailable | Ecto.Changeset.t()}
   def identity(conn, params) do
     subject = conn.assigns.current_subject
     network = conn.assigns.network
 
     with {:ok, attrs} <- parse_identity_attrs(params),
          {:ok, credential} <- fetch_credential(subject, network),
-         {:ok, updated_cred} <- Credentials.update_credential_identity(credential, attrs) do
+         {:ok, updated_cred} <- Credentials.update_credential_identity(credential, attrs),
+         {:ok, applied} <- live_apply_identity(subject, network, updated_cred) do
       # #211 phase 7 — the visitor-row scalar dual-write is GONE: identity
       # lives ONLY on the `(subject, network)` credential now, and login
       # resolves it credential-first. The per-network door is the single
       # write path for BOTH subjects.
-      render(conn, :update, credential: live_apply_identity(subject, network, updated_cred))
+      render(conn, :update, credential: applied)
     end
   end
 
@@ -415,15 +416,16 @@ defmodule GrappaWeb.NetworksController do
   """
   @spec update_password(Plug.Conn.t(), map()) ::
           Plug.Conn.t()
-          | {:error, :bad_request | :not_found | Ecto.Changeset.t()}
+          | {:error, :bad_request | :not_found | :db_unavailable | Ecto.Changeset.t()}
   def update_password(conn, params) do
     subject = conn.assigns.current_subject
     network = conn.assigns.network
 
     with {:ok, password} <- parse_password(params),
          {:ok, credential} <- fetch_credential(subject, network),
-         {:ok, updated} <- Credentials.update_credential_password(credential, password) do
-      render(conn, :update, credential: live_apply_identity(subject, network, updated))
+         {:ok, updated} <- Credentials.update_credential_password(credential, password),
+         {:ok, applied} <- live_apply_identity(subject, network, updated) do
+      render(conn, :update, credential: applied)
     end
   end
 
@@ -869,9 +871,10 @@ defmodule GrappaWeb.NetworksController do
   # the parked row is what this returns, so the reply renders it. The
   # bounce had already stopped the session, and logging the refusal used
   # to be all this did: the row went on reading `:connected` with nothing
-  # behind it, the wedge the admin credential edit had too.
+  # behind it, the wedge the admin credential edit had too. Issue 2775 — a
+  # park that could not be written is the 503, for the same reason.
   @spec live_apply_identity(GrappaWeb.Subject.t(), Grappa.Networks.Network.t(), Credential.t()) ::
-          Credential.t()
+          {:ok, Credential.t()} | {:error, :db_unavailable}
   defp live_apply_identity(subject, %{id: network_id} = network, credential) do
     session_subject = Subject.to_session(subject)
 
@@ -885,7 +888,7 @@ defmodule GrappaWeb.NetworksController do
              "applying identity change"
            ) do
         {:ok, _, _} ->
-          credential
+          {:ok, credential}
 
         # `Session.Server.init/1` answered `:ignore`: the credential was
         # unbound mid-bounce, or a static-mapping hold refused the egress and
@@ -898,7 +901,7 @@ defmodule GrappaWeb.NetworksController do
             network_id: network_id
           )
 
-          credential
+          {:ok, credential}
 
         {:error, reason} ->
           Logger.warning(
@@ -908,18 +911,15 @@ defmodule GrappaWeb.NetworksController do
             error: inspect(reason)
           )
 
-          {:ok, parked} =
-            Networks.mark_parked(
-              credential,
-              "identity changed; restart refused: #{Credentials.AdminWire.error_tag(reason)}"
-            )
-
-          parked
+          Networks.mark_parked(
+            credential,
+            "identity changed; restart refused: #{Credentials.AdminWire.error_tag(reason)}"
+          )
       end
     else
       # No live session (parked / never connected) or unresolvable plan —
       # persist-only; the next spawn reads the new identity.
-      _ -> credential
+      _ -> {:ok, credential}
     end
   end
 
