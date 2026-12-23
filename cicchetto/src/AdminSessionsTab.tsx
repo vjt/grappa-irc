@@ -43,6 +43,8 @@ import {
   adminTerminateSession,
 } from "./lib/api";
 import { token } from "./lib/auth";
+import { formatAge } from "./lib/duration";
+import { formatKilobytes } from "./lib/formatBytes";
 import { isAdminNarrow } from "./lib/theme";
 
 // #1157 — the unified admin Sessions view. The Visitors tab is gone;
@@ -699,13 +701,7 @@ function renderLastSeen(iso: string | null): string {
   if (Number.isNaN(then)) return "?";
   const deltaMs = Date.now() - then;
   if (deltaMs < 0) return "now";
-  const s = Math.floor(deltaMs / 1000);
-  if (s < 60) return `${s}s`;
-  const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h`;
-  return `${Math.floor(h / 24)}d`;
+  return formatAge(Math.floor(deltaMs / 1000));
 }
 
 function renderUpstream(row: AdminSubjectRow): string {
@@ -723,7 +719,7 @@ function renderExpires(row: AdminSubjectRow): string {
   const at = Date.parse(v.expires_at);
   if (Number.isNaN(at)) return "?";
   const days = Math.ceil((at - Date.now()) / 86_400_000);
-  return days <= 0 ? "expired" : `in ${days}d`;
+  return days <= 0 ? "expired" : `in ${formatAge(days * 86_400)}`;
 }
 
 // The last thing the lifecycle log saw this session do. `null` is NOT
@@ -779,7 +775,7 @@ function detailFacts(row: AdminSubjectRow): { label: string; value: string }[] {
   if (row.live !== null) {
     facts.push(
       { label: "mailbox", value: String(row.live.mailbox_len) },
-      { label: "memory", value: `${Math.round(row.live.memory_bytes / 1024)} KB` },
+      { label: "memory", value: formatKilobytes(row.live.memory_bytes) },
     );
     if (row.live.introspection_degraded.length > 0) {
       facts.push({

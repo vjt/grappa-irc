@@ -100,7 +100,7 @@ describe("LusersCard", () => {
     [1234, 12, "1,234 clients, 12 servers"],
     [0, 2, "0 clients, 2 servers"],
     [100, null, "100 clients"],
-    [null, 3, "— clients, 3 servers"],
+    [1, 1, "1 client, 1 server"],
   ])(
     "writes %j clients and %j servers of this server as %j",
     (local_clients, local_servers, text) => {

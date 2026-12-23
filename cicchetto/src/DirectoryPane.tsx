@@ -17,7 +17,9 @@ import {
 } from "./lib/channelDirectory";
 import { joinChannel, switchToChannelWindow } from "./lib/channelJoin";
 import { channelKey } from "./lib/channelKey";
+import { timeAgo } from "./lib/duration";
 import { friendlyApiError } from "./lib/friendlyApiError";
+import { t } from "./lib/i18n";
 import { bindPullGesture, PULL_COMMIT_PX } from "./lib/pullGesture";
 import { closeToPreviousWindow } from "./lib/selection";
 import { windowStateByChannel } from "./lib/windowState";
@@ -161,7 +163,7 @@ const PULL_DAMPING = 1;
  * strictly increasing everywhere; gain non-increasing everywhere; bounded above
  * by `PULL_MAX_OFFSET_PX`, which it approaches and never reaches.
  *
- * Exported for its property tests the way `timeAgo` below is: the three
+ * Exported for its property tests: the three
  * guarantees are statements about a NUMBER, and asserting them through a
  * transform string would be asserting them through a parser as well.
  */
@@ -198,18 +200,6 @@ const pulledOpacity = (dy: number): number => Math.min(dy, PULL_COMMIT_PX) / PUL
 // enough to swallow a burst of typing, short enough that a deliberate pause
 // feels immediate.
 const SEARCH_DEBOUNCE_MS = 250;
-
-// Pure relative-time formatter. No external deps, exported for unit tests.
-// Thresholds: <60s → "just now", <60m → "Nm ago", <24h → "Nh ago", else "Nd ago".
-export function timeAgo(iso: string): string {
-  const diffSec = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-  if (diffSec < 60) return "just now";
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin}m ago`;
-  const diffHour = Math.floor(diffMin / 60);
-  if (diffHour < 24) return `${diffHour}h ago`;
-  return `${Math.floor(diffHour / 24)}d ago`;
-}
 
 type DirectoryRowProps = {
   entry: DirectoryEntry;
@@ -613,7 +603,7 @@ const DirectoryPane: Component<{ networkSlug: string }> = (props) => {
         {(p) => (
           <>
             <div class="directory-pane-meta">
-              <span class="directory-total">{p().total} channels</span>
+              <span class="directory-total">{t("directory.channels", { n: `${p().total}` })}</span>
               <Show when={capturedAt()}>
                 {/* When stale, render a button for a11y (keyboard +
                     screen-reader accessible CTA). When not stale, a

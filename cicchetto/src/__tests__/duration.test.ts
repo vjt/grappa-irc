@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDuration, formatDurationSince } from "../lib/duration";
+import { formatDuration, formatDurationSince, timeAgo } from "../lib/duration";
 
 // #474 — shared human-duration formatter, lifted from WhoisCard's private
 // `formatIdle` so the server-info rail card and the whois idle row render
@@ -53,5 +53,23 @@ describe("formatDurationSince (wire ISO + now → human)", () => {
   it("clamps a future timestamp (clock skew) to 0s rather than going negative", () => {
     const future = new Date(now + 5000).toISOString();
     expect(formatDurationSince(future, now)).toBe("0s");
+  });
+});
+
+describe("timeAgo (wire ISO → how long ago)", () => {
+  const before = (seconds: number) => new Date(Date.now() - seconds * 1000).toISOString();
+
+  it.each([
+    [0, "just now"],
+    [59, "just now"],
+    [60, "1m ago"],
+    [5 * 60, "5m ago"],
+    [3 * 3600, "3h ago"],
+    [2 * 86_400, "2d ago"],
+    [1234 * 86_400, "1234d ago"],
+    // A clock of the server that is ahead of ours.
+    [-60, "just now"],
+  ])("%d seconds ago is %j", (seconds, text) => {
+    expect(timeAgo(before(seconds))).toBe(text);
   });
 });
