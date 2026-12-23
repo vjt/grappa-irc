@@ -26,6 +26,9 @@ import {
 } from "../fixtures/installPage";
 import { expectAllPseudo, speakPseudo } from "../fixtures/pseudo";
 
+// `BOOT_FETCH_TIMEOUT_MS` in `src/lib/bootTimeout.ts`, which the runner has not.
+const BOOT_FETCH_TIMEOUT_MS = 8_000;
+const ITALIAN_CHUNK = /\/assets\/it-[\w-]+\.js$/;
 const BRAND = ".login-brand";
 const FORM = ".login-form";
 const SPLASH = ".install-splash-card";
@@ -70,6 +73,24 @@ for (const tag of ["", "@webkit "]) {
       await submit(page);
       await expect(page.getByTestId("login-connecting")).toContainText("connessione a IRC…");
     });
+  });
+
+  test(`${tag}issue 362 — a language that never arrives gives the page in English`, async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("cic.installChoice", "browser");
+      localStorage.setItem("cicchetto.language", "it");
+    });
+    const asked = page.waitForRequest(ITALIAN_CHUNK);
+    await page.route(ITALIAN_CHUNK, () => {}); // never answered
+    await page.goto("/login", { waitUntil: "commit" });
+    await asked;
+    // The page waits as long as any request of its start: that long, and a margin.
+    await expect(page.getByRole("button", { name: "Connect", exact: true })).toBeVisible({
+      timeout: BOOT_FETCH_TIMEOUT_MS + 5_000,
+    });
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
   });
 
   test.describe(`${tag}issue 362 — the pseudo-language`, () => {

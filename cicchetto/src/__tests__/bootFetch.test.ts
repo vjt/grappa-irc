@@ -1,11 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProxyRedirectError } from "../lib/authProxy";
-import {
-  BOOT_FETCH_ATTEMPTS,
-  BOOT_FETCH_BACKOFF_MS,
-  BOOT_FETCH_TIMEOUT_MS,
-  bootFetch,
-} from "../lib/bootFetch";
+import { BOOT_FETCH_ATTEMPTS, BOOT_FETCH_BACKOFF_MS, bootFetch } from "../lib/bootFetch";
+import { BOOT_FETCH_TIMEOUT_MS } from "../lib/bootTimeout";
 
 // #717 — the three boot fetches (`me`, `listNetworks`, `listChannels`) are the
 // ones the CRT splash gates on. Unbounded, a single stalled request kept the

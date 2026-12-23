@@ -38,9 +38,7 @@
 // (`lib/authProxy.ts`).
 
 import { AuthProxyRedirectError } from "./authProxy";
-
-/** Per-attempt ceiling. Exceeding it aborts THAT attempt, not the whole boot. */
-export const BOOT_FETCH_TIMEOUT_MS = 8_000;
+import { BOOT_FETCH_TIMEOUT_MS } from "./bootTimeout";
 
 /** Backoff before attempt 2 and attempt 3. Its length defines the retry count. */
 export const BOOT_FETCH_BACKOFF_MS: readonly number[] = [500, 2_000];
@@ -81,6 +79,8 @@ export async function bootFetch(
     //
     // A FRESH signal per attempt: reusing one would let attempt 1's expiry
     // abort attempt 2 the moment it started — a retry that can never win.
+    //
+    // The ceiling is per attempt: past it THAT attempt ends, not the whole boot.
     const signal = AbortSignal.timeout(BOOT_FETCH_TIMEOUT_MS);
     let res: Response;
     try {

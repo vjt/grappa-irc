@@ -993,6 +993,18 @@ copy goes back to `auto` at once, so the next person gets their own language at
 their login, or the browser's. A reload at the logout would lose the reason of a
 disconnection for flooding, which is only in memory.
 
+**The page does not wait for its texts without an end.** A request for the
+Italian file that never answered left an empty page and no way out, as in #717.
+The wait now has the limit of every other request of the start,
+`BOOT_FETCH_TIMEOUT_MS`. Past it the page is in English, as when the file does
+not load, and texts that come later change nothing. The choice stays stored for
+the next start. The constant has its own file, since `i18n.ts` cannot import a
+module that may one day have a text: that would be a cycle around an `await`.
+
+**For slice 5:** a required field left empty shows the browser's own message, in
+the browser's language. On the login page that is the language of the page. In
+the settings, with a language chosen by hand, it can be another one.
+
 **Settled from slice 0:** the listener for `beforeinstallprompt` is now the
 first import of `main.tsx`, in a module that waits for nothing. A browser test
 that holds the Italian texts back loses the event with the old order.

@@ -1,5 +1,6 @@
 import type { JSX } from "solid-js";
 import en from "../locales/en";
+import { BOOT_FETCH_TIMEOUT_MS } from "./bootTimeout";
 
 // Issue 362 — the texts of the client in the language of the page.
 //
@@ -63,6 +64,22 @@ function wantedLanguage(): string {
   return codes.find((code) => COMPLETE.includes(code)) ?? "en";
 }
 
+/** The texts, or a rejection when they do not come in time: a page may not stay empty for ever. */
+async function inTime(texts: Promise<Texts>): Promise<Texts> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new DOMException(undefined, "TimeoutError")),
+      BOOT_FETCH_TIMEOUT_MS,
+    );
+  });
+  try {
+    return await Promise.race([texts, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Awaited here, at the top: a module that imports `t` runs after its language
 // is loaded, so a constant can hold a text. English is in the main chunk and
 // waits for nothing. The language of a page never changes: another language is
@@ -71,7 +88,8 @@ const wantedAtStart = wantedLanguage();
 let language = wantedAtStart;
 let translated: Texts = {};
 try {
-  translated = (await fileOf(language)?.()) ?? {};
+  const load = fileOf(language);
+  if (load !== undefined) translated = await inTime(load());
 } catch (error) {
   console.warn(`[i18n] the "${language}" texts did not load, the page is in English:`, error);
   language = "en";
