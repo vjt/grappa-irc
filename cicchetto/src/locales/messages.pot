@@ -55,19 +55,19 @@ msgstr ""
 
 #. As Apple writes it in Safari on an iPhone in this language.
 #: src/InstallSplash.tsx
-msgctxt "install.iosMore"
+msgctxt "install.more"
 msgid "More"
 msgstr ""
 
 #. As Apple writes it in Safari on an iPhone in this language.
 #: src/InstallSplash.tsx
-msgctxt "install.iosShare"
+msgctxt "install.share"
 msgid "Share"
 msgstr ""
 
 #. As Apple writes it in Safari on an iPhone in this language.
 #: src/InstallSplash.tsx
-msgctxt "install.iosAddHomeScreen"
+msgctxt "install.add"
 msgid "Add to Home Screen"
 msgstr ""
 

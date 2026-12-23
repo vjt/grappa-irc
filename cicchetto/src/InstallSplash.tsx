@@ -168,9 +168,9 @@ const InstallSplash: Component<{ onDismiss: () => void }> = (props) => {
                     ⋯
                   </span>
                 ),
-                more: <strong>{t("install.iosMore")}</strong>,
-                share: <strong>{t("install.iosShare")}</strong>,
-                add: <strong>{t("install.iosAddHomeScreen")}</strong>,
+                more: <strong>{t("install.more")}</strong>,
+                share: <strong>{t("install.share")}</strong>,
+                add: <strong>{t("install.add")}</strong>,
               })}
             </p>
           </div>
