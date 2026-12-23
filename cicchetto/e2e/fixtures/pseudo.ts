@@ -37,42 +37,79 @@ export async function speakPseudo(page: Page): Promise<void> {
   );
 }
 
+/** `names` are the elements whose text is the same in every language. */
+type NotTranslated = { names: string; values: string[] };
+
 /**
  * Every text of the page is in the pseudo-language, and nothing under `root`
- * leaves the screen or its own box sideways. `names` are the elements whose
- * text is the same in every language.
+ * leaves the screen or its own box sideways.
  */
 export async function expectAllPseudo(page: Page, root: string, names: string): Promise<void> {
+  await expectPseudoTexts(page, "body", { names, values: [] });
+  await expectFits(page, root);
+}
+
+/** The same under `root` alone, for a screen that stands beside others still in English. */
+export async function expectPseudoUnder(
+  page: Page,
+  root: string,
+  same: NotTranslated,
+): Promise<void> {
+  await expectPseudoTexts(page, root, same);
+  await expectFits(page, root);
+}
+
+/**
+ * The texts under `root`, wherever they are: a bar that scrolls sideways has some
+ * out of the screen on purpose. `values` (a network, a nick, a channel) are taken
+ * out of a text before it is read: they fill the holes of translated texts.
+ */
+export async function expectPseudoTexts(
+  page: Page,
+  root: string,
+  { names, values }: NotTranslated,
+): Promise<void> {
   const seen = await page.evaluate(
     ({ root, names }) => {
       const texts: string[] = [];
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-        const parent = node.parentElement;
-        if (parent === null || parent.closest(`${names}, script, style, noscript`)) continue;
-        texts.push(node.textContent ?? "");
-      }
-      for (const el of document.body.querySelectorAll("*")) {
+      for (const el of document.querySelectorAll(`:is(${root}), :is(${root}) *`)) {
+        if (el.closest(`:is(${names}), script, style, noscript`)) continue;
+        for (const node of el.childNodes) {
+          if (node.nodeType === Node.TEXT_NODE) texts.push(node.textContent ?? "");
+        }
         for (const name of ["title", "alt", "placeholder", "aria-label", "aria-description"]) {
           const value = el.getAttribute(name);
           if (value !== null) texts.push(value);
         }
       }
-      const width = document.documentElement.clientWidth;
-      const tooWide = [...document.querySelectorAll<HTMLElement>(`${root}, ${root} *`)]
+      return texts;
+    },
+    { root, names },
+  );
+  // The longest first: a nick can be a piece of another value.
+  const known = [...values].sort((a, b) => b.length - a.length);
+  const texts = seen.map((text) => known.reduce((left, v) => left.replaceAll(v, ""), text));
+  expect(texts.filter((text) => /[a-zA-Z]/.test(text))).toEqual([]);
+  // The check above is also true of an empty page.
+  expect(texts.join("")).toContain("~");
+}
+
+async function expectFits(page: Page, root: string): Promise<void> {
+  const tooWide = await page.evaluate((root) => {
+    const width = document.documentElement.clientWidth;
+    return (
+      [...document.querySelectorAll<HTMLElement>(`:is(${root}), :is(${root}) *`)]
+        // `.sr-only` is a box of 1 px on purpose.
+        .filter((el) => !el.closest(".sr-only"))
         .filter((el) => {
           const { left, right } = el.getBoundingClientRect();
           return left < -1 || right > width + 1 || el.scrollWidth > el.clientWidth + 1;
         })
-        // An inline element has no box of its own to overflow.
-        .filter((el) => getComputedStyle(el).display !== "inline")
-        .map((el) => `<${el.tagName.toLowerCase()} class="${el.className}">`);
-      return { texts, tooWide };
-    },
-    { root, names },
-  );
-  expect(seen.texts.filter((text) => /[a-zA-Z]/.test(text))).toEqual([]);
-  // The check above is also true of an empty page.
-  expect(seen.texts.join("")).toContain("~");
-  expect(seen.tooWide).toEqual([]);
+        // An inline element has no box of its own to overflow, and the browser
+        // shortens the text of a closed <select> with an ellipsis by itself.
+        .filter((el) => getComputedStyle(el).display !== "inline" && el.tagName !== "SELECT")
+        .map((el) => `<${el.tagName.toLowerCase()} class="${el.className}">`)
+    );
+  }, root);
+  expect(tooWide).toEqual([]);
 }

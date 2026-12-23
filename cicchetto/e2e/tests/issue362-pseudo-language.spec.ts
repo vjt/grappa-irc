@@ -20,10 +20,19 @@ import {
   adminFactValue,
   adminLogin,
   adminSessionRowKey,
+  closeMembersDrawer,
+  composeTextarea,
+  confirmModalCancel,
+  confirmModalYes,
+  loginAs,
   openAdminSessionDetail,
   openAdminSessionsTab,
+  openRailMenu,
+  selectChannel,
 } from "../fixtures/cicchettoPage";
+import { box, meet } from "../fixtures/cornerFloats";
 import { answerFetchInPage, type FetchAnswer } from "../fixtures/fetchInPage";
+import { setDisplayPref } from "../fixtures/grappaApi";
 import {
   ANDROID_UA,
   IPHONE_UA,
@@ -31,8 +40,20 @@ import {
   openInstallPage,
   refuseInstall,
 } from "../fixtures/installPage";
-import { expectAllPseudo, speakPseudo } from "../fixtures/pseudo";
-import { getSeededAdmin, getSeededVjt } from "../fixtures/seedData";
+import {
+  expectAllPseudo,
+  expectPseudoTexts,
+  expectPseudoUnder,
+  speakPseudo,
+} from "../fixtures/pseudo";
+import {
+  AUTOJOIN_CHANNELS,
+  getSeededAdmin,
+  getSeededVjt,
+  NETWORK_SLUG,
+} from "../fixtures/seedData";
+import { specNick, specUser } from "../fixtures/specSubject";
+import { test as subjectTest } from "../fixtures/test";
 
 // `BOOT_FETCH_TIMEOUT_MS` in `src/lib/bootTimeout.ts`, which the runner has not.
 const BOOT_FETCH_TIMEOUT_MS = 8_000;
@@ -252,5 +273,135 @@ for (const tag of ["", "@webkit "]) {
 
     const memory = await adminFactValue(await openAdminSessionDetail(page, key), "memory");
     expect(memory).toMatch(/^\d+ \[[^\sa-zA-Z\d]{2}~+\]$/);
+  });
+}
+
+// The shell: home, the list of the windows, the rail and the message box. Other
+// slices still have English beside them, so each scene reads its own part only.
+const CHANNEL = AUTOJOIN_CHANNELS[0] as string;
+const DIALOG = '[data-testid="confirm-modal"]';
+
+/** The shell in the pseudo-language, on an account that chose it: no banner says that it changed. */
+async function openShell(page: Page, { windowBar }: { windowBar: boolean }): Promise<void> {
+  const { token } = specUser();
+  await setDisplayPref(token, "language", "it");
+  await setDisplayPref(token, "show_bottom_bar", windowBar);
+  await speakPseudo(page);
+  await loginAs(page, specUser(), { noSidebarNetworks: !windowBar });
+  await expect(page.locator(".home-pane-registered")).toBeVisible();
+}
+
+const known = () => [NETWORK_SLUG, CHANNEL, specNick()];
+const expectShellPseudo = (page: Page, root: string, names: string) =>
+  expectPseudoUnder(page, root, { names, values: known() });
+
+const NO_NAMES = ".no-such-element";
+const HOME_SAME = [
+  ".home-pane-network-reason", // a word of the server
+  ".home-pane-available-connect", // "+" and the name of a network
+  // Slice 8: the welcome, the featured channels, the shared session.
+  ".home-pane-welcome p",
+  ".home-pane-networks-section .home-pane-section-intro",
+  ".home-pane-featured-heading",
+  ".home-pane-featured",
+  ".home-pane-share",
+].join(", ");
+// Slice 9.
+const CANCEL = '[data-testid="confirm-modal-cancel"]';
+
+for (const tag of ["", "@webkit "]) {
+  for (const width of [320, 393]) {
+    subjectTest.describe(`${tag}issue 362 — the pseudo-language in the shell, ${width} px`, () => {
+      subjectTest.use({ viewport: { width, height: 660 }, hasTouch: true });
+
+      subjectTest("home, connected and not, and its dialogs", async ({ page }) => {
+        await openShell(page, { windowBar: true });
+        const home = () => expectShellPseudo(page, ".home-pane", HOME_SAME);
+        const disconnect = page.locator(".home-pane-network-disconnect");
+        await expect(disconnect).toBeVisible();
+        await home();
+        const title = await page.locator(".home-pane-welcome .home-pane-title").evaluate((el) => {
+          const text = document.createRange();
+          text.selectNodeContents(el);
+          const { x, y, width, height } = text.getBoundingClientRect();
+          return { x, y, width, height };
+        });
+        const opener = await box(page.getByTestId("shell-chrome-rail-opener"));
+        expect(meet(title, opener), "the title runs under the ☰").toBe(false);
+
+        await disconnect.click();
+        await expectShellPseudo(page, DIALOG, CANCEL);
+        await confirmModalYes(page);
+        const remove = page.locator(".home-pane-network-remove");
+        await expect(remove).toBeVisible();
+        await home();
+        await remove.click();
+        await expectShellPseudo(page, DIALOG, CANCEL);
+        await confirmModalCancel(page);
+      });
+
+      subjectTest("the rail, on home and on a channel", async ({ page }) => {
+        await openShell(page, { windowBar: true });
+        await openRailMenu(page);
+        await expectShellPseudo(page, ".rail-actions", NO_NAMES);
+        await closeMembersDrawer(page);
+        await selectChannel(page, NETWORK_SLUG, CHANNEL, { ownNick: specNick() });
+        await openRailMenu(page);
+        await expect(page.getByTestId("rail-mute-picker")).toBeVisible();
+        await expectShellPseudo(page, ".rail-actions", NO_NAMES);
+      });
+
+      subjectTest("the message box", async ({ page }) => {
+        await openShell(page, { windowBar: true });
+        await selectChannel(page, NETWORK_SLUG, CHANNEL, { ownNick: specNick() });
+        await expectPseudoTexts(page, ".bottom-bar", { names: NO_NAMES, values: known() });
+        await expectShellPseudo(page, ".compose-box", NO_NAMES);
+        const message = composeTextarea(page);
+        await message.fill("a long line ".repeat(60));
+        await expect(page.locator(".compose-box-warning")).toBeVisible();
+        await expectShellPseudo(page, ".compose-box-warning", NO_NAMES);
+        await message.fill("/");
+        await expect(page.getByTestId("command-menu")).toBeVisible();
+        await expectShellPseudo(page, ".command-menu", ".command-menu-entry");
+        await message.fill("/away lunch");
+        await message.press("Enter");
+        await expect(page.locator(".compose-box-notice")).toBeVisible();
+        await expectShellPseudo(page, ".compose-box-notice", NO_NAMES);
+      });
+    });
+  }
+
+  // Not at 320 px: a pane that narrow keeps the window bar (issue 2161).
+  subjectTest.describe(`${tag}issue 362 — the pseudo-language in the shell, 393 px`, () => {
+    subjectTest.use({ viewport: { width: 393, height: 660 }, hasTouch: true });
+
+    subjectTest("the list of the windows, away and not", async ({ page }) => {
+      await openShell(page, { windowBar: false });
+      const list = page.locator(".shell-sidebar");
+      const openList = async () => {
+        await page.locator(".topic-bar-windows-opener").click();
+        await expect(list).toBeInViewport({ ratio: 1 });
+      };
+      await openList();
+      const channel = list.locator(`li[data-window-name="${CHANNEL}"]`);
+      await expect(channel).toBeVisible();
+      const modes = await list.locator(".sidebar-umode-indicator").innerText();
+      const expectList = () =>
+        expectPseudoUnder(page, ".shell-sidebar", {
+          names: NO_NAMES,
+          values: [...known(), modes],
+        });
+      await expectList();
+
+      await channel.locator(".sidebar-window-btn").click();
+      await expect(list).toHaveCount(0); // its way out is over
+      const message = composeTextarea(page);
+      await message.fill("/away lunch");
+      await message.press("Enter");
+      await expect(page.locator(".compose-box-notice")).toBeVisible();
+      await openList();
+      await expect(list.locator(".sidebar-away-badge")).toBeVisible();
+      await expectList();
+    });
   });
 }
