@@ -934,5 +934,10 @@ cases.
 wanted in five languages. They hold every text that the client has today, and
 `COMPLETE` stays English alone: nobody gets them unless the language is stored.
 
+**The tests say what the whole page is**, not that the old arrow is absent: title,
+blurb, one thing, last button, with nothing drawn, painted by CSS or laid over
+it. A test that looks for the arrow by its name stays green when a new one comes
+under another name; that was tried, and it did.
+
 Not proved here: the steps with the Bottom and Top layouts of Safari, on iOS 26
 and on an iPad.

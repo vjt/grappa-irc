@@ -19,6 +19,7 @@
 // those.
 
 import { expect, test } from "@playwright/test";
+import { expectNothingElse } from "../fixtures/installPage";
 
 test.describe("push install splash", () => {
   test("appears on first visit, dismisses on Continue, persists across reload", async ({
@@ -35,6 +36,7 @@ test.describe("push install splash", () => {
 
     const continueBtn = splash.locator("button.install-splash-secondary");
     await expect(continueBtn).toContainText("Continue from browser");
+    await expectNothingElse(page, ["install-splash-hint", "install-splash-primary"]);
     await continueBtn.click();
 
     // Click handler writes localStorage["cic.installChoice"] =

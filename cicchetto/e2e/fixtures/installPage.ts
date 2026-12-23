@@ -36,6 +36,47 @@ export async function openInstallPage(
   await expect(page.locator(".install-splash")).toBeVisible();
 }
 
+/**
+ * The page has its title, its blurb, one thing out of `offers`, and the last
+ * button. Anything more, in the page, painted by CSS or laid over it from
+ * outside, is an arrow or a "tap here" that came back.
+ */
+export async function expectNothingElse(page: Page, offers: string[]): Promise<void> {
+  const seen = await page.evaluate(() => {
+    const splash = document.querySelector(".install-splash");
+    const card = document.querySelector(".install-splash-card");
+    if (splash === null || card === null) throw new Error("no install page");
+    const name = (el: Element) => el.getAttribute("class") ?? el.tagName;
+    const inside = [splash, ...splash.querySelectorAll("*")];
+    const steps = card.querySelector("ol.install-splash-steps") !== null;
+    return {
+      page: [...splash.children].map(name),
+      card: [...card.children].map(name),
+      text: splash.textContent === [...card.children].map((el) => el.textContent).join(""),
+      // The three icons of the first step.
+      drawings: splash.querySelectorAll("svg").length - (steps ? 3 : 0),
+      painted: inside.flatMap((el) =>
+        ["::before", "::after"]
+          .filter((part) => !["none", "normal"].includes(getComputedStyle(el, part).content))
+          .map((part) => name(el) + part),
+      ),
+      // The page itself is at 200.
+      over: [...document.body.querySelectorAll("*")]
+        .filter((el) => !splash.contains(el) && Number(getComputedStyle(el).zIndex) >= 200)
+        .map(name),
+    };
+  });
+  expect(offers).toContain(seen.card[2]);
+  expect(seen).toEqual({
+    page: ["install-splash-card"],
+    card: ["H1", "install-splash-blurb", seen.card[2], "install-splash-secondary"],
+    text: true,
+    drawings: 0,
+    painted: [],
+    over: [],
+  });
+}
+
 export const refuseInstall = (page: Page): Promise<void> =>
   page.evaluate(() => {
     window.dispatchEvent(new Event("refuse-install"));
