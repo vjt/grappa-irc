@@ -15543,11 +15543,14 @@ button.home-pane-network-title:hover .home-pane-network-slug {
 
 /* issue 1839 — the take-it-away verbs, grouped so the ✕ keeps the far edge
    whatever the arm: the header is `space-between`, and a third flat child
-   would have parked "open in browser" in the middle of the text arm only. */
+   would have parked "open in browser" in the middle of the text arm only.
+   They wrap: at 320 px the three of a text, in a language longer than English,
+   pushed the ✕ out of the window (issue 362). */
 .media-viewer-header-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: 0.25rem 1rem;
 }
 
 /* issue 2501 — the header's take-it-away verbs wear ONE look: "open in
