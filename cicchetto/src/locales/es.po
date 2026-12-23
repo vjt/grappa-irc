@@ -1964,7 +1964,7 @@ msgstr "modos desconocidos: no estás en este canal"
 #, python-brace-format
 msgctxt "mode.change"
 msgid "Mode {mode}"
-msgstr ""
+msgstr "Modo {mode}"
 
 #: src/UmodeModal.tsx
 #, python-brace-format
@@ -1987,7 +1987,7 @@ msgstr "puestos por el servidor"
 #, python-brace-format
 msgctxt "umode.change"
 msgid "User mode {mode}"
-msgstr ""
+msgstr "Modo de usuario {mode}"
 
 #: src/lib/channelModes.ts
 msgctxt "channelMode.B"
@@ -2330,7 +2330,7 @@ msgstr "quiets"
 #, python-brace-format
 msgctxt "listModes.title"
 msgid "{list}: {channel}"
-msgstr ""
+msgstr "{list}: {channel}"
 
 #: src/lib/opsMenu.ts
 msgctxt "opsMenu.banNick"
@@ -2352,7 +2352,7 @@ msgstr "Kickban"
 #, python-brace-format
 msgctxt "opsMenu.failed"
 msgid "{command}: {reason}"
-msgstr ""
+msgstr "{command}: {reason}"
 
 #: src/lib/umodeModes.ts
 msgctxt "userMode.i"
