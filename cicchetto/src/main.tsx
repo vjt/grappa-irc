@@ -2,7 +2,7 @@
 import "./lib/installPrompt";
 import { registerSW } from "virtual:pwa-register";
 import { Route, Router, useNavigate } from "@solidjs/router";
-import { type Component, createEffect, createSignal, type JSX, Show } from "solid-js";
+import { type Component, createEffect, type JSX, Show } from "solid-js";
 import { render } from "solid-js/web";
 import BootErrorBoundary from "./BootErrorBoundary";
 import InstallSplash, { INSTALL_CHOICE_KEY, shouldShowInstallSplash } from "./InstallSplash";
@@ -10,6 +10,7 @@ import Login from "./Login";
 import { me } from "./lib/api";
 import { bootstrapAuth, isAuthenticated, token } from "./lib/auth";
 import { stripReauthParam } from "./lib/authProxy";
+import { closeInstallPage, installPageOpen, openInstallPage } from "./lib/installPage";
 import { moduleRoot } from "./lib/moduleRoot";
 import PairJoin from "./PairJoin";
 import ShareConsume from "./ShareConsume";
@@ -429,18 +430,17 @@ const RequireAuth: Component<{ children: JSX.Element }> = (props) => {
 // (display-mode + localStorage choice) don't change without a
 // reload — Chrome flips display-mode on the install transition,
 // which navigates away from the tab anyway; and the localStorage
-// choice only changes via the splash's own dismiss path.
+// choice only changes via the splash's own dismiss path. The other door is
+// the button of the login page (issue 2778).
 const isStandalone = isStandalonePwa();
 const storedChoice = localStorage.getItem(INSTALL_CHOICE_KEY);
-const [showSplash, setShowSplash] = createSignal(
-  shouldShowInstallSplash({ isStandalone, storedChoice }),
-);
+if (shouldShowInstallSplash({ isStandalone, storedChoice })) openInstallPage(null);
 
 render(
   () => (
     <>
-      <Show when={showSplash()}>
-        <InstallSplash onDismiss={() => setShowSplash(false)} />
+      <Show when={installPageOpen()}>
+        <InstallSplash onDismiss={closeInstallPage} />
       </Show>
       <Router>
         <Route path="/login" component={Login} />

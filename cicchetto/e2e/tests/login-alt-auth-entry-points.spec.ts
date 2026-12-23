@@ -225,25 +225,31 @@ test.describe("login alt-auth entry points — 390x480 (shortest supported viewp
     await expect(recoveryField).toBeHidden();
   });
 
-  test("both doors are keyboard-reachable inside Advanced and Connect is still last", async ({
+  test("both doors are keyboard-reachable inside Advanced and Connect ends the login", async ({
     page,
   }) => {
-    // #1322 — the collapsed tab walk is now THREE stops. Pinned exactly,
+    // #1322 — the collapsed tab walk is THREE stops to log in, and since issue
+    // 2778 one after them, which installs the app. Pinned exactly,
     // because "the default view got shorter" is the win this issue bought
     // and an extra stop appearing here is precisely how it would be spent.
     // The toggle carries a ▸/▾ glyph in its label; match it loosely so the
     // ORDER is what's under test, not the disclosure's copy.
     await page.getByLabel(/nick or email/i).focus();
     const collapsed = await tabThroughForm(page);
-    expect(collapsed).toEqual(["login-password", expect.stringMatching(/advanced/i), "Connect"]);
+    expect(collapsed).toEqual([
+      "login-password",
+      expect.stringMatching(/advanced/i),
+      "Connect",
+      "Install app",
+    ]);
 
     // Expanded: the pair is now INSIDE the panel, so it must follow the
-    // panel's own fields rather than precede them, and Connect must remain
-    // the tail — a row appended after it would strand the primary CTA behind
-    // the whole form. Asserted by relative order, not as a frozen list: the
-    // panel's contents are a product decision that has already changed twice
-    // (#152 realname/ident, #363 incognito), and re-pinning the whole walk
-    // every time would make this test about the panel, not about the doors.
+    // panel's own fields rather than precede them, and Connect must come after
+    // every way to log in. Only the install button follows it. Asserted by
+    // relative order, not as a frozen list: the panel's contents are a product
+    // decision that has already changed twice (#152 realname/ident, #363
+    // incognito), and re-pinning the whole walk every time would make this test
+    // about the panel, not about the doors.
     await page.reload();
     await expect(page.getByLabel(/nick or email/i)).toBeVisible();
     await openAdvanced(page);
@@ -258,7 +264,7 @@ test.describe("login alt-auth entry points — 390x480 (shortest supported viewp
     expect(at("Recovery code")).toBeGreaterThan(at("Passkey"));
     // The revealed field follows the button that reveals it, not the form.
     expect(at("login-recovery-code")).toBeGreaterThan(at("Recovery code"));
-    expect(expanded.at(-1)).toBe("Connect");
+    expect(expanded.slice(-2)).toEqual(["Connect", "Install app"]);
   });
 });
 

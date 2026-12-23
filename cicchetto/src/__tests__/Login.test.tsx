@@ -3,6 +3,12 @@ import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Login from "../Login";
 import { ApiError } from "../lib/api";
+import { closeInstallPage, installPageOpen } from "../lib/installPage";
+import {
+  resetPlatformStubs,
+  stubMatchMedia,
+  stubNavigatorStandalone,
+} from "./helpers/platformStubs";
 
 // `auth.login` is the boundary the form drives — mock it instead of the
 // raw HTTP layer so the form test stays focused on form behavior, not
@@ -808,5 +814,62 @@ describe("Login — #740 the quiet text-buttons wear the shared class", () => {
 
     expect(document.querySelectorAll(".login-advanced-toggle")).toHaveLength(1);
     expect(document.querySelectorAll(".login-alt-auth")).toHaveLength(2);
+  });
+});
+
+describe("Login — issue 2778, the button that opens the install page", () => {
+  const installBtn = () => screen.queryByRole("button", { name: "Install app" });
+
+  afterEach(() => {
+    closeInstallPage();
+    localStorage.clear();
+    resetPlatformStubs();
+  });
+
+  it("is there in a browser tab with no choice stored", () => {
+    renderLogin();
+    expect(installBtn()).toBeInTheDocument();
+  });
+
+  it("is there in a browser tab where 'Continue from browser' was chosen", () => {
+    localStorage.setItem("cic.installChoice", "browser");
+    renderLogin();
+    expect(installBtn()).toBeInTheDocument();
+  });
+
+  it.each([
+    ["display-mode: standalone", () => stubMatchMedia(true)],
+    ["navigator.standalone", () => stubNavigatorStandalone(true)],
+  ])("is not there in the installed app (%s)", (_probe, install) => {
+    install();
+    renderLogin();
+    expect(connectBtn()).toBeInTheDocument();
+    expect(installBtn()).toBeNull();
+  });
+
+  it("opens the page without a login, and has the focus back when it closes", () => {
+    renderLogin();
+    fireEvent.click(installBtn() as HTMLElement);
+    expect(installPageOpen()).toBe(true);
+    expect(auth.login).not.toHaveBeenCalled();
+    nickField().focus();
+    closeInstallPage();
+    expect(installPageOpen()).toBe(false);
+    expect(installBtn()).toHaveFocus();
+  });
+
+  it("is not in the second factor's form, and is back with the first one", async () => {
+    vi.mocked(auth.login).mockResolvedValue({
+      kind: "totp",
+      challengeToken: "challenge",
+      passkeyError: null,
+    });
+    renderLogin();
+    fireEvent.input(nickField(), { target: { value: "alice" } });
+    fireEvent.click(connectBtn());
+    await screen.findByTestId("totp-login-form");
+    expect(installBtn()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /back/i }));
+    expect(installBtn()).toBeInTheDocument();
   });
 });
