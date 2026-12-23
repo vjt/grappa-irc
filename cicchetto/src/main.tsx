@@ -1,3 +1,5 @@
+// First, and before any module that waits: see the comment inside it.
+import "./lib/installPrompt";
 import { registerSW } from "virtual:pwa-register";
 import { Route, Router, useNavigate } from "@solidjs/router";
 import { type Component, createEffect, createSignal, type JSX, Show } from "solid-js";
@@ -145,7 +147,7 @@ moduleRoot(() => mountE2eRequests());
 //
 // App-lifetime listener — the returned disposer is intentionally not
 // retained (same as the bare `pagehide` / `beforeunload` /
-// `beforeinstallprompt` listeners below). A production PWA update does a
+// `beforeinstallprompt` listeners). A production PWA update does a
 // full page reload, so listeners never accumulate; the disposer exists
 // for unit-test cleanup. No `createRoot` wrapper: this registers a raw
 // `addEventListener`, not a Solid reactive primitive, so there is no
@@ -203,18 +205,6 @@ installKeyboardPreserve();
 // focuses the compose bar and routes the payload (text or image) through the
 // same shared router the textarea's own onPaste uses. See lib/globalPaste.
 installGlobalPaste();
-
-// Push notifications cluster B0 (2026-05-14) — capture
-// `beforeinstallprompt` early. Chrome fires this event ONCE, very
-// shortly after page load, when the engagement heuristic decides
-// the site is install-eligible. Listening from inside InstallSplash's
-// onMount risks missing the event entirely on fast loads. Capture
-// here at module-init, stash on `window.__cicInstallPrompt`,
-// InstallSplash reads on mount and also re-listens for late fires.
-window.addEventListener("beforeinstallprompt", (e) => {
-  e.preventDefault();
-  window.__cicInstallPrompt = e as Window["__cicInstallPrompt"];
-});
 
 // Wire the api module's 401 → setToken(null) handler exactly once.
 // Must run before render() (any API call could 401 before the UI
