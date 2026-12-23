@@ -3932,6 +3932,500 @@ msgctxt "login.back"
 msgid "Back"
 msgstr ""
 
+#. The reason of a failed start, when the error has no words.
+#: src/BootErrorBoundary.tsx
+msgctxt "bootErrorBoundary.unknownError"
+msgid "unknown error"
+msgstr ""
+
+#: src/BootErrorBoundary.tsx
+msgctxt "bootErrorBoundary.signing"
+msgid "Signing in…"
+msgstr ""
+
+#: src/BootErrorBoundary.tsx
+msgctxt "bootErrorBoundary.signAgain"
+msgid "Sign in again"
+msgstr ""
+
+#: src/BootErrorBoundary.tsx
+msgctxt "bootErrorBoundary.restarting"
+msgid "Restarting…"
+msgstr ""
+
+#: src/BootErrorBoundary.tsx
+msgctxt "bootErrorBoundary.restartApp"
+msgid "Restart app"
+msgstr ""
+
+#: src/BootErrorBoundary.tsx
+msgctxt "bootErrorBoundary.couldNotLoad"
+msgid "Could not load Grappa."
+msgstr ""
+
+#: src/BootErrorBoundary.tsx
+msgctxt "bootErrorBoundary.retryLoading"
+msgid "Retry loading"
+msgstr ""
+
+#: src/DeleteAccountModal.tsx
+msgctxt "deleteAccount.deleteAccount"
+msgid "delete account"
+msgstr ""
+
+#: src/DeleteAccountModal.tsx
+msgctxt "deleteAccount.closeDeleteAccountAria"
+msgid "close delete account"
+msgstr ""
+
+#: src/DeleteAccountModal.tsx
+msgctxt "deleteAccount.permanentlyDeletesAccount"
+msgid "this permanently deletes your account and ALL associated data — scrollback, settings, sessions. it cannot be undone."
+msgstr ""
+
+#. {text} is the name of the account, to be typed as it is.
+#: src/DeleteAccountModal.tsx
+#, python-brace-format
+msgctxt "deleteAccount.typeConfirm"
+msgid "type {text} to confirm:"
+msgstr ""
+
+#: src/DeleteAccountModal.tsx
+msgctxt "deleteAccount.deleteMyAccount"
+msgid "delete my account forever"
+msgstr ""
+
+#: src/RecoverModal.tsx
+msgctxt "recover.identify"
+msgid "Identifying to services"
+msgstr ""
+
+#. The last step of the recovery: the network knows the person again.
+#: src/RecoverModal.tsx
+msgctxt "recover.register"
+msgid "Identity confirmed"
+msgstr ""
+
+#: src/RecoverModal.tsx
+msgctxt "recover.nick"
+msgid "Reclaiming your nick"
+msgstr ""
+
+#: src/RecoverModal.tsx
+msgctxt "recover.recover"
+msgid "Recovering your nick"
+msgstr ""
+
+#: src/RecoverModal.tsx
+msgctxt "recover.release"
+msgid "Releasing the held nick"
+msgstr ""
+
+#: src/RecoverModal.tsx
+msgctxt "recover.wrongPassword"
+msgid "The password didn't match — recovery was refused."
+msgstr ""
+
+#: src/RecoverModal.tsx
+msgctxt "recover.nickUnavailable"
+msgid "Your nick isn't available to recover right now."
+msgstr ""
+
+#: src/RecoverModal.tsx
+msgctxt "recover.servicesDeclined"
+msgid "The network's services declined the recovery."
+msgstr ""
+
+#: src/RecoverModal.tsx
+msgctxt "recover.recoveryCouldntCompleted"
+msgid "Recovery couldn't be completed. Try again."
+msgstr ""
+
+#: src/RecoverModal.tsx
+msgctxt "recover.recoverIdentity"
+msgid "Recover your identity"
+msgstr ""
+
+#: src/RecoverModal.tsx
+msgctxt "recover.closeAria"
+msgid "close"
+msgstr ""
+
+#: src/RecoverModal.tsx
+#, python-brace-format
+msgctxt "recover.recoveringRegisteredIdentity"
+msgid "Recovering your registered identity on {network}."
+msgstr ""
+
+#: src/RecoverModal.tsx
+#, python-brace-format
+msgctxt "recover.identityRecovered"
+msgid "🎉 Your identity is recovered on {network}!"
+msgstr ""
+
+#: src/RecoverModal.tsx
+msgctxt "recover.close"
+msgid "Close"
+msgstr ""
+
+#: src/RecoverModal.tsx
+msgctxt "recover.done"
+msgid "Done"
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.networkDoesntSupport"
+msgid "This network doesn't support in-app registration."
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.enterValidEmail"
+msgid "Enter a valid email address."
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+#, python-brace-format
+msgctxt "registrationWizard.passwordMustCharacters"
+msgid "Password must be {min}–{max} characters."
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.pasteConfirmationCode"
+msgid "Paste the confirmation code from your email."
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.registerNick"
+msgid "Register your nick"
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.closeAria"
+msgid "close"
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+#, python-brace-format
+msgctxt "registrationWizard.step"
+msgid "Step {step} of {total}"
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+#, python-brace-format
+msgctxt "registrationWizard.registeringNickReserves"
+msgid "Registering your nick reserves it so nobody else can use it, protects your identity, and unlocks registered-only channels on {network}."
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.takesMinuteWell"
+msgid "It takes a minute: we'll send your details to the network's NickServ, then you confirm with a code emailed to you."
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.emailAddress"
+msgid "Email address"
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.nickservEmailsConfirmation"
+msgid "NickServ emails your confirmation code here."
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.exampleComPlaceholder"
+msgid "you@example.com"
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.choosePassword"
+msgid "Choose a password"
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+#, python-brace-format
+msgctxt "registrationWizard.youllUseIdentify"
+msgid "You'll use this to identify to NickServ from now on. {min}–{max} characters."
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.passwordPlaceholder"
+msgid "password"
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.sendingRegistrationNickserv"
+msgid "Sending your registration to NickServ. Read its reply below — it usually says to check your email."
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.noReplyYet"
+msgid "No reply yet. Retry, or continue if you've received an email."
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.confirmationCode"
+msgid "Confirmation code"
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.checkEmailCode"
+msgid "Check your email for a code from NickServ and paste it below."
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.confirmationCodePlaceholder"
+msgid "confirmation code"
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.confirmingRegistrationNickserv"
+msgid "Confirming your registration with NickServ…"
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.noConfirmationYet"
+msgid "No confirmation yet. Retry, or finish verification via the emailed link."
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+#, python-brace-format
+msgctxt "registrationWizard.nickRegistered"
+msgid "🎉 Your nick is registered on {network}!"
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.back"
+msgid "Back"
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.sending"
+msgid "Sending…"
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.retry"
+msgid "Retry"
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.next"
+msgid "Next"
+msgstr ""
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.waitingNickservReply"
+msgid "(waiting for NickServ to reply…)"
+msgstr ""
+
+#. The link has no code in it.
+#: src/ShareConsume.tsx
+msgctxt "shareConsume.missingToken"
+msgid "missing_token"
+msgstr ""
+
+#: src/ShareConsume.tsx
+msgctxt "shareConsume.consumeFailed"
+msgid "consume_failed"
+msgstr ""
+
+#: src/ShareConsume.tsx
+msgctxt "shareConsume.openingSharedSession"
+msgid "opening shared session…"
+msgstr ""
+
+#: src/ShareConsume.tsx
+msgctxt "shareConsume.contactingServer"
+msgid "contacting the server…"
+msgstr ""
+
+#: src/ShareConsume.tsx
+msgctxt "shareConsume.goLogin"
+msgid "go to login"
+msgstr ""
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.notAuthenticated"
+msgid "not_authenticated"
+msgstr ""
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.mintFailed"
+msgid "mint_failed"
+msgstr ""
+
+#. The title and the text that the share sheet of the device passes on with the link.
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.grappaSession"
+msgid "grappa session"
+msgstr ""
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.openGrappaSession"
+msgid "open this grappa session on another device"
+msgstr ""
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.closeAria"
+msgid "close"
+msgstr ""
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.generatingLink"
+msgid "generating link…"
+msgstr ""
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.scanCodeAnother"
+msgid "scan this code on another device to access your session"
+msgstr ""
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.alternativelySendYourself"
+msgid "alternatively, send yourself a link"
+msgstr ""
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.sendLink"
+msgid "send link…"
+msgstr ""
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.copied"
+msgid "copied!"
+msgstr ""
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.copy"
+msgid "copy"
+msgstr ""
+
+#. {time} is a countdown such as 4:59.
+#: src/ShareSessionModal.tsx
+#, python-brace-format
+msgctxt "shareSession.expires"
+msgid "expires in {time}"
+msgstr ""
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.singleUseConsumed"
+msgid "single use — consumed on first open."
+msgstr ""
+
+#: src/lib/accountPassword.ts
+msgctxt "accountPassword.enterAccountPassword"
+msgid "Enter your account password to confirm this change."
+msgstr ""
+
+#. {path} is the address that was asked, such as /me.
+#: src/lib/authProxy.ts
+#, python-brace-format
+msgctxt "authProxy.signGatewayFront"
+msgid "The sign-in gateway in front of this server redirected {path} — it wants you to sign in again."
+msgstr ""
+
+#: src/lib/homeSessionCopy.ts
+msgctxt "homeSessionCopy.grappaKeepsConnected"
+msgid "Grappa keeps you connected to IRC even while this app is closed. Just open it and you're back in your conversations right where you left off — no reconnecting, nothing lost."
+msgstr ""
+
+#: src/lib/homeSessionCopy.ts
+msgctxt "homeSessionCopy.belowIrcNetworks"
+msgid "Below are the IRC networks you can chat on."
+msgstr ""
+
+#: src/lib/homeSessionCopy.ts
+#, python-brace-format
+msgctxt "homeSessionCopy.channelsWorthLook"
+msgid "Channels worth a look on {network}:"
+msgstr ""
+
+#: src/lib/homeSessionCopy.ts
+msgctxt "homeSessionCopy.chatStaysConnected"
+msgid "Your chat stays connected — always. This device stays signed in for 7 days of inactivity; after that you'll sign back in, but Grappa never drops your IRC connection."
+msgstr ""
+
+#: src/lib/homeSessionCopy.ts
+#, python-brace-format
+msgctxt "homeSessionCopy.asOn"
+msgid "You're registered as {nick} on {network}, so your chat stays connected and your history is kept for good. This device stays signed in for 7 days of inactivity; after that you'll sign back in, but nothing is lost."
+msgstr ""
+
+#: src/lib/homeSessionCopy.ts
+msgctxt "homeSessionCopy.youreRegisteredChat"
+msgid "You're registered, so your chat stays connected and your history is kept for good. This device stays signed in for 7 days of inactivity; after that you'll sign back in, but nothing is lost."
+msgstr ""
+
+#: src/lib/homeSessionCopy.ts
+msgctxt "homeSessionCopy.youreChattingGuest"
+msgid "You're chatting as a guest. Your session is kept alive for up to 48 hours of inactivity — after that it expires and everything in it is gone."
+msgstr ""
+
+#. What happens on "Switch account".
+#: src/lib/lifecycle.ts
+msgctxt "lifecycle.leaveCicchettoBrowser"
+msgid "Leave cicchetto in this browser. The bouncer keeps running: your networks stay connected and your scrollback keeps filling, so it is all still here when you come back."
+msgstr ""
+
+#. What happens on "Quit IRC", for a person with an account.
+#: src/lib/lifecycle.ts
+msgctxt "lifecycle.parkEveryNetwork"
+msgid "Park every network and take the bouncer offline. Your account, its settings and its scrollback survive — log back in whenever you want to reconnect."
+msgstr ""
+
+#. What happens on "Quit IRC", for a guest whose nick is registered.
+#: src/lib/lifecycle.ts
+msgctxt "lifecycle.parkEveryNetworkTake"
+msgid "Park every network and take the bouncer offline. Your session is registered, so the server keeps it: your nick and its scrollback survive — identify again to come back."
+msgstr ""
+
+#. What happens on "Quit IRC", for a guest.
+#: src/lib/lifecycle.ts
+msgctxt "lifecycle.leaveIrcEnd"
+msgid "Leave IRC and end this session. It is not registered, so the server DELETES it on the way out — windows, scrollback, settings, all of it, permanently. There is nothing to come back to."
+msgstr ""
+
+#: src/lib/lifecycle.ts
+msgctxt "lifecycle.switchAccount"
+msgid "Switch account"
+msgstr ""
+
+#: src/lib/lifecycle.ts
+msgctxt "lifecycle.quitIrc"
+msgid "Quit IRC"
+msgstr ""
+
+#: src/lib/lifecycle.ts
+msgctxt "lifecycle.eraseAccountEverything"
+msgid "Erase your account and everything on it — networks, settings, scrollback — from the server, permanently. This is not quit: nothing is left to log back into."
+msgstr ""
+
+#: src/lib/lifecycle.ts
+msgctxt "lifecycle.eraseRegisteredNick"
+msgid "Erase your registered nick and everything on it — networks, settings, scrollback — from the server, permanently. This is not quit: there is nothing left to identify back to."
+msgstr ""
+
+#: src/lib/passkeys.ts
+msgctxt "passkeys.passkeysNeedSecure"
+msgid "Passkeys need a secure (HTTPS) connection and a browser that supports them."
+msgstr ""
+
+#: src/lib/passkeys.ts
+msgctxt "passkeys.passkeyCreationCancelled"
+msgid "Passkey creation cancelled"
+msgstr ""
+
+#: src/lib/passkeys.ts
+msgctxt "passkeys.passkeyAuthenticationCancelled"
+msgid "Passkey authentication cancelled"
+msgstr ""
+
+#. The button, and the title of the window that it opens.
+#: src/lib/shareModal.ts
+msgctxt "share.openAnotherDevice"
+msgid "open on another device"
+msgstr ""
+
 #: src/lib/autoAwayLadder.ts
 msgctxt "autoAwayLadder.off"
 msgid "off"

@@ -4,6 +4,7 @@
 // a field: `tsc` stays green while the unchanged subset still matches, and
 // the mismatch surfaces as a WebAuthn failure on device.
 import type { PasskeyOptions } from "./api";
+import { t } from "./i18n";
 
 // The wire is snake_case without exception, but `navigator.credentials`
 // wants the camelCase WebAuthn shape. Both ceremonies already have to
@@ -63,8 +64,7 @@ const encode = (value: ArrayBuffer): string => {
 // has no WebAuthn. `PublicKeyCredential` is deliberately NOT in the test: it
 // appears in this file only in type positions, so requiring it at runtime
 // would assert something we never touch.
-export const PASSKEYS_UNAVAILABLE =
-  "Passkeys need a secure (HTTPS) connection and a browser that supports them.";
+export const PASSKEYS_UNAVAILABLE = t("passkeys.passkeysNeedSecure");
 
 export function passkeysAvailable(): boolean {
   const credentials = navigator.credentials as CredentialsContainer | undefined;
@@ -100,7 +100,7 @@ export async function createPasskey(options: PasskeyOptions): Promise<Record<str
   const credential = (await navigator.credentials.create({
     publicKey,
   })) as PublicKeyCredential | null;
-  if (credential === null) throw new Error("Passkey creation cancelled");
+  if (credential === null) throw new Error(t("passkeys.passkeyCreationCancelled"));
   const response = credential.response as AuthenticatorAttestationResponse;
   return {
     challenge_id: options.challenge_id,
@@ -122,7 +122,7 @@ export async function getPasskey(options: PasskeyOptions): Promise<Record<string
     allowCredentials: (json.allow_credentials ?? []).map(toDescriptor),
   };
   const credential = (await navigator.credentials.get({ publicKey })) as PublicKeyCredential | null;
-  if (credential === null) throw new Error("Passkey authentication cancelled");
+  if (credential === null) throw new Error(t("passkeys.passkeyAuthenticationCancelled"));
   const response = credential.response as AuthenticatorAssertionResponse;
   return {
     challenge_id: options.challenge_id,

@@ -9,6 +9,7 @@ import {
 } from "solid-js";
 import { mintShareToken } from "./lib/api";
 import { token } from "./lib/auth";
+import { t } from "./lib/i18n";
 import { createOverlayLock } from "./lib/overlayScrollLock";
 import { canNativeShare } from "./lib/platform";
 import { qrSvg } from "./lib/qr";
@@ -59,15 +60,15 @@ const ShareSessionModal: Component = () => {
   onCleanup(stopTick);
 
   const mint = async (): Promise<void> => {
-    const t = token();
-    if (t === null) {
-      setError("not_authenticated");
+    const bearer = token();
+    if (bearer === null) {
+      setError(t("shareSession.notAuthenticated"));
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      const { token: shareToken, expires_at } = await mintShareToken(t);
+      const { token: shareToken, expires_at } = await mintShareToken(bearer);
       // Bail if the modal closed DURING the POST: writing the token here
       // would re-populate the discarded state (a stale single-use token
       // flashing on the next reopen) AND start a countdown interval that
@@ -89,7 +90,7 @@ const ShareSessionModal: Component = () => {
       setNow(new Date());
       startTick();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "mint_failed");
+      setError(err instanceof Error ? err.message : t("shareSession.mintFailed"));
     } finally {
       setBusy(false);
     }
@@ -144,8 +145,8 @@ const ShareSessionModal: Component = () => {
     if (url === null) return;
     try {
       await navigator.share({
-        title: "grappa session",
-        text: "open this grappa session on another device",
+        title: t("shareSession.grappaSession"),
+        text: t("shareSession.openGrappaSession"),
         url,
       });
     } catch {
@@ -185,7 +186,7 @@ const ShareSessionModal: Component = () => {
               type="button"
               class="modal-chrome-button share-modal-close"
               data-testid="share-modal-close"
-              aria-label="close"
+              aria-label={t("shareSession.closeAria")}
               onClick={close}
             >
               ×
@@ -194,7 +195,7 @@ const ShareSessionModal: Component = () => {
 
           <Show when={busy()}>
             <p class="share-modal-busy" data-testid="share-busy">
-              generating link…
+              {t("shareSession.generatingLink")}
             </p>
           </Show>
 
@@ -205,12 +206,10 @@ const ShareSessionModal: Component = () => {
           </Show>
 
           <Show when={shareUrl() !== null}>
-            <p class="share-modal-qr-heading">
-              scan this code on another device to access your session
-            </p>
+            <p class="share-modal-qr-heading">{t("shareSession.scanCodeAnother")}</p>
             <div class="qr-frame" data-testid="share-qr" innerHTML={qrMarkup()} />
 
-            <p class="share-modal-alt muted">alternatively, send yourself a link</p>
+            <p class="share-modal-alt muted">{t("shareSession.alternativelySendYourself")}</p>
             <Show when={canNativeShare()}>
               <button
                 type="button"
@@ -220,7 +219,7 @@ const ShareSessionModal: Component = () => {
                   void nativeShare();
                 }}
               >
-                send link…
+                {t("shareSession.sendLink")}
               </button>
             </Show>
             <div class="share-modal-url-row">
@@ -240,14 +239,14 @@ const ShareSessionModal: Component = () => {
                   void copyToClipboard();
                 }}
               >
-                {copied() ? "copied!" : "copy"}
+                {copied() ? t("shareSession.copied") : t("shareSession.copy")}
               </button>
             </div>
 
             <p class="share-modal-countdown" data-testid="share-countdown">
-              expires in {countdownText()}
+              {t("shareSession.expires", { time: countdownText() })}
             </p>
-            <p class="share-modal-note">single use — consumed on first open.</p>
+            <p class="share-modal-note">{t("shareSession.singleUseConsumed")}</p>
           </Show>
         </div>
       </div>

@@ -8,6 +8,7 @@ import {
 } from "./api";
 import { clearLocalAuth, getSubject, isPersistentIdentity, logout, token } from "./auth";
 import { requestConfirm } from "./confirmDialog";
+import { t } from "./i18n";
 import { refetchUser } from "./networks";
 import { quitAll } from "./quit";
 
@@ -91,22 +92,13 @@ export async function quit(): Promise<void> {
 // `delete account` alone, the one door that destroys a persistent identity
 // (#986 ruling). detach and quit explain, then ask.
 
-const DETACH_BODY =
-  "Leave cicchetto in this browser. The bouncer keeps running: your networks stay " +
-  "connected and your scrollback keeps filling, so it is all still here when you come back.";
+const DETACH_BODY = t("lifecycle.leaveCicchettoBrowser");
 
-const QUIT_BODY_USER =
-  "Park every network and take the bouncer offline. Your account, its settings and its " +
-  "scrollback survive — log back in whenever you want to reconnect.";
+const QUIT_BODY_USER = t("lifecycle.parkEveryNetwork");
 
-const QUIT_BODY_REGISTERED_VISITOR =
-  "Park every network and take the bouncer offline. Your session is registered, so the " +
-  "server keeps it: your nick and its scrollback survive — identify again to come back.";
+const QUIT_BODY_REGISTERED_VISITOR = t("lifecycle.parkEveryNetworkTake");
 
-const QUIT_BODY_EPHEMERAL =
-  "Leave IRC and end this session. It is not registered, so the server DELETES it on the " +
-  "way out — windows, scrollback, settings, all of it, permanently. There is nothing to " +
-  "come back to.";
+const QUIT_BODY_EPHEMERAL = t("lifecycle.leaveIrcEnd");
 
 /**
  * canDetach — is `detach` a meaningful verb for the current subject? True
@@ -153,9 +145,9 @@ function quitBody(): string {
  */
 export function confirmDetach(onDone: () => void): void {
   requestConfirm({
-    title: "Switch account",
+    title: t("lifecycle.switchAccount"),
     body: DETACH_BODY,
-    confirmLabel: "Switch account",
+    confirmLabel: t("lifecycle.switchAccount"),
     onConfirm: () => void detach().then(onDone),
     alternative: null,
     attachments: null,
@@ -172,9 +164,9 @@ export function confirmDetach(onDone: () => void): void {
  */
 export function confirmQuit(onDone: () => void): void {
   requestConfirm({
-    title: "Quit IRC",
+    title: t("lifecycle.quitIrc"),
     body: quitBody(),
-    confirmLabel: "Quit IRC",
+    confirmLabel: t("lifecycle.quitIrc"),
     onConfirm: () => void quit().then(onDone),
     alternative: null,
     attachments: null,
@@ -199,9 +191,9 @@ export async function updateIdentity(
   networkSlug: string,
   fields: { nick?: string; ident?: string; realname?: string },
 ): Promise<void> {
-  const t = token();
-  if (t === null) return;
-  await apiUpdateNetworkIdentity(t, networkSlug, fields);
+  const bearer = token();
+  if (bearer === null) return;
+  await apiUpdateNetworkIdentity(bearer, networkSlug, fields);
   refetchUser();
 }
 
@@ -221,9 +213,9 @@ export async function updateProfile(
   networkSlug: string,
   fields: { age?: string; gender?: string; location?: string; languages?: string; custom?: string },
 ): Promise<void> {
-  const t = token();
-  if (t === null) return;
-  await apiUpdateNetworkProfile(t, networkSlug, fields);
+  const bearer = token();
+  if (bearer === null) return;
+  await apiUpdateNetworkProfile(bearer, networkSlug, fields);
   refetchUser();
 }
 
@@ -233,9 +225,9 @@ export async function updateProfile(
  * posture as `updateProfile` above.
  */
 export async function uploadAvatar(networkSlug: string, file: File): Promise<void> {
-  const t = token();
-  if (t === null) return;
-  await apiUploadNetworkAvatar(t, networkSlug, file);
+  const bearer = token();
+  if (bearer === null) return;
+  await apiUploadNetworkAvatar(bearer, networkSlug, file);
   refetchUser();
 }
 
@@ -244,9 +236,9 @@ export async function uploadAvatar(networkSlug: string, file: File): Promise<voi
  * (`DELETE /networks/:slug/avatar`).
  */
 export async function deleteAvatar(networkSlug: string): Promise<void> {
-  const t = token();
-  if (t === null) return;
-  await apiDeleteNetworkAvatar(t, networkSlug);
+  const bearer = token();
+  if (bearer === null) return;
+  await apiDeleteNetworkAvatar(bearer, networkSlug);
   refetchUser();
 }
 
@@ -267,9 +259,9 @@ export async function deleteAvatar(networkSlug: string): Promise<void> {
  * silently storing it is exactly the failure #124 exists to end.
  */
 export async function updateNetworkPassword(networkSlug: string, password: string): Promise<void> {
-  const t = token();
-  if (t === null) return;
-  await apiPutNetworkPassword(t, networkSlug, password);
+  const bearer = token();
+  if (bearer === null) return;
+  await apiPutNetworkPassword(bearer, networkSlug, password);
   refetchUser();
 }
 
@@ -290,9 +282,9 @@ export async function updateNetworkPassword(networkSlug: string, password: strin
  * there is nothing left to revoke.
  */
 export async function deleteAccount(): Promise<void> {
-  const t = token();
-  if (t === null) return;
-  await apiDeleteAccount(t);
+  const bearer = token();
+  if (bearer === null) return;
+  await apiDeleteAccount(bearer);
   clearLocalAuth();
 }
 
@@ -311,13 +303,9 @@ export async function deleteAccount(): Promise<void> {
 // What both must say is the thing quit's copy is careful NOT to: this one does
 // not survive.
 
-const DELETE_BODY_USER =
-  "Erase your account and everything on it — networks, settings, scrollback — from the " +
-  "server, permanently. This is not quit: nothing is left to log back into.";
+const DELETE_BODY_USER = t("lifecycle.eraseAccountEverything");
 
-const DELETE_BODY_REGISTERED_VISITOR =
-  "Erase your registered nick and everything on it — networks, settings, scrollback — from " +
-  "the server, permanently. This is not quit: there is nothing left to identify back to.";
+const DELETE_BODY_REGISTERED_VISITOR = t("lifecycle.eraseRegisteredNick");
 
 /**
  * deleteAccountBody — the consequence of `delete account` for the current

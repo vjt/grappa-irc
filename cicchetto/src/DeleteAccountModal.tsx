@@ -1,5 +1,6 @@
 import { useNavigate } from "@solidjs/router";
 import { type Component, createEffect, createSignal, Show } from "solid-js";
+import { rich, t } from "./lib/i18n";
 import { deleteAccount } from "./lib/lifecycle";
 import { createOverlayLock } from "./lib/overlayScrollLock";
 
@@ -89,17 +90,17 @@ const DeleteAccountModal: Component<Props> = (props) => {
           class="delete-account-modal"
           role="dialog"
           aria-modal="true"
-          aria-label="delete account"
+          aria-label={t("deleteAccount.deleteAccount")}
           data-testid="delete-account-modal"
           tabIndex={-1}
           onClick={(e) => e.stopPropagation()}
         >
           <header class="delete-account-header">
-            <h2>delete account</h2>
+            <h2>{t("deleteAccount.deleteAccount")}</h2>
             <button
               type="button"
               class="delete-account-close"
-              aria-label="close delete account"
+              aria-label={t("deleteAccount.closeDeleteAccountAria")}
               data-testid="delete-account-close"
               onClick={props.onClose}
             >
@@ -108,12 +109,11 @@ const DeleteAccountModal: Component<Props> = (props) => {
           </header>
 
           <p class="delete-account-warning" role="alert">
-            this permanently deletes your account and ALL associated data — scrollback, settings,
-            sessions. it cannot be undone.
+            {t("deleteAccount.permanentlyDeletesAccount")}
           </p>
 
           <label class="delete-account-confirm-label">
-            type <strong>{props.confirmationText}</strong> to confirm:
+            {rich("deleteAccount.typeConfirm", { text: <strong>{props.confirmationText}</strong> })}
             <input
               type="text"
               class="delete-account-confirm-input"
@@ -139,7 +139,7 @@ const DeleteAccountModal: Component<Props> = (props) => {
               void onConfirm();
             }}
           >
-            delete my account forever
+            {t("deleteAccount.deleteMyAccount")}
           </button>
         </div>
       </div>

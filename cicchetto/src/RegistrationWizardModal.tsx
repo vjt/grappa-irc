@@ -12,6 +12,7 @@ import {
 } from "solid-js";
 import { casemappingForSlug } from "./lib/casemapping";
 import { friendlyError } from "./lib/friendlyError";
+import { rich, t } from "./lib/i18n";
 import { identifiedForNetwork } from "./lib/identity";
 import { networkBySlug, networkIdBySlug } from "./lib/networks";
 import { nickEquals } from "./lib/nickEquals";
@@ -136,7 +137,7 @@ const RegistrationWizardModal: Component = () => {
           const s = st();
           const tmpl = template();
           if (tmpl === null) {
-            setWizardError("This network doesn't support in-app registration.");
+            setWizardError(t("registrationWizard.networkDoesntSupport"));
             return;
           }
           const body =
@@ -197,8 +198,8 @@ const RegistrationWizardModal: Component = () => {
             if (isReg && st().step === STEP_VERIFY && !succeeded()) {
               setSucceeded(true);
               clearTimer();
-              const t = setTimeout(close, 1600);
-              onCleanup(() => clearTimeout(t));
+              const closing = setTimeout(close, 1600);
+              onCleanup(() => clearTimeout(closing));
             }
           }),
         );
@@ -207,18 +208,23 @@ const RegistrationWizardModal: Component = () => {
           const s = st();
           if (s.step === STEP_EMAIL) {
             if (!EMAIL_RE.test(s.email.trim())) {
-              setWizardError("Enter a valid email address.");
+              setWizardError(t("registrationWizard.enterValidEmail"));
               return;
             }
           } else if (s.step === STEP_PASSWORD) {
             const len = s.password.length;
             if (len < MIN_PASSWORD || len > MAX_PASSWORD) {
-              setWizardError(`Password must be ${MIN_PASSWORD}–${MAX_PASSWORD} characters.`);
+              setWizardError(
+                t("registrationWizard.passwordMustCharacters", {
+                  min: MIN_PASSWORD,
+                  max: MAX_PASSWORD,
+                }),
+              );
               return;
             }
           } else if (s.step === STEP_CODE) {
             if (s.code.trim() === "") {
-              setWizardError("Paste the confirmation code from your email.");
+              setWizardError(t("registrationWizard.pasteConfirmationCode"));
               return;
             }
           }
@@ -256,12 +262,12 @@ const RegistrationWizardModal: Component = () => {
                   <span class="registration-wizard-sigil" aria-hidden="true">
                     📝
                   </span>
-                  Register your nick
+                  {t("registrationWizard.registerNick")}
                 </h2>
                 <button
                   type="button"
                   class="modal-chrome-button registration-wizard-close"
-                  aria-label="close"
+                  aria-label={t("registrationWizard.closeAria")}
                   onClick={close}
                 >
                   ×
@@ -269,7 +275,7 @@ const RegistrationWizardModal: Component = () => {
               </header>
 
               <div class="registration-wizard-steps" aria-hidden="true">
-                Step {st().step} of {STEP_VERIFY}
+                {t("registrationWizard.step", { step: st().step, total: STEP_VERIFY })}
               </div>
 
               <div class="registration-wizard-body">
@@ -277,22 +283,22 @@ const RegistrationWizardModal: Component = () => {
                   {/* 1 — intro */}
                   <Match when={st().step === 1}>
                     <p class="registration-wizard-copy">
-                      Registering your nick reserves it so nobody else can use it, protects your
-                      identity, and unlocks registered-only channels on <b>{st().networkSlug}</b>.
+                      {rich("registrationWizard.registeringNickReserves", {
+                        network: <b>{st().networkSlug}</b>,
+                      })}
                     </p>
                     <p class="registration-wizard-copy muted">
-                      It takes a minute: we'll send your details to the network's NickServ, then you
-                      confirm with a code emailed to you.
+                      {t("registrationWizard.takesMinuteWell")}
                     </p>
                   </Match>
 
                   {/* 2 — email */}
                   <Match when={st().step === STEP_EMAIL}>
                     <label class="registration-wizard-label" for="registration-wizard-email">
-                      Email address
+                      {t("registrationWizard.emailAddress")}
                     </label>
                     <p class="registration-wizard-copy muted">
-                      NickServ emails your confirmation code here.
+                      {t("registrationWizard.nickservEmailsConfirmation")}
                     </p>
                     <input
                       id="registration-wizard-email"
@@ -303,7 +309,7 @@ const RegistrationWizardModal: Component = () => {
                       autocapitalize="none"
                       autocorrect="off"
                       spellcheck={false}
-                      placeholder="you@example.com"
+                      placeholder={t("registrationWizard.exampleComPlaceholder")}
                       value={st().email}
                       onInput={(e) => setWizardEmail(e.currentTarget.value)}
                       onKeyDown={enterAdvances}
@@ -313,11 +319,13 @@ const RegistrationWizardModal: Component = () => {
                   {/* 3 — password */}
                   <Match when={st().step === STEP_PASSWORD}>
                     <label class="registration-wizard-label" for="registration-wizard-password">
-                      Choose a password
+                      {t("registrationWizard.choosePassword")}
                     </label>
                     <p class="registration-wizard-copy muted">
-                      You'll use this to identify to NickServ from now on. {MIN_PASSWORD}–
-                      {MAX_PASSWORD} characters.
+                      {t("registrationWizard.youllUseIdentify", {
+                        min: MIN_PASSWORD,
+                        max: MAX_PASSWORD,
+                      })}
                     </p>
                     <input
                       id="registration-wizard-password"
@@ -328,7 +336,7 @@ const RegistrationWizardModal: Component = () => {
                       autocapitalize="none"
                       autocorrect="off"
                       spellcheck={false}
-                      placeholder="password"
+                      placeholder={t("registrationWizard.passwordPlaceholder")}
                       value={st().password}
                       onInput={(e) => setWizardPassword(e.currentTarget.value)}
                       onKeyDown={enterAdvances}
@@ -338,13 +346,12 @@ const RegistrationWizardModal: Component = () => {
                   {/* 4 — REGISTER sent; raw reply mirror + user-advance */}
                   <Match when={st().step === STEP_REGISTER}>
                     <p class="registration-wizard-copy">
-                      Sending your registration to NickServ. Read its reply below — it usually says
-                      to check your email.
+                      {t("registrationWizard.sendingRegistrationNickserv")}
                     </p>
                     <NoticeMirror lines={lines()} />
                     <Show when={timedOut()}>
                       <p class="registration-wizard-hint" data-testid="registration-wizard-timeout">
-                        No reply yet. Retry, or continue if you've received an email.
+                        {t("registrationWizard.noReplyYet")}
                       </p>
                     </Show>
                   </Match>
@@ -352,10 +359,10 @@ const RegistrationWizardModal: Component = () => {
                   {/* 5 — confirmation code */}
                   <Match when={st().step === STEP_CODE}>
                     <label class="registration-wizard-label" for="registration-wizard-code">
-                      Confirmation code
+                      {t("registrationWizard.confirmationCode")}
                     </label>
                     <p class="registration-wizard-copy muted">
-                      Check your email for a code from NickServ and paste it below.
+                      {t("registrationWizard.checkEmailCode")}
                     </p>
                     <input
                       id="registration-wizard-code"
@@ -366,7 +373,7 @@ const RegistrationWizardModal: Component = () => {
                       autocapitalize="none"
                       autocorrect="off"
                       spellcheck={false}
-                      placeholder="confirmation code"
+                      placeholder={t("registrationWizard.confirmationCodePlaceholder")}
                       value={st().code}
                       onInput={(e) => setWizardCode(e.currentTarget.value)}
                       onKeyDown={enterAdvances}
@@ -380,7 +387,7 @@ const RegistrationWizardModal: Component = () => {
                       fallback={
                         <>
                           <p class="registration-wizard-copy">
-                            Confirming your registration with NickServ…
+                            {t("registrationWizard.confirmingRegistrationNickserv")}
                           </p>
                           <NoticeMirror lines={lines()} />
                           <Show when={timedOut()}>
@@ -388,8 +395,7 @@ const RegistrationWizardModal: Component = () => {
                               class="registration-wizard-hint"
                               data-testid="registration-wizard-timeout"
                             >
-                              No confirmation yet. Retry, or finish verification via the emailed
-                              link.
+                              {t("registrationWizard.noConfirmationYet")}
                             </p>
                           </Show>
                         </>
@@ -400,7 +406,7 @@ const RegistrationWizardModal: Component = () => {
                         data-testid="registration-wizard-success"
                         role="status"
                       >
-                        🎉 Your nick is registered on {st().networkSlug}!
+                        {t("registrationWizard.nickRegistered", { network: st().networkSlug })}
                       </p>
                     </Show>
                   </Match>
@@ -433,7 +439,7 @@ const RegistrationWizardModal: Component = () => {
                     data-testid="registration-wizard-back"
                     onClick={wizardBack}
                   >
-                    Back
+                    {t("registrationWizard.back")}
                   </button>
                 </Show>
                 <Show when={st().step === STEP_REGISTER || st().step === STEP_VERIFY}>
@@ -444,7 +450,7 @@ const RegistrationWizardModal: Component = () => {
                     disabled={st().pending}
                     onClick={runSendStep}
                   >
-                    {st().pending ? "Sending…" : "Retry"}
+                    {st().pending ? t("registrationWizard.sending") : t("registrationWizard.retry")}
                   </button>
                 </Show>
                 <Show when={st().step !== STEP_VERIFY}>
@@ -454,7 +460,7 @@ const RegistrationWizardModal: Component = () => {
                     data-testid="registration-wizard-next"
                     onClick={onNext}
                   >
-                    Next
+                    {t("registrationWizard.next")}
                   </button>
                 </Show>
               </footer>
@@ -475,7 +481,9 @@ const NoticeMirror: Component<{ lines: { id: number; body: string | null }[] }> 
     <Show
       when={props.lines.length > 0}
       fallback={
-        <div class="registration-wizard-mirror-empty">(waiting for NickServ to reply…)</div>
+        <div class="registration-wizard-mirror-empty">
+          {t("registrationWizard.waitingNickservReply")}
+        </div>
       }
     >
       <For each={props.lines}>

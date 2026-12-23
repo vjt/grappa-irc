@@ -1,5 +1,6 @@
 import { type Component, For, Match, Show, Switch } from "solid-js";
 import type { RecoverStatus, RecoverStep } from "./lib/api";
+import { rich, t } from "./lib/i18n";
 import { createOverlayLock } from "./lib/overlayScrollLock";
 import { dismissRecover, recoverState } from "./lib/recoverProgress";
 
@@ -26,15 +27,15 @@ import { dismissRecover, recoverState } from "./lib/recoverProgress";
 // (`feedback_no_localized_strings_server_side`); the server ships the closed
 // `step` atom only.
 const STEP_LABEL: Record<RecoverStep, string> = {
-  identify: "Identifying to services",
+  identify: t("recover.identify"),
   // review-#4: on the recover (re-identify) path the server emits `register`
   // as the FINAL "+r confirmed" step (RecoverProgress.steps/2, the :succeeded
   // clause), NOT a fresh registration — so "Identity confirmed", not
   // "Registering your nick".
-  register: "Identity confirmed",
-  nick: "Reclaiming your nick",
-  recover: "Recovering your nick",
-  release: "Releasing the held nick",
+  register: t("recover.register"),
+  nick: t("recover.nick"),
+  recover: t("recover.recover"),
+  release: t("recover.release"),
 };
 
 // Status indicator glyph. Running = a spinner-ish ellipsis; ok/failed are the
@@ -57,13 +58,13 @@ const STATUS_GLYPH: Record<RecoverStatus, string> = {
 function reasonCopy(reason: string | null): string {
   switch (reason) {
     case "wrong_password":
-      return "The password didn't match — recovery was refused.";
+      return t("recover.wrongPassword");
     case "nick_unavailable":
-      return "Your nick isn't available to recover right now.";
+      return t("recover.nickUnavailable");
     case "services_declined":
-      return "The network's services declined the recovery.";
+      return t("recover.servicesDeclined");
     default:
-      return "Recovery couldn't be completed. Try again.";
+      return t("recover.recoveryCouldntCompleted");
   }
 }
 
@@ -100,12 +101,12 @@ const RecoverModal: Component = () => {
                 <span class="recover-modal-sigil" aria-hidden="true">
                   🔑
                 </span>
-                Recover your identity
+                {t("recover.recoverIdentity")}
               </h2>
               <button
                 type="button"
                 class="modal-chrome-button recover-modal-close"
-                aria-label="close"
+                aria-label={t("recover.closeAria")}
                 onClick={close}
               >
                 ×
@@ -114,7 +115,9 @@ const RecoverModal: Component = () => {
 
             <div class="recover-modal-body">
               <p class="recover-modal-copy muted">
-                Recovering your registered identity on <b>{st().networkSlug}</b>.
+                {rich("recover.recoveringRegisteredIdentity", {
+                  network: <b>{st().networkSlug}</b>,
+                })}
               </p>
 
               <ul class="recover-modal-steps">
@@ -147,7 +150,7 @@ const RecoverModal: Component = () => {
                     data-testid="recover-modal-success"
                     role="status"
                   >
-                    🎉 Your identity is recovered on {st().networkSlug}!
+                    {t("recover.identityRecovered", { network: st().networkSlug })}
                   </p>
                 </Match>
                 <Match when={st().outcome === "failed"}>
@@ -165,7 +168,7 @@ const RecoverModal: Component = () => {
                 data-testid="recover-modal-dismiss"
                 onClick={close}
               >
-                {st().outcome === null ? "Close" : "Done"}
+                {st().outcome === null ? t("recover.close") : t("recover.done")}
               </button>
             </footer>
           </div>
