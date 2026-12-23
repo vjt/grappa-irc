@@ -1228,7 +1228,7 @@ msgstr "écrire dans {channel}"
 #, python-brace-format
 msgctxt "composePlaceholder.messageNick"
 msgid "message {nick}"
-msgstr ""
+msgstr "écrire à {nick}"
 
 #: src/lib/windowClose.ts
 msgctxt "windowClose.leaveChannel"
