@@ -138,6 +138,8 @@ function newHeader(language: string, count: number): string {
   if (count !== 2) {
     throw new Error(`${language}: write the header with its Plural-Forms by hand, then run again`);
   }
+  // The template has no language: it gets the rule of English.
+  const zeroIsOne = new Intl.PluralRules(language || "en").select(0) === "one";
   return [
     'msgid ""',
     'msgstr ""',
@@ -145,7 +147,7 @@ function newHeader(language: string, count: number): string {
     '"MIME-Version: 1.0\\n"',
     '"Content-Type: text/plain; charset=UTF-8\\n"',
     '"Content-Transfer-Encoding: 8bit\\n"',
-    `"Plural-Forms: nplurals=2; plural=${language === "fr" ? "n > 1" : "n != 1"};\\n"`,
+    `"Plural-Forms: nplurals=2; plural=${zeroIsOne ? "n > 1" : "n != 1"};\\n"`,
   ].join("\n");
 }
 
@@ -175,9 +177,13 @@ export function updatePo(
     const now = formsOfEnglish(text);
     const wanted = now.length === 1 ? 1 : count;
     const was = old.get(key);
-    const translated = was?.forms.length === wanted && was.forms.some((form) => form !== "");
-    const forms = translated ? was.forms : Array.from({ length: wanted }, () => "");
-    const changed = translated && !same(was.english, now);
+    const translated = was?.forms.some((form) => form !== "") === true;
+    const fits = was?.forms.length === wanted;
+    // A text that gained or lost its plural keeps the last form, the most general.
+    const forms = fits
+      ? was.forms
+      : Array.from({ length: wanted }, () => was?.forms.at(-1) ?? "");
+    const changed = translated && !(fits && same(was.english, now));
     const fuzzy = translated && (changed || was.fuzzy);
     // Changed twice: the translation still comes from the first English.
     const before =
