@@ -828,3 +828,60 @@ is REST, which is PR-B.
 deadline, `NetworkFailure`, the 157 `fetch` sites, and the plain PRIVMSG send
 (`api.sendMessage`), which locks the composer the same way when its POST
 stalls. HomePane's swallowed `/links` / `/recover` catches stay with #2726.
+<!-- entry #362-s0 -->
+
+---
+
+## 2026-12-23 — #362, slice 0: the texts of cic come from a catalogue, and the page waits for its language
+
+**What there is now.** `lib/i18n.ts` gives a text by key, with `t` for a string
+and `rich` for components inside a sentence. English is TypeScript
+(`src/locales/en/`), so a wrong key or a wrong hole does not compile. The other
+languages are `.po` files, compiled by a Vite plugin, one chunk each. Plurals
+and numbers come from `Intl`. There is no library. The login, the install page
+and the connecting messages are translated; the other screens follow, a slice
+at a time.
+
+**The module awaits its language at the top level.** A constant in any module
+may then hold a text (`CONNECTING_MESSAGES` is one), and no page starts in
+English and changes. The language of a page is fixed: another language is
+another start of the page. What it costs:
+
+- English is in the main chunk and awaits nothing.
+- Another language delays the first paint of a first visit by the download of
+  its chunk: 1,424 bytes gzip for the 41 Italian texts of this slice. It grows
+  with the catalogue. **There is no timeout, on purpose**: a page that gives up
+  waiting is a page in two languages. A chunk that FAILS gives an English page,
+  with `lang="en"` and a warning in the console.
+- The main chunk goes from 300.00 to 300.99 kB gzip, as Vite prints it.
+- vitest cannot show the order in which built files run, so `i18nBuild.test.ts`
+  builds a real bundle and runs it. Without the `await` it is red.
+
+**`auto` gives a language only when its catalogue is complete.** The list is
+`COMPLETE` in `lib/i18n.ts`, and today it is English alone: an Italian browser
+sees no change until Italian is finished. A language stored under
+`cicchetto.language` wins, and nothing writes that key yet.
+
+**The build refuses what would show wrong, and only counts what is not done.**
+Other holes than the English, a wrong number of plural forms, a duplicate key
+or an unreadable file stop it. A text that is missing, fuzzy or made from an
+English that has changed since is listed in the build output and shown in
+English. So a new English text never blocks anybody, and for the same reason no
+test asks that `it.po` be complete.
+
+**Three nets hold the line on new texts in the code.**
+
+1. biome's `noJsxLiterals`, for the text between two tags. The files not done
+   yet are the last override of `biome.json` (74), and that list only shrinks.
+2. The stage "raw texts" of `run check`: readable attributes and strings of two
+   words or more, pinned per file (1,442 in 190 files). The pins hold technical
+   strings too. The slice that opens a file sorts them out.
+3. A pseudo-language in the browser, for what no rule can see: a single word in
+   code. The spec answers the request for the Italian chunk with English in
+   which no letter is plain and each word is 40 % longer. Nothing of it is in
+   the client. When the request is not caught, real Italian shows and the spec
+   is red.
+
+**The service worker cannot import this module.** It is a separate build
+without the plugin, and the import fails it on the `.po`. The texts of the
+notifications need another way in, in their own slice.
