@@ -16,6 +16,13 @@
 // Titles with `@webkit` run on the iPhone project, the others on chromium.
 
 import { expect, type Page, test } from "@playwright/test";
+import {
+  adminFactValue,
+  adminLogin,
+  adminSessionRowKey,
+  openAdminSessionDetail,
+  openAdminSessionsTab,
+} from "../fixtures/cicchettoPage";
 import { answerFetchInPage, type FetchAnswer } from "../fixtures/fetchInPage";
 import {
   ANDROID_UA,
@@ -25,6 +32,7 @@ import {
   refuseInstall,
 } from "../fixtures/installPage";
 import { expectAllPseudo, speakPseudo } from "../fixtures/pseudo";
+import { getSeededAdmin, getSeededVjt } from "../fixtures/seedData";
 
 // `BOOT_FETCH_TIMEOUT_MS` in `src/lib/bootTimeout.ts`, which the runner has not.
 const BOOT_FETCH_TIMEOUT_MS = 8_000;
@@ -217,5 +225,32 @@ for (const tag of ["", "@webkit "]) {
         await expectAllPseudo(page, SPLASH, BRAND);
       });
     });
+  });
+}
+
+// The page around them is still English (slice 14), so not `expectAllPseudo`:
+// only the two values, an age and a size, which come from the modules that every
+// screen shares.
+for (const tag of ["", "@webkit "]) {
+  test(`${tag}issue 362 — the pseudo-language in an age and a size of the admin pages`, async ({
+    page,
+  }) => {
+    await speakPseudo(page);
+    await adminLogin(page, getSeededAdmin());
+    // The account itself has no language, so the page announces that it changed
+    // elsewhere. On a phone that banner lies over the ☰, like every other one.
+    const banner = page.locator('.error-banner[data-source="language-changed"]');
+    await banner.locator(".error-banner-dismiss").click();
+    await expect(banner).toHaveCount(0);
+    await openAdminSessionsTab(page);
+    const { id } = JSON.parse(getSeededVjt().subjectJson) as { id: string };
+    const key = await adminSessionRowKey(page, "user", id);
+
+    const age = page.getByTestId(`admin-session-last-seen-${key}`);
+    await expect(age).toHaveText(/^\[\d+[^\sa-zA-Z\d]~+\]$/);
+    expect(await age.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+
+    const memory = await adminFactValue(await openAdminSessionDetail(page, key), "memory");
+    expect(memory).toMatch(/^\d+ \[[^\sa-zA-Z\d]{2}~+\]$/);
   });
 }
