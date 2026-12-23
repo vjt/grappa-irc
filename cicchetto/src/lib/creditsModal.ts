@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import { t } from "./i18n";
 import { moduleRoot } from "./moduleRoot";
 
 // #1773 — the credits easter egg's open/close state, plus the one preference
@@ -19,7 +20,7 @@ import { moduleRoot } from "./moduleRoot";
 // actually annoys.
 
 /** The affordance's name, declared once beside the signal that opens it. */
-export const CREDITS_LABEL = "credits";
+export const CREDITS_LABEL = t("credits.credits");
 
 const exports_ = moduleRoot(() => {
   const [creditsModalOpen, setCreditsModalOpen] = createSignal(false);

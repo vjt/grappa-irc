@@ -877,6 +877,102 @@ msgctxt "command.unknownCommand"
 msgid "unknown command: /{command}"
 msgstr "commande inconnue : /{command}"
 
+#: src/CreditsModal.tsx
+msgctxt "credits.versionUnknown"
+msgid "version unknown"
+msgstr "version inconnue"
+
+#: src/CreditsModal.tsx
+msgctxt "credits.creditsAria"
+msgid "credits"
+msgstr "crédits"
+
+#: src/CreditsModal.tsx
+msgctxt "credits.unmuteCreditsMusicAria"
+msgid "unmute credits music"
+msgstr "remettre la musique des crédits"
+
+#: src/CreditsModal.tsx
+msgctxt "credits.muteCreditsMusicAria"
+msgid "mute credits music"
+msgstr "couper la musique des crédits"
+
+#: src/CreditsModal.tsx
+msgctxt "credits.closeCreditsAria"
+msgid "close credits"
+msgstr "fermer les crédits"
+
+#: src/CreditsModal.tsx
+msgctxt "credits.fastForwardCreditsAria"
+msgid "fast forward the credits"
+msgstr "avance rapide des crédits"
+
+#: src/CreditsModal.tsx
+msgctxt "credits.noBuildSha"
+msgid "no build sha"
+msgstr "build sans hash"
+
+#: src/CreditsModal.tsx
+msgctxt "credits.contributors"
+msgid "contributors"
+msgstr "contributeurs"
+
+#: src/CreditsModal.tsx
+msgctxt "credits.buildCarriesNo"
+msgid "this build carries no history"
+msgstr "ce build ne contient pas l'historique des commits"
+
+#: src/CreditsModal.tsx
+msgctxt "credits.specialThanks"
+msgid "special thanks"
+msgstr "remerciements"
+
+#: src/CreditsModal.tsx
+msgctxt "credits.alwaysIrcBouncer"
+msgid "an always-on IRC bouncer, and a client that looks like irssi"
+msgstr "un bouncer IRC toujours connecté, et un client qui ressemble à irssi"
+
+#: src/CrtSplash.tsx
+msgctxt "crt.fetchingMyInfo"
+msgid "fetching my info"
+msgstr "récupération de vos données"
+
+#: src/CrtSplash.tsx
+msgctxt "crt.fetchingNetworks"
+msgid "fetching networks"
+msgstr "récupération des réseaux"
+
+#: src/CrtSplash.tsx
+msgctxt "crt.fetchingChannels"
+msgid "fetching channels"
+msgstr "récupération des canaux"
+
+#: src/CrtSplash.tsx
+msgctxt "crt.loadingGrappaAria"
+msgid "Loading Grappa"
+msgstr "Chargement de Grappa"
+
+#: src/CrtSplash.tsx
+msgctxt "crt.done"
+msgid "done"
+msgstr "terminé"
+
+#: src/CrtSplash.tsx
+msgctxt "crt.loading"
+msgid "LOADING"
+msgstr "CHARGEMENT"
+
+#: src/lib/creditsModal.ts
+msgctxt "credits.credits"
+msgid "credits"
+msgstr "crédits"
+
+#. The button that ends the credits.
+#: src/lib/creditsFinale.ts
+msgctxt "credits.clickClose"
+msgid "click here to close"
+msgstr "cliquez ici pour fermer"
+
 #: src/BannerSlot.tsx
 msgctxt "bannerSlot.dismissNotificationAria"
 msgid "Dismiss notification"
@@ -3993,6 +4089,11 @@ msgid "type {text} to confirm:"
 msgstr "tapez {text} pour confirmer :"
 
 #: src/DeleteAccountModal.tsx
+msgctxt "deleteAccount.deleteFailed"
+msgid "delete_failed"
+msgstr "impossible de supprimer le compte"
+
+#: src/DeleteAccountModal.tsx
 msgctxt "deleteAccount.deleteMyAccount"
 msgid "delete my account forever"
 msgstr "supprimer mon compte pour toujours"
@@ -4427,6 +4528,334 @@ msgstr "Connexion par clé d'accès annulée"
 msgctxt "share.openAnotherDevice"
 msgid "open on another device"
 msgstr "ouvrir sur un autre appareil"
+
+#: src/ConfirmModal.tsx
+#, python-brace-format
+msgctxt "confirm.removeAria"
+msgid "Remove {name}"
+msgstr "Retirer {name}"
+
+#: src/ConfirmModal.tsx
+#, python-brace-format
+msgctxt "confirm.playAria"
+msgid "Play {name}"
+msgstr "Lire {name}"
+
+#: src/ConfirmModal.tsx
+msgctxt "confirm.cancel"
+msgid "Cancel"
+msgstr "Annuler"
+
+#: src/DropUploadZone.tsx
+msgctxt "dropUploadZone.dropUpload"
+msgid "Drop to upload"
+msgstr "Déposez pour envoyer"
+
+#: src/MediaViewerModal.tsx
+#, python-brace-format
+msgctxt "mediaViewer.showingFirstKib"
+msgid "showing the first {n} KiB of this file — \"open in browser\" for the whole thing"
+msgstr "voici les {n} premiers Kio de ce fichier : pour tout voir, « ouvrir dans le navigateur »"
+
+#: src/MediaViewerModal.tsx
+msgctxt "mediaViewer.loadingMediaAria"
+msgid "Loading media"
+msgstr "Chargement du fichier"
+
+#: src/MediaViewerModal.tsx
+msgctxt "mediaViewer.failedLoadTry"
+msgid "failed to load — try \"open in browser\""
+msgstr "échec du chargement : essayez « ouvrir dans le navigateur »"
+
+#: src/MediaViewerModal.tsx
+msgctxt "mediaViewer.goneServerNo"
+msgid "gone — the server has no file at this link (expired or removed)"
+msgstr "disparu : le serveur n'a plus de fichier à ce lien (expiré ou retiré)"
+
+#: src/MediaViewerModal.tsx
+#, python-brace-format
+msgctxt "mediaViewer.copiedFirstKib"
+msgid "copied the first {n} KiB — the rest was never fetched; \"open in browser\" for all of it"
+msgstr "les {n} premiers Kio sont copiés, le reste n'a jamais été récupéré : pour tout avoir, « ouvrir dans le navigateur »"
+
+#: src/MediaViewerModal.tsx
+msgctxt "mediaViewer.copiedSource"
+msgid "copied the source"
+msgstr "source copiée"
+
+#: src/MediaViewerModal.tsx
+msgctxt "mediaViewer.closeMediaViewerAria"
+msgid "Close media viewer backdrop"
+msgstr "Fermer la visionneuse en touchant le fond"
+
+#: src/MediaViewerModal.tsx
+msgctxt "mediaViewer.mediaViewerAria"
+msgid "Media viewer"
+msgstr "Visionneuse"
+
+#: src/MediaViewerModal.tsx
+msgctxt "mediaViewer.copy"
+msgid "copy"
+msgstr "copier"
+
+#: src/MediaViewerModal.tsx
+msgctxt "mediaViewer.openBrowser"
+msgid "open in browser"
+msgstr "ouvrir dans le navigateur"
+
+#: src/MediaViewerModal.tsx
+msgctxt "mediaViewer.share"
+msgid "share"
+msgstr "partager"
+
+#: src/MediaViewerModal.tsx
+msgctxt "mediaViewer.closeMediaViewerAria2"
+msgid "Close media viewer"
+msgstr "Fermer la visionneuse"
+
+#: src/lib/mediaShare.ts
+msgctxt "mediaShare.fileCouldNot"
+msgid "this file could not be shared — share again to send the link"
+msgstr "ce fichier n'a pas pu être partagé : partagez de nouveau pour envoyer le lien"
+
+#: src/lib/pasteRoute.ts
+msgctxt "pasteRoute.uploadTxt"
+msgid "Upload as .txt"
+msgstr "Envoyer en .txt"
+
+#: src/lib/pasteRoute.ts
+#, python-brace-format
+msgctxt "pasteRoute.confirmTitle"
+msgid "Paste as {n} message?"
+msgid_plural "Paste as {n} messages?"
+msgstr[0] "Coller en {n} message ?"
+msgstr[1] "Coller en {n} messages ?"
+
+#: src/lib/pasteRoute.ts
+#, python-brace-format
+msgctxt "pasteRoute.confirmBody"
+msgid "This paste will be sent to {channel} as {n} separate messages. Sending can flood it with a burst — or send it as one text file instead."
+msgstr "Ce texte partira vers {channel} en {n} messages séparés. Une telle rafale peut passer pour un flood : vous pouvez aussi l'envoyer en un seul fichier texte."
+
+#: src/lib/pasteRoute.ts
+msgctxt "pasteRoute.confirm"
+msgid "Paste"
+msgstr "Coller"
+
+#: src/lib/pasteRoute.ts
+msgctxt "pasteRoute.overLimitTitle"
+msgid "Too many messages to send"
+msgstr "Trop de messages à envoyer"
+
+#: src/lib/pasteRoute.ts
+#, python-brace-format
+msgctxt "pasteRoute.overLimitBody"
+msgid "This paste would be {n} separate messages to {channel} — more than the {max} a burst may be. Upload it as a text file instead and post the link."
+msgstr "Ce texte ferait {n} messages séparés dans {channel}, plus que les {max} qu'on peut envoyer d'un coup. Envoyez-le comme fichier texte et publiez le lien."
+
+#: src/lib/shareTargetOutcome.ts
+msgctxt "shareTargetOutcome.sharedFileHad"
+msgid "Shared file had nowhere to go — open a channel or a query, then share again."
+msgstr "Aucune destination pour le fichier partagé : ouvrez un canal ou un privé, puis partagez de nouveau."
+
+#: src/lib/shareTargetOutcome.ts
+msgctxt "shareTargetOutcome.nothingShareCould"
+msgid "Nothing in that share could be uploaded."
+msgstr "Rien dans ce partage ne peut être envoyé."
+
+#: src/lib/shareTargetOutcome.ts
+msgctxt "shareTargetOutcome.sharedFileDropped"
+msgid "Shared file was dropped when another dialog took over — share it again."
+msgstr "Le fichier partagé a été perdu quand une autre boîte de dialogue s'est ouverte : partagez-le de nouveau."
+
+#: src/lib/uploadOrchestrator.ts
+#, python-brace-format
+msgctxt "uploadOrchestrator.unsupportedFileType"
+msgid "Unsupported file type — supported: {types}."
+msgstr "Type de fichier non pris en charge. Types acceptés : {types}."
+
+#. {option} is videoProcessing.shrinkVideosBefore
+#: src/lib/uploadOrchestrator.ts
+#, python-brace-format
+msgctxt "uploadOrchestrator.tickWhenSending"
+msgid "Tick \"{option}\" when sending to compress it first."
+msgstr "Pour réduire d'abord la vidéo, cochez « {option} » au moment de l'envoi."
+
+#. {option} is videoProcessing.shrinkVideosBefore
+#: src/lib/uploadOrchestrator.ts
+#, python-brace-format
+msgctxt "uploadOrchestrator.turnSettingsCompress"
+msgid "Turn on \"{option}\" in Settings to compress it first."
+msgstr "Pour réduire d'abord la vidéo, activez « {option} » dans les Paramètres."
+
+#: src/lib/uploadOrchestrator.ts
+#, python-brace-format
+msgctxt "uploadOrchestrator.fileTooLarge"
+msgid "File is too large (max {size})."
+msgstr "Fichier trop volumineux (maximum {size})."
+
+#: src/lib/uploadOrchestrator.ts
+msgctxt "uploadOrchestrator.fileCouldNot"
+msgid "The file could not be sent. Try again."
+msgstr "Le fichier n'a pas pu être envoyé. Réessayez."
+
+#: src/lib/uploadOrchestrator.ts
+#, python-brace-format
+msgctxt "uploadOrchestrator.videoTooLong"
+msgid "Video too long (max {time})."
+msgstr "Vidéo trop longue (maximum {time})."
+
+#: src/lib/uploadOrchestrator.ts
+#, python-brace-format
+msgctxt "uploadOrchestrator.videoProcessingFailed"
+msgid "Video processing failed ({reason}); the original is too large (max {size})."
+msgstr "Échec du traitement de la vidéo ({reason}) ; l'original est trop lourd (maximum {size})."
+
+#: src/lib/uploadOrchestrator.ts
+#, python-brace-format
+msgctxt "uploadOrchestrator.previewNotSupported"
+msgid "{size} · preview not supported"
+msgstr "{size} · pas d'aperçu"
+
+#: src/lib/uploadOrchestrator.ts
+msgctxt "uploadOrchestrator.encryptedChatSends"
+msgid "an encrypted chat sends text only: the upload host would keep this file unencrypted"
+msgstr "dans une discussion chiffrée, on ne peut envoyer que du texte : l'hébergeur garderait ce fichier en clair"
+
+#: src/lib/uploadOrchestrator.ts
+#, python-brace-format
+msgctxt "uploadOrchestrator.send"
+msgid "Send to {channel}?"
+msgstr "Envoyer dans {channel} ?"
+
+#: src/lib/uploadOrchestrator.ts
+msgctxt "uploadOrchestrator.eachFileBelow"
+msgid "Each file below is uploaded and its link is posted there. This cannot be taken back."
+msgstr "Chaque fichier ci-dessous sera envoyé et son lien publié dans cette conversation. C'est irréversible."
+
+#: src/lib/uploadOrchestrator.ts
+msgctxt "uploadOrchestrator.send2"
+msgid "Send"
+msgstr "Envoyer"
+
+#: src/lib/uploadOrchestrator.ts
+msgctxt "uploadOrchestrator.choice"
+msgid "Delete after"
+msgstr "Supprimer après"
+
+#: src/lib/videoProcessing.ts
+msgctxt "videoProcessing.shrinkVideosBefore"
+msgid "Shrink videos before sending"
+msgstr "Réduire les vidéos avant l'envoi"
+
+#: src/AudioMiniPlayer.tsx
+msgctxt "audioMiniPlayer.pauseAria"
+msgid "pause"
+msgstr "pause"
+
+#: src/AudioMiniPlayer.tsx
+msgctxt "audioMiniPlayer.playAria"
+msgid "play"
+msgstr "lecture"
+
+#: src/AudioMiniPlayer.tsx
+msgctxt "audioMiniPlayer.live"
+msgid "live"
+msgstr "en direct"
+
+#: src/AudioMiniPlayer.tsx
+msgctxt "audioMiniPlayer.seekAria"
+msgid "seek"
+msgstr "position"
+
+#: src/AudioMiniPlayer.tsx
+msgctxt "audioMiniPlayer.shareAria"
+msgid "share"
+msgstr "partager"
+
+#: src/AudioMiniPlayer.tsx
+msgctxt "audioMiniPlayer.hidePlayerKeepAria"
+msgid "hide player, keep playing"
+msgstr "masquer le lecteur sans arrêter la lecture"
+
+#: src/AudioMiniPlayer.tsx
+msgctxt "audioMiniPlayer.closeAria"
+msgid "close"
+msgstr "fermer"
+
+#: src/RailRadio.tsx
+msgctxt "railRadio.hiFi"
+msgid "[hi-fi]"
+msgstr "[hi-fi]"
+
+#: src/RailRadio.tsx
+#, python-brace-format
+msgctxt "railRadio.showPlayerAria"
+msgid "show player — {station}"
+msgstr "afficher le lecteur : {station}"
+
+#: src/RailRadio.tsx
+msgctxt "railRadio.stopRadioAria"
+msgid "stop radio"
+msgstr "arrêter la radio"
+
+#: src/RailRadio.tsx
+msgctxt "railRadio.closeRadioPickerAria"
+msgid "close radio picker"
+msgstr "fermer le choix de la radio"
+
+#: src/RailRadio.tsx
+msgctxt "railRadio.radio"
+msgid "radio"
+msgstr "radio"
+
+#: src/lib/audioPlayer.ts
+msgctxt "audioPlayer.aborted"
+msgid "playback was stopped before it started"
+msgstr "la lecture a été arrêtée avant de commencer"
+
+#: src/lib/audioPlayer.ts
+msgctxt "audioPlayer.network"
+msgid "connection lost"
+msgstr "connexion perdue"
+
+#: src/lib/audioPlayer.ts
+msgctxt "audioPlayer.decode"
+msgid "the audio stream is corrupted"
+msgstr "le flux audio est corrompu"
+
+#: src/lib/audioPlayer.ts
+msgctxt "audioPlayer.unsupported"
+msgid "this browser cannot play this source"
+msgstr "ce navigateur ne peut pas lire cette source"
+
+#: src/lib/audioPlayer.ts
+msgctxt "audioPlayer.unknown"
+msgid "playback failed"
+msgstr "échec de la lecture"
+
+#: src/lib/commands/radio.ts
+msgctxt "cmdRadio.npNothingPlaying"
+msgid "/np: nothing is playing — tune a station from the radio picker first"
+msgstr "/np : rien n'est en cours de lecture. Choisissez d'abord une station de radio"
+
+#: src/lib/commands/radio.ts
+#, python-brace-format
+msgctxt "cmdRadio.npPublishesNo"
+msgid "/np: {station} publishes no track information"
+msgstr "/np : {station} ne publie pas d'informations sur ses titres"
+
+#: src/lib/commands/radio.ts
+#, python-brace-format
+msgctxt "cmdRadio.npNoTrack"
+msgid "/np: no track from {station} yet — its feed has not answered"
+msgstr "/np : pas encore de titre de {station}, son flux n'a pas répondu"
+
+#: src/lib/commands/radio.ts
+#, python-brace-format
+msgctxt "cmdRadio.npLastTrack"
+msgid "/np: the last track from {station} is over {n} minutes old — not sending it"
+msgstr "/np : le dernier titre de {station} date de plus de {n} minutes, il n'est pas envoyé"
 
 #: src/lib/autoAwayLadder.ts
 msgctxt "autoAwayLadder.off"

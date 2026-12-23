@@ -65,7 +65,7 @@ const DeleteAccountModal: Component<Props> = (props) => {
       await deleteAccount();
       navigate("/login", { replace: true });
     } catch (err) {
-      const code = err instanceof Error ? err.message : "delete_failed";
+      const code = err instanceof Error ? err.message : t("deleteAccount.deleteFailed");
       setError(code);
       setBusy(false);
     }

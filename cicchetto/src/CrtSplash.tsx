@@ -1,4 +1,5 @@
 import { type Component, For, Show } from "solid-js";
+import { t } from "./lib/i18n";
 import { channelsBySlug, networks, user } from "./lib/networks";
 
 // #134 — retro CRT splash / loading screen.
@@ -57,9 +58,9 @@ type BootStage = {
 };
 
 const STAGES: readonly BootStage[] = [
-  { id: "me", label: "fetching my info", done: () => !!user() },
-  { id: "networks", label: "fetching networks", done: () => networks() !== undefined },
-  { id: "channels", label: "fetching channels", done: () => channelsBySlug() !== undefined },
+  { id: "me", label: t("crt.fetchingMyInfo"), done: () => !!user() },
+  { id: "networks", label: t("crt.fetchingNetworks"), done: () => networks() !== undefined },
+  { id: "channels", label: t("crt.fetchingChannels"), done: () => channelsBySlug() !== undefined },
 ];
 
 const CrtSplash: Component = () => {
@@ -72,7 +73,7 @@ const CrtSplash: Component = () => {
         data-testid="crt-splash"
         role="status"
         aria-live="polite"
-        aria-label="Loading Grappa"
+        aria-label={t("crt.loadingGrappaAria")}
       >
         <div class="crt-splash-screen">
           {/* Boot text + blinking cursor live above the scanline /
@@ -93,16 +94,16 @@ const CrtSplash: Component = () => {
                     data-stage={stage.id}
                     data-done={stage.done() ? "true" : "false"}
                   >
-                    {stage.label}...
+                    {`${stage.label}...`}
                     <Show when={stage.done()}>
-                      <span class="crt-splash-stage-done">{" done"}</span>
+                      <span class="crt-splash-stage-done">{` ${t("crt.done")}`}</span>
                     </Show>
                   </li>
                 )}
               </For>
             </ul>
             <p class="crt-splash-status">
-              <span class="crt-splash-loading-text">LOADING</span>
+              <span class="crt-splash-loading-text">{t("crt.loading")}</span>
               <span class="crt-splash-cursor" aria-hidden="true">
                 █
               </span>

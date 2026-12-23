@@ -18,6 +18,7 @@
 // keeps playing on top of the new identity's shell.
 
 import { createSignal } from "solid-js";
+import { t } from "./i18n";
 import { identityScopedStore } from "./identityScopedStore";
 import { createToastQueue } from "./toasts";
 
@@ -66,15 +67,15 @@ const FAILURE_BY_CODE: Readonly<Record<number, AudioFailure>> = {
 export function audioFailureLabel(failure: AudioFailure): string {
   switch (failure) {
     case "aborted":
-      return "playback was stopped before it started";
+      return t("audioPlayer.aborted");
     case "network":
-      return "connection lost";
+      return t("audioPlayer.network");
     case "decode":
-      return "the audio stream is corrupted";
+      return t("audioPlayer.decode");
     case "unsupported":
-      return "this browser cannot play this source";
+      return t("audioPlayer.unsupported");
     case "unknown":
-      return "playback failed";
+      return t("audioPlayer.unknown");
   }
 }
 

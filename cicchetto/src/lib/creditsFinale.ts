@@ -1,3 +1,5 @@
+import { t } from "./i18n";
+
 // #1931 — the credits' ENDING: what is shown once the prose deck has dealt
 // every set it has.
 //
@@ -34,7 +36,7 @@ export const CREDITS_HEART = "<3";
 export const CREDITS_FINALE_LINE = "and that's the whole of the wire, folks.";
 
 /** What the finale's own close control says. */
-export const CREDITS_CLOSE_LABEL = "click here to close";
+export const CREDITS_CLOSE_LABEL = t("credits.clickClose");
 
 /**
  * "The Conscience of a Hacker" — The Mentor (Loyd Blankenship), *Phrack*

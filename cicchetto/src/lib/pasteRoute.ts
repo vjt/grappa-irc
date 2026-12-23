@@ -3,6 +3,7 @@ import { getDraft, isDraining, sentEncrypted, setDraft } from "./compose";
 import { placeCaretInView } from "./composeCaret";
 import { requestConfirm } from "./confirmDialog";
 import { dropUpload } from "./dropUpload";
+import { t } from "./i18n";
 import { classifyPaste, PASTE_HARD_MESSAGE_LIMIT, pastedMessageCount } from "./pasteFlood";
 import { categoryOf } from "./uploadCategory";
 
@@ -81,7 +82,7 @@ export function insertPastedText(
 // it is the affirmative, because the paste door is gone — same verb, same
 // label, so the two arms read as one action and not two.
 export const PASTE_UPLOAD_FILENAME = "paste.txt";
-export const PASTE_UPLOAD_LABEL = "Upload as .txt";
+export const PASTE_UPLOAD_LABEL = t("pasteRoute.uploadTxt");
 
 // #1256 — declare the encoding. `text` is a JS string and the File
 // constructor encodes USVString parts as UTF-8 by specification, so this
@@ -233,12 +234,12 @@ function routeGuardedText(
         // #816 — quote MESSAGES, not lines. The operator is authorising wire
         // frames, and that is what the send path will produce; a line count
         // would over-state it for any block containing a blank line.
-        title: `Paste as ${messages} messages?`,
+        title: t("pasteRoute.confirmTitle", { n: `${messages}` }),
         // Target-neutral copy: `channelName` is a nick on a query (DM)
         // window, so "flood the channel" would misdescribe a DM. "it" carries
         // both.
-        body: `This paste will be sent to ${channelName} as ${messages} separate messages. Sending can flood it with a burst — or send it as one text file instead.`,
-        confirmLabel: "Paste",
+        body: t("pasteRoute.confirmBody", { channel: channelName, n: `${messages}` }),
+        confirmLabel: t("pasteRoute.confirm"),
         onConfirm: () => insertPastedText(ta, networkSlug, channelName, text),
         // The third door, offered BEFORE any refusal: an operator who reads
         // "4 separate messages" and thinks better of it can post one link
@@ -256,10 +257,14 @@ function routeGuardedText(
     case "over-limit":
       e.preventDefault();
       requestConfirm({
-        title: `Too many messages to send`,
+        title: t("pasteRoute.overLimitTitle"),
         // Both numbers: what they pasted and where the ceiling is. "Too many"
         // without the limit leaves the operator guessing what would fit.
-        body: `This paste would be ${messages} separate messages to ${channelName} — more than the ${PASTE_HARD_MESSAGE_LIMIT} a burst may be. Upload it as a text file instead and post the link.`,
+        body: t("pasteRoute.overLimitBody", {
+          n: `${messages}`,
+          channel: channelName,
+          max: PASTE_HARD_MESSAGE_LIMIT,
+        }),
         confirmLabel: PASTE_UPLOAD_LABEL,
         onConfirm: () => uploadPastedText(text, networkSlug, channelName),
         // No third door here: the paste door is what the cap closed, so

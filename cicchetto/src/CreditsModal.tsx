@@ -31,6 +31,7 @@ import {
 } from "./lib/creditsModal";
 import { createProseDeck, type ProseSet } from "./lib/creditsProse";
 import { creditsRainLook } from "./lib/creditsRain";
+import { t } from "./lib/i18n";
 import { createOverlayLock } from "./lib/overlayScrollLock";
 import MatrixRain from "./MatrixRain";
 
@@ -583,7 +584,7 @@ const CreditsModal: Component = () => {
     document.removeEventListener("visibilitychange", releaseOnHide);
   });
 
-  const versionLabel = (): string => bootBundleVersionAccessor() ?? "version unknown";
+  const versionLabel = (): string => bootBundleVersionAccessor() ?? t("credits.versionUnknown");
   const dateLabel = (): string | null => creditsDateLabel(credits.date);
 
   return (
@@ -596,7 +597,7 @@ const CreditsModal: Component = () => {
         classList={{ "credits-modal-held": held() }}
         role="dialog"
         aria-modal="true"
-        aria-label="credits"
+        aria-label={t("credits.creditsAria")}
         data-testid="credits-modal"
         onPointerDown={grab}
         onPointerUp={release}
@@ -623,7 +624,11 @@ const CreditsModal: Component = () => {
             class="modal-chrome-button credits-mute"
             data-testid="credits-mute"
             aria-pressed={creditsMuted()}
-            aria-label={creditsMuted() ? "unmute credits music" : "mute credits music"}
+            aria-label={
+              creditsMuted()
+                ? t("credits.unmuteCreditsMusicAria")
+                : t("credits.muteCreditsMusicAria")
+            }
             onClick={toggleCreditsMuted}
           >
             {creditsMuted() ? "🔇" : "🔊"}
@@ -632,7 +637,7 @@ const CreditsModal: Component = () => {
             type="button"
             class="modal-chrome-button credits-close"
             data-testid="credits-close"
-            aria-label="close credits"
+            aria-label={t("credits.closeCreditsAria")}
             onClick={closeCreditsModal}
           >
             ×
@@ -651,7 +656,7 @@ const CreditsModal: Component = () => {
             type="button"
             class="modal-chrome-button credits-ff-button"
             data-testid="credits-fast-forward"
-            aria-label="fast forward the credits"
+            aria-label={t("credits.fastForwardCreditsAria")}
             aria-pressed={fastForward()}
             onPointerDown={fastForwardOn}
             onPointerUp={fastForwardOff}
@@ -751,13 +756,13 @@ const CreditsModal: Component = () => {
                 }}
               >
                 <h2 class="credits-title" data-testid="credits-title">
-                  GRAPPA IRC
+                  {"GRAPPA IRC"}
                 </h2>
                 <p class="credits-version" data-testid="credits-version">
                   {versionLabel()}
                 </p>
                 <p class="credits-build" data-testid="credits-build">
-                  <span data-testid="credits-sha">{credits.sha ?? "no build sha"}</span>
+                  <span data-testid="credits-sha">{credits.sha ?? t("credits.noBuildSha")}</span>
                   <Show when={dateLabel()}>
                     {(day) => (
                       <>
@@ -768,7 +773,7 @@ const CreditsModal: Component = () => {
                   </Show>
                 </p>
 
-                <h3 class="credits-heading">contributors</h3>
+                <h3 class="credits-heading">{t("credits.contributors")}</h3>
                 <ul class="credits-list">
                   <For
                     each={credits.contributors}
@@ -776,7 +781,7 @@ const CreditsModal: Component = () => {
                       // Honest, not blank: this is what a build from a source
                       // tarball looks like, and it is a legitimate build.
                       <li class="credits-empty" data-testid="credits-empty">
-                        this build carries no history
+                        {t("credits.buildCarriesNo")}
                       </li>
                     }
                   >
@@ -793,8 +798,9 @@ const CreditsModal: Component = () => {
                             name above is already the whole row.
                           */}
                           <Show when={person.nick !== null && person.nick !== person.name}>
-                            {" "}
-                            (<em class="credits-person-realname">{person.name}</em>)
+                            {" ("}
+                            <em class="credits-person-realname">{person.name}</em>
+                            {")"}
                           </Show>
                         </span>
                         <span class="credits-person-count">{person.commits}</span>
@@ -814,7 +820,7 @@ const CreditsModal: Component = () => {
                     dash is `aria-hidden` for the reason the build separator
                     above is: it is punctuation between two fields, and a
                     screen reader announcing it reads as a word. */}
-                <h3 class="credits-heading">special thanks</h3>
+                <h3 class="credits-heading">{t("credits.specialThanks")}</h3>
                 <ul class="credits-thanks">
                   <For each={CREDITS_SPECIAL_THANKS}>
                     {(entry) => (
@@ -830,9 +836,7 @@ const CreditsModal: Component = () => {
                 {/* The coda closes the block for the same reason it used to
                     close the names: it is a tagline, and a tagline on a loop
                     stops being read and starts being a boast. */}
-                <p class="credits-coda">
-                  an always-on IRC bouncer, and a client that looks like irssi
-                </p>
+                <p class="credits-coda">{t("credits.alwaysIrcBouncer")}</p>
 
                 {/* #1931 — the ending, INSIDE the block that came back rather
                     than beside it: vjt's sequence is "credits di nuovo + cuore

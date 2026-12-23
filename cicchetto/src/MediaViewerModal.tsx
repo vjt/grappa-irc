@@ -11,6 +11,7 @@ import {
 } from "solid-js";
 import { copyText } from "./lib/clipboard";
 import { errorMessage } from "./lib/friendlyApiError";
+import { t } from "./lib/i18n";
 import { probeMediaAvailability } from "./lib/mediaAvailability";
 import { createMediaSharer } from "./lib/mediaShare";
 import { closeMediaViewer, type MediaViewerState, mediaViewerState } from "./lib/mediaViewer";
@@ -431,8 +432,7 @@ const TextPane: Component<{
                 holding a slice BEFORE they start reading, not discover it at
                 a bottom they may never scroll to. */}
             <p class="muted media-viewer-text-truncated">
-              showing the first {TEXT_VIEW_MAX_BYTES / 1024} KiB of this file — "open in browser"
-              for the whole thing
+              {t("mediaViewer.showingFirstKib", { n: `${TEXT_VIEW_MAX_BYTES / 1024}` })}
             </p>
           </Show>
           <div class="media-viewer-text" ref={props.paneRef}>
@@ -552,7 +552,11 @@ const MediaViewerBody: Component<{
       classList={{ "media-viewer-body--text": props.state.kind === "text" }}
     >
       <Show when={status() === "loading"}>
-        <div role="status" aria-label="Loading media" class="media-viewer-spinner" />
+        <div
+          role="status"
+          aria-label={t("mediaViewer.loadingMediaAria")}
+          class="media-viewer-spinner"
+        />
       </Show>
       <Show
         when={status() === "failed" || status() === "gone"}
@@ -622,11 +626,9 @@ const MediaViewerBody: Component<{
             ever grow an "expired at HH:MM". */}
         <Show
           when={status() === "gone"}
-          fallback={<p class="muted media-viewer-error">failed to load — try "open in browser"</p>}
+          fallback={<p class="muted media-viewer-error">{t("mediaViewer.failedLoadTry")}</p>}
         >
-          <p class="muted media-viewer-error">
-            gone — the server has no file at this link (expired or removed)
-          </p>
+          <p class="muted media-viewer-error">{t("mediaViewer.goneServerNo")}</p>
         </Show>
       </Show>
     </div>
@@ -775,8 +777,8 @@ const MediaViewerDialog: Component<{ state: MediaViewerState }> = (props) => {
     if (outcome.kind === "idle") return undefined;
     if (outcome.kind === "failed") return outcome.message;
     return textSource()?.truncated === true
-      ? `copied the first ${TEXT_VIEW_MAX_BYTES / 1024} KiB — the rest was never fetched; "open in browser" for all of it`
-      : "copied the source";
+      ? t("mediaViewer.copiedFirstKib", { n: `${TEXT_VIEW_MAX_BYTES / 1024}` })
+      : t("mediaViewer.copiedSource");
   };
 
   const paint = (el: HTMLElement, dy: number): void => {
@@ -840,7 +842,7 @@ const MediaViewerDialog: Component<{ state: MediaViewerState }> = (props) => {
         type="button"
         ref={backdrop}
         class="media-viewer-backdrop"
-        aria-label="Close media viewer backdrop"
+        aria-label={t("mediaViewer.closeMediaViewerAria")}
         onClick={closeMediaViewer}
       />
       <div
@@ -850,7 +852,7 @@ const MediaViewerDialog: Component<{ state: MediaViewerState }> = (props) => {
         }}
         role="dialog"
         aria-modal="true"
-        aria-label="Media viewer"
+        aria-label={t("mediaViewer.mediaViewerAria")}
         class="media-viewer-modal"
         classList={{
           "media-viewer-modal--text": isText,
@@ -865,7 +867,7 @@ const MediaViewerDialog: Component<{ state: MediaViewerState }> = (props) => {
           <div class="media-viewer-header-actions">
             <Show when={textSource() !== undefined}>
               <button type="button" class="media-viewer-copy" onClick={() => void copySource()}>
-                copy
+                {t("mediaViewer.copy")}
               </button>
             </Show>
             {/* issue 1889 — suppressed once the probe has confirmed the
@@ -892,7 +894,7 @@ const MediaViewerDialog: Component<{ state: MediaViewerState }> = (props) => {
                   maybeEscapePwaClick(e, props.state.href);
                 }}
               >
-                open in browser
+                {t("mediaViewer.openBrowser")}
               </a>
               {/* issue 2468 — share sits under the same `gone` gate, for the
                   same reason: on a confirmed 404 it would hand the reader the
@@ -911,7 +913,7 @@ const MediaViewerDialog: Component<{ state: MediaViewerState }> = (props) => {
                   rule, one feature-detect for every share door). */}
               <Show when={canNativeShare()}>
                 <button type="button" class="media-viewer-share" onClick={() => void shareMedia()}>
-                  share
+                  {t("mediaViewer.share")}
                 </button>
               </Show>
             </Show>
@@ -919,7 +921,7 @@ const MediaViewerDialog: Component<{ state: MediaViewerState }> = (props) => {
           <button
             type="button"
             class="media-viewer-close"
-            aria-label="Close media viewer"
+            aria-label={t("mediaViewer.closeMediaViewerAria2")}
             onClick={closeMediaViewer}
           >
             ✕
