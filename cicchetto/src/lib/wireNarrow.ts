@@ -35,6 +35,7 @@ import {
   S_NetworksServersAdminWireT,
   S_NetworksWireChannelJson,
   S_NetworksWireCredentialJson,
+  S_NetworksWireServerPassJson,
   S_ScrollbackWireArchiveWireIndex,
   S_ScrollbackWireT,
   S_SessionLogWireListResult,
@@ -75,6 +76,7 @@ import type {
   NetworksServersAdminWireT,
   NetworksWireChannelJson,
   NetworksWireCredentialJson,
+  NetworksWireServerPassJson,
   ScrollbackWireArchiveWireIndex,
   ScrollbackWireT,
   SessionISupportCasemapping,
@@ -901,6 +903,14 @@ export function narrowAdminVhostGrantResponse(raw: unknown): VhostsAdminWireGran
 /** `POST` + `PUT /admin/networks/:id/servers[/:id]`. */
 export function narrowAdminServerResponse(raw: unknown): NetworksServersAdminWireT {
   return narrowRest(S_NetworksServersAdminWireT, raw, "server");
+}
+
+/**
+ * `GET` + `PUT /admin/credentials/:user_id/:network_id/server_pass` (#2606) —
+ * the write-only server PASS slot: set-ness only, never the value.
+ */
+export function narrowAdminServerPassResponse(raw: unknown): NetworksWireServerPassJson {
+  return narrowRest(S_NetworksWireServerPassJson, raw, "admin server pass");
 }
 
 /** `POST` + `PUT /admin/networks/:id/featured_channels[/:id]`. */

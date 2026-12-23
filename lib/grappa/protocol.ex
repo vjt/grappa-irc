@@ -1754,7 +1754,28 @@ defmodule Grappa.Protocol do
   # token, and a server below 68 never sends it.
   #
   # @min_protocol_version stays at 1.
-  @protocol_version 68
+  # 69 — issue 2606: an admin's write to another user's server PASS is logged
+  # ---------------------------------------------------------------------------
+  #
+  # ADDED: `server_pass_set` and `server_pass_cleared` to `credential_updated`'s
+  # `session_action` on the admin events topic, emitted by the dedicated
+  # `PUT /admin/credentials/:user_id/:network_id/server_pass` (#2606). Neither
+  # touches a session — the secret is spent at registration — but an admin
+  # overwriting or wiping another user's upstream PASS used to leave no event
+  # at all, while every other admin credential mutation did. The VALUE never
+  # rides the event; the action alone says which way the slot moved.
+  #
+  # Bumped on the #1393d rule: an admin console that renders the new actions
+  # cannot get them from a server predating the verb.
+  #
+  # Checked for a collision before claiming 69: origin/main carries 68.
+  # Open PRs 2627 and 2644 (issue 2428) still claim an older number and
+  # renumber when they land.
+  #
+  # @min_protocol_version stays at 1: an older admin console drops an event
+  # whose `session_action` it does not know (the tolerance #51 documents), and
+  # nothing a non-admin client sees changed.
+  @protocol_version 69
   @min_protocol_version 1
 
   @doc "The protocol version the server currently speaks."
@@ -1795,7 +1816,7 @@ defmodule Grappa.Protocol do
   # duplicated constant is positive evidence that the OTHER sites were
   # decided for you. Grep every site for the OLD number before continuing,
   # including the ones that are not Elixir.
-  @spec version() :: 68
+  @spec version() :: 69
   def version, do: @protocol_version
 
   @doc """
