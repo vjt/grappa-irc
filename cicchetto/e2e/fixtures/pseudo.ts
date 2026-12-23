@@ -46,7 +46,7 @@ type NotTranslated = { names: string; values: string[] };
  */
 export async function expectAllPseudo(page: Page, root: string, names: string): Promise<void> {
   await expectPseudoTexts(page, "body", { names, values: [] });
-  await expectFits(page, root);
+  await expectFits(page, root, names);
 }
 
 /** The same under `root` alone, for a screen that stands beside others still in English. */
@@ -56,7 +56,7 @@ export async function expectPseudoUnder(
   same: NotTranslated,
 ): Promise<void> {
   await expectPseudoTexts(page, root, same);
-  await expectFits(page, root);
+  await expectFits(page, root, same.names);
 }
 
 /**
@@ -94,23 +94,33 @@ export async function expectPseudoTexts(
   expect(texts.join("")).toContain("~");
 }
 
-/** Nothing under `root` leaves the screen or its own box sideways. */
-export async function expectFits(page: Page, root: string): Promise<void> {
-  const tooWide = await page.evaluate((root) => {
-    const width = document.documentElement.clientWidth;
-    return (
-      [...document.querySelectorAll<HTMLElement>(`:is(${root}), :is(${root}) *`)]
-        // `.sr-only` is a box of 1 px on purpose.
-        .filter((el) => !el.closest(".sr-only"))
-        .filter((el) => {
-          const { left, right } = el.getBoundingClientRect();
-          return left < -1 || right > width + 1 || el.scrollWidth > el.clientWidth + 1;
-        })
-        // An inline element has no box of its own to overflow, and the browser
-        // shortens the text of a closed <select> with an ellipsis by itself.
-        .filter((el) => getComputedStyle(el).display !== "inline" && el.tagName !== "SELECT")
-        .map((el) => `<${el.tagName.toLowerCase()} class="${el.className}">`)
-    );
-  }, root);
+/**
+ * Nothing under `root` leaves the screen or its own box sideways. One of the
+ * `names` may end in an ellipsis, as it does in English; a translated text may not.
+ */
+export async function expectFits(page: Page, root: string, names: string): Promise<void> {
+  const tooWide = await page.evaluate(
+    ({ root, names }) => {
+      const width = document.documentElement.clientWidth;
+      return (
+        [...document.querySelectorAll<HTMLElement>(`:is(${root}), :is(${root}) *`)]
+          // `.sr-only` is a box of 1 px on purpose.
+          .filter((el) => !el.closest(".sr-only"))
+          .filter((el) => {
+            const { left, right } = el.getBoundingClientRect();
+            if (left < -1 || right > width + 1) return true;
+            // A field scrolls what is typed in it. Its placeholder has to fit.
+            if (el instanceof HTMLInputElement && el.value !== "") return false;
+            const shortened = el.matches(names) && getComputedStyle(el).textOverflow === "ellipsis";
+            return !shortened && el.scrollWidth > el.clientWidth + 1;
+          })
+          // An inline element has no box of its own to overflow, and the browser
+          // shortens the text of a closed <select> with an ellipsis by itself.
+          .filter((el) => getComputedStyle(el).display !== "inline" && el.tagName !== "SELECT")
+          .map((el) => `<${el.tagName.toLowerCase()} class="${el.className}">`)
+      );
+    },
+    { root, names },
+  );
   expect(tooWide).toEqual([]);
 }
