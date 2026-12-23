@@ -22,7 +22,7 @@ defmodule GrappaWeb.AuthControllerTest do
   import Grappa.AuthFixtures
   import Mox
 
-  alias Grappa.{Accounts, Accounts.Session, IRCServer, Repo, Visitors}
+  alias Grappa.{Accounts, Accounts.Session, IRCServer, Repo, UserSettings, Visitors}
   alias Grappa.Accounts.{Passkey, TOTP}
   alias Grappa.AdmissionStateHelpers
   alias Grappa.Networks.Credential
@@ -119,6 +119,27 @@ defmodule GrappaWeb.AuthControllerTest do
       session = Repo.get(Session, body["token"])
       assert session.user_id == user.id
       assert is_nil(session.revoked_at)
+    end
+
+    # Issue 362: the client needs the language before it draws the first screen.
+    test "the answer carries the stored language of the account", %{conn: conn} do
+      {user, password} = user_fixture_with_password()
+
+      {:ok, _} =
+        UserSettings.put_display_prefs({:user, user.id}, %{
+          "time_format" => "hms",
+          "colored_nicklist" => false,
+          "presence_filter" => %{},
+          "language" => "it"
+        })
+
+      body =
+        conn
+        |> put_req_header("content-type", "application/json")
+        |> post("/auth/login", %{"identifier" => user.name, "password" => password})
+        |> json_response(200)
+
+      assert body["language"] == "it"
     end
 
     test "wrong password → 401 invalid_credentials, no session", %{conn: conn} do

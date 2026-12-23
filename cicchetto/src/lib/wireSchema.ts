@@ -1757,6 +1757,7 @@ export const S_UserSettingsDisplayPrefs = {
     show_event_badge: "b",
     bold_mentions: "b",
     date_format: "s",
+    language: "s",
   },
 } as const;
 
@@ -1889,7 +1890,7 @@ export const S_AuthJSONSubjectWire = {
 
 // GrappaWeb.AuthJSON.login_response/0
 export const S_AuthJSONLoginResponse = {
-  o: { token: "s", subject: S_AuthJSONSubjectWire },
+  o: { token: "s", subject: S_AuthJSONSubjectWire, language: "s" },
 } as const;
 
 // GrappaWeb.BootJSON.channel_tree/0

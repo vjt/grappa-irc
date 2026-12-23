@@ -45,7 +45,8 @@ defmodule Grappa.UserSettingsDisplayPrefsTest do
         "strip_formatting" => false,
         "show_event_badge" => false,
         "bold_mentions" => true,
-        "date_format" => "auto"
+        "date_format" => "auto",
+        "language" => "auto"
       },
       overrides
     )
@@ -67,7 +68,8 @@ defmodule Grappa.UserSettingsDisplayPrefsTest do
                strip_formatting: false,
                show_event_badge: false,
                bold_mentions: true,
-               date_format: "auto"
+               date_format: "auto",
+               language: "auto"
              }
     end
 
@@ -84,7 +86,8 @@ defmodule Grappa.UserSettingsDisplayPrefsTest do
                strip_formatting: false,
                show_event_badge: false,
                bold_mentions: true,
-               date_format: "auto"
+               date_format: "auto",
+               language: "auto"
              }
     end
 
@@ -107,7 +110,8 @@ defmodule Grappa.UserSettingsDisplayPrefsTest do
                strip_formatting: false,
                show_event_badge: false,
                bold_mentions: true,
-               date_format: "auto"
+               date_format: "auto",
+               language: "auto"
              }
     end
 
@@ -127,7 +131,8 @@ defmodule Grappa.UserSettingsDisplayPrefsTest do
                strip_formatting: false,
                show_event_badge: false,
                bold_mentions: true,
-               date_format: "auto"
+               date_format: "auto",
+               language: "auto"
              }
     end
   end
@@ -206,7 +211,8 @@ defmodule Grappa.UserSettingsDisplayPrefsTest do
                strip_formatting: false,
                show_event_badge: false,
                bold_mentions: true,
-               date_format: "auto"
+               date_format: "auto",
+               language: "auto"
              }
     end
 
@@ -866,6 +872,112 @@ defmodule Grappa.UserSettingsDisplayPrefsTest do
                )
 
       assert UserSettings.get_display_prefs({:visitor, visitor.id}).date_format == "ymd"
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # language (issue 362) — the NINTH key, and the first open set
+  # ---------------------------------------------------------------------------
+  #
+  # Two rules set it apart from `date_format`. The value is anything shaped like
+  # a language code, because the client that has the texts may be newer than the
+  # server. And a map without the key keeps the stored value: a client that
+  # predates the key, open on another device, would otherwise put the account
+  # back to `auto` with every other preference it saves.
+
+  describe "language (issue 362)" do
+    test "defaults to auto, without a row and in a row written before the key" do
+      assert UserSettings.default_display_prefs().language == "auto"
+      assert UserSettings.get_display_prefs({:user, Ecto.UUID.generate()}).language == "auto"
+
+      user = user_fixture()
+
+      assert {:ok, _} =
+               UserSettings.put_display_prefs({:user, user.id}, Map.delete(valid_wire(), "language"))
+
+      assert UserSettings.get_display_prefs({:user, user.id}).language == "auto"
+    end
+
+    test "round-trips auto and every well-formed code, one the server never heard of included" do
+      user = user_fixture()
+
+      for code <- ~w(it fr pt-BR zh-Hant-TW gsw qaa auto) do
+        assert {:ok, _} =
+                 UserSettings.put_display_prefs(
+                   {:user, user.id},
+                   valid_wire(%{"language" => code})
+                 )
+
+        assert UserSettings.get_display_prefs({:user, user.id}).language == code
+      end
+    end
+
+    test "a PUT without the key keeps the stored language and still saves the rest" do
+      user = user_fixture()
+
+      assert {:ok, _} =
+               UserSettings.put_display_prefs({:user, user.id}, valid_wire(%{"language" => "it"}))
+
+      older_body = Map.delete(valid_wire(%{"time_format" => "hm"}), "language")
+      assert {:ok, _} = UserSettings.put_display_prefs({:user, user.id}, older_body)
+
+      prefs = UserSettings.get_display_prefs({:user, user.id})
+      assert prefs.language == "it"
+      assert prefs.time_format == "hm"
+    end
+
+    test "rejects what is not a language code, or is too long, with a field error" do
+      user = user_fixture()
+
+      for bad <- [
+            "",
+            "i",
+            "IT",
+            "italiano",
+            "it_IT",
+            "it-",
+            "it\n",
+            "../it",
+            "it-" <> String.duplicate("abcdefgh-", 8) <> "ab",
+            nil,
+            3
+          ] do
+        assert {:error, %Ecto.Changeset{} = cs} =
+                 UserSettings.put_display_prefs({:user, user.id}, valid_wire(%{"language" => bad})),
+               "expected #{inspect(bad)} to be rejected"
+
+        assert cs.errors[:display_prefs]
+      end
+    end
+
+    test "a malformed STORED value reads back as auto, and an older PUT does not keep it" do
+      user = user_fixture()
+      {:ok, settings} = UserSettings.get_or_init({:user, user.id})
+
+      settings
+      |> Settings.changeset(%{
+        data: Map.put(settings.data, "display_prefs", %{"language" => "<b>"})
+      })
+      |> Repo.update!()
+
+      assert UserSettings.get_display_prefs({:user, user.id}).language == "auto"
+
+      assert {:ok, saved} =
+               UserSettings.put_display_prefs({:user, user.id}, Map.delete(valid_wire(), "language"))
+
+      assert saved.data["display_prefs"]["language"] == "auto"
+    end
+
+    test "a guest has the key too" do
+      visitor = visitor_fixture()
+
+      assert {:ok, _} =
+               UserSettings.put_display_prefs(
+                 {:visitor, visitor.id},
+                 valid_wire(%{"language" => "de"})
+               )
+
+      assert UserSettings.get_display_prefs({:visitor, visitor.id}).language == "de"
     end
   end
 end

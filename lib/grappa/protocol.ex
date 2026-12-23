@@ -1754,7 +1754,25 @@ defmodule Grappa.Protocol do
   # token, and a server below 68 never sends it.
   #
   # @min_protocol_version stays at 1.
-  @protocol_version 68
+  #
+  # ---------------------------------------------------------------------------
+  # 69 — issue 362: the language of the client's texts
+  # ---------------------------------------------------------------------------
+  #
+  # ADDED: `language`, a ninth key on `display_prefs`, and the same value in the
+  # answer of every login door (`AuthJSON.login/1`), next to `token` and
+  # `subject`. `"auto"` or a language code. In the login answer because the
+  # client must know it before its first screen, and a second request there
+  # would delay every login.
+  #
+  # Two differences from the other keys of the object: the set is open, and a
+  # `PUT` without the key keeps the stored value.
+  #
+  # Checked for a collision before claiming 69: origin/main carries 68.
+  #
+  # @min_protocol_version stays at 1: an older bundle ignores both, and its
+  # `PUT` without the key leaves the language alone.
+  @protocol_version 69
   @min_protocol_version 1
 
   @doc "The protocol version the server currently speaks."
@@ -1795,7 +1813,7 @@ defmodule Grappa.Protocol do
   # duplicated constant is positive evidence that the OTHER sites were
   # decided for you. Grep every site for the OLD number before continuing,
   # including the ones that are not Elixir.
-  @spec version() :: 68
+  @spec version() :: 69
   def version, do: @protocol_version
 
   @doc """

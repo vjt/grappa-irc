@@ -161,6 +161,7 @@ export type UserSettingsDisplayPrefs = {
   show_event_badge: boolean;
   bold_mentions: boolean;
   date_format: string;
+  language: string;
 };
 
 export const USER_SETTINGS_IGNORE_OUTCOME = [
@@ -1984,6 +1985,7 @@ export type AuthJSONSubjectWire = AuthJSONUserSubjectWire | AuthJSONVisitorSubje
 export type AuthJSONLoginResponse = {
   token: string;
   subject: AuthJSONSubjectWire;
+  language: string;
 };
 
 // === GrappaWeb.BootJSON ===

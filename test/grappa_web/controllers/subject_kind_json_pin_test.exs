@@ -100,7 +100,8 @@ defmodule GrappaWeb.SubjectKindJSONPinTest do
                  "kind" => "user",
                  "id" => "11111111-1111-4111-8111-111111111111",
                  "name" => "vjt"
-               }
+               },
+               "language" => "auto"
              }
 
       assert encoded_kind(body.subject) == ~s({"kind":"user"})
@@ -119,7 +120,8 @@ defmodule GrappaWeb.SubjectKindJSONPinTest do
                  "id" => "22222222-2222-4222-8222-222222222222",
                  "registered" => false,
                  "incognito" => false
-               }
+               },
+               "language" => "auto"
              }
 
       assert encoded_kind(body.subject) == ~s({"kind":"visitor"})

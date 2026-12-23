@@ -268,6 +268,9 @@ defmodule Grappa.UserSettings do
       O(windows), and the window count is the same on the phone and the
       tablet. That is the whole distinction from #914's `hide_next_active`,
       which stayed client-local because its complaint was about a viewport.
+    * `language` — the language of the client's texts (issue 362): `"auto"`
+      (the browser decides) or a language code. An OPEN set, see
+      `valid_display_language?/1`.
   """
   # `time_format` + the presence values are closed sets ("hms"|"hm",
   # "show"|"hide"), but they stay `String.t()` on PURPOSE: Elixir typespecs
@@ -285,7 +288,8 @@ defmodule Grappa.UserSettings do
           strip_formatting: boolean(),
           show_event_badge: boolean(),
           bold_mentions: boolean(),
-          date_format: String.t()
+          date_format: String.t(),
+          language: String.t()
         }
 
   @notification_prefs_key "notification_prefs"
@@ -345,6 +349,9 @@ defmodule Grappa.UserSettings do
   # `renderDate`, never as a parsed format.
   @display_date_formats ~w(auto dmy mdy ymd)
   @default_display_date_format "auto"
+  # issue 362 — RFC 5646 recommends room for 35 characters in a language tag.
+  @default_display_language "auto"
+  @display_language_max_bytes 35
 
   # #543 — the subject's last-known client network prefix key, sampled at
   # client-connect and read at upstream-connect for the static_mapping
@@ -2148,9 +2155,10 @@ defmodule Grappa.UserSettings do
   mIRC formatting RENDERED (#2029 is an opt-in: colours keep working as
   they do today until a reader asks for them to stop), mention rows BOLD
   (issue 2167 is an opt-out, like #1766: the bold exists today, so leaving it
-  on is the no-change default), and dates in `"auto"` notation (issue 2270 —
+  on is the no-change default), dates in `"auto"` notation (issue 2270 —
   the viewer's resolved locale decides, which is what the five buggy call
-  sites were already TRYING to do, so this default changes nothing on screen).
+  sites were already TRYING to do, so this default changes nothing on screen),
+  and texts in the `"auto"` language (issue 362 — the browser's).
   """
   @dialyzer {:nowarn_function, default_display_prefs: 0}
   @spec default_display_prefs() :: display_prefs()
@@ -2163,7 +2171,8 @@ defmodule Grappa.UserSettings do
       strip_formatting: false,
       show_event_badge: false,
       bold_mentions: true,
-      date_format: @default_display_date_format
+      date_format: @default_display_date_format,
+      language: @default_display_language
     }
   end
 
@@ -2250,6 +2259,14 @@ defmodule Grappa.UserSettings do
       prefs), present-but-outside-the-set ⇒ 422 rather than a silent coerce
       to `"auto"`, which would report a successful save of a preference the
       subject never chose.
+    * `language` (issue 362) is `"auto"` or anything shaped like a language
+      code, at most #{@display_language_max_bytes} bytes. The set is open
+      because the client that has the texts may be newer than this server, and
+      a refused code would refuse the whole map. The client reads a code that
+      it does not have as `"auto"`.
+      An ABSENT key KEEPS the stored value, unlike every other key: a client
+      that predates it, open on another device, would otherwise reset the
+      language of the account with each preference it saves.
     * `presence_filter` is a `%{channel_key => "show" | "hide"}` map. Any
       other value (a boolean, a third state) is REJECTED — the tri-state's
       unset is the ABSENCE of a key, never a stored value, so the server
@@ -2264,7 +2281,9 @@ defmodule Grappa.UserSettings do
           {:ok, Settings.t()} | {:error, Ecto.Changeset.t() | :db_unavailable}
   def put_display_prefs({_, _} = subject, prefs) when is_map(prefs) do
     with {:ok, normalized} <- validate_and_normalize_display_prefs(prefs, subject) do
-      update_data(subject, &Map.put(&1, @display_prefs_key, normalized))
+      update_data(subject, fn data ->
+        Map.put(data, @display_prefs_key, keep_stored_language(normalized, data))
+      end)
     end
   end
 
@@ -3022,7 +3041,8 @@ defmodule Grappa.UserSettings do
       # issue 2270 — the defensive read for the closed-set string. A value
       # outside the set (an older hand-edited blob, a row from a future key
       # rolled back) must never surface to a caller: cic switches on it.
-      date_format: read_display_date_format(stored)
+      date_format: read_display_date_format(stored),
+      language: read_display_language(stored)
     }
   end
 
@@ -3038,6 +3058,34 @@ defmodule Grappa.UserSettings do
       v when v in @display_date_formats -> v
       _ -> @default_display_date_format
     end
+  end
+
+  defp read_display_language(stored) do
+    language = display_fetch(stored, :language)
+    if valid_display_language?(language), do: language, else: @default_display_language
+  end
+
+  # A primary subtag of two or three letters, then subtags of up to eight:
+  # `it`, `pt-BR`, `zh-Hant-TW`. The shape alone, never a list of languages.
+  defp valid_display_language?(@default_display_language), do: true
+
+  defp valid_display_language?(code) when is_binary(code) and byte_size(code) <= @display_language_max_bytes do
+    String.match?(code, ~r/\A[a-z]{2,3}(-[A-Za-z0-9]{1,8})*\z/)
+  end
+
+  defp valid_display_language?(_), do: false
+
+  # Runs inside the write transaction, on the blob it is about to replace.
+  defp keep_stored_language(%{"language" => _} = normalized, _), do: normalized
+
+  defp keep_stored_language(normalized, data) do
+    stored =
+      case data[@display_prefs_key] do
+        %{} = prefs -> prefs
+        _ -> %{}
+      end
+
+    Map.put(normalized, "language", read_display_language(stored))
   end
 
   defp read_display_bool(stored, key, default) do
@@ -3069,9 +3117,10 @@ defmodule Grappa.UserSettings do
          {:ok, sf} <- fetch_optional_display_bool(prefs, :strip_formatting, false),
          {:ok, seb} <- fetch_optional_display_bool(prefs, :show_event_badge, false),
          {:ok, bm} <- fetch_optional_display_bool(prefs, :bold_mentions, true),
-         {:ok, df} <- fetch_optional_display_date_format(prefs) do
+         {:ok, df} <- fetch_optional_display_date_format(prefs),
+         {:ok, language} <- fetch_display_language(prefs) do
       {:ok,
-       %{
+       Map.merge(language, %{
          "time_format" => tf,
          "colored_nicklist" => cn,
          "presence_filter" => pf,
@@ -3080,7 +3129,7 @@ defmodule Grappa.UserSettings do
          "show_event_badge" => seb,
          "bold_mentions" => bm,
          "date_format" => df
-       }}
+       })}
     else
       {:error, message} -> {:error, display_prefs_changeset_error(message, subject)}
     end
@@ -3158,6 +3207,18 @@ defmodule Grappa.UserSettings do
       end
     else
       {:ok, @default_display_date_format}
+    end
+  end
+
+  # issue 362 — the one key without a default for its absence: the map comes
+  # back without it, and `keep_stored_language/2` fills it from the row.
+  defp fetch_display_language(prefs) do
+    language = display_fetch(prefs, :language)
+
+    cond do
+      not display_has_key?(prefs, :language) -> {:ok, %{}}
+      valid_display_language?(language) -> {:ok, %{"language" => language}}
+      true -> {:error, "language must be \"auto\" or a language code of at most #{@display_language_max_bytes} bytes"}
     end
   end
 

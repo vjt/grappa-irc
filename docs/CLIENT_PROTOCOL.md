@@ -2052,8 +2052,14 @@ password would go.** Nothing else about your login changes:
 
 ```
 POST /auth/login  { "identifier": "vjt", "password": "<the token>" }
-200               { "token": "<the same token>", "subject": {...} }
+200               { "token": "<the same token>", "subject": {...}, "language": "auto" }
 ```
+
+`language` (issue 362, v69) is the account's display preference of the same
+name (§8a), so that a client can draw its first screen in the right language.
+Every door that mints a bearer answers with it: `/auth/login`, its second
+factors, the passkey doors and `/auth/share/consume`. An older server leaves
+it out.
 
 Three properties worth designing around:
 
@@ -2094,26 +2100,28 @@ Source: `GrappaWeb.AuthController`
 
 ## 8. Settings surfaces worth knowing about
 
-### 8a. `display_prefs` has EIGHT keys (issue 2270, v29)
+### 8a. `display_prefs` has NINE keys (issue 362, v69)
 
 `GET` / `PUT /me/settings/display-prefs` carries the per-user display
-object. As of v29 it has eight keys, the eighth being `date_format`:
+object. As of v69 it has nine keys, the ninth being `language`:
 
 ```
 time_format · colored_nicklist · presence_filter · show_bottom_bar ·
-strip_formatting · show_event_badge · bold_mentions · date_format
+strip_formatting · show_event_badge · bold_mentions · date_format ·
+language
 ```
 
-It is absent-tolerant in BOTH directions by construction — the server
-fills a missing key from its own defaults on the way in, so a `PUT` that
-omits keys does not erase them, and a client predating a key simply never
-sees it. That is why the object can keep growing without a floor move.
-Treat the set as open: a key you do not recognise is one you drop, per §2.
-`min_protocol_version` did not move for this.
+A `PUT` replaces the whole object. A key added since the object first shipped
+may be missing, in both directions, and is never an error: that is why the
+object can keep growing without a floor move (`min_protocol_version` did not
+move for any of them). But **a key that you leave out of a `PUT` goes back to
+its default**, it is not kept. So change the object that you received and send
+all of it back, with the keys that you do not recognise. The one exception is
+`language`: left out, it keeps the stored value.
 
 **Absent-tolerant is not value-tolerant, and `date_format` is where the
-difference first bites.** Six of the eight keys are booleans and the
-seventh (`time_format`) has been there since the object shipped;
+difference first bites.** `time_format` has been there since the object
+shipped, and the keys between the two are booleans;
 `date_format` is the first CLOSED-SET string added after the fact, so it
 is the first key that can be both optional and wrong. Omit it and you get
 the default; send a value outside
@@ -2122,6 +2130,13 @@ carrying `field_errors.display_prefs`. It is not coerced to `"auto"` —
 a coerce would read back as a preference the user never chose while the
 write reported success. `"auto"` is a REAL key meaning "follow the
 viewer's resolved locale", never the absence of one.
+
+**`language` is an OPEN set.** `"auto"` (the default: the viewer's own
+environment decides) or anything shaped like a language code, `it` or
+`pt-BR`, of at most 35 bytes; anything else is a 422 like the one above. The
+server does not know which languages a client has: read a code that you do not
+have as `"auto"`, and do not write `"auto"` back because of it. The same value
+rides on the answer of every login (§7).
 
 Source: `Grappa.UserSettings` (the `display_prefs` typespec and
 `default_display_prefs/0`), served by
