@@ -4,9 +4,10 @@
 //
 //   1. biome's `noJsxLiterals` sees the text between two tags. The files that
 //      still have some are listed in `biome.json` (the last override);
-//   2. here: the attributes that a person reads or hears, and every string of
-//      two words or more. The count of each file is pinned, and may only go
-//      down, by lowering its pin in the same commit;
+//   2. here: the text between two tags again, because a file on that list can
+//      get a new one, the attributes that a person reads or hears, and every
+//      string of two words or more. The count of each file is pinned, and may
+//      only go down, by lowering its pin in the same commit;
 //   3. the pseudo-language of `e2e/tests/issue362-pseudo-language.spec.ts` sees
 //      what is left on the screens already done, single words in code included.
 //
@@ -26,8 +27,8 @@ export { PIN };
 
 export const EXCLUSIONS: Exclusions & Readonly<Record<string, { readonly why: string }>> = {
   "src/Login.tsx": {
-    count: 1,
-    why: "the Error of a branch that cannot be reached: it goes to console.warn, for a developer",
+    count: 3,
+    why: "the two names in the logo, and the Error of a branch that cannot be reached: it goes to console.warn, for a developer",
   },
 };
 
@@ -68,7 +69,7 @@ const hasWord = (text: string): boolean => /\p{L}/u.test(text);
 const hasTwoWords = (text: string): boolean => text.split(/\s+/).filter(hasWord).length > 1;
 
 const skipped = (node: Node): boolean =>
-  /^(?:Import|TS(?:Literal|TemplateLiteral)Type$|JSXText$)/.test(node.type) ||
+  /^(?:Import|TS(?:Literal|TemplateLiteral)Type$)/.test(node.type) ||
   ((node.type === "ExportNamedDeclaration" || node.type === "ExportAllDeclaration") &&
     isNode(node.source)) ||
   (node.type === "JSXAttribute" && TECHNICAL.has(nameOf(node.name))) ||
@@ -81,8 +82,9 @@ export function rawTexts(source: string, file: string): string[] {
   const found: string[] = [];
   const walk = (node: Node, readable: boolean): void => {
     if (skipped(node)) return;
-    const text = stringOf(node);
-    if (text !== undefined && (readable ? hasWord(text) : hasTwoWords(text))) found.push(text);
+    const between = node.type === "JSXText";
+    const text = between ? String(node.value).trim() : stringOf(node);
+    if (text !== undefined && (between || readable ? hasWord(text) : hasTwoWords(text))) found.push(text);
     // In `aria-label={open() ? "Close" : f("x")}` "Close" is read, "x" may not be.
     const goesOn =
       node.type === "JSXAttribute"
@@ -158,7 +160,7 @@ export const CONTROLS: ReadonlyArray<readonly [string, string, readonly string[]
   ["one word in another attribute", '<a type="button" />;', []],
   ["two words in another attribute", '<A hint="Press enter" />;', ["Press enter"]],
   ["classes and styles", '<a class="one two" classList={{ "a b": x }} style="top: 1px" />;', []],
-  ["a text between two tags, which is biome's", "<p>Not found</p>;", []],
+  ["a text between two tags", "<p>\n  Connect <b>×</b>\n</p>;", ["Connect"]],
   ["a line for the console", 'console.warn("not found:", e);', []],
   ["a module and a type", 'import a from "./a b"; type T = "one two";', []],
   ["a handler inside an attribute", '<a onClick={() => say("Not now")} />;', ["Not now"]],

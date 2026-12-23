@@ -853,6 +853,12 @@ another start of the page. What it costs:
   with the catalogue. **There is no timeout, on purpose**: a page that gives up
   waiting is a page in two languages. A chunk that FAILS gives an English page,
   with `lang="en"` and a warning in the console.
+- What `main.tsx` registers at module scope waits too. By reading, not by a run:
+  Chrome fires `beforeinstallprompt` once, and `load` does not wait for a
+  top-level `await`, so on a slow network a language other than English can miss
+  the event and show the install page without its button. Nobody can meet it
+  while English is the only automatic language. **It has to be settled before a
+  language enters `COMPLETE`.**
 - The main chunk goes from 300.00 to 300.99 kB gzip, as Vite prints it.
 - vitest cannot show the order in which built files run, so `i18nBuild.test.ts`
   builds a real bundle and runs it. Without the `await` it is red.
@@ -873,9 +879,11 @@ test asks that `it.po` be complete.
 
 1. biome's `noJsxLiterals`, for the text between two tags. The files not done
    yet are the last override of `biome.json` (74), and that list only shrinks.
-2. The stage "raw texts" of `run check`: readable attributes and strings of two
-   words or more, pinned per file (1,442 in 190 files). The pins hold technical
-   strings too. The slice that opens a file sorts them out.
+2. The stage "raw texts" of `run check`: the text between two tags again, since
+   biome says nothing about the files on its list, plus readable attributes and
+   strings of two words or more. All are pinned per file (2,165 in 190 files).
+   The pins hold technical strings too. The slice that opens a file sorts them
+   out.
 3. A pseudo-language in the browser, for what no rule can see: a single word in
    code. The spec answers the request for the Italian chunk with English in
    which no letter is plain and each word is 40 % longer. Nothing of it is in
