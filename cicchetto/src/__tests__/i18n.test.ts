@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { BOOT_FETCH_TIMEOUT_MS } from "../lib/bootTimeout";
 
 // Issue 362 — the module that gives every text. It reads the language once,
 // when it is evaluated, so each case sets the browser up and then imports it.
@@ -17,9 +18,12 @@ const ITALIAN = {
   joined: "* in {channel} è entrato {nick}",
 };
 
+type Italian = { default: typeof ITALIAN };
 type Loose = {
   t: (key: string, args?: Record<string, string | number>) => string;
   rich: (key: string, args?: Record<string, unknown>) => unknown;
+  storedLanguage: () => string;
+  languageChanged: () => boolean;
 };
 
 const browserIn = (...languages: string[]) => {
@@ -29,7 +33,7 @@ const stored = (language: string) => localStorage.setItem("cicchetto.language", 
 
 /** The module as a page start evaluates it, on the small catalogue. */
 async function start(
-  italian: () => { default: typeof ITALIAN } = () => ({ default: ITALIAN }),
+  italian: () => Italian | Promise<Italian> = () => ({ default: ITALIAN }),
 ): Promise<Loose> {
   vi.resetModules();
   vi.doMock("../locales/en", () => ({ default: ENGLISH }));
@@ -38,6 +42,7 @@ async function start(
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.doUnmock("../locales/en");
   vi.doUnmock("../locales/it.po");
   vi.restoreAllMocks();
@@ -98,6 +103,57 @@ describe("the language of the page", () => {
     expect(t("unread", { n: 1234 })).toBe("1,234 unread messages");
     expect(document.documentElement.lang).toBe("en");
     expect(warn).toHaveBeenCalledOnce();
+  });
+
+  describe("when its file is slow", () => {
+    // The start up to the point where it waits for the file.
+    const startAndWait = async () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      stored("it");
+      let answer = (_: Italian): void => {};
+      const file = new Promise<Italian>((resolve) => {
+        answer = resolve;
+      });
+      const started = start(() => file);
+      // Not `vi.waitUntil`: it moves the fake clock by itself.
+      while (vi.getTimerCount() === 0) await new Promise((resolve) => setImmediate(resolve));
+      return { started, answer };
+    };
+
+    it("becomes English when the file never comes, and stays English if it comes later", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const { started, answer } = await startAndWait();
+      let running = false;
+      void started.then(() => {
+        running = true;
+      });
+      await vi.advanceTimersByTimeAsync(BOOT_FETCH_TIMEOUT_MS - 1);
+      expect(running).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      const { t, storedLanguage, languageChanged } = await started;
+      answer({ default: ITALIAN });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(t("submit")).toBe("Log in");
+      expect(document.documentElement.lang).toBe("en");
+      expect(warn).toHaveBeenCalledOnce();
+      // The choice stands for the next start, and is no reason for a notice.
+      expect(storedLanguage()).toBe("it");
+      expect(languageChanged()).toBe(false);
+    });
+
+    it("is that language when the file comes in time, and no timer is left", async () => {
+      const { started, answer } = await startAndWait();
+      await vi.advanceTimersByTimeAsync(BOOT_FETCH_TIMEOUT_MS - 1);
+      answer({ default: ITALIAN });
+      expect((await started).t("submit")).toBe("Accedi");
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+
+  it("sets no timer for English, which waits for nothing", async () => {
+    const timer = vi.spyOn(globalThis, "setTimeout");
+    await start();
+    expect(timer.mock.calls.filter(([, ms]) => ms === BOOT_FETCH_TIMEOUT_MS)).toEqual([]);
   });
 });
 
