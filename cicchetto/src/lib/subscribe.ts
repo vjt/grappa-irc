@@ -15,6 +15,7 @@ import { type ChannelKey, channelKey, decodeChannelKey } from "./channelKey";
 import { dropChannelTopicState, seedModes, seedTopic } from "./channelTopic";
 import { isDocumentVisible } from "./documentVisibility";
 import { highlightPatterns } from "./highlightList";
+import { t } from "./i18n";
 import { casemappingForNetwork, isupportEntryFromWire, seedIsupport } from "./isupport";
 import { applyPresenceEvent, seedMembers } from "./members";
 import { setServerMention } from "./mentions";
@@ -380,7 +381,7 @@ moduleRoot(() => {
     appendToScrollback(hit.sourceKey, {
       ...message,
       channel: hit.sourceChannel,
-      body: `CTCP PING reply from ${message.sender}: ${hit.rttMs} ms`,
+      body: t("subscribe.ctcpPingReply", { nick: message.sender, ms: `${hit.rttMs}` }),
       // #641 — this is a cic-OWNED display row, not the raw CTCP frame. Drop the
       // reply's typed ctcp meta: the body IS the final human line, and carrying
       // meta.ctcp_verb would make ScrollbackPane's notice CTCP arm render it as

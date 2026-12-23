@@ -1,6 +1,7 @@
 import { type Component, createMemo, For, type JSX, Show } from "solid-js";
 import type { MentionsBundleMessage } from "./lib/api";
 import { highlightPatterns } from "./lib/highlightList";
+import { t } from "./lib/i18n";
 import { isMentionRow } from "./lib/mentionMatch";
 import { formatTimestamp } from "./lib/timeFormat";
 import { MircBody } from "./MircText";
@@ -99,9 +100,6 @@ export const groupByWindow = (messages: MentionsRow[]): MentionGroup[] => {
   return order.map((window) => ({ window, rows: byWindow.get(window) ?? [] }));
 };
 
-// "3" + "message" → "3 messages"; "1" + "channel" → "1 channel".
-const pluralize = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
-
 // Format an ISO-8601 timestamp string as a short local time (HH:MM:SS).
 const formatIso = (iso: string): string => {
   try {
@@ -129,7 +127,10 @@ const MentionsWindow: Component<Props> = (props) => {
   // #188 item 1 — count makes the scope visible before scrolling:
   // "N messages in M channels".
   const summary = () =>
-    `${pluralize(props.bundle.messages.length, "message")} in ${pluralize(groups().length, "channel")}`;
+    t("mentionsWindow.in", {
+      messages: t("mentionsWindow.message", { n: `${props.bundle.messages.length}` }),
+      channels: t("mentionsWindow.channel", { n: `${groups().length}` }),
+    });
   const startTime = () => formatIso(props.bundle.away_started_at);
   const endTime = () => formatIso(props.bundle.away_ended_at);
 
@@ -137,7 +138,9 @@ const MentionsWindow: Component<Props> = (props) => {
     <div class="mentions-window" data-testid="mentions-window">
       <div class="mentions-header" data-testid="mentions-header">
         <div class="mentions-header-main">
-          <span class="mentions-heading">while you were /away — {summary()}</span>
+          <span class="mentions-heading">
+            {t("mentionsWindow.whileWereAway", { summary: summary() })}
+          </span>
           {props.railOpener}
           {/* #188 item 5 — close-x top-right, reusing the /list pane's
               `.directory-close` affordance. Shell wires `onClose` to
@@ -146,7 +149,7 @@ const MentionsWindow: Component<Props> = (props) => {
             type="button"
             class="directory-close"
             data-testid="mentions-close"
-            aria-label="Close mentions"
+            aria-label={t("mentionsWindow.closeMentionsAria")}
             onClick={() => props.onClose()}
           >
             ✕
@@ -172,7 +175,7 @@ const MentionsWindow: Component<Props> = (props) => {
             class="mentions-header-meta mentions-truncated muted"
             data-testid="mentions-truncated"
           >
-            only the most recent part of this away was searched — older mentions may be missing
+            {t("mentionsWindow.onlyMostRecent")}
           </div>
         </Show>
       </div>
@@ -211,9 +214,9 @@ const MentionsWindow: Component<Props> = (props) => {
                         {formatMs(row.server_time)}
                       </span>
                       <span class="mentions-row-sender">
-                        &lt;
+                        {"<"}
                         <NickText nick={row.sender} />
-                        &gt;
+                        {">"}
                       </span>
                       <span class="mentions-row-body">
                         {/* #220 — a link in the body just browses; it must

@@ -5,6 +5,7 @@ import { confirmJoinChannel, switchToChannelWindow } from "./channelJoin";
 import { canonicalChannel } from "./channelKey";
 import { errorMessage } from "./friendlyApiError";
 import { homeData } from "./home";
+import { t } from "./i18n";
 import { identityMoved } from "./identityMoved";
 import { attachNetwork } from "./networkAttach";
 import { channelsBySlug, networkBySlug } from "./networks";
@@ -183,9 +184,9 @@ export const dismissInviteToast = queue.dismiss;
 export function inviteToastText(toast: InviteToast): string {
   switch (toast.reason) {
     case "unavailable":
-      return `Invite for ${toast.networkSlug} — that network is not available here.`;
+      return t("inviteLink.inviteNetworkNot", { network: toast.networkSlug });
     case "attach_failed":
-      return `Invite for ${toast.networkSlug} — ${toast.message}`;
+      return t("inviteLink.invite", { network: toast.networkSlug, reason: toast.message });
     default:
       return assertNever(toast);
   }
@@ -222,21 +223,21 @@ function isAvailable(networkSlug: string): boolean {
 }
 
 async function attachThenJoin(target: PushTarget): Promise<void> {
-  const t = token();
-  if (t === null) {
+  const bearer = token();
+  if (bearer === null) {
     // The post-logout race. Rare, but it is an exit like any other and the
     // person who clicked is owed an answer for it too.
     queue.queue({
       networkSlug: target.networkSlug,
       reason: "attach_failed",
-      message: "not signed in",
+      message: t("inviteLink.notSigned"),
     });
     return;
   }
   try {
-    await attachNetwork(t, target.networkSlug);
+    await attachNetwork(bearer, target.networkSlug);
   } catch (err) {
-    if (identityMoved(t)) return;
+    if (identityMoved(bearer)) return;
     if (!(err instanceof ApiError && err.code === "already_attached")) {
       queue.queue({
         networkSlug: target.networkSlug,
@@ -246,8 +247,8 @@ async function attachThenJoin(target: PushTarget): Promise<void> {
       return;
     }
   }
-  if (identityMoved(t)) return;
-  whenBound(t, target);
+  if (identityMoved(bearer)) return;
+  whenBound(bearer, target);
 }
 
 // The attach answers 204 (or 409, when another tab won the race) before the
@@ -266,10 +267,10 @@ async function attachThenJoin(target: PushTarget): Promise<void> {
 // fetch, so the data rules that out; a re-read that itself fails does not, and
 // that exit has no answer of its own yet, issue 2723 (the re-reads are
 // fire-and-forget, so the verb cannot see them fail).
-function whenBound(t: string, target: PushTarget): void {
+function whenBound(bearer: string, target: PushTarget): void {
   createRoot((dispose) => {
     createEffect(() => {
-      if (identityMoved(t)) {
+      if (identityMoved(bearer)) {
         dispose();
         return;
       }

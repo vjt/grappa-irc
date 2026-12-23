@@ -12,6 +12,7 @@ import {
 } from "./lib/channelTopic";
 import { formatDateTime } from "./lib/dateFormat";
 import { friendlyError } from "./lib/friendlyError";
+import { t } from "./lib/i18n";
 import { isComposingKeystroke } from "./lib/imeComposition";
 import { mircPlainText } from "./lib/mircFormat";
 import { openModeModal } from "./lib/modeModal";
@@ -135,8 +136,7 @@ const TopicBar: Component<Props> = (props) => {
   // gets the parser-derived de-formatted text — control bytes stripped by
   // the ONE parser, never leaked raw into the attribute.
   const topicTitle = () => {
-    const t = topicText();
-    return topicMissing() ? "(no topic set)" : mircPlainText(t ?? "");
+    return topicMissing() ? t("topicBar.noTopicSet") : mircPlainText(topicText() ?? "");
   };
   const modesEntry = () => modesByChannel()[key()] ?? null;
   const modeStr = () => {
@@ -215,21 +215,21 @@ const TopicBar: Component<Props> = (props) => {
         // `postTopic` here: it rejects an empty body server-side. That's
         // WHY the clear needs the dedicated verb.)
         if (id === undefined) {
-          setEditError("That network doesn't exist.");
+          setEditError(t("topicBar.networkDoesntExist"));
           return;
         }
         await pushChannelTopicClear(id, props.channelName);
       } else {
-        const t = token();
-        if (!t) {
-          setEditError("You're not signed in.");
+        const bearer = token();
+        if (!bearer) {
+          setEditError(t("topicBar.youreNotSigned"));
           return;
         }
         // Non-empty set — the SAME REST door the `/topic <text>` slash uses.
         // Flatten newlines FIRST: the <textarea> can hold multiple lines, but
         // an IRC topic is one wire line and the server REJECTS raw \r/\n
         // (:invalid_line). Without the flatten the save would always fail.
-        await postTopic(t, props.networkSlug, props.channelName, flattenTopicNewlines(next));
+        await postTopic(bearer, props.networkSlug, props.channelName, flattenTopicNewlines(next));
       }
       // Success — cic mirrors the server: NO optimistic write. The relayed
       // `topic_changed` repaints the strip. Release the saving guard, then
@@ -332,7 +332,7 @@ const TopicBar: Component<Props> = (props) => {
   // the renderer would spell as "Invalid Date"; the guard below keeps the raw
   // string reaching the user, exactly as the `catch` used to.
   const formatSetAt = (setAt: string | null): string => {
-    if (!setAt) return "(unknown time)";
+    if (!setAt) return t("topicBar.unknownTime");
     const ms = new Date(setAt).getTime();
     if (Number.isNaN(ms)) return setAt;
     return formatDateTime(ms);
@@ -376,7 +376,7 @@ const TopicBar: Component<Props> = (props) => {
              button, same class, same position — the markup is unchanged. */
           <PaneTopBarRailOpener
             onOpenRail={props.onToggleMembers}
-            railLabel="open members sidebar"
+            railLabel={t("topicBar.openMembersSidebarAria")}
           />
         }
       >
@@ -397,9 +397,11 @@ const TopicBar: Component<Props> = (props) => {
           type="button"
           class="topic-bar-namebox"
           data-testid="channel-mode-box"
-          aria-label={`channel ${props.channelName} — view modes`}
+          aria-label={t("topicBar.channelViewModesAria", { channel: props.channelName })}
           title={
-            modeStr().length > 0 ? (modesEntry()?.modes.join(", ") ?? "") : "view channel modes"
+            modeStr().length > 0
+              ? (modesEntry()?.modes.join(", ") ?? "")
+              : t("topicBar.viewChannelModesTitle")
           }
           onClick={() => openModeModal(props.networkSlug, props.channelName)}
         >
@@ -419,7 +421,7 @@ const TopicBar: Component<Props> = (props) => {
           type="button"
           class="topic-bar-topic"
           onClick={openModal}
-          aria-label="expand topic"
+          aria-label={t("topicBar.expandTopicAria")}
           title={topicTitle()}
           data-testid="topic-strip"
         >
@@ -432,7 +434,7 @@ const TopicBar: Component<Props> = (props) => {
             reimplementation is needed. MircBody emits its runs with no block
             wrapper, so they land as the span's direct line-box content. */}
           <span class="topic-bar-topic-text">
-            <Show when={!topicMissing()} fallback={"(no topic set)"}>
+            <Show when={!topicMissing()} fallback={t("topicBar.noTopicSet")}>
               {/* #220 — the bar NEVER navigates a link directly; a tap on a
                 link "surface-wins" (suppresses navigation) and bubbles to
                 the strip's onClick, which opens the modal. */}
@@ -449,13 +451,20 @@ const TopicBar: Component<Props> = (props) => {
           ✏️ toggle → the topic text swaps for a multi-line editor + ❌/✅. */}
       <Show when={modalState() === "open"}>
         <div class="topic-modal-backdrop" onClick={closeModal} aria-hidden="true" />
-        <div role="dialog" aria-modal="true" aria-label="Channel topic" class="topic-modal">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("topicBar.channelTopicAria")}
+          class="topic-modal"
+        >
           <div class="topic-modal-header">
-            <span class="topic-modal-title">Channel topic: {props.channelName}</span>
+            <span class="topic-modal-title">
+              {t("topicBar.channelTopic", { channel: props.channelName })}
+            </span>
             <button
               type="button"
               class="topic-modal-close"
-              aria-label="close topic"
+              aria-label={t("topicBar.closeTopicAria")}
               onClick={closeModal}
             >
               ✕
@@ -467,15 +476,16 @@ const TopicBar: Component<Props> = (props) => {
               fallback={
                 <>
                   <p class="topic-modal-text selectable-text">
-                    <Show when={!topicMissing()} fallback={"(no topic set)"}>
+                    <Show when={!topicMissing()} fallback={t("topicBar.noTopicSet")}>
                       <MircBody body={topicText() ?? ""} emphasis />
                     </Show>
                   </p>
                   <Show when={topicEntry() !== null}>
                     <p class="topic-modal-meta selectable-text">
-                      Set by: {topicEntry()?.set_by ?? "(unknown)"}
-                      {" — "}
-                      {formatSetAt(topicEntry()?.set_at ?? null)}
+                      {t("topicBar.set", {
+                        nick: topicEntry()?.set_by ?? t("topicBar.unknown"),
+                        time: formatSetAt(topicEntry()?.set_at ?? null),
+                      })}
                     </p>
                   </Show>
                   {/* ✏️ edit toggle — only when the operator can set the topic.
@@ -487,7 +497,7 @@ const TopicBar: Component<Props> = (props) => {
                         type="button"
                         class="topic-modal-edit"
                         data-testid="topic-modal-edit"
-                        aria-label="edit topic"
+                        aria-label={t("topicBar.editTopicAria")}
                         onClick={beginEdit}
                       >
                         ✏️
@@ -511,8 +521,8 @@ const TopicBar: Component<Props> = (props) => {
               <textarea
                 class="topic-modal-editor"
                 data-testid="topic-modal-editor"
-                aria-label="edit topic"
-                placeholder="Set a topic…"
+                aria-label={t("topicBar.editTopicAria")}
+                placeholder={t("topicBar.setTopicPlaceholder")}
                 rows={8}
                 value={draft()}
                 ref={(el) => {
@@ -532,7 +542,7 @@ const TopicBar: Component<Props> = (props) => {
                   type="button"
                   class="topic-modal-cancel"
                   data-testid="topic-modal-cancel"
-                  aria-label="cancel edit"
+                  aria-label={t("topicBar.cancelEditAria")}
                   onClick={cancelEdit}
                 >
                   ❌
@@ -541,7 +551,7 @@ const TopicBar: Component<Props> = (props) => {
                   type="button"
                   class="topic-modal-save"
                   data-testid="topic-modal-save"
-                  aria-label="save topic"
+                  aria-label={t("topicBar.saveTopicAria")}
                   onClick={() => void submitEdit()}
                 >
                   ✅

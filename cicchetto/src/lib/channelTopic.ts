@@ -1,6 +1,7 @@
 import { createSignal } from "solid-js";
 import type { ChannelKey } from "./channelKey";
 import { formatDateTime } from "./dateFormat";
+import { t } from "./i18n";
 import { identityScopedStore } from "./identityScopedStore";
 
 // Per-channel topic + modes store. Module-singleton reactive signals.
@@ -192,7 +193,9 @@ export function topicJoinMeta(entry: TopicEntry | null): string | null {
   const setBy = entry?.set_by ?? null;
   if (!setBy) return null;
   const setAt = entry?.set_at ?? null;
-  return setAt ? `set by ${setBy} at ${formatTopicSetAt(setAt)}` : `set by ${setBy}`;
+  return setAt
+    ? t("channelTopic.set", { nick: setBy, time: formatTopicSetAt(setAt) })
+    : t("channelTopic.set2", { nick: setBy });
 }
 
 // issue 2270 — through the ONE date renderer. The NaN guard above stays where

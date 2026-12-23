@@ -48,6 +48,7 @@ import { isDocumentVisible } from "./lib/documentVisibility";
 import { e2eRequestWith } from "./lib/e2eRequests";
 import { ownDevice } from "./lib/encryptedChats";
 import { highlightPatterns } from "./lib/highlightList";
+import { rich, t } from "./lib/i18n";
 import { type InviteAckEntry, inviteAckBySlug } from "./lib/inviteAck";
 import { chantypesForNetwork, prefixForNetwork } from "./lib/isupport";
 import { jumpToMessageRequest } from "./lib/jumpToMessageCommand";
@@ -675,28 +676,37 @@ const renderRawEvent = (
     case "WALLOPS":
       return (
         <span class="scrollback-body">
-          *** Wallops from {senderSpan(sender)}: <MircBody body={trailing} emphasis />
+          {rich("chat.wallops", {
+            nick: senderSpan(sender),
+            text: <MircBody body={trailing} emphasis />,
+          })}
         </span>
       );
     case "GLOBOPS":
       return (
         <span class="scrollback-body">
-          *** Globops from {senderSpan(sender)}: <MircBody body={trailing} emphasis />
+          {rich("chat.globops", {
+            nick: senderSpan(sender),
+            text: <MircBody body={trailing} emphasis />,
+          })}
         </span>
       );
     case "KILL": {
       const target = params[0] ?? "?";
       return (
         <span class="scrollback-body">
-          *** {senderSpan(sender)} killed {target}
-          {reasonSuffix(trailing && trailing !== target ? trailing : null)}
+          {rich("chat.killed", {
+            nick: senderSpan(sender),
+            target,
+            reason: reasonSuffix(trailing && trailing !== target ? trailing : null),
+          })}
         </span>
       );
     }
     case "ERROR":
       return (
         <span class="scrollback-body">
-          *** Server error: <MircBody body={trailing} />
+          {rich("chat.serverError", { text: <MircBody body={trailing} /> })}
         </span>
       );
     case "CHGHOST": {
@@ -705,7 +715,10 @@ const renderRawEvent = (
       const newHost = params[1] ?? "?";
       return (
         <span class="scrollback-body">
-          *** {senderSpan(sender)} changed host to {newUser}@{newHost}
+          {rich("chat.changedHost", {
+            nick: senderSpan(sender),
+            host: `${newUser}@${newHost}`,
+          })}
         </span>
       );
     }
@@ -735,13 +748,13 @@ const renderRawEvent = (
       ) {
         return (
           <span class="scrollback-body">
-            *** {senderSpan(sender)} invited you to {invitedChannel}{" "}
+            {rich("chat.invited", { nick: senderSpan(sender), channel: invitedChannel })}{" "}
             <button
               type="button"
               class="scrollback-inline-button scrollback-invite-join"
               onClick={() => handlers.onJoinChannel(invitedChannel)}
             >
-              [Join]
+              {t("chat.join")}
             </button>
           </span>
         );
@@ -1025,11 +1038,7 @@ const renderBody = (msg: ScrollbackMessage, handlers: NickHandlers): JSX.Element
         // echoes still name the right peer.
         const ctcpTarget =
           typeof msg.meta.ctcp_target === "string" ? msg.meta.ctcp_target : msg.channel;
-        return (
-          <span class="scrollback-body">
-            → {query} to {ctcpTarget}
-          </span>
-        );
+        return <span class="scrollback-body">{t("chat.to", { query, target: ctcpTarget })}</span>;
       }
       return (
         <>
@@ -1092,8 +1101,9 @@ const renderBody = (msg: ScrollbackMessage, handlers: NickHandlers): JSX.Element
         );
         return (
           <span class="scrollback-body">
-            ← CTCP {verb} reply from {msg.sender}
-            {args === "" ? "" : `: ${args}`}
+            {args === ""
+              ? t("chat.ctcpReplyEmpty", { verb, nick: msg.sender })
+              : t("chat.ctcpReply", { verb, nick: msg.sender, text: args })}
           </span>
         );
       }
@@ -1146,17 +1156,23 @@ const renderBody = (msg: ScrollbackMessage, handlers: NickHandlers): JSX.Element
     case "join":
       return (
         <span class="scrollback-body">
-          * {presenceSenderSpan()}
-          {userhostSuffix(msg)} has joined {msg.channel}
+          {rich("chat.joined", {
+            nick: presenceSenderSpan(),
+            host: userhostSuffix(msg),
+            channel: msg.channel,
+          })}
         </span>
       );
     case "part": {
       const reason = reasonOf(msg);
       return (
         <span class="scrollback-body">
-          * {presenceSenderSpan()}
-          {userhostSuffix(msg)} has left {msg.channel}
-          {reasonSuffix(reason)}
+          {rich("chat.left", {
+            nick: presenceSenderSpan(),
+            host: userhostSuffix(msg),
+            channel: msg.channel,
+            reason: reasonSuffix(reason),
+          })}
         </span>
       );
     }
@@ -1164,8 +1180,11 @@ const renderBody = (msg: ScrollbackMessage, handlers: NickHandlers): JSX.Element
       const reason = reasonOf(msg);
       return (
         <span class="scrollback-body">
-          * {presenceSenderSpan()}
-          {userhostSuffix(msg)} has quit{reasonSuffix(reason)}
+          {rich("chat.quit", {
+            nick: presenceSenderSpan(),
+            host: userhostSuffix(msg),
+            reason: reasonSuffix(reason),
+          })}
         </span>
       );
     }
@@ -1176,8 +1195,10 @@ const renderBody = (msg: ScrollbackMessage, handlers: NickHandlers): JSX.Element
       const newNick = msg.meta.new_nick;
       return (
         <span class="scrollback-body">
-          * {recordSenderSpan(msg.sender)} is now known as{" "}
-          {typeof newNick === "string" ? recordSenderSpan(newNick) : "?"}
+          {rich("chat.nowKnown", {
+            nick: recordSenderSpan(msg.sender),
+            new: typeof newNick === "string" ? recordSenderSpan(newNick) : "?",
+          })}
         </span>
       );
     }
@@ -1195,15 +1216,20 @@ const renderBody = (msg: ScrollbackMessage, handlers: NickHandlers): JSX.Element
       if (msg.channel === SERVER_WINDOW_NAME) {
         return (
           <span class="scrollback-body">
-            * {recordSenderSpan(msg.sender)} sets user mode {modes}
-            {args}
+            {rich("chat.setsUserMode", {
+              nick: recordSenderSpan(msg.sender),
+              modes: `${modes}${args}`,
+            })}
           </span>
         );
       }
       return (
         <span class="scrollback-body">
-          * {recordSenderSpan(msg.sender)} sets mode {modes}
-          {args} on {msg.channel}
+          {rich("chat.setsMode", {
+            nick: recordSenderSpan(msg.sender),
+            modes: `${modes}${args}`,
+            channel: msg.channel,
+          })}
         </span>
       );
     }
@@ -1220,13 +1246,17 @@ const renderBody = (msg: ScrollbackMessage, handlers: NickHandlers): JSX.Element
       // reached with an "undefined" to print.
       if (hasNoTopic(msg.body)) {
         return (
-          <span class="scrollback-body">* {recordSenderSpan(msg.sender)} cleared the topic</span>
+          <span class="scrollback-body">
+            {rich("chat.clearedTopic", { nick: recordSenderSpan(msg.sender) })}
+          </span>
         );
       }
       return (
         <span class="scrollback-body">
-          * {recordSenderSpan(msg.sender)} changed topic:{" "}
-          <MircBody body={msg.body ?? ""} emphasis />
+          {rich("chat.changedTopic", {
+            nick: recordSenderSpan(msg.sender),
+            topic: <MircBody body={msg.body ?? ""} emphasis />,
+          })}
         </span>
       );
     case "kick": {
@@ -1234,9 +1264,12 @@ const renderBody = (msg: ScrollbackMessage, handlers: NickHandlers): JSX.Element
       const reason = reasonOf(msg);
       return (
         <span class="scrollback-body">
-          * {recordSenderSpan(msg.sender)} kicked <NickText nick={target} prefix="" /> from{" "}
-          {msg.channel}
-          {reasonSuffix(reason)}
+          {rich("chat.kicked", {
+            nick: recordSenderSpan(msg.sender),
+            target: <NickText nick={target} prefix="" />,
+            channel: msg.channel,
+            reason: reasonSuffix(reason),
+          })}
         </span>
       );
     }
@@ -1259,14 +1292,20 @@ const renderBody = (msg: ScrollbackMessage, handlers: NickHandlers): JSX.Element
           typeof device === "string" && device !== ownDevice(msg.network) ? device : null;
         return (
           <span class="scrollback-body" data-testid="e2e-undeliverable">
-            *** {recordSenderSpan(msg.sender)} sent you {undeliverable} encrypted{" "}
-            {undeliverable === 1 ? "message" : "messages"} that cannot be read{" "}
-            <Show when={elsewhere()} fallback="here">
-              {(did) => (
-                <>
-                  on your device <code>{did()}</code>
-                </>
-              )}
+            <Show
+              when={elsewhere()}
+              fallback={rich("chat.sentEncryptedCannot", {
+                nick: recordSenderSpan(msg.sender),
+                n: `${undeliverable}`,
+              })}
+            >
+              {(did) =>
+                rich("chat.device", {
+                  nick: recordSenderSpan(msg.sender),
+                  n: `${undeliverable}`,
+                  device: <code>{did()}</code>,
+                })
+              }
             </Show>
           </span>
         );
@@ -4868,7 +4907,7 @@ const ScrollbackPane: Component<Props> = (props) => {
 
   // The × has no text a reader can act on, so this label is the only thing
   // that says which state it clears.
-  const dismissFarBehindLabel = "Dismiss — mark everything up to here as read";
+  const dismissFarBehindLabel = t("chat.dismissMarkEverything");
 
   return (
     <div class="scrollback-pane">
@@ -4969,7 +5008,7 @@ const ScrollbackPane: Component<Props> = (props) => {
                 data-testid="far-behind-jump"
                 onClick={jumpToUnreadGesture}
               >
-                {far().missed} unread — jump back
+                {t("chat.unreadJumpBack", { n: `${far().missed}` })}
               </button>
               <button
                 type="button"
@@ -5012,7 +5051,7 @@ const ScrollbackPane: Component<Props> = (props) => {
           class="scrollback-loading-older"
           data-testid="scrollback-loading-older"
           role="status"
-          aria-label="Loading older messages"
+          aria-label={t("chat.loadingOlderMessagesAria")}
         >
           <span class="scrollback-loading-older-spinner" />
         </div>
@@ -5094,7 +5133,7 @@ const ScrollbackPane: Component<Props> = (props) => {
         </Show>
         <Show
           when={rows().length > 0}
-          fallback={<p class="muted scrollback-empty">no messages yet</p>}
+          fallback={<p class="muted scrollback-empty">{t("chat.noMessagesYet")}</p>}
         >
           {/* C7.1 + C7.3 + invite-ack (2026-06-01): render mixed rows
               (separator | unread-marker | message | invite-ack). The
@@ -5135,7 +5174,7 @@ const ScrollbackPane: Component<Props> = (props) => {
                   <div class="scrollback-unread-marker" data-testid="unread-marker">
                     <span class="scrollback-unread-marker-line" />
                     <span class="scrollback-unread-marker-label">
-                      {row.count} unread message{row.count !== 1 ? "s" : ""}
+                      {t("chat.unreadMessage", { n: `${row.count}` })}
                     </span>
                     <span class="scrollback-unread-marker-line" />
                   </div>
@@ -5146,8 +5185,10 @@ const ScrollbackPane: Component<Props> = (props) => {
                   <div class="invite-ack-row" data-testid="invite-ack-row">
                     <span class="invite-ack-arrow">→</span>
                     <span class="invite-ack-text">
-                      invited <NickText nick={row.entry.peer} extraClass="invite-ack-peer" /> to{" "}
-                      <span class="invite-ack-channel">{row.channel}</span>
+                      {rich("chat.invited2", {
+                        nick: <NickText nick={row.entry.peer} extraClass="invite-ack-peer" />,
+                        channel: <span class="invite-ack-channel">{row.channel}</span>,
+                      })}
                     </span>
                   </div>
                 );
@@ -5168,7 +5209,9 @@ const ScrollbackPane: Component<Props> = (props) => {
                     data-testid="topic-join-line"
                     data-kind="topic-join"
                   >
-                    <span class="scrollback-topic-join-label">Topic for {row.line.channel}:</span>{" "}
+                    <span class="scrollback-topic-join-label">
+                      {t("chat.topic", { channel: row.line.channel })}
+                    </span>{" "}
                     <span class="scrollback-body">
                       <MircBody body={row.line.text} emphasis />
                     </span>
@@ -5218,7 +5261,7 @@ const ScrollbackPane: Component<Props> = (props) => {
                     <span
                       class="scrollback-arriving-cloud"
                       role="img"
-                      aria-label={`an encrypted message from ${row.nick} is arriving`}
+                      aria-label={t("chat.encryptedMessageArrivingAria", { nick: row.nick })}
                     >
                       <For each={ARRIVING_SQUARES}>{() => <i />}</For>
                     </span>
@@ -5243,11 +5286,13 @@ const ScrollbackPane: Component<Props> = (props) => {
                       when={row.line.text !== null}
                       fallback={
                         <span class="scrollback-topic-join-label">
-                          No topic set for {row.line.channel}
+                          {t("chat.noTopicSet", { channel: row.line.channel })}
                         </span>
                       }
                     >
-                      <span class="scrollback-topic-join-label">Topic for {row.line.channel}:</span>{" "}
+                      <span class="scrollback-topic-join-label">
+                        {t("chat.topic", { channel: row.line.channel })}
+                      </span>{" "}
                       <span class="scrollback-body">
                         <MircBody body={row.line.text ?? ""} emphasis />
                       </span>
@@ -5310,8 +5355,8 @@ const ScrollbackPane: Component<Props> = (props) => {
             onClick={onScrollToBottomTap}
             aria-label={
               mentionBadgeCount() > 0
-                ? `Jump to next mention (${mentionBadgeCount()} below)`
-                : "Scroll to bottom"
+                ? t("chat.jumpNextMentionAria", { n: `${mentionBadgeCount()}` })
+                : t("chat.scrollBottomAria")
             }
           >
             ↓

@@ -99,6 +99,10 @@ describe("raw texts — the pin", () => {
       "src/BottomBar.tsx",
       "src/RailActions.tsx",
       "src/ComposeBox.tsx",
+      "src/ScrollbackPane.tsx",
+      "src/TopicBar.tsx",
+      "src/MentionsWindow.tsx",
+      "src/MembersPane.tsx",
     ]) {
       expect(PIN).not.toHaveProperty([file]);
     }

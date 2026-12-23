@@ -3,6 +3,7 @@ import { ownNickForNetwork } from "./lib/api";
 import { sigilRankForSlug } from "./lib/casemapping";
 import { channelKey } from "./lib/channelKey";
 import { getColoredNicklist } from "./lib/colorNicklist";
+import { t } from "./lib/i18n";
 import { casemappingForNetwork } from "./lib/isupport";
 import { memberSigil } from "./lib/memberSigil";
 import { type MemberEntry, type MemberGender, membersByChannel, sortMembers } from "./lib/members";
@@ -217,9 +218,9 @@ const MembersPane: Component<Props> = (props) => {
 
   return (
     <div class="members-pane" ref={paneRef}>
-      <h3>members ({list().length})</h3>
-      <Show when={state() === "joined"} fallback={<p class="muted">not joined</p>}>
-        <Show when={list().length > 0} fallback={<p class="muted">loading…</p>}>
+      <h3>{t("members.members", { n: `${list().length}` })}</h3>
+      <Show when={state() === "joined"} fallback={<p class="muted">{t("members.notJoined")}</p>}>
+        <Show when={list().length > 0} fallback={<p class="muted">{t("members.loading")}</p>}>
           <ul>
             <For each={list()}>
               {(m) => (

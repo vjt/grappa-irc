@@ -1,6 +1,7 @@
 import { type Component, Show } from "solid-js";
 import ContextMenu, { type ContextMenuItem } from "./ContextMenu";
 import { addQuoteCommand, addQuoteToCompose } from "./lib/addQuote";
+import { t } from "./lib/i18n";
 import {
   closeMessageMenu,
   copyMessageRow,
@@ -26,13 +27,13 @@ import { replyQuote, replyToMessage } from "./lib/replyQuote";
 const MessageContextMenu: Component = () => {
   const items = (target: NonNullable<ReturnType<typeof messageMenu>>): ContextMenuItem[] => [
     {
-      label: "Copy",
+      label: t("messageContextMenu.copy"),
       // Always available: even a presence row is worth copying.
       enabled: true,
       action: () => void copyMessageRow(target.row),
     },
     {
-      label: "Reply",
+      label: t("messageContextMenu.reply"),
       // Disabled-but-visible on a row with nothing to quote (a join, a part) —
       // the same posture the nick menu takes for an un-permitted mode change,
       // so the menu's shape does not jump between rows.
@@ -52,7 +53,7 @@ const MessageContextMenu: Component = () => {
       action: () => addQuoteToCompose(target.msg, target.networkSlug, target.channelName),
     },
     {
-      label: "Select…",
+      label: t("messageContextMenu.select"),
       enabled: true,
       action: () => selectMessageText(target.row),
     },

@@ -6,6 +6,414 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 
+#: src/MembersPane.tsx
+#, python-brace-format
+msgctxt "members.members"
+msgid "members ({n})"
+msgstr "Benutzer ({n})"
+
+#: src/MembersPane.tsx
+msgctxt "members.notJoined"
+msgid "not joined"
+msgstr "nicht im Channel"
+
+#: src/MembersPane.tsx
+msgctxt "members.loading"
+msgid "loading…"
+msgstr "lädt…"
+
+#. "3 messages in 2 channels"; it fills {summary} below
+#: src/MentionsWindow.tsx
+#, python-brace-format
+msgctxt "mentionsWindow.in"
+msgid "{messages} in {channels}"
+msgstr "{messages} in {channels}"
+
+#: src/MentionsWindow.tsx
+#, python-brace-format
+msgctxt "mentionsWindow.message"
+msgid "{n} message"
+msgid_plural "{n} messages"
+msgstr[0] "{n} Nachricht"
+msgstr[1] "{n} Nachrichten"
+
+#: src/MentionsWindow.tsx
+#, python-brace-format
+msgctxt "mentionsWindow.channel"
+msgid "{n} channel"
+msgid_plural "{n} channels"
+msgstr[0] "{n} Channel"
+msgstr[1] "{n} Channels"
+
+#: src/MentionsWindow.tsx
+#, python-brace-format
+msgctxt "mentionsWindow.whileWereAway"
+msgid "while you were /away — {summary}"
+msgstr "während du /away warst — {summary}"
+
+#: src/MentionsWindow.tsx
+msgctxt "mentionsWindow.closeMentionsAria"
+msgid "Close mentions"
+msgstr "Erwähnungen schließen"
+
+#: src/MentionsWindow.tsx
+msgctxt "mentionsWindow.onlyMostRecent"
+msgid "only the most recent part of this away was searched — older mentions may be missing"
+msgstr "nur der jüngste Teil dieser Abwesenheit wurde durchsucht: ältere Erwähnungen können fehlen"
+
+#: src/MessageContextMenu.tsx
+msgctxt "messageContextMenu.copy"
+msgid "Copy"
+msgstr "Kopieren"
+
+#: src/MessageContextMenu.tsx
+msgctxt "messageContextMenu.reply"
+msgid "Reply"
+msgstr "Antworten"
+
+#: src/MessageContextMenu.tsx
+msgctxt "messageContextMenu.select"
+msgid "Select…"
+msgstr "Auswählen…"
+
+#: src/PeerAwayBanner.tsx
+#, python-brace-format
+msgctxt "peerAwayBanner.away"
+msgid "{nick} is away: {message}"
+msgstr "{nick} ist abwesend: {message}"
+
+#: src/PeerAwayBanner.tsx
+msgctxt "peerAwayBanner.dismissAwayNoticeAria"
+msgid "Dismiss away notice"
+msgstr "Abwesenheitshinweis schließen"
+
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.wallops"
+msgid "*** Wallops from {nick}: {text}"
+msgstr "*** Wallops von {nick}: {text}"
+
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.globops"
+msgid "*** Globops from {nick}: {text}"
+msgstr "*** Globops von {nick}: {text}"
+
+#. KILL, the IRC operator command; {reason} brings its own space and brackets
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.killed"
+msgid "*** {nick} killed {target}{reason}"
+msgstr "*** {nick} hat {target} gekillt{reason}"
+
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.serverError"
+msgid "*** Server error: {text}"
+msgstr "*** Serverfehler: {text}"
+
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.changedHost"
+msgid "*** {nick} changed host to {host}"
+msgstr "*** {nick} hat jetzt den Host {host}"
+
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.invited"
+msgid "*** {nick} invited you to {channel}"
+msgstr "*** {nick} lädt dich in {channel} ein"
+
+#. a button at the end of "invited you to #channel"
+#: src/ScrollbackPane.tsx
+msgctxt "chat.join"
+msgid "[Join]"
+msgstr "[Beitreten]"
+
+#. a CTCP query that you sent; {target} is a person or a channel
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.to"
+msgid "→ {query} to {target}"
+msgstr "→ {query} an {target}"
+
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.ctcpReply"
+msgid "← CTCP {verb} reply from {nick}: {text}"
+msgstr "← CTCP {verb}, Antwort von {nick}: {text}"
+
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.ctcpReplyEmpty"
+msgid "← CTCP {verb} reply from {nick}"
+msgstr "← CTCP {verb}, Antwort von {nick}"
+
+#. {host} is empty, or a space and the address in brackets
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.joined"
+msgid "* {nick}{host} has joined {channel}"
+msgstr "* {nick}{host} hat {channel} betreten"
+
+#. {host} and {reason} bring their own space and brackets, or are empty
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.left"
+msgid "* {nick}{host} has left {channel}{reason}"
+msgstr "* {nick}{host} hat {channel} verlassen{reason}"
+
+#. {host} and {reason} bring their own space and brackets, or are empty
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.quit"
+msgid "* {nick}{host} has quit{reason}"
+msgstr "* {nick}{host} hat IRC verlassen{reason}"
+
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.nowKnown"
+msgid "* {nick} is now known as {new}"
+msgstr "* {nick} heißt jetzt {new}"
+
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.setsUserMode"
+msgid "* {nick} sets user mode {modes}"
+msgstr "* {nick} setzt Usermode {modes}"
+
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.setsMode"
+msgid "* {nick} sets mode {modes} on {channel}"
+msgstr "* {nick} setzt Mode {modes} in {channel}"
+
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.clearedTopic"
+msgid "* {nick} cleared the topic"
+msgstr "* {nick} hat das Topic gelöscht"
+
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.changedTopic"
+msgid "* {nick} changed topic: {topic}"
+msgstr "* {nick} hat das Topic geändert: {topic}"
+
+#. {reason} brings its own space and brackets, or is empty
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.kicked"
+msgid "* {nick} kicked {target} from {channel}{reason}"
+msgstr "* {nick} hat {target} aus {channel} gekickt{reason}"
+
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.sentEncryptedCannot"
+msgid "*** {nick} sent you {n} encrypted message that cannot be read here"
+msgid_plural "*** {nick} sent you {n} encrypted messages that cannot be read here"
+msgstr[0] "*** {nick} hat dir {n} verschlüsselte Nachricht geschickt, die hier nicht lesbar ist"
+msgstr[1] "*** {nick} hat dir {n} verschlüsselte Nachrichten geschickt, die hier nicht lesbar sind"
+
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.device"
+msgid "*** {nick} sent you {n} encrypted message that cannot be read on your device {device}"
+msgid_plural "*** {nick} sent you {n} encrypted messages that cannot be read on your device {device}"
+msgstr[0] "*** {nick} hat dir {n} verschlüsselte Nachricht geschickt, die auf deinem Gerät {device} nicht lesbar ist"
+msgstr[1] "*** {nick} hat dir {n} verschlüsselte Nachrichten geschickt, die auf deinem Gerät {device} nicht lesbar sind"
+
+#: src/ScrollbackPane.tsx
+msgctxt "chat.dismissMarkEverything"
+msgid "Dismiss — mark everything up to here as read"
+msgstr "Schließen und alles bis hierher als gelesen markieren"
+
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.unreadJumpBack"
+msgid "{n} unread — jump back"
+msgid_plural "{n} unread — jump back"
+msgstr[0] "{n} ungelesen — zurückspringen"
+msgstr[1] "{n} ungelesen — zurückspringen"
+
+#: src/ScrollbackPane.tsx
+msgctxt "chat.loadingOlderMessagesAria"
+msgid "Loading older messages"
+msgstr "Ältere Nachrichten werden geladen"
+
+#: src/ScrollbackPane.tsx
+msgctxt "chat.noMessagesYet"
+msgid "no messages yet"
+msgstr "noch keine Nachrichten"
+
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.unreadMessage"
+msgid "{n} unread message"
+msgid_plural "{n} unread messages"
+msgstr[0] "{n} ungelesene Nachricht"
+msgstr[1] "{n} ungelesene Nachrichten"
+
+#. you did it: the answer to your /invite
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.invited2"
+msgid "invited {nick} to {channel}"
+msgstr "du hast {nick} in {channel} eingeladen"
+
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.topic"
+msgid "Topic for {channel}:"
+msgstr "Topic von {channel}:"
+
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.encryptedMessageArrivingAria"
+msgid "an encrypted message from {nick} is arriving"
+msgstr "eine verschlüsselte Nachricht von {nick} kommt an"
+
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.noTopicSet"
+msgid "No topic set for {channel}"
+msgstr "{channel} hat kein Topic"
+
+#: src/ScrollbackPane.tsx
+#, python-brace-format
+msgctxt "chat.jumpNextMentionAria"
+msgid "Jump to next mention ({n} below)"
+msgstr "Zur nächsten Erwähnung ({n} weiter unten)"
+
+#: src/ScrollbackPane.tsx
+msgctxt "chat.scrollBottomAria"
+msgid "Scroll to bottom"
+msgstr "Ganz nach unten"
+
+#: src/TopicBar.tsx
+msgctxt "topicBar.noTopicSet"
+msgid "(no topic set)"
+msgstr "(kein Topic)"
+
+#: src/TopicBar.tsx
+msgctxt "topicBar.networkDoesntExist"
+msgid "That network doesn't exist."
+msgstr "Dieses Netzwerk gibt es nicht."
+
+#: src/TopicBar.tsx
+msgctxt "topicBar.youreNotSigned"
+msgid "You're not signed in."
+msgstr "Melde dich zuerst an."
+
+#: src/TopicBar.tsx
+msgctxt "topicBar.unknownTime"
+msgid "(unknown time)"
+msgstr "(Zeit unbekannt)"
+
+#: src/TopicBar.tsx
+msgctxt "topicBar.openMembersSidebarAria"
+msgid "open members sidebar"
+msgstr "Benutzerliste öffnen"
+
+#: src/TopicBar.tsx
+#, python-brace-format
+msgctxt "topicBar.channelViewModesAria"
+msgid "channel {channel} — view modes"
+msgstr "Channel {channel}: Modes ansehen"
+
+#: src/TopicBar.tsx
+msgctxt "topicBar.viewChannelModesTitle"
+msgid "view channel modes"
+msgstr "Channelmodes ansehen"
+
+#: src/TopicBar.tsx
+msgctxt "topicBar.expandTopicAria"
+msgid "expand topic"
+msgstr "ganzes Topic zeigen"
+
+#: src/TopicBar.tsx
+msgctxt "topicBar.channelTopicAria"
+msgid "Channel topic"
+msgstr "Topic des Channels"
+
+#: src/TopicBar.tsx
+#, python-brace-format
+msgctxt "topicBar.channelTopic"
+msgid "Channel topic: {channel}"
+msgstr "Topic des Channels: {channel}"
+
+#: src/TopicBar.tsx
+msgctxt "topicBar.closeTopicAria"
+msgid "close topic"
+msgstr "Topic schließen"
+
+#: src/TopicBar.tsx
+#, python-brace-format
+msgctxt "topicBar.set"
+msgid "Set by: {nick} — {time}"
+msgstr "Gesetzt von: {nick} — {time}"
+
+#: src/TopicBar.tsx
+msgctxt "topicBar.unknown"
+msgid "(unknown)"
+msgstr "(unbekannt)"
+
+#: src/TopicBar.tsx
+msgctxt "topicBar.editTopicAria"
+msgid "edit topic"
+msgstr "Topic bearbeiten"
+
+#: src/TopicBar.tsx
+msgctxt "topicBar.setTopicPlaceholder"
+msgid "Set a topic…"
+msgstr "Topic schreiben…"
+
+#: src/TopicBar.tsx
+msgctxt "topicBar.cancelEditAria"
+msgid "cancel edit"
+msgstr "Bearbeiten abbrechen"
+
+#: src/TopicBar.tsx
+msgctxt "topicBar.saveTopicAria"
+msgid "save topic"
+msgstr "Topic speichern"
+
+#. {time} is a date with the hour
+#: src/lib/channelTopic.ts
+#, python-brace-format
+msgctxt "channelTopic.set"
+msgid "set by {nick} at {time}"
+msgstr "gesetzt von {nick} am {time}"
+
+#: src/lib/channelTopic.ts
+#, python-brace-format
+msgctxt "channelTopic.set2"
+msgid "set by {nick}"
+msgstr "gesetzt von {nick}"
+
+#: src/lib/inviteLink.ts
+#, python-brace-format
+msgctxt "inviteLink.inviteNetworkNot"
+msgid "Invite for {network} — that network is not available here."
+msgstr "Einladung für {network}: Dieses Netzwerk gibt es hier nicht."
+
+#: src/lib/inviteLink.ts
+#, python-brace-format
+msgctxt "inviteLink.invite"
+msgid "Invite for {network} — {reason}"
+msgstr "Einladung für {network}: {reason}"
+
+#: src/lib/inviteLink.ts
+msgctxt "inviteLink.notSigned"
+msgid "not signed in"
+msgstr "melde dich zuerst an"
+
+#: src/lib/subscribe.ts
+#, python-brace-format
+msgctxt "subscribe.ctcpPingReply"
+msgid "CTCP PING reply from {nick}: {ms} ms"
+msgstr "CTCP PING, Antwort von {nick}: {ms} ms"
+
 #: src/lib/duration.ts
 #, python-brace-format
 msgctxt "duration.ms"
