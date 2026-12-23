@@ -2,6 +2,7 @@ import { useNavigate } from "@solidjs/router";
 import { type Component, createSignal, onMount, Show } from "solid-js";
 import { consumeShareToken } from "./lib/api";
 import { installSession } from "./lib/auth";
+import { t } from "./lib/i18n";
 
 // Session-sharing — landing route for `/share`, path-mode, mounted in
 // `main.tsx`. Auto-consumes on mount:
@@ -73,7 +74,7 @@ const ShareConsume: Component = () => {
     // round trip to be told `bad_request`, and the honest local answer is
     // that this URL carries no credential at all.
     if (shareToken === "") {
-      setError("missing_token");
+      setError(t("shareConsume.missingToken"));
       setBusy(false);
       return;
     }
@@ -81,7 +82,7 @@ const ShareConsume: Component = () => {
       await installSession(await consumeShareToken(shareToken));
       navigate("/", { replace: true });
     } catch (err) {
-      const code = err instanceof Error ? err.message : "consume_failed";
+      const code = err instanceof Error ? err.message : t("shareConsume.consumeFailed");
       setError(code);
     } finally {
       setBusy(false);
@@ -92,10 +93,10 @@ const ShareConsume: Component = () => {
 
   return (
     <main class="share-consume" data-testid="share-consume">
-      <h1>opening shared session…</h1>
+      <h1>{t("shareConsume.openingSharedSession")}</h1>
 
       <Show when={busy()}>
-        <p data-testid="share-consume-busy">contacting the server…</p>
+        <p data-testid="share-consume-busy">{t("shareConsume.contactingServer")}</p>
       </Show>
 
       <Show when={error() !== null}>
@@ -108,7 +109,7 @@ const ShareConsume: Component = () => {
           data-testid="share-consume-go-login"
           onClick={goToLogin}
         >
-          go to login
+          {t("shareConsume.goLogin")}
         </button>
       </Show>
     </main>

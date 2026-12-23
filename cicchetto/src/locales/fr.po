@@ -3934,6 +3934,500 @@ msgctxt "login.back"
 msgid "Back"
 msgstr "Retour"
 
+#. The reason of a failed start, when the error has no words.
+#: src/BootErrorBoundary.tsx
+msgctxt "bootErrorBoundary.unknownError"
+msgid "unknown error"
+msgstr "erreur inconnue"
+
+#: src/BootErrorBoundary.tsx
+msgctxt "bootErrorBoundary.signing"
+msgid "Signing in…"
+msgstr "Connexion…"
+
+#: src/BootErrorBoundary.tsx
+msgctxt "bootErrorBoundary.signAgain"
+msgid "Sign in again"
+msgstr "Se reconnecter au compte"
+
+#: src/BootErrorBoundary.tsx
+msgctxt "bootErrorBoundary.restarting"
+msgid "Restarting…"
+msgstr "Redémarrage…"
+
+#: src/BootErrorBoundary.tsx
+msgctxt "bootErrorBoundary.restartApp"
+msgid "Restart app"
+msgstr "Redémarrer l'application"
+
+#: src/BootErrorBoundary.tsx
+msgctxt "bootErrorBoundary.couldNotLoad"
+msgid "Could not load Grappa."
+msgstr "Impossible de charger Grappa."
+
+#: src/BootErrorBoundary.tsx
+msgctxt "bootErrorBoundary.retryLoading"
+msgid "Retry loading"
+msgstr "Réessayer"
+
+#: src/DeleteAccountModal.tsx
+msgctxt "deleteAccount.deleteAccount"
+msgid "delete account"
+msgstr "supprimer le compte"
+
+#: src/DeleteAccountModal.tsx
+msgctxt "deleteAccount.closeDeleteAccountAria"
+msgid "close delete account"
+msgstr "fermer la suppression du compte"
+
+#: src/DeleteAccountModal.tsx
+msgctxt "deleteAccount.permanentlyDeletesAccount"
+msgid "this permanently deletes your account and ALL associated data — scrollback, settings, sessions. it cannot be undone."
+msgstr "supprime définitivement votre compte et TOUTES ses données : historique, paramètres, sessions. impossible de revenir en arrière."
+
+#. {text} is the name of the account, to be typed as it is.
+#: src/DeleteAccountModal.tsx
+#, python-brace-format
+msgctxt "deleteAccount.typeConfirm"
+msgid "type {text} to confirm:"
+msgstr "tapez {text} pour confirmer :"
+
+#: src/DeleteAccountModal.tsx
+msgctxt "deleteAccount.deleteMyAccount"
+msgid "delete my account forever"
+msgstr "supprimer mon compte pour toujours"
+
+#: src/RecoverModal.tsx
+msgctxt "recover.identify"
+msgid "Identifying to services"
+msgstr "Identification auprès des services"
+
+#. The last step of the recovery: the network knows the person again.
+#: src/RecoverModal.tsx
+msgctxt "recover.register"
+msgid "Identity confirmed"
+msgstr "Identité confirmée"
+
+#: src/RecoverModal.tsx
+msgctxt "recover.nick"
+msgid "Reclaiming your nick"
+msgstr "Reprise de votre pseudo"
+
+#: src/RecoverModal.tsx
+msgctxt "recover.recover"
+msgid "Recovering your nick"
+msgstr "Récupération de votre pseudo"
+
+#: src/RecoverModal.tsx
+msgctxt "recover.release"
+msgid "Releasing the held nick"
+msgstr "Libération du pseudo retenu"
+
+#: src/RecoverModal.tsx
+msgctxt "recover.wrongPassword"
+msgid "The password didn't match — recovery was refused."
+msgstr "Le mot de passe ne correspond pas : récupération refusée."
+
+#: src/RecoverModal.tsx
+msgctxt "recover.nickUnavailable"
+msgid "Your nick isn't available to recover right now."
+msgstr "Votre pseudo ne peut pas être récupéré pour le moment."
+
+#: src/RecoverModal.tsx
+msgctxt "recover.servicesDeclined"
+msgid "The network's services declined the recovery."
+msgstr "Les services du réseau ont refusé la récupération."
+
+#: src/RecoverModal.tsx
+msgctxt "recover.recoveryCouldntCompleted"
+msgid "Recovery couldn't be completed. Try again."
+msgstr "La récupération n'a pas abouti. Réessayez."
+
+#: src/RecoverModal.tsx
+msgctxt "recover.recoverIdentity"
+msgid "Recover your identity"
+msgstr "Récupérer votre identité"
+
+#: src/RecoverModal.tsx
+msgctxt "recover.closeAria"
+msgid "close"
+msgstr "fermer"
+
+#: src/RecoverModal.tsx
+#, python-brace-format
+msgctxt "recover.recoveringRegisteredIdentity"
+msgid "Recovering your registered identity on {network}."
+msgstr "Récupération de votre identité enregistrée sur {network}."
+
+#: src/RecoverModal.tsx
+#, python-brace-format
+msgctxt "recover.identityRecovered"
+msgid "🎉 Your identity is recovered on {network}!"
+msgstr "🎉 Vous avez récupéré votre identité sur {network} !"
+
+#: src/RecoverModal.tsx
+msgctxt "recover.close"
+msgid "Close"
+msgstr "Fermer"
+
+#: src/RecoverModal.tsx
+msgctxt "recover.done"
+msgid "Done"
+msgstr "Terminé"
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.networkDoesntSupport"
+msgid "This network doesn't support in-app registration."
+msgstr "Ce réseau ne permet pas de s'enregistrer depuis l'application."
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.enterValidEmail"
+msgid "Enter a valid email address."
+msgstr "Indiquez une adresse e-mail valide."
+
+#: src/RegistrationWizardModal.tsx
+#, python-brace-format
+msgctxt "registrationWizard.passwordMustCharacters"
+msgid "Password must be {min}–{max} characters."
+msgstr "Le mot de passe doit avoir de {min} à {max} caractères."
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.pasteConfirmationCode"
+msgid "Paste the confirmation code from your email."
+msgstr "Collez le code de confirmation reçu par e-mail."
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.registerNick"
+msgid "Register your nick"
+msgstr "Enregistrer votre pseudo"
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.closeAria"
+msgid "close"
+msgstr "fermer"
+
+#: src/RegistrationWizardModal.tsx
+#, python-brace-format
+msgctxt "registrationWizard.step"
+msgid "Step {step} of {total}"
+msgstr "Étape {step} sur {total}"
+
+#: src/RegistrationWizardModal.tsx
+#, python-brace-format
+msgctxt "registrationWizard.registeringNickReserves"
+msgid "Registering your nick reserves it so nobody else can use it, protects your identity, and unlocks registered-only channels on {network}."
+msgstr "Enregistrer votre pseudo sur {network} vous le réserve, protège votre identité et vous ouvre les canaux réservés aux pseudos enregistrés."
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.takesMinuteWell"
+msgid "It takes a minute: we'll send your details to the network's NickServ, then you confirm with a code emailed to you."
+msgstr "Cela prend une minute : nous transmettons vos données au NickServ du réseau, puis vous confirmez avec un code reçu par e-mail."
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.emailAddress"
+msgid "Email address"
+msgstr "Adresse e-mail"
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.nickservEmailsConfirmation"
+msgid "NickServ emails your confirmation code here."
+msgstr "NickServ y envoie votre code de confirmation."
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.exampleComPlaceholder"
+msgid "you@example.com"
+msgstr "vous@example.com"
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.choosePassword"
+msgid "Choose a password"
+msgstr "Choisissez un mot de passe"
+
+#: src/RegistrationWizardModal.tsx
+#, python-brace-format
+msgctxt "registrationWizard.youllUseIdentify"
+msgid "You'll use this to identify to NickServ from now on. {min}–{max} characters."
+msgstr "Il vous servira désormais à vous identifier auprès de NickServ. De {min} à {max} caractères."
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.passwordPlaceholder"
+msgid "password"
+msgstr "mot de passe"
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.sendingRegistrationNickserv"
+msgid "Sending your registration to NickServ. Read its reply below — it usually says to check your email."
+msgstr "Envoi de l'enregistrement à NickServ. Lisez sa réponse ci-dessous : en général, il dit de regarder vos e-mails."
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.noReplyYet"
+msgid "No reply yet. Retry, or continue if you've received an email."
+msgstr "Pas encore de réponse. Réessayez, ou continuez si vous avez reçu un e-mail."
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.confirmationCode"
+msgid "Confirmation code"
+msgstr "Code de confirmation"
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.checkEmailCode"
+msgid "Check your email for a code from NickServ and paste it below."
+msgstr "Cherchez dans vos e-mails le code de NickServ et collez-le ci-dessous."
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.confirmationCodePlaceholder"
+msgid "confirmation code"
+msgstr "code de confirmation"
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.confirmingRegistrationNickserv"
+msgid "Confirming your registration with NickServ…"
+msgstr "Confirmation de l'enregistrement auprès de NickServ…"
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.noConfirmationYet"
+msgid "No confirmation yet. Retry, or finish verification via the emailed link."
+msgstr "Pas encore de confirmation. Réessayez, ou terminez la vérification avec le lien reçu par e-mail."
+
+#: src/RegistrationWizardModal.tsx
+#, python-brace-format
+msgctxt "registrationWizard.nickRegistered"
+msgid "🎉 Your nick is registered on {network}!"
+msgstr "🎉 Votre pseudo est enregistré sur {network} !"
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.back"
+msgid "Back"
+msgstr "Retour"
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.sending"
+msgid "Sending…"
+msgstr "Envoi…"
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.retry"
+msgid "Retry"
+msgstr "Réessayer"
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.next"
+msgid "Next"
+msgstr "Suivant"
+
+#: src/RegistrationWizardModal.tsx
+msgctxt "registrationWizard.waitingNickservReply"
+msgid "(waiting for NickServ to reply…)"
+msgstr "(en attente de la réponse de NickServ…)"
+
+#. The link has no code in it.
+#: src/ShareConsume.tsx
+msgctxt "shareConsume.missingToken"
+msgid "missing_token"
+msgstr "le lien ne contient pas de session"
+
+#: src/ShareConsume.tsx
+msgctxt "shareConsume.consumeFailed"
+msgid "consume_failed"
+msgstr "impossible d'ouvrir la session"
+
+#: src/ShareConsume.tsx
+msgctxt "shareConsume.openingSharedSession"
+msgid "opening shared session…"
+msgstr "ouverture de la session partagée…"
+
+#: src/ShareConsume.tsx
+msgctxt "shareConsume.contactingServer"
+msgid "contacting the server…"
+msgstr "contact du serveur…"
+
+#: src/ShareConsume.tsx
+msgctxt "shareConsume.goLogin"
+msgid "go to login"
+msgstr "aller à la connexion"
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.notAuthenticated"
+msgid "not_authenticated"
+msgstr "connectez-vous d'abord"
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.mintFailed"
+msgid "mint_failed"
+msgstr "impossible de créer le lien"
+
+#. The title and the text that the share sheet of the device passes on with the link.
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.grappaSession"
+msgid "grappa session"
+msgstr "session grappa"
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.openGrappaSession"
+msgid "open this grappa session on another device"
+msgstr "ouvrir cette session grappa sur un autre appareil"
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.closeAria"
+msgid "close"
+msgstr "fermer"
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.generatingLink"
+msgid "generating link…"
+msgstr "création du lien…"
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.scanCodeAnother"
+msgid "scan this code on another device to access your session"
+msgstr "scannez ce code avec un autre appareil pour y ouvrir votre session"
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.alternativelySendYourself"
+msgid "alternatively, send yourself a link"
+msgstr "ou envoyez-vous un lien"
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.sendLink"
+msgid "send link…"
+msgstr "envoyer le lien…"
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.copied"
+msgid "copied!"
+msgstr "copié !"
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.copy"
+msgid "copy"
+msgstr "copier"
+
+#. {time} is a countdown such as 4:59.
+#: src/ShareSessionModal.tsx
+#, python-brace-format
+msgctxt "shareSession.expires"
+msgid "expires in {time}"
+msgstr "expire dans {time}"
+
+#: src/ShareSessionModal.tsx
+msgctxt "shareSession.singleUseConsumed"
+msgid "single use — consumed on first open."
+msgstr "usage unique : le lien ne marche qu'une seule fois."
+
+#: src/lib/accountPassword.ts
+msgctxt "accountPassword.enterAccountPassword"
+msgid "Enter your account password to confirm this change."
+msgstr "Indiquez le mot de passe de votre compte pour confirmer cette modification."
+
+#. {path} is the address that was asked, such as /me.
+#: src/lib/authProxy.ts
+#, python-brace-format
+msgctxt "authProxy.signGatewayFront"
+msgid "The sign-in gateway in front of this server redirected {path} — it wants you to sign in again."
+msgstr "La passerelle de connexion placée devant ce serveur a redirigé {path} : elle vous demande de vous reconnecter."
+
+#: src/lib/homeSessionCopy.ts
+msgctxt "homeSessionCopy.grappaKeepsConnected"
+msgid "Grappa keeps you connected to IRC even while this app is closed. Just open it and you're back in your conversations right where you left off — no reconnecting, nothing lost."
+msgstr "Grappa vous garde connecté à IRC même quand l'application est fermée. Rouvrez-la et vous retrouvez vos conversations là où vous les aviez laissées : pas de reconnexion, rien de perdu."
+
+#: src/lib/homeSessionCopy.ts
+msgctxt "homeSessionCopy.belowIrcNetworks"
+msgid "Below are the IRC networks you can chat on."
+msgstr "Voici les réseaux IRC sur lesquels vous pouvez discuter."
+
+#: src/lib/homeSessionCopy.ts
+#, python-brace-format
+msgctxt "homeSessionCopy.channelsWorthLook"
+msgid "Channels worth a look on {network}:"
+msgstr "Canaux à découvrir sur {network} :"
+
+#: src/lib/homeSessionCopy.ts
+msgctxt "homeSessionCopy.chatStaysConnected"
+msgid "Your chat stays connected — always. This device stays signed in for 7 days of inactivity; after that you'll sign back in, but Grappa never drops your IRC connection."
+msgstr "Vous restez connecté à IRC, toujours. Cet appareil reste connecté à votre compte jusqu'à 7 jours d'inactivité ; ensuite il faudra vous y reconnecter, mais Grappa ne coupe jamais votre connexion IRC."
+
+#: src/lib/homeSessionCopy.ts
+#, python-brace-format
+msgctxt "homeSessionCopy.asOn"
+msgid "You're registered as {nick} on {network}, so your chat stays connected and your history is kept for good. This device stays signed in for 7 days of inactivity; after that you'll sign back in, but nothing is lost."
+msgstr "Vous êtes enregistré comme {nick} sur {network} : vous restez connecté à IRC et votre historique est conservé sans limite de durée. Cet appareil reste connecté à votre compte jusqu'à 7 jours d'inactivité ; ensuite il faudra vous y reconnecter, mais rien ne sera perdu."
+
+#: src/lib/homeSessionCopy.ts
+msgctxt "homeSessionCopy.youreRegisteredChat"
+msgid "You're registered, so your chat stays connected and your history is kept for good. This device stays signed in for 7 days of inactivity; after that you'll sign back in, but nothing is lost."
+msgstr "Vous êtes enregistré : vous restez connecté à IRC et votre historique est conservé sans limite de durée. Cet appareil reste connecté à votre compte jusqu'à 7 jours d'inactivité ; ensuite il faudra vous y reconnecter, mais rien ne sera perdu."
+
+#: src/lib/homeSessionCopy.ts
+msgctxt "homeSessionCopy.youreChattingGuest"
+msgid "You're chatting as a guest. Your session is kept alive for up to 48 hours of inactivity — after that it expires and everything in it is gone."
+msgstr "Vous discutez en tant qu'invité. Votre session est conservée jusqu'à 48 heures d'inactivité ; ensuite elle expire, avec tout ce qu'elle contient."
+
+#. What happens on "Switch account".
+#: src/lib/lifecycle.ts
+msgctxt "lifecycle.leaveCicchettoBrowser"
+msgid "Leave cicchetto in this browser. The bouncer keeps running: your networks stay connected and your scrollback keeps filling, so it is all still here when you come back."
+msgstr "Quitte cicchetto dans ce navigateur. Le bouncer continue de tourner : vos réseaux restent connectés et l'historique continue de se remplir. Vous retrouverez tout à votre retour."
+
+#. What happens on "Quit IRC", for a person with an account.
+#: src/lib/lifecycle.ts
+msgctxt "lifecycle.parkEveryNetwork"
+msgid "Park every network and take the bouncer offline. Your account, its settings and its scrollback survive — log back in whenever you want to reconnect."
+msgstr "Met tous les réseaux en pause et arrête le bouncer. Votre compte, ses paramètres et son historique sont conservés : reconnectez-vous quand vous voulez."
+
+#. What happens on "Quit IRC", for a guest whose nick is registered.
+#: src/lib/lifecycle.ts
+msgctxt "lifecycle.parkEveryNetworkTake"
+msgid "Park every network and take the bouncer offline. Your session is registered, so the server keeps it: your nick and its scrollback survive — identify again to come back."
+msgstr "Met tous les réseaux en pause et arrête le bouncer. Votre session est enregistrée, donc le serveur la garde : votre pseudo et son historique sont conservés. Pour revenir, identifiez-vous de nouveau."
+
+#. What happens on "Quit IRC", for a guest.
+#: src/lib/lifecycle.ts
+msgctxt "lifecycle.leaveIrcEnd"
+msgid "Leave IRC and end this session. It is not registered, so the server DELETES it on the way out — windows, scrollback, settings, all of it, permanently. There is nothing to come back to."
+msgstr "Quitte IRC et termine cette session. Elle n'est pas enregistrée, donc le serveur la SUPPRIME : fenêtres, historique, paramètres, tout, définitivement. Il ne restera rien à retrouver."
+
+#: src/lib/lifecycle.ts
+msgctxt "lifecycle.switchAccount"
+msgid "Switch account"
+msgstr "Changer de compte"
+
+#: src/lib/lifecycle.ts
+msgctxt "lifecycle.quitIrc"
+msgid "Quit IRC"
+msgstr "Quitter IRC"
+
+#: src/lib/lifecycle.ts
+msgctxt "lifecycle.eraseAccountEverything"
+msgid "Erase your account and everything on it — networks, settings, scrollback — from the server, permanently. This is not quit: nothing is left to log back into."
+msgstr "Efface définitivement du serveur votre compte et tout ce qu'il contient (réseaux, paramètres, historique). Ce n'est pas une simple déconnexion : il ne restera aucun compte auquel vous reconnecter."
+
+#: src/lib/lifecycle.ts
+msgctxt "lifecycle.eraseRegisteredNick"
+msgid "Erase your registered nick and everything on it — networks, settings, scrollback — from the server, permanently. This is not quit: there is nothing left to identify back to."
+msgstr "Efface définitivement du serveur votre pseudo enregistré et tout ce qui y est lié (réseaux, paramètres, historique). Ce n'est pas une simple déconnexion : vous ne pourrez plus vous identifier ici avec ce pseudo."
+
+#: src/lib/passkeys.ts
+msgctxt "passkeys.passkeysNeedSecure"
+msgid "Passkeys need a secure (HTTPS) connection and a browser that supports them."
+msgstr "Les clés d'accès demandent une connexion sécurisée (HTTPS) et un navigateur qui les gère."
+
+#: src/lib/passkeys.ts
+msgctxt "passkeys.passkeyCreationCancelled"
+msgid "Passkey creation cancelled"
+msgstr "Création de la clé d'accès annulée"
+
+#: src/lib/passkeys.ts
+msgctxt "passkeys.passkeyAuthenticationCancelled"
+msgid "Passkey authentication cancelled"
+msgstr "Connexion par clé d'accès annulée"
+
+#. The button, and the title of the window that it opens.
+#: src/lib/shareModal.ts
+msgctxt "share.openAnotherDevice"
+msgid "open on another device"
+msgstr "ouvrir sur un autre appareil"
+
 #: src/lib/autoAwayLadder.ts
 msgctxt "autoAwayLadder.off"
 msgid "off"

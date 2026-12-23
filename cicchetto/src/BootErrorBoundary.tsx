@@ -4,6 +4,7 @@ import { AuthProxyRedirectError, requestReauth } from "./lib/authProxy";
 import { requestBundleRefreshNow } from "./lib/bundleRefreshNotice";
 import { isOffline } from "./lib/connectivity";
 import { friendlyApiError } from "./lib/friendlyApiError";
+import { t } from "./lib/i18n";
 import { refetchChannels, refetchNetworks, refetchUser } from "./lib/networks";
 
 // #717 — keep a failed boot recoverable.
@@ -29,6 +30,10 @@ import { refetchChannels, refetchNetworks, refetchUser } from "./lib/networks";
 // and a second screen competing with it would be the layer that issue exists
 // to avoid. Message + retry, nothing else.
 //
+// The words come from the catalogue also here (issue 362): `lib/i18n.ts` has
+// English in the main chunk, and by the time that anything renders it has the
+// language or has given it up, so a start that failed never waits for its texts.
+//
 // The error text IS shown. #717 is a diagnosis-starved bug reported by a
 // self-hoster we cannot attach a debugger to; the failure string is the one
 // thing they can read back to us. Same rationale as #120 capturing the
@@ -44,7 +49,7 @@ function failureText(error: unknown): string {
   if (error instanceof ApiError) return friendlyApiError(error);
   if (error instanceof Error && error.message !== "") return error.message;
   if (typeof error === "string" && error !== "") return error;
-  return "unknown error";
+  return t("bootErrorBoundary.unknownError");
 }
 
 // Rendered by the boundary below. Split out of the inline `fallback` because it
@@ -68,8 +73,9 @@ const BootFailure: Component<{ error: unknown; onRetry: () => void }> = (props) 
   // The proxy case names its own object, as #1877 asks of both buttons:
   // restarting the app would not sign anybody in.
   const reloadLabel = (): string => {
-    if (proxyRedirect) return reloading() ? "Signing in…" : "Sign in again";
-    return reloading() ? "Restarting…" : "Restart app";
+    if (proxyRedirect)
+      return reloading() ? t("bootErrorBoundary.signing") : t("bootErrorBoundary.signAgain");
+    return reloading() ? t("bootErrorBoundary.restarting") : t("bootErrorBoundary.restartApp");
   };
 
   return (
@@ -78,7 +84,7 @@ const BootFailure: Component<{ error: unknown; onRetry: () => void }> = (props) 
             role="alert" on a box that also holds the buttons announces the
             controls as part of the alert. */}
       <p class="boot-failure-title" role="alert">
-        Could not load Grappa.
+        {t("bootErrorBoundary.couldNotLoad")}
       </p>
       {/* The testid is on the DETAIL, not the container: issue 2199 is about
             what this paragraph says, and asserting the box cannot tell the
@@ -111,7 +117,7 @@ const BootFailure: Component<{ error: unknown; onRetry: () => void }> = (props) 
         data-testid="boot-failure-retry"
         onClick={() => props.onRetry()}
       >
-        Retry loading
+        {t("bootErrorBoundary.retryLoading")}
       </button>
       {/* The escape hatch of last resort. The boundary wraps Shell for the
             whole session, so it also catches throws with nothing to do with the

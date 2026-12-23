@@ -36,7 +36,9 @@ describe("#462 — the share affordance is named once", () => {
     expect(readFileSync(path, "utf8")).toContain("SHARE_SESSION_LABEL");
   });
 
+  // Issue 362: the words are in the catalogue, under the key that the module asks for.
   it("declares it in exactly one place", () => {
-    expect(readFileSync("src/lib/shareModal.ts", "utf8")).toContain(SHARE_SESSION_LABEL);
+    expect(readFileSync("src/lib/shareModal.ts", "utf8")).toContain('t("share.openAnotherDevice")');
+    expect(readFileSync("src/locales/en/login.ts", "utf8")).toContain(`"${SHARE_SESSION_LABEL}"`);
   });
 });

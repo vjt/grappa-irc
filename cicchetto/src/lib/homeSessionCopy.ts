@@ -1,4 +1,5 @@
 import type { HomeNetworkRow, MeResponse } from "./api";
+import { t } from "./i18n";
 
 // #496 — the home pane's copy, centralised here so the three per-subject
 // session-lifetime truths stay honest to the server and unit-testable as a
@@ -29,18 +30,15 @@ import type { HomeNetworkRow, MeResponse } from "./api";
 // Req #1 — the universal always-on value prop. Plain language for someone who
 // has never heard the word "bouncer": the connection lives on the server, and
 // reopening the app is enough to be back in the conversation.
-export const HOME_ALWAYS_ON_COPY =
-  "Grappa keeps you connected to IRC even while this app is closed. Just open it " +
-  "and you're back in your conversations right where you left off — no reconnecting, " +
-  "nothing lost.";
+export const HOME_ALWAYS_ON_COPY = t("homeSessionCopy.grappaKeepsConnected");
 
 // Req #3 — the one-line intro above the networks list.
-export const HOME_NETWORKS_INTRO_COPY = "Below are the IRC networks you can chat on.";
+export const HOME_NETWORKS_INTRO_COPY = t("homeSessionCopy.belowIrcNetworks");
 
 // Req #5 — the one-line intro above an operator-curated featured list. Only
 // rendered when the list is non-empty (absent list, absent text).
 export function homeFeaturedIntroCopy(slug: string): string {
-  return `Channels worth a look on ${slug}:`;
+  return t("homeSessionCopy.channelsWorthLook", { network: slug });
 }
 
 export type SessionLifetimeCopy = {
@@ -60,10 +58,7 @@ export function homeSessionLifetime(
   if (me.kind === "user") {
     return {
       testid: "home-session-user",
-      text:
-        "Your chat stays connected — always. This device stays signed in for 7 days " +
-        "of inactivity; after that you'll sign back in, but Grappa never drops your " +
-        "IRC connection.",
+      text: t("homeSessionCopy.chatStaysConnected"),
     };
   }
 
@@ -80,20 +75,17 @@ export function homeSessionLifetime(
     // (with several, a second anon network would make "registered on <it>" a
     // lie — we can't tell which is registered client-side).
     const only = networks.length === 1 ? networks[0] : undefined;
-    const naming = only ? ` as ${only.nick} on ${only.slug}` : "";
     return {
       testid: "home-session-visitor-registered",
       text:
-        `You're registered${naming}, so your chat stays connected and your ` +
-        "history is kept for good. This device stays signed in for 7 days of " +
-        "inactivity; after that you'll sign back in, but nothing is lost.",
+        only === undefined
+          ? t("homeSessionCopy.youreRegisteredChat")
+          : t("homeSessionCopy.asOn", { nick: only.nick, network: only.slug }),
     };
   }
 
   return {
     testid: "home-session-visitor-guest",
-    text:
-      "You're chatting as a guest. Your session is kept alive for up to 48 hours of " +
-      "inactivity — after that it expires and everything in it is gone.",
+    text: t("homeSessionCopy.youreChattingGuest"),
   };
 }

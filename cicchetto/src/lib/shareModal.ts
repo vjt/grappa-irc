@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import { t } from "./i18n";
 import { moduleRoot } from "./moduleRoot";
 
 // #392 — session-share modal open/close. A module-singleton boolean signal
@@ -23,7 +24,7 @@ import { moduleRoot } from "./moduleRoot";
 // reports. A shared constant is the only shape in which three renderings of
 // one name cannot disagree. Not inside `moduleRoot` — that scopes REACTIVE
 // state to a root; a frozen string has no lifecycle to scope.
-export const SHARE_SESSION_LABEL = "open on another device";
+export const SHARE_SESSION_LABEL = t("share.openAnotherDevice");
 
 // #1306 — the ONE gate question behind both doors: may THIS subject be
 // shared to a second device? It used to be spelled `isVisitor() &&

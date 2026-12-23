@@ -1,4 +1,5 @@
 import { replaceDocument } from "./documentNavigation";
+import { t } from "./i18n";
 
 // issue 2531 — recovering an installed PWA whose authenticating proxy session
 // expired: Cloudflare Access (Zero Trust), or another proxy in front of the
@@ -41,9 +42,7 @@ import { replaceDocument } from "./documentNavigation";
 /** A boot GET was redirected by something in front of the server. */
 export class AuthProxyRedirectError extends Error {
   constructor(path: string) {
-    super(
-      `The sign-in gateway in front of this server redirected ${path} — it wants you to sign in again.`,
-    );
+    super(t("authProxy.signGatewayFront", { path }));
     this.name = "AuthProxyRedirectError";
   }
 }

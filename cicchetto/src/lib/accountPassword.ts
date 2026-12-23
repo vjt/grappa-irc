@@ -1,4 +1,5 @@
 import { errorMessage } from "./friendlyApiError";
+import { t } from "./i18n";
 
 // The security pane's re-auth gate, shared by every control that spends the
 // account password.
@@ -13,7 +14,7 @@ import { errorMessage } from "./friendlyApiError";
 // re-authenticates too), which is why the gate moved out of the component:
 // two copies of "refuse an empty field, clear it afterwards" would drift,
 // and the refusal a user reads must not depend on which section they are in.
-export const ACCOUNT_PASSWORD_REQUIRED = "Enter your account password to confirm this change.";
+export const ACCOUNT_PASSWORD_REQUIRED = t("accountPassword.enterAccountPassword");
 
 // The four signal accessors the gate drives. Each section keeps its own
 // field — one shared field across the pane would let a password typed for
