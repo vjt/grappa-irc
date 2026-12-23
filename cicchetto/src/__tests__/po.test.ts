@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compile, type English, formsOf, readPo, updatePo } from "../../scripts/po-core";
+import { adoptPo, compile, type English, formsOf, readPo, updatePo } from "../../scripts/po-core";
 
 // Issue 362 — the `.po` reader, the refusals of the build and the update
 // script. All three are build code: nothing here reaches the browser.
@@ -223,5 +223,39 @@ describe("updatePo", () => {
     expect(() =>
       updatePo("", "pl", { english: ENGLISH, notes: new Map(), places: new Map() }),
     ).toThrow(/pl.*Plural-Forms/);
+  });
+});
+
+describe("adoptPo", () => {
+  const adopt = (text: string, reviewed: string, english = ENGLISH) => {
+    const { file: filled, left } = adoptPo(text, "it", reviewed, english);
+    const updated = updatePo(filled, "it", { english, notes: new Map(), places: new Map() });
+    return { texts: compile(updated, "it", english).texts, left };
+  };
+
+  it("fills the texts that are absent or empty, plural forms included", () => {
+    expect(adopt(file(submit("")), COMPLETE)).toEqual({
+      texts: compile(COMPLETE, "it", ENGLISH).texts,
+      left: [],
+    });
+  });
+
+  it("never touches a text that is translated already", () => {
+    expect(adopt(file(submit("Entra")), COMPLETE).texts["login.submit"]).toBe("Entra");
+  });
+
+  it("leaves empty, and lists, what is absent, empty, fuzzy or made from another English", () => {
+    const reviewed = file(
+      submit("Accedi"),
+      unread("", ""),
+      `#, fuzzy\n${join("{nick} {channel}")}`,
+    );
+    const english = { ...ENGLISH, "login.submit": "Sign in", "chat.part": "gone" };
+    expect(adopt("", reviewed, english)).toEqual({ texts: {}, left: Object.keys(english) });
+  });
+
+  it("takes no key that English does not have", () => {
+    const gone = entry('msgctxt "gone"', 'msgid "Gone"', 'msgstr "Andato"');
+    expect(adoptPo(COMPLETE, "it", file(gone), ENGLISH).file).not.toContain("Andato");
   });
 });
