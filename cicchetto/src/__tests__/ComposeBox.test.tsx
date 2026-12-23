@@ -45,6 +45,7 @@ vi.mock("../lib/isupport", () => ({
   // lives here. `"ascii"` is the production posture (bahamut/Azzurra).
   casemappingForNetwork: () => "ascii" as const,
   frameBudgetBaseForNetwork: () => mockFrameBudgetBase,
+  chantypesForNetwork: () => DEFAULT_CHANTYPES,
 }));
 
 // #1108 — `frameBudgetForTarget` is NOT mocked: turning the published base
@@ -142,6 +143,7 @@ import { setToken } from "../lib/auth";
 // #1226 — the REAL away store, not a mock: it is the production feed for the
 // seam (userTopic's `away_confirmed` arm calls exactly this setter).
 import { setAwayState } from "../lib/awayStatus";
+import { DEFAULT_CHANTYPES } from "../lib/chantypes";
 // Static handle on the mocked module (vi.mock is hoisted, so this IS the
 // mock). The older cases reach for it via `await import` case-by-case; the
 // #925 block asserts on `submit` in every one of its tests.

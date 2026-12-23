@@ -28,7 +28,7 @@ import { composePlaceholder } from "./lib/composePlaceholder";
 import { frameBudgetForTarget } from "./lib/frameBudget";
 import { t } from "./lib/i18n";
 import { isComposingKeystroke } from "./lib/imeComposition";
-import { frameBudgetBaseForNetwork } from "./lib/isupport";
+import { chantypesForNetwork, frameBudgetBaseForNetwork } from "./lib/isupport";
 import { createNetworkReconnect } from "./lib/networkReconnect";
 import { hasNoLiveSession } from "./lib/networkSession";
 import { networkBySlug } from "./lib/networks";
@@ -731,7 +731,11 @@ const ComposeBox: Component<Props> = (props) => {
           // one while this one goes out is the feature.
           readOnly={isDraining(key()) || isQueueFull(key())}
           aria-busy={isDraining(key()) || isQueueFull(key())}
-          placeholder={composePlaceholder(props.networkSlug, props.channelName)}
+          placeholder={composePlaceholder(
+            props.networkSlug,
+            props.channelName,
+            chantypesForNetwork(networkBySlug(props.networkSlug)?.id ?? null),
+          )}
           rows={1}
           aria-label={t("composeBox.composeMessageAria")}
           // #352 — stable hook for the boot-time global paste listener

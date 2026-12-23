@@ -1,3 +1,4 @@
+import { isChannelName } from "./chantypes";
 import { t } from "./i18n";
 import { encryptedWindowPeer, SERVER_WINDOW_NAME } from "./windowKinds";
 
@@ -21,11 +22,17 @@ import { encryptedWindowPeer, SERVER_WINDOW_NAME } from "./windowKinds";
 // Pure + dependency-light (only the sentinel const) so it's directly
 // unit-testable and importable into ComposeBox render tests without
 // dragging compose.ts's stateful network graph through the mock layer.
-export function composePlaceholder(networkSlug: string, channelName: string): string {
+export function composePlaceholder(
+  networkSlug: string,
+  channelName: string,
+  chantypes: readonly string[],
+): string {
   if (channelName === SERVER_WINDOW_NAME)
     return t("composePlaceholder.message", { network: networkSlug });
   const peer = encryptedWindowPeer(channelName);
   if (peer !== null) return t("composePlaceholder.encryptedMessage", { nick: peer });
   if (channelName.startsWith("$")) return t("composePlaceholder.sendCommand");
-  return t("composePlaceholder.message2", { channel: channelName });
+  return isChannelName(channelName, chantypes)
+    ? t("composePlaceholder.message2", { channel: channelName })
+    : t("composePlaceholder.messageNick", { nick: channelName });
 }
