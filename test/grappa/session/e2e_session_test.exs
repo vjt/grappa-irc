@@ -2335,7 +2335,13 @@ defmodule Grappa.Session.E2eSessionTest do
 
   # The same with `devices` listed devices; with none, the subject has no
   # E2E identity on the network at all.
-  defp connected_session(devices), do: session_on(IRCServer.welcome_handler(":irc", @nick), devices)
+  defp connected_session(devices) do
+    {server, _, _, _} = session = session_on(IRCServer.welcome_handler(":irc", @nick), devices)
+    # The umode query is what the session writes when it handles the 001. Until
+    # then it refuses every verb with `:not_registered`.
+    {:ok, _} = IRCServer.wait_for_line(server, &String.starts_with?(&1, "MODE "), @wire_timeout)
+    session
+  end
 
   # The same, on a fake ircd that never sends 001: the socket is up and the
   # network has not registered us (issue 2728).
