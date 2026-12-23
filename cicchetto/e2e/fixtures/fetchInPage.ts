@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 //
 // A spec that must answer or count a fetch() the page makes does it here, not
 // with `page.route`. `page.route` lives on Playwright's view of the network,
-// and that view has lost requests three times, measured:
+// and that view has lost requests four times, measured:
 //
 //   - #1702, WebKit (webkit-iphone-15): with the now-playing feed on
 //     `page.route`, the spec reached the REAL api.somafm.com. That spec's
@@ -21,6 +21,10 @@ import type { Page } from "@playwright/test";
 //     2555): the send POST the spec meant to hold open answered 201 and
 //     rendered, while the route counted none. The trace's page-level
 //     requests end right after the device key upload, as in #666.
+//   - #342, the same cut in CI, five times (issue 2754; main 51481bb8f and
+//     4e009e1fc read from their traces): the last request that the trace has is
+//     the device key upload, and the message that should have been refused is
+//     in the scrollback.
 //
 // This wraps `window.fetch` before any page script runs, in the page's own
 // realm, so no network layer sits between the stub and the call: whatever
