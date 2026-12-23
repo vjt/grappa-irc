@@ -1,4 +1,5 @@
 import { ApiError, patchNetwork } from "../api";
+import { t } from "../i18n";
 import { bounceNetwork } from "../reconnect";
 import type { CommandHandler } from "./context";
 
@@ -40,7 +41,7 @@ export const reconnectCommand: CommandHandler<"reconnect"> = async (cmd, ctx) =>
     await bounceNetwork(ctx.token, targetSlug, cmd.reason);
   } catch (e) {
     if (e instanceof ApiError && e.code === "not_connected") {
-      return { error: `/reconnect: ${targetSlug} is not connected — use /connect ${targetSlug}` };
+      return { error: t("cmdNetwork.reconnectNotConnected", { network: targetSlug }) };
     }
     throw e;
   }

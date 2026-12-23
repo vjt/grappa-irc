@@ -40,6 +40,7 @@ export const EXCLUSIONS: Exclusions & Readonly<Record<string, { readonly why: st
     why: "a line of the diagnostic log, which a developer reads",
   },
   "src/Shell.tsx": { count: 2, why: "the CSS selectors of the two drawers" },
+  "src/lib/commands/topic.ts": { count: 1, why: "a command with its argument, as it is typed" },
 };
 
 type Node = { readonly type: string } & Readonly<Record<string, unknown>>;

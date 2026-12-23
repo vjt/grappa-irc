@@ -1,6 +1,7 @@
 import { patchNetwork, postNick, postNotifyAdd } from "../api";
 import { appendCommandOutput, type CommandOutputLine } from "../commandOutput";
 import { friendlyError } from "../friendlyError";
+import { t } from "../i18n";
 import { addIgnore, delIgnore } from "../ignoreList";
 import { clearMentionsBundle } from "../mentionsWindow";
 import { quitAll } from "../quit";
@@ -149,14 +150,20 @@ const ignoreLines = async (
     case "add": {
       const r = await addIgnore(token, slug, cmd.mask, cmd.textPattern);
       const what = describeEntry(r.mask, r.text_pattern);
-      const text = r.outcome === "added" ? `added ${what}` : `${what} is already ignored`;
-      return [{ label: "Ignore:", text, indent: false }];
+      const text =
+        r.outcome === "added"
+          ? t("cmdSession.added", { entry: what })
+          : t("cmdSession.alreadyIgnored", { entry: what });
+      return [{ label: t("cmdSession.ignore"), text, indent: false }];
     }
     case "del": {
       const r = await delIgnore(token, slug, cmd.mask, cmd.textPattern);
       const what = describeEntry(r.mask, r.text_pattern);
-      const text = r.outcome === "removed" ? `removed ${what}` : `${what} was not ignored`;
-      return [{ label: "Unignore:", text, indent: false }];
+      const text =
+        r.outcome === "removed"
+          ? t("cmdSession.removed", { entry: what })
+          : t("cmdSession.notIgnored", { entry: what });
+      return [{ label: t("cmdSession.unignore"), text, indent: false }];
     }
   }
 };
@@ -164,7 +171,7 @@ const ignoreLines = async (
 // issue 2294 — one spelling for an entry in operator-facing text, so the
 // verb row and the settings row cannot describe the same rule two ways.
 const describeEntry = (mask: string, textPattern: string | null): string =>
-  textPattern === null ? mask : `${mask} matching ${textPattern}`;
+  textPattern === null ? mask : t("cmdSession.matching", { mask, pattern: textPattern });
 
 export const notifyCommand: CommandHandler<"notify"> = async (cmd, ctx) => {
   // The id is not used — this arm addresses the network by SLUG over REST — but
@@ -173,7 +180,7 @@ export const notifyCommand: CommandHandler<"notify"> = async (cmd, ctx) => {
   const notifyNet = ctx.requireNetworkId(ctx.networkSlug, "notify");
   if (typeof notifyNet !== "number") return notifyNet;
   await postNotifyAdd(ctx.token, ctx.networkSlug, cmd.nicks);
-  return { ok: `notify: watching ${cmd.nicks.join(", ")}` };
+  return { ok: t("cmdSession.notifyWatching", { nicks: cmd.nicks.join(", ") }) };
 };
 
 /**

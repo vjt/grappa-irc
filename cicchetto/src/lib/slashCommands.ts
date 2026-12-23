@@ -1,5 +1,6 @@
 import { atKey, type ByKey, keyEntries, keysOf, setKey } from "./byKey";
 import { isChannelName } from "./chantypes";
+import { t } from "./i18n";
 import {
   DEFAULT_NOTIFICATION_SOUND,
   isNotificationSound,
@@ -311,7 +312,7 @@ type NicksVerbKind = "op" | "deop" | "voice" | "devoice";
 
 function parseNicksVerb(kind: NicksVerbKind, rest: string): SlashCommand {
   const nicks = tokens(rest);
-  if (nicks.length === 0) return err(kind, `/${kind} requires at least one nick`);
+  if (nicks.length === 0) return err(kind, t("command.requiresLeastOne", { command: kind }));
   return { kind, nicks };
 }
 
@@ -325,7 +326,7 @@ function parseNicksVerb(kind: NicksVerbKind, rest: string): SlashCommand {
 type NickReasonKind = "kick" | "kb" | "kill";
 
 function parseNickReason(kind: NickReasonKind, verb: string, rest: string): SlashCommand {
-  if (rest === "") return err(verb, `/${verb} requires a nick`);
+  if (rest === "") return err(verb, t("command.requiresNick", { command: verb }));
   const sp = rest.search(/\s/);
   const nick = sp === -1 ? rest : rest.slice(0, sp);
   const reason = sp === -1 ? "" : rest.slice(sp + 1).trim();
@@ -391,13 +392,13 @@ function parseBeep(verb: string, rest: string): SlashCommand {
   return {
     kind: "error",
     verb,
-    message: `unknown sound: ${name} — try on, off, or one of: ${NOTIFICATION_SOUNDS.join(", ")}`,
+    message: t("command.unknownSoundTry", { name, sounds: NOTIFICATION_SOUNDS.join(", ") }),
   };
 }
 
 function parseUnignore(verb: string, rest: string): SlashCommand {
   const split = splitMaskAndPattern(rest);
-  if (split === null) return { kind: "error", verb, message: "/unignore requires a mask" };
+  if (split === null) return { kind: "error", verb, message: t("command.unignoreRequiresMask") };
   return { kind: "ignore", action: "del", ...split };
 }
 
@@ -439,7 +440,7 @@ function parseCtcp(rest: string): SlashCommand {
   const sp1 = trimmed.search(/\s/);
   // No target, or a target with no following verb token.
   if (trimmed === "" || sp1 === -1) {
-    return err("ctcp", "/ctcp requires a target and a verb");
+    return err("ctcp", t("command.ctcpRequiresTarget"));
   }
   const target = trimmed.slice(0, sp1);
   const afterTarget = trimmed.slice(sp1 + 1).trim();
@@ -462,7 +463,7 @@ type FanOutKind = "ame" | "amsg";
 
 function parseFanOut(kind: FanOutKind, verb: string, rest: string): SlashCommand {
   const body = rest.trim();
-  if (body === "") return err(verb, `/${verb} requires a message`);
+  if (body === "") return err(verb, t("command.requiresMessage", { command: verb }));
   return { kind, body };
 }
 
@@ -471,7 +472,7 @@ function parseFanOut(kind: FanOutKind, verb: string, rest: string): SlashCommand
 // is a single word), mirroring /whois <server> <nick> <junk>.
 function parsePing(rest: string): SlashCommand {
   const [target] = tokens(rest);
-  if (target === undefined) return err("ping", "/ping requires a target");
+  if (target === undefined) return err("ping", t("command.pingRequiresTarget"));
   return { kind: "ping", target };
 }
 
@@ -584,9 +585,8 @@ const DISPATCH = keysOf<Handler>({
     // network says nothing) is left untouched.
     const toks = tokens(rest);
     const raw = toks[0];
-    if (!raw) return err(verb, `/${verb} requires a channel name`);
-    if (toks.length > 2)
-      return err(verb, `/${verb}: too many arguments (expected /${verb} <chan> [key])`);
+    if (!raw) return err(verb, t("command.requiresChannelName", { command: verb }));
+    if (toks.length > 2) return err(verb, t("command.tooManyArguments", { command: verb }));
     // #516 — the parser owns the comma semantics: an RFC1459 JOIN target
     // may be a comma-list (`#a,#b`), so return `channels: string[]` rather
     // than lie about a single `channel: string`. compose.ts rejoins with `,`
@@ -605,10 +605,14 @@ const DISPATCH = keysOf<Handler>({
     // 2812 3.2.1, "leave all channels") off the wire EXPLICITLY rather than by
     // the accident of that server-side refusal.
     const spellOut = (offender: string) =>
-      `/${verb}: "${offender}" is not a channel — spell each channel out (e.g. /${verb} ${channels
-        .filter((name) => name !== "")
-        .map(sigilled)
-        .join(",")})`;
+      t("command.notChannelSpell", {
+        command: verb,
+        name: offender,
+        example: channels
+          .filter((name) => name !== "")
+          .map(sigilled)
+          .join(","),
+      });
     const bare = channels.find((name) => !isChannelName(name, chantypes));
     if (bare !== undefined) return err(verb, spellOut(bare));
     // Second clause, and the ONLY input it adds is a bare HEAD whose every
@@ -682,19 +686,19 @@ const DISPATCH = keysOf<Handler>({
 
   nick: (verb, rest) => {
     const [nick] = tokens(rest);
-    if (!nick) return err(verb, "/nick requires a new nick");
+    if (!nick) return err(verb, t("command.nickRequiresNew"));
     return { kind: "nick", nick };
   },
 
   msg: (verb, rest) => {
     const sp = rest.search(/\s/);
     if (sp === -1 || sp === 0) {
-      if (rest === "") return err(verb, "/msg requires <nick> <text>");
-      return err(verb, "/msg requires message text after nick");
+      if (rest === "") return err(verb, t("command.msgRequiresNick"));
+      return err(verb, t("command.msgRequiresMessage"));
     }
     const target = rest.slice(0, sp);
     const body = rest.slice(sp + 1).trim();
-    if (body === "") return err(verb, "/msg requires message text after nick");
+    if (body === "") return err(verb, t("command.msgRequiresMessage"));
     // #12 — /msg is for nicks (queries); grappa does not relay a PRIVMSG to a
     // channel addressed by name (even one that accepts external messages).
     // Reject every IRC channel sigil (# & ! +) up front, otherwise compose.ts
@@ -706,10 +710,7 @@ const DISPATCH = keysOf<Handler>({
     // guard is unconditional — no joined-state check — so the guidance is
     // "open its window", never "/msg after joining".
     if (["#", "&", "!", "+"].includes(target[0] ?? "")) {
-      return err(
-        verb,
-        `/msg is for private messages to a nick, not channels. To message ${target}, open its window (or /join ${target}) and type your message there.`,
-      );
+      return err(verb, t("command.msgPrivateMessages", { channel: target }));
     }
     return { kind: "msg", target, body };
   },
@@ -724,11 +725,11 @@ const DISPATCH = keysOf<Handler>({
   notice: (verb, rest) => {
     const sp = rest.search(/\s/);
     if (rest === "" || sp === -1 || sp === 0) {
-      return err(verb, "/notice requires <target> <text>");
+      return err(verb, t("command.noticeRequiresTarget"));
     }
     const target = rest.slice(0, sp);
     const body = rest.slice(sp + 1).trim();
-    if (body === "") return err(verb, "/notice requires message text after the target");
+    if (body === "") return err(verb, t("command.noticeRequiresMessage"));
     return { kind: "notice", target, body };
   },
 
@@ -760,7 +761,7 @@ const DISPATCH = keysOf<Handler>({
 
   connect: (verb, rest) => {
     const [network] = tokens(rest);
-    if (!network) return err(verb, "/connect requires a network slug");
+    if (!network) return err(verb, t("command.connectRequiresNetwork"));
     return { kind: "connect", network };
   },
 
@@ -796,13 +797,13 @@ const DISPATCH = keysOf<Handler>({
 
   ban: (verb, rest) => {
     const [mask] = tokens(rest);
-    if (!mask) return err(verb, "/ban requires a nick or mask");
+    if (!mask) return err(verb, t("command.banRequiresNick"));
     return { kind: "ban", mask };
   },
 
   unban: (verb, rest) => {
     const [mask] = tokens(rest);
-    if (!mask) return err(verb, "/unban requires a mask");
+    if (!mask) return err(verb, t("command.unbanRequiresMask"));
     return { kind: "unban", mask };
   },
 
@@ -830,7 +831,7 @@ const DISPATCH = keysOf<Handler>({
     // a `toks.length === 0` length-check that doesn't propagate to
     // individual indices under `noUncheckedIndexedAccess`).
     const [nick, channel] = tokens(rest);
-    if (!nick) return err(verb, "/invite requires a nick");
+    if (!nick) return err(verb, t("command.inviteRequiresNick"));
     return { kind: "invite", nick, channel: channel ?? null };
   },
 
@@ -1037,7 +1038,7 @@ const DISPATCH = keysOf<Handler>({
 
   whowas: (verb, rest) => {
     const [nick] = tokens(rest);
-    if (!nick) return err(verb, "/whowas requires a nick");
+    if (!nick) return err(verb, t("command.whowasRequiresNick"));
     return { kind: "whowas", nick };
   },
 
@@ -1097,7 +1098,7 @@ const DISPATCH = keysOf<Handler>({
   // socket. No validation here; CRLF/NUL injection rejected at the
   // wire boundary.
   quote: (verb, rest) => {
-    if (rest === "") return err(verb, "/quote requires a raw IRC line");
+    if (rest === "") return err(verb, t("command.quoteRequiresRaw"));
     return { kind: "quote", line: rest };
   },
 
@@ -1114,15 +1115,11 @@ const DISPATCH = keysOf<Handler>({
   // check as the wire-boundary guard.
   oper: (verb, rest) => {
     const sp = rest.search(/\s/);
-    if (sp === -1) return err(verb, "/oper requires <name> <password>");
+    if (sp === -1) return err(verb, t("command.operRequiresName"));
     const name = rest.slice(0, sp);
     const password = rest.slice(sp + 1).trim();
-    if (name === "" || password === "") return err(verb, "/oper requires <name> <password>");
-    if (/\s/.test(password))
-      return err(
-        verb,
-        "/oper password must be a single token (IRC OPER takes one whitespace-delimited password)",
-      );
+    if (name === "" || password === "") return err(verb, t("command.operRequiresName"));
+    if (/\s/.test(password)) return err(verb, t("command.operPasswordMust"));
     return { kind: "oper", name, password };
   },
 });
@@ -1162,17 +1159,17 @@ function parseAlias(verb: string, rest: string): SlashCommand {
   if (trimmed === "") return { kind: "open-settings", section: "aliases" };
 
   const sp = trimmed.search(/\s/);
-  if (sp === -1) return err(verb, "usage: /alias <name> <expansion>");
+  if (sp === -1) return err(verb, t("command.usageAliasName"));
 
   const name = trimmed.slice(0, sp).replace(/^\//, "").toLowerCase();
   const expansion = trimmed
     .slice(sp + 1)
     .trim()
     .replace(/^\//, "");
-  if (name === "" || expansion === "") return err(verb, "usage: /alias <name> <expansion>");
+  if (name === "" || expansion === "") return err(verb, t("command.usageAliasName"));
 
   if (isNonShadowableVerb(name)) {
-    return err(verb, `/${name} can't be aliased — it's needed to manage aliases`);
+    return err(verb, t("command.cantAliasedNeeded", { name }));
   }
   return { kind: "alias-define", name, expansion };
 }
@@ -1180,7 +1177,7 @@ function parseAlias(verb: string, rest: string): SlashCommand {
 // #385 — `/unalias <name>` removes a user alias. First token only.
 function parseUnalias(verb: string, rest: string): SlashCommand {
   const [raw] = tokens(rest);
-  if (!raw) return err(verb, "usage: /unalias <name>");
+  if (!raw) return err(verb, t("command.usageUnaliasName"));
   return { kind: "unalias", name: raw.replace(/^\//, "").toLowerCase() };
 }
 
@@ -1210,7 +1207,7 @@ export function expandAlias(verb: string, rest: string, aliases: ByKey<string>):
       return { verb: curVerb, rest: curRest };
     }
     if (depth >= MAX_ALIAS_DEPTH) {
-      return { error: `alias expansion too deep (chain: ${chain.join(" → ")})` };
+      return { error: t("command.aliasExpansionToo", { chain: chain.join(" → ") }) };
     }
     // Tolerate a single leading `/` in the stored expansion — the CLI define
     // path strips it, but a settings-sub-page edit submits raw, so the map
@@ -1355,7 +1352,7 @@ export function parseSlash(
   const verbLower = expanded.verb.toLowerCase();
   const handler = atKey(DISPATCH, verbLower);
   if (!handler) {
-    return err(expanded.verb, `unknown command: /${expanded.verb}`);
+    return err(expanded.verb, t("command.unknownCommand", { command: expanded.verb }));
   }
 
   return handler(expanded.verb, expanded.rest, chantypes);

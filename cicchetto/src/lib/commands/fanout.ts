@@ -1,5 +1,6 @@
 import { requestConfirm } from "../confirmDialog";
 import { friendlyError } from "../friendlyError";
+import { t } from "../i18n";
 import { joinedChannelsOnNetwork } from "../joinedChannels";
 import { sendFanOut } from "../sendPipeline";
 import type { CommandHandler } from "./context";
@@ -37,7 +38,9 @@ export const fanOutCommand: CommandHandler<"ame" | "amsg"> = async (cmd, ctx) =>
   // `queryWindows`.
   const targets = joinedChannelsOnNetwork(ctx.key).sort();
   if (targets.length === 0) {
-    return { error: `/${cmd.kind}: no joined channel on ${ctx.networkSlug}` };
+    return {
+      error: t("cmdFanout.noJoinedChannel", { command: cmd.kind, network: ctx.networkSlug }),
+    };
   }
   // Channels the fan-out has finished, for the "how far did it get" half of a
   // failure — the number that tells the operator whether retyping the line
@@ -52,9 +55,13 @@ export const fanOutCommand: CommandHandler<"ame" | "amsg"> = async (cmd, ctx) =>
     // the thing being consented to, so "11 channels" alone would be consent
     // without disclosure.
     requestConfirm({
-      title: action ? "Send action to every channel" : "Send message to every channel",
-      body: `Send to ${targets.length} channels on ${ctx.networkSlug}? ${targets.join(", ")}`,
-      confirmLabel: "Send",
+      title: action ? t("cmdFanout.sendActionEvery") : t("cmdFanout.sendMessageEvery"),
+      body: t("cmdFanout.sendChannels", {
+        n: `${targets.length}`,
+        network: ctx.networkSlug,
+        channels: targets.join(", "),
+      }),
+      confirmLabel: t("cmdFanout.send"),
       // Detached: `requestConfirm` resolves nothing, so the send cannot be
       // awaited here and its failure cannot surface inline the way the
       // un-gated path's does below. Logged with a grep key instead, mirroring
@@ -75,14 +82,20 @@ export const fanOutCommand: CommandHandler<"ame" | "amsg"> = async (cmd, ctx) =>
       toggle: null,
       defaultButton: "cancel",
     });
-    return { ok: `/${cmd.kind}: ${targets.length} channels — confirm to send` };
+    return {
+      ok: t("cmdFanout.channelsConfirmSend", { command: cmd.kind, n: `${targets.length}` }),
+    };
   }
   try {
     await run();
   } catch (e) {
     return {
-      error: `${friendlyError(e)} — sent to ${done} of ${targets.length} channels`,
+      error: t("cmdFanout.sentChannels", {
+        reason: friendlyError(e),
+        done: `${done}`,
+        n: `${targets.length}`,
+      }),
     };
   }
-  return { ok: `/${cmd.kind}: sent to ${targets.join(", ")}` };
+  return { ok: t("cmdFanout.sent", { command: cmd.kind, channels: targets.join(", ") }) };
 };

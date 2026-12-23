@@ -414,6 +414,469 @@ msgctxt "subscribe.ctcpPingReply"
 msgid "CTCP PING reply from {nick}: {ms} ms"
 msgstr "CTCP PING, réponse de {nick} : {ms} ms"
 
+#: src/lib/commands/fanout.ts
+#, python-brace-format
+msgctxt "cmdFanout.noJoinedChannel"
+msgid "/{command}: no joined channel on {network}"
+msgstr "/{command} : vous n'êtes dans aucun canal sur {network}"
+
+#: src/lib/commands/fanout.ts
+msgctxt "cmdFanout.sendActionEvery"
+msgid "Send action to every channel"
+msgstr "Envoyer l'action dans tous les canaux"
+
+#: src/lib/commands/fanout.ts
+msgctxt "cmdFanout.sendMessageEvery"
+msgid "Send message to every channel"
+msgstr "Envoyer le message dans tous les canaux"
+
+#: src/lib/commands/fanout.ts
+#, python-brace-format
+msgctxt "cmdFanout.sendChannels"
+msgid "Send to {n} channel on {network}? {channels}"
+msgid_plural "Send to {n} channels on {network}? {channels}"
+msgstr[0] "Envoyer dans {n} canal de {network} ? {channels}"
+msgstr[1] "Envoyer dans {n} canaux de {network} ? {channels}"
+
+#: src/lib/commands/fanout.ts
+msgctxt "cmdFanout.send"
+msgid "Send"
+msgstr "Envoyer"
+
+#: src/lib/commands/fanout.ts
+#, python-brace-format
+msgctxt "cmdFanout.channelsConfirmSend"
+msgid "/{command}: {n} channel — confirm to send"
+msgid_plural "/{command}: {n} channels — confirm to send"
+msgstr[0] "/{command} : {n} canal, confirmez pour envoyer"
+msgstr[1] "/{command} : {n} canaux, confirmez pour envoyer"
+
+#: src/lib/commands/fanout.ts
+#, python-brace-format
+msgctxt "cmdFanout.sentChannels"
+msgid "{reason} — sent to {done} of {n} channel"
+msgid_plural "{reason} — sent to {done} of {n} channels"
+msgstr[0] "{reason} — canaux atteints : {done} sur {n}"
+msgstr[1] "{reason} — canaux atteints : {done} sur {n}"
+
+#: src/lib/commands/fanout.ts
+#, python-brace-format
+msgctxt "cmdFanout.sent"
+msgid "/{command}: sent to {channels}"
+msgstr "/{command} : envoyé dans {channels}"
+
+#: src/lib/commands/highlight.ts
+#, python-brace-format
+msgctxt "cmdHighlight.highlight"
+msgid "highlight ({n}): {words}"
+msgstr "highlight ({n}) : {words}"
+
+#: src/lib/commands/highlight.ts
+msgctxt "cmdHighlight.empty"
+msgid "(empty)"
+msgstr "(vide)"
+
+#: src/lib/commands/local.ts
+#, python-brace-format
+msgctxt "cmdLocal.alias"
+msgid "alias: /{name} → {expansion}"
+msgstr "alias : /{name} → {expansion}"
+
+#: src/lib/commands/local.ts
+#, python-brace-format
+msgctxt "cmdLocal.aliasRemoved"
+msgid "alias: removed /{name}"
+msgstr "alias : /{name} retiré"
+
+#: src/lib/commands/local.ts
+#, python-brace-format
+msgctxt "cmdLocal.beep"
+msgid "beep: {sound}"
+msgstr "beep : {sound}"
+
+#. the network; in brackets after cmdMode.grappaCantRead or cmdMode.networkNoList
+#: src/lib/commands/mode.ts
+#, python-brace-format
+msgctxt "cmdMode.offers"
+msgid "it offers {modes}"
+msgstr "il propose {modes}"
+
+#. see cmdMode.offers
+#: src/lib/commands/mode.ts
+msgctxt "cmdMode.offersNone"
+msgid "it offers none"
+msgstr "il n'en propose aucune"
+
+#: src/lib/commands/mode.ts
+#, python-brace-format
+msgctxt "cmdMode.grappaCantRead"
+msgid "grappa can't read this network's +{letter} list"
+msgstr "grappa ne sait pas lire la liste +{letter} de ce réseau"
+
+#: src/lib/commands/mode.ts
+#, python-brace-format
+msgctxt "cmdMode.networkNoList"
+msgid "this network has no +{letter} list"
+msgstr "ce réseau n'a pas de liste +{letter}"
+
+#: src/lib/commands/mode.ts
+#, python-brace-format
+msgctxt "cmdMode.modeViewingAnother"
+msgid "/mode {nick}: viewing another user's modes isn't supported — use /mode <#channel> for a channel, or /mode {own} for your own user modes"
+msgstr "/mode {nick} : on ne peut pas voir les modes d'un autre utilisateur. Utilisez /mode <#channel> pour un canal, ou /mode {own} pour vos propres modes utilisateur"
+
+#: src/lib/commands/mode.ts
+msgctxt "cmdMode.yournick"
+msgid "<yournick>"
+msgstr "<yournick>"
+
+#: src/lib/commands/mode.ts
+msgctxt "cmdMode.modeRequiresChannel"
+msgid "/mode requires a channel — switch to one or use /mode #chan"
+msgstr "/mode demande un canal : ouvrez-en un ou utilisez /mode #chan"
+
+#: src/lib/commands/network.ts
+#, python-brace-format
+msgctxt "cmdNetwork.reconnectNotConnected"
+msgid "/reconnect: {network} is not connected — use /connect {network}"
+msgstr "/reconnect : {network} n'est pas connecté, utilisez /connect {network}"
+
+#: src/lib/commands/session.ts
+#, python-brace-format
+msgctxt "cmdSession.added"
+msgid "added {entry}"
+msgstr "{entry} ajouté"
+
+#: src/lib/commands/session.ts
+#, python-brace-format
+msgctxt "cmdSession.alreadyIgnored"
+msgid "{entry} is already ignored"
+msgstr "{entry} est déjà ignoré"
+
+#: src/lib/commands/session.ts
+msgctxt "cmdSession.ignore"
+msgid "Ignore:"
+msgstr "Ignorer :"
+
+#: src/lib/commands/session.ts
+#, python-brace-format
+msgctxt "cmdSession.removed"
+msgid "removed {entry}"
+msgstr "{entry} retiré"
+
+#: src/lib/commands/session.ts
+#, python-brace-format
+msgctxt "cmdSession.notIgnored"
+msgid "{entry} was not ignored"
+msgstr "{entry} n'était pas ignoré"
+
+#: src/lib/commands/session.ts
+msgctxt "cmdSession.unignore"
+msgid "Unignore:"
+msgstr "Ne plus ignorer :"
+
+#: src/lib/commands/session.ts
+#, python-brace-format
+msgctxt "cmdSession.matching"
+msgid "{mask} matching {pattern}"
+msgstr "{mask} avec le texte {pattern}"
+
+#: src/lib/commands/session.ts
+#, python-brace-format
+msgctxt "cmdSession.notifyWatching"
+msgid "notify: watching {nicks}"
+msgstr "notify : vous suivez {nicks}"
+
+#: src/lib/commands/topic.ts
+msgctxt "cmdTopic.topicRequiresChannel"
+msgid "/topic requires a channel — switch to one or use /topic #chan"
+msgstr "/topic demande un canal : ouvrez-en un ou utilisez /topic #chan"
+
+#: src/lib/commands/topic.ts
+#, python-brace-format
+msgctxt "cmdTopic.topicNoTopic"
+msgid "/topic {channel} — no topic known; join {channel} first"
+msgstr "/topic {channel} : topic inconnu, rejoignez d'abord {channel}"
+
+#: src/lib/commands/topic.ts
+msgctxt "cmdTopic.topicRequiresChannelSwitch"
+msgid "/topic requires a channel — switch to one or use /topic #chan <text>"
+msgstr "/topic demande un canal : ouvrez-en un ou utilisez /topic #chan <text>"
+
+#: src/lib/commands/topic.ts
+msgctxt "cmdTopic.topicDeleteRequires"
+msgid "/topic -delete requires a channel — switch to one or use /topic #chan -delete"
+msgstr "/topic -delete demande un canal : ouvrez-en un ou utilisez /topic #chan -delete"
+
+#: src/lib/commands/window.ts
+#, python-brace-format
+msgctxt "cmdWindow.cycleNotChannel"
+msgid "/cycle: {target} is not a channel — use /cycle <#channel> [message]"
+msgstr "/cycle : {target} n'est pas un canal, utilisez /cycle <#channel> [message]"
+
+#: src/lib/commands/window.ts
+msgctxt "cmdWindow.querySelectedWindows"
+msgid "/query: selected window's network not found"
+msgstr "/query : réseau de la fenêtre ouverte introuvable"
+
+#: src/lib/commands/window.ts
+msgctxt "cmdWindow.queryNickRequired"
+msgid "/query <nick> required (bare /query closes the current query window only)"
+msgstr "/query demande un pseudo : /query <nick> (sans pseudo, /query ferme le privé ouvert)"
+
+#: src/lib/commands/window.ts
+#, python-brace-format
+msgctxt "cmdWindow.queryServicesNick"
+msgid "/query: {nick} is a services nick; responses land in the server window — use /msg {nick} <command>"
+msgstr "/query : {nick} est un pseudo des services, ses réponses arrivent dans la fenêtre du serveur : utilisez /msg {nick} <command>"
+
+#: src/lib/commands/window.ts
+msgctxt "cmdWindow.equeryNickRequired"
+msgid "/equery <nick> required"
+msgstr "/equery demande un pseudo : /equery <nick>"
+
+#: src/lib/commands/window.ts
+#, python-brace-format
+msgctxt "cmdWindow.equeryChannelEncrypted"
+msgid "/equery: {channel} is a channel; an encrypted query is with one nick"
+msgstr "/equery : {channel} est un canal ; un privé chiffré se fait avec un seul pseudo"
+
+#: src/lib/commands/window.ts
+#, python-brace-format
+msgctxt "cmdWindow.equeryServicesNick"
+msgid "/equery: {nick} is a services nick"
+msgstr "/equery : {nick} est un pseudo des services"
+
+#: src/lib/commands/window.ts
+msgctxt "cmdWindow.equeryOwnNick"
+msgid "/equery: that is your own nick"
+msgstr "/equery : c'est votre propre pseudo"
+
+#. the box is where you write
+#: src/lib/compose.ts
+#, python-brace-format
+msgctxt "command.sentLines"
+msgid "{reason} — sent {sent} of {total} lines; the rest are in the box"
+msgstr "{reason} — lignes envoyées : {sent} sur {total} ; le reste est dans la zone de saisie"
+
+#: src/lib/compose.ts
+#, python-brace-format
+msgctxt "command.message"
+msgid "{reason}; your message is in the window you sent from"
+msgstr "{reason} ; votre message vous attend dans la fenêtre où vous l'avez tapé"
+
+#: src/lib/compose.ts
+#, python-brace-format
+msgctxt "command.windowSent"
+msgid "{reason} — sent {sent} of {total} lines; the rest are in the window you sent from"
+msgstr "{reason} — lignes envoyées : {sent} sur {total} ; le reste vous attend dans la fenêtre où vous l'avez tapé"
+
+#: src/lib/compose.ts
+#, python-brace-format
+msgctxt "command.restBox"
+msgid "{reason}; the rest are in the box"
+msgstr "{reason} ; le reste est dans la zone de saisie"
+
+#: src/lib/compose.ts
+msgctxt "command.serverWindowAccepts"
+msgid "Server window accepts only slash-commands. Try /raw <line>"
+msgstr "La fenêtre du serveur n'accepte que des commandes. Essayez /raw <line>"
+
+#: src/lib/compose.ts
+msgctxt "command.noSession"
+msgid "no session"
+msgstr "pas de session"
+
+#: src/lib/compose.ts
+#, python-brace-format
+msgctxt "command.requiresActiveChannel"
+msgid "/{command} requires an active channel window"
+msgstr "/{command} s'utilise dans la fenêtre d'un canal"
+
+#: src/lib/compose.ts
+#, python-brace-format
+msgctxt "command.networkNotFound"
+msgid "/{command}: network not found"
+msgstr "/{command} : réseau introuvable"
+
+#: src/lib/compose.ts
+#, python-brace-format
+msgctxt "command.ownNickNetwork"
+msgid "/{command}: own nick for this network is unknown"
+msgstr "/{command} : votre pseudo sur ce réseau est inconnu"
+
+#: src/lib/compose.ts
+msgctxt "command.unhandled"
+msgid "unhandled"
+msgstr "commande non gérée"
+
+#: src/lib/compose.ts
+msgctxt "command.stillSendingPrevious"
+msgid "still sending the previous paste"
+msgstr "le collage précédent est encore en cours d'envoi"
+
+#: src/lib/compose.ts
+msgctxt "command.oneMessageAlready"
+msgid "one message is already waiting — hold on until it goes out"
+msgstr "un message est déjà en attente d'envoi : patientez un instant"
+
+#: src/lib/slashCommands.ts
+#, python-brace-format
+msgctxt "command.requiresLeastOne"
+msgid "/{command} requires at least one nick"
+msgstr "/{command} demande au moins un pseudo"
+
+#: src/lib/slashCommands.ts
+#, python-brace-format
+msgctxt "command.requiresNick"
+msgid "/{command} requires a nick"
+msgstr "/{command} demande un pseudo"
+
+#. "on" and "off" are typed: they stay
+#: src/lib/slashCommands.ts
+#, python-brace-format
+msgctxt "command.unknownSoundTry"
+msgid "unknown sound: {name} — try on, off, or one of: {sounds}"
+msgstr "son inconnu : {name}. Essayez on, off ou l'un de ceux-ci : {sounds}"
+
+#: src/lib/slashCommands.ts
+msgctxt "command.unignoreRequiresMask"
+msgid "/unignore requires a mask"
+msgstr "/unignore demande un masque"
+
+#: src/lib/slashCommands.ts
+msgctxt "command.ctcpRequiresTarget"
+msgid "/ctcp requires a target and a verb"
+msgstr "/ctcp demande un destinataire et une commande"
+
+#: src/lib/slashCommands.ts
+#, python-brace-format
+msgctxt "command.requiresMessage"
+msgid "/{command} requires a message"
+msgstr "/{command} demande un message"
+
+#: src/lib/slashCommands.ts
+msgctxt "command.pingRequiresTarget"
+msgid "/ping requires a target"
+msgstr "/ping demande un destinataire"
+
+#: src/lib/slashCommands.ts
+#, python-brace-format
+msgctxt "command.requiresChannelName"
+msgid "/{command} requires a channel name"
+msgstr "/{command} demande un nom de canal"
+
+#: src/lib/slashCommands.ts
+#, python-brace-format
+msgctxt "command.tooManyArguments"
+msgid "/{command}: too many arguments (expected /{command} <chan> [key])"
+msgstr "/{command} : trop d'arguments (attendu : /{command} <chan> [key])"
+
+#: src/lib/slashCommands.ts
+#, python-brace-format
+msgctxt "command.notChannelSpell"
+msgid "/{command}: \"{name}\" is not a channel — spell each channel out (e.g. /{command} {example})"
+msgstr "/{command} : « {name} » n'est pas un canal, écrivez chaque nom de canal en entier (ex. /{command} {example})"
+
+#: src/lib/slashCommands.ts
+msgctxt "command.nickRequiresNew"
+msgid "/nick requires a new nick"
+msgstr "/nick demande un nouveau pseudo"
+
+#: src/lib/slashCommands.ts
+msgctxt "command.msgRequiresNick"
+msgid "/msg requires <nick> <text>"
+msgstr "/msg demande <nick> <text>"
+
+#: src/lib/slashCommands.ts
+msgctxt "command.msgRequiresMessage"
+msgid "/msg requires message text after nick"
+msgstr "/msg demande un texte après le pseudo"
+
+#: src/lib/slashCommands.ts
+#, python-brace-format
+msgctxt "command.msgPrivateMessages"
+msgid "/msg is for private messages to a nick, not channels. To message {channel}, open its window (or /join {channel}) and type your message there."
+msgstr "/msg sert aux messages privés à un pseudo, pas aux canaux. Pour écrire dans {channel}, ouvrez sa fenêtre (ou /join {channel}) et tapez-y votre message."
+
+#: src/lib/slashCommands.ts
+msgctxt "command.noticeRequiresTarget"
+msgid "/notice requires <target> <text>"
+msgstr "/notice demande <target> <text>"
+
+#: src/lib/slashCommands.ts
+msgctxt "command.noticeRequiresMessage"
+msgid "/notice requires message text after the target"
+msgstr "/notice demande un texte après le destinataire"
+
+#: src/lib/slashCommands.ts
+msgctxt "command.connectRequiresNetwork"
+msgid "/connect requires a network slug"
+msgstr "/connect demande le nom d'un réseau"
+
+#: src/lib/slashCommands.ts
+msgctxt "command.banRequiresNick"
+msgid "/ban requires a nick or mask"
+msgstr "/ban demande un pseudo ou un masque"
+
+#: src/lib/slashCommands.ts
+msgctxt "command.unbanRequiresMask"
+msgid "/unban requires a mask"
+msgstr "/unban demande un masque"
+
+#: src/lib/slashCommands.ts
+msgctxt "command.inviteRequiresNick"
+msgid "/invite requires a nick"
+msgstr "/invite demande un pseudo"
+
+#: src/lib/slashCommands.ts
+msgctxt "command.whowasRequiresNick"
+msgid "/whowas requires a nick"
+msgstr "/whowas demande un pseudo"
+
+#: src/lib/slashCommands.ts
+msgctxt "command.quoteRequiresRaw"
+msgid "/quote requires a raw IRC line"
+msgstr "/quote demande une ligne IRC brute"
+
+#: src/lib/slashCommands.ts
+msgctxt "command.operRequiresName"
+msgid "/oper requires <name> <password>"
+msgstr "/oper demande <name> <password>"
+
+#: src/lib/slashCommands.ts
+msgctxt "command.operPasswordMust"
+msgid "/oper password must be a single token (IRC OPER takes one whitespace-delimited password)"
+msgstr "/oper : le mot de passe doit tenir en un seul mot (OPER en accepte un, sans espace)"
+
+#: src/lib/slashCommands.ts
+msgctxt "command.usageAliasName"
+msgid "usage: /alias <name> <expansion>"
+msgstr "usage : /alias <name> <expansion>"
+
+#: src/lib/slashCommands.ts
+#, python-brace-format
+msgctxt "command.cantAliasedNeeded"
+msgid "/{name} can't be aliased — it's needed to manage aliases"
+msgstr "/{name} ne peut pas devenir un alias : cette commande sert à gérer les alias"
+
+#: src/lib/slashCommands.ts
+msgctxt "command.usageUnaliasName"
+msgid "usage: /unalias <name>"
+msgstr "usage : /unalias <name>"
+
+#: src/lib/slashCommands.ts
+#, python-brace-format
+msgctxt "command.aliasExpansionToo"
+msgid "alias expansion too deep (chain: {chain})"
+msgstr "trop d'alias imbriqués (chaîne : {chain})"
+
+#: src/lib/slashCommands.ts
+#, python-brace-format
+msgctxt "command.unknownCommand"
+msgid "unknown command: /{command}"
+msgstr "commande inconnue : /{command}"
+
 #: src/lib/duration.ts
 #, python-brace-format
 msgctxt "duration.ms"

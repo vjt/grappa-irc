@@ -1,6 +1,7 @@
 import { addAlias, delAlias } from "../aliasList";
 import { playBeep } from "../beep";
 import { openCreditsModal } from "../creditsModal";
+import { t } from "../i18n";
 import { applyNotificationSound } from "../notificationPrefs";
 import { NOTIFICATION_SOUND_PRESETS } from "../notificationSound";
 import { requestOpenSettings } from "../settingsNav";
@@ -45,13 +46,13 @@ export const openCreditsCommand: CommandHandler<"open-credits"> = async () => {
  */
 export const aliasDefineCommand: CommandHandler<"alias-define"> = async (cmd) => {
   await addAlias(cmd.name, cmd.expansion);
-  return { ok: `alias: /${cmd.name} → ${cmd.expansion}` };
+  return { ok: t("cmdLocal.alias", { name: cmd.name, expansion: cmd.expansion }) };
 };
 
 /** #385 — `/unalias <name>` removes a user alias. */
 export const unaliasCommand: CommandHandler<"unalias"> = async (cmd) => {
   await delAlias(cmd.name);
-  return { ok: `alias: removed /${cmd.name}` };
+  return { ok: t("cmdLocal.aliasRemoved", { name: cmd.name }) };
 };
 
 /**
@@ -73,7 +74,7 @@ export const unaliasCommand: CommandHandler<"unalias"> = async (cmd) => {
 export const beepCommand: CommandHandler<"beep"> = async (cmd) => {
   await applyNotificationSound(cmd.sound);
   playBeep(cmd.sound);
-  return { ok: `beep: ${NOTIFICATION_SOUND_PRESETS[cmd.sound].label}` };
+  return { ok: t("cmdLocal.beep", { sound: NOTIFICATION_SOUND_PRESETS[cmd.sound].label }) };
 };
 
 /**
