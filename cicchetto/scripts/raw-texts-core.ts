@@ -26,10 +26,16 @@ import PIN from "./raw-texts-pin.json";
 export { PIN };
 
 export const EXCLUSIONS: Exclusions & Readonly<Record<string, { readonly why: string }>> = {
+  "src/ContextMenu.tsx": {
+    count: 2,
+    why: "two lines of the diagnostic log, which a developer reads",
+  },
+  "src/HomePane.tsx": { count: 1, why: "a command to type in a shell" },
   "src/Login.tsx": {
     count: 3,
     why: "the two names in the logo, and the Error of a branch that cannot be reached: it goes to console.warn, for a developer",
   },
+  "src/Shell.tsx": { count: 2, why: "the CSS selectors of the two drawers" },
 };
 
 type Node = { readonly type: string } & Readonly<Record<string, unknown>>;

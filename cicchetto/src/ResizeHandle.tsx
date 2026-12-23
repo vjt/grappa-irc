@@ -1,4 +1,5 @@
 import { type Component, onCleanup } from "solid-js";
+import { t } from "./lib/i18n";
 import {
   clampWidth,
   getSidebarWidth,
@@ -163,7 +164,11 @@ const ResizeHandle: Component<Props> = (props) => {
       role="separator"
       tabIndex={0}
       aria-orientation="vertical"
-      aria-label={props.side === "left" ? "Resize sidebar" : "Resize members pane"}
+      aria-label={
+        props.side === "left"
+          ? t("resizeHandle.resizeSidebarAria")
+          : t("resizeHandle.resizeMembersPaneAria")
+      }
       aria-valuenow={ariaValueNow()}
       aria-valuemin={minWidthPx()}
       aria-valuemax={maxWidthPx()}

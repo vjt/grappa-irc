@@ -7,6 +7,7 @@ import { awayByNetwork } from "./lib/awayStatus";
 import { channelKey } from "./lib/channelKey";
 import { encryptedChatsFor } from "./lib/encryptedChats";
 import { closeEncryptedWindow, encryptedWindowSelected } from "./lib/encryptedWindow";
+import { t } from "./lib/i18n";
 import { mentionsBundleBySlug } from "./lib/mentionsWindow";
 import { isNetworkParked } from "./lib/networkParked";
 import { channelsBySlug, isAdmin, networkBySlug, networks, user } from "./lib/networks";
@@ -34,7 +35,7 @@ import {
   LIST_WINDOW_NAME,
   SERVER_WINDOW_NAME,
 } from "./lib/windowKinds";
-import { windowStateByChannel } from "./lib/windowState";
+import { type WindowState, windowStateByChannel } from "./lib/windowState";
 import { NOT_JOINED } from "./lib/windowStateSets";
 import NickText from "./NickText";
 import WindowBadges, { EncryptedUnreadBadge } from "./WindowBadges";
@@ -130,8 +131,26 @@ const NETWORK_GREYED_STATES = {
 // folds the word into the button's accessible name ("#italia (parked)")
 // without touching a single pixel. Renders nothing when there's no state to
 // report, so a live row's name is unchanged.
-const RowState: Component<{ state: string | null }> = (props) => (
-  <Show when={props.state}>{(state) => <span class="sr-only"> ({state()})</span>}</Show>
+//
+// issue 362 — the words are ours and not the server's, so they are a record over
+// every state: `null` is one that no row is drawn muted for.
+type RowStateName = ConnectionState | WindowState | "parted";
+const ROW_STATES = {
+  connected: null,
+  failing: null,
+  joined: null,
+  invited: null,
+  pending: t("sidebar.rowState.pending"),
+  failed: t("sidebar.rowState.failed"),
+  kicked: t("sidebar.rowState.kicked"),
+  parked: t("sidebar.rowState.parked"),
+  parted: t("sidebar.rowState.parted"),
+} as const satisfies Record<RowStateName, string | null>;
+
+const RowState: Component<{ state: RowStateName | null }> = (props) => (
+  <Show when={props.state !== null && ROW_STATES[props.state]}>
+    {(word) => <span class="sr-only">{` (${word()})`}</span>}
+  </Show>
 );
 
 export type Props = { onSelect?: () => void };
@@ -175,7 +194,7 @@ const Sidebar: Component<Props> = (props) => {
   // operator can tell "network parked" from "you left this channel". One
   // derivation feeds both consumers — the class (colour) and the sr-only
   // word (announced) — so the two can never disagree.
-  const networkGreyedState = (slug: string): string | null => {
+  const networkGreyedState = (slug: string): ConnectionState | null => {
     const net = networkBySlug(slug);
     if (net === undefined) return null;
     return NETWORK_GREYED_STATES[net.connection_state] ? net.connection_state : null;
@@ -202,7 +221,7 @@ const Sidebar: Component<Props> = (props) => {
   // Network cascade wins over the per-window state deliberately: when the
   // credential is parked, EVERY row under it is unreachable regardless of
   // what its own window state last said. Same precedence the boolean had.
-  const greyedState = (slug: string, name: string): string | null => {
+  const greyedState = (slug: string, name: string): RowStateName | null => {
     const cascade = networkGreyedState(slug);
     if (cascade !== null) return cascade;
     const own = windowStateByChannel()[channelKey(slug, name)];
@@ -301,7 +320,7 @@ const Sidebar: Component<Props> = (props) => {
             <span class="sidebar-home-emoji" aria-hidden="true">
               🏠
             </span>
-            <span class="sidebar-channel-name">home</span>
+            <span class="sidebar-channel-name">{t("sidebar.home")}</span>
           </button>
         </li>
       </ul>
@@ -326,7 +345,7 @@ const Sidebar: Component<Props> = (props) => {
               <span class="sidebar-admin-emoji" aria-hidden="true">
                 🔧
               </span>
-              <span class="sidebar-channel-name">admin</span>
+              <span class="sidebar-channel-name">{t("sidebar.admin")}</span>
             </button>
           </li>
         </ul>
@@ -334,7 +353,7 @@ const Sidebar: Component<Props> = (props) => {
 
       <Show
         when={(networks()?.length ?? 0) > 0}
-        fallback={<p class="muted sidebar-empty">no networks</p>}
+        fallback={<p class="muted sidebar-empty">{t("sidebar.noNetworks")}</p>}
       >
         <For each={visibleNetworks()}>
           {(network) => (
@@ -350,7 +369,7 @@ const Sidebar: Component<Props> = (props) => {
                   would just repeat the row's own label. */}
               <ul
                 class={`sidebar-network-section${isNetworkGreyed(network.slug) ? " sidebar-network-greyed" : ""}`}
-                aria-label={`${network.slug} windows`}
+                aria-label={t("sidebar.windowsAria", { network: network.slug })}
                 // issue 2513 — a hold on an encrypted window's row opens its
                 // menu on a touch device, as a right-click does elsewhere.
                 ref={(el) => onCleanup(bindNickLongPress(el, ".sidebar-encrypted-btn"))}
@@ -402,7 +421,12 @@ const Sidebar: Component<Props> = (props) => {
                       (aria-label) so a screen reader announces the state, not
                       the emoji's "sleeping symbol" glyph name. */}
                     <Show when={awayByNetwork()[network.slug]}>
-                      <span class="sidebar-away-badge" role="img" aria-label="away" title="away">
+                      <span
+                        class="sidebar-away-badge"
+                        role="img"
+                        aria-label={t("sidebar.awayAria")}
+                        title={t("sidebar.awayTitle")}
+                      >
                         {"💤"}
                       </span>
                     </Show>
@@ -414,7 +438,7 @@ const Sidebar: Component<Props> = (props) => {
                       durable connection_state is unchanged). Clears on 001. */}
                     <Show when={reconnectingByNetwork()[network.slug]}>
                       <span class="sidebar-reconnecting-badge" data-testid="reconnecting-badge">
-                        reconnecting…
+                        {t("sidebar.reconnecting")}
                       </span>
                     </Show>
                     {/* CP13 — server-window receives :notice rows for server-routed
@@ -441,8 +465,8 @@ const Sidebar: Component<Props> = (props) => {
                     <button
                       type="button"
                       class="sidebar-umode-indicator"
-                      title={`user modes: ${umodeIndicator(network.id)}`}
-                      aria-label={`view your user modes on ${network.slug}`}
+                      title={t("sidebar.userModesTitle", { modes: umodeIndicator(network.id) })}
+                      aria-label={t("sidebar.viewUserModesAria", { network: network.slug })}
                       onClick={() => openUmodeModal(network.slug)}
                     >
                       {umodeIndicator(network.id)}
@@ -457,7 +481,7 @@ const Sidebar: Component<Props> = (props) => {
                     in selection.ts. */}
                   <CloseButton
                     class="sidebar-close"
-                    ariaLabel={`Disconnect ${network.slug}`}
+                    ariaLabel={t("sidebar.disconnectAria", { network: network.slug })}
                     onConfirm={() => handleCloseNetwork(network.slug)}
                   />
                 </li>
@@ -479,7 +503,7 @@ const Sidebar: Component<Props> = (props) => {
                     <span class="sidebar-network-emoji" aria-hidden="true">
                       📇
                     </span>
-                    <span class="sidebar-channel-name">channels</span>
+                    <span class="sidebar-channel-name">{t("sidebar.channels")}</span>
                   </button>
                 </li>
 
@@ -507,7 +531,7 @@ const Sidebar: Component<Props> = (props) => {
                       <span class="sidebar-network-emoji" aria-hidden="true">
                         @
                       </span>
-                      <span class="sidebar-channel-name">mentions</span>
+                      <span class="sidebar-channel-name">{t("sidebar.mentions")}</span>
                     </button>
                   </li>
                 </Show>
@@ -545,7 +569,7 @@ const Sidebar: Component<Props> = (props) => {
                         </button>
                         <CloseButton
                           class="sidebar-close"
-                          ariaLabel={`Close ${channel.name}`}
+                          ariaLabel={t("sidebar.closeAria", { name: channel.name })}
                           onConfirm={() => handleCloseChannel(network.slug, channel.name)}
                         />
                       </li>
@@ -636,7 +660,7 @@ const Sidebar: Component<Props> = (props) => {
                         — no half-migrated second pattern. */}
                       <CloseButton
                         class="sidebar-close"
-                        ariaLabel={`Close ${row.name}`}
+                        ariaLabel={t("sidebar.closeAria2", { name: row.name })}
                         onConfirm={() => dismissPseudoWindow(network.slug, row.name)}
                       />
                     </li>
@@ -664,7 +688,7 @@ const Sidebar: Component<Props> = (props) => {
                         </button>
                         <CloseButton
                           class="sidebar-close"
-                          ariaLabel={`Close DM with ${qw.targetNick}`}
+                          ariaLabel={t("sidebar.closeDmAria", { nick: qw.targetNick })}
                           onConfirm={() => handleCloseQuery(network.id, qw.targetNick)}
                         />
                       </li>
@@ -717,7 +741,7 @@ const Sidebar: Component<Props> = (props) => {
                               🔒
                             </span>
                             <NickText nick={chat().nick} extraClass="sidebar-channel-name" />
-                            <span class="sr-only"> (encrypted)</span>
+                            <span class="sr-only"> {t("sidebar.encrypted")}</span>
                             <EncryptedUnreadBadge
                               networkSlug={network.slug}
                               nick={chat().nick}
@@ -727,7 +751,7 @@ const Sidebar: Component<Props> = (props) => {
                           </button>
                           <CloseButton
                             class="sidebar-close"
-                            ariaLabel={`Close encrypted query with ${chat().nick}`}
+                            ariaLabel={t("sidebar.closeEncryptedQueryAria", { nick: chat().nick })}
                             onConfirm={() => closeEncryptedWindow(network.slug, chat().nick)}
                           />
                         </li>
@@ -759,7 +783,7 @@ const Sidebar: Component<Props> = (props) => {
                       following nick is the operator's OWN identity on this
                       network, not a peer. Mirrors the away-badge aria-label
                       pattern (visible glyph hidden, meaning spoken). */}
-                    <span class="sr-only">your nick: </span>
+                    <span class="sr-only">{t("sidebar.nick")} </span>
                     <span class="sidebar-own-nick-name">{nick()}</span>
                   </div>
                 )}

@@ -17,6 +17,7 @@ import {
   homeSessionLifetime,
   type SessionLifetimeCopy,
 } from "./lib/homeSessionCopy";
+import { rich, t } from "./lib/i18n";
 import { identifiedForNetwork } from "./lib/identity";
 import { attachNetwork } from "./lib/networkAttach";
 import { createNetworkReconnect } from "./lib/networkReconnect";
@@ -60,10 +61,10 @@ const FeaturedLinks: Component<{ slug: string; heading?: string }> = (props) => 
   const [links] = createResource(
     () => props.slug,
     async (slug) => {
-      const t = token();
-      if (!t) return [];
+      const bearer = token();
+      if (!bearer) return [];
       try {
-        return await getFeaturedChannels(t, slug);
+        return await getFeaturedChannels(bearer, slug);
       } catch {
         // A failed featured fetch must not break the home view; the
         // section just stays empty. (Distinct from a JOIN failure, which
@@ -91,17 +92,19 @@ const FeaturedLinks: Component<{ slug: string; heading?: string }> = (props) => 
       switchToChannelWindow(slug, name);
       return;
     }
-    const t = token();
-    if (!t) return;
+    const bearer = token();
+    if (!bearer) return;
     try {
-      await joinChannel(t, slug, [name], null);
+      await joinChannel(bearer, slug, [name], null);
     } catch (err) {
       if (disposed) {
-        raiseJoinFailure(t, slug, name, err);
+        raiseJoinFailure(bearer, slug, name, err);
         return;
       }
       setError(
-        err instanceof ApiError ? `${name}: ${friendlyApiError(err)}` : `${name}: join failed`,
+        err instanceof ApiError
+          ? `${name}: ${friendlyApiError(err)}`
+          : t("home.joinFailed", { channel: name }),
       );
     }
   };
@@ -179,7 +182,7 @@ const FeaturedLinks: Component<{ slug: string; heading?: string }> = (props) => 
 // the always-on prose.
 const HomeWelcome: Component<{ session: SessionLifetimeCopy | null }> = (props) => (
   <section class="home-pane-section home-pane-welcome" data-testid="home-welcome">
-    <h2 class="home-pane-title">Welcome to Grappa</h2>
+    <h2 class="home-pane-title">{t("home.welcomeGrappa")}</h2>
     <p>{HOME_ALWAYS_ON_COPY}</p>
     <Show when={props.session}>
       {(s) => (
@@ -202,18 +205,20 @@ const AvailableNetworks: Component<{ available: AvailableNetworkRow[] }> = (prop
   const [connecting, setConnecting] = createSignal<string | null>(null);
 
   const onConnect = async (slug: string): Promise<void> => {
-    const t = token();
-    if (!t) return;
+    const bearer = token();
+    if (!bearer) return;
     setError(null);
     setConnecting(slug);
     try {
       // issue 2703 — the attach verb, shared with the invite link: the POST
       // plus the two re-reads that surface the new row. This section drops it
       // once /me reflects the attach.
-      await attachNetwork(t, slug);
+      await attachNetwork(bearer, slug);
     } catch (err) {
       setError(
-        err instanceof ApiError ? `${slug}: ${friendlyApiError(err)}` : `${slug}: connect failed`,
+        err instanceof ApiError
+          ? `${slug}: ${friendlyApiError(err)}`
+          : t("home.connectFailed", { network: slug }),
       );
     } finally {
       setConnecting(null);
@@ -223,10 +228,8 @@ const AvailableNetworks: Component<{ available: AvailableNetworkRow[] }> = (prop
   return (
     <Show when={props.available.length > 0}>
       <section class="home-pane-section home-pane-available-section" data-testid="home-available">
-        <h3 class="home-pane-section-title">Available to connect</h3>
-        <p class="home-pane-section-intro muted">
-          Tap a network to connect and start chatting on it.
-        </p>
+        <h3 class="home-pane-section-title">{t("home.availableConnect")}</h3>
+        <p class="home-pane-section-intro muted">{t("home.tapNetworkConnect")}</p>
         <ul class="home-pane-available">
           <For each={props.available}>
             {(net) => (
@@ -238,7 +241,9 @@ const AvailableNetworks: Component<{ available: AvailableNetworkRow[] }> = (prop
                   data-testid={`home-available-connect-${net.slug}`}
                   onClick={() => void onConnect(net.slug)}
                 >
-                  {connecting() === net.slug ? `Connecting ${net.slug}…` : `+ ${net.slug}`}
+                  {connecting() === net.slug
+                    ? t("home.connecting", { network: net.slug })
+                    : `+ ${net.slug}`}
                 </button>
               </li>
             )}
@@ -270,6 +275,13 @@ function isVisitorSubject(): boolean {
 function canShareSession(): boolean {
   return isShareableSubject(user());
 }
+
+const CONNECTION_STATES = {
+  connected: t("home.connectionState.connected"),
+  failing: t("home.connectionState.failing"),
+  parked: t("home.connectionState.parked"),
+  failed: t("home.connectionState.failed"),
+} as const satisfies Record<ConnectionState, string>;
 
 // UX-5 BR row sub-component. Per-row local error signal so each
 // chip's failure text scopes to its own row — a single top-level
@@ -381,31 +393,33 @@ const ConnectedRow: Component<{ row: HomeRow }> = (props) => {
           <NickText nick={props.row.nick} extraClass="home-pane-network-nick" />
         </button>
         <div class="home-pane-network-status">
-          <span class="home-pane-network-state">{props.row.connection_state}</span>
+          <span class="home-pane-network-state">
+            {CONNECTION_STATES[props.row.connection_state]}
+          </span>
           <Show when={SHOW_NETWORK_MAP}>
             <button
               type="button"
               class="adm-btn home-pane-network-action home-pane-network-topology"
               data-testid={`home-topology-${props.row.slug}`}
-              aria-label={`Network map for ${props.row.slug}`}
+              aria-label={t("home.networkMapAria", { network: props.row.slug })}
               onClick={onTopology}
             >
-              🗺 Map
+              {t("home.map")}
             </button>
           </Show>
           <button
             type="button"
             class="adm-btn adm-btn--danger home-pane-network-action home-pane-network-disconnect"
-            aria-label={`Disconnect ${props.row.slug}`}
+            aria-label={t("home.disconnectAria", { network: props.row.slug })}
             onClick={onDisconnect}
           >
-            Disconnect
+            {t("home.disconnect")}
           </button>
         </div>
       </div>
       <div class="home-pane-network-cta">
         <button type="button" class="adm-btn home-pane-network-browse" onClick={onBrowse}>
-          📇 Browse channels
+          {t("home.browseChannels")}
         </button>
         <Show when={canRegister()}>
           {/* #529 — same class as Browse so the pair reads as one button set
@@ -416,7 +430,7 @@ const ConnectedRow: Component<{ row: HomeRow }> = (props) => {
             data-testid={`home-register-nick-${props.row.slug}`}
             onClick={() => openRegistrationWizard(props.row.slug)}
           >
-            📝 Register nick
+            {t("home.registerNick")}
           </button>
         </Show>
         <Show when={canRecover()}>
@@ -428,7 +442,7 @@ const ConnectedRow: Component<{ row: HomeRow }> = (props) => {
             data-testid={`home-recover-identity-${props.row.slug}`}
             onClick={onRecover}
           >
-            🔑 Recover identity
+            {t("home.recoverIdentity")}
           </button>
         </Show>
       </div>
@@ -493,24 +507,26 @@ const DisconnectedRow: Component<{ row: HomeRow }> = (props) => {
           <NickText nick={props.row.nick} extraClass="home-pane-network-nick" />
         </div>
         <div class="home-pane-network-status">
-          <span class="home-pane-network-state">{props.row.connection_state}</span>
+          <span class="home-pane-network-state">
+            {CONNECTION_STATES[props.row.connection_state]}
+          </span>
           <button
             type="button"
             class="adm-btn home-pane-network-action home-pane-network-reconnect"
             disabled={reconnector.pending()}
-            aria-label={`Reconnect ${props.row.slug}`}
+            aria-label={t("home.reconnectAria", { network: props.row.slug })}
             onClick={() => void reconnector.reconnect(props.row.slug)}
           >
-            {reconnector.pending() ? "Reconnecting…" : "Reconnect"}
+            {reconnector.pending() ? t("home.reconnecting") : t("home.reconnect")}
           </button>
           <button
             type="button"
             class="adm-btn adm-btn--danger home-pane-network-action home-pane-network-remove"
             data-testid={`home-remove-network-${props.row.slug}`}
-            aria-label={`Remove ${props.row.slug}`}
+            aria-label={t("home.removeAria", { network: props.row.slug })}
             onClick={onRemove}
           >
-            Remove
+            {t("home.remove")}
           </button>
         </div>
       </div>
@@ -551,7 +567,7 @@ const HomePaneBody: Component = () => {
       <HomeWelcome session={session()} />
 
       <section class="home-pane-section home-pane-networks-section">
-        <h2 class="home-pane-title">Networks</h2>
+        <h2 class="home-pane-title">{t("home.networks")}</h2>
         <Show
           when={rows().length > 0}
           fallback={
@@ -567,18 +583,15 @@ const HomePaneBody: Component = () => {
                 fallback={
                   <Show
                     when={visitor()}
-                    fallback={
-                      <>
-                        No networks bound. Ask the operator to bind one via{" "}
-                        <code>bin/grappa bind-network</code>.
-                      </>
-                    }
+                    fallback={rich("home.noNetworksBound", {
+                      command: <code>{"bin/grappa bind-network"}</code>,
+                    })}
                   >
-                    Connecting…
+                    {t("home.connecting2")}
                   </Show>
                 }
               >
-                Pick a network below to get started.
+                {t("home.pickNetworkBelow")}
               </Show>
             </p>
           }

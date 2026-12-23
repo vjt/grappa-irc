@@ -3,6 +3,7 @@ import CloseButton from "./CloseButton";
 import { channelKey } from "./lib/channelKey";
 import { encryptedChatsFor } from "./lib/encryptedChats";
 import { closeEncryptedWindow, encryptedWindowSelected } from "./lib/encryptedWindow";
+import { t } from "./lib/i18n";
 import { channelsBySlug, networks } from "./lib/networks";
 import { queryWindowsByNetwork } from "./lib/queryWindows";
 import { requestScrollToBottom } from "./lib/scrollToBottomCommand";
@@ -168,7 +169,7 @@ const BottomBar: Component<Props> = (props) => {
                   confirm modal so an accidental tap can't nuke the network. */}
               <CloseButton
                 class="bottom-bar-close"
-                ariaLabel={`Disconnect ${network.slug}`}
+                ariaLabel={t("bottomBar.disconnectAria", { network: network.slug })}
                 onConfirm={() => confirmDisconnectNetwork(network.slug)}
               />
 
@@ -194,7 +195,7 @@ const BottomBar: Component<Props> = (props) => {
                       </button>
                       <CloseButton
                         class="bottom-bar-close"
-                        ariaLabel={`Close ${channel.name}`}
+                        ariaLabel={t("bottomBar.closeAria", { name: channel.name })}
                         onConfirm={() => confirmLeaveChannel(network.slug, channel.name)}
                       />
                     </>
@@ -232,7 +233,7 @@ const BottomBar: Component<Props> = (props) => {
                       </button>
                       <CloseButton
                         class="bottom-bar-close"
-                        ariaLabel={`Close DM with ${qw.targetNick}`}
+                        ariaLabel={t("bottomBar.closeDmAria", { nick: qw.targetNick })}
                         onConfirm={() => closeQueryWindow(network.id, qw.targetNick)}
                       />
                     </>
@@ -258,7 +259,7 @@ const BottomBar: Component<Props> = (props) => {
                         🔒
                       </span>
                       <NickText nick={chat.nick} extraClass="bottom-bar-tab-nick" />
-                      <span class="sr-only"> (encrypted)</span>
+                      <span class="sr-only"> {t("bottomBar.encrypted")}</span>
                       <EncryptedUnreadBadge
                         networkSlug={network.slug}
                         nick={chat.nick}
@@ -268,7 +269,7 @@ const BottomBar: Component<Props> = (props) => {
                     </button>
                     <CloseButton
                       class="bottom-bar-close"
-                      ariaLabel={`Close encrypted query with ${chat.nick}`}
+                      ariaLabel={t("bottomBar.closeEncryptedQueryAria", { nick: chat.nick })}
                       onConfirm={() => closeEncryptedWindow(network.slug, chat.nick)}
                     />
                   </>

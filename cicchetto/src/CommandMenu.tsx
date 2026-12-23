@@ -2,6 +2,7 @@ import { type Component, createMemo, createSignal, For, Show } from "solid-js";
 import { getCommandMenuEnabled, getCommandMenuEntries } from "./lib/commandMenu";
 import { rankCommands } from "./lib/commandUsage";
 import type { CommandCycle } from "./lib/compose";
+import { t } from "./lib/i18n";
 import { createOverlayEscape } from "./lib/overlayScrollLock";
 
 // issue 2584 — the dropdown over the compose box that offers commands while
@@ -66,7 +67,12 @@ const CommandMenu: Component<Props> = (props) => {
   return (
     <Show when={view()}>
       {(v) => (
-        <div class="command-menu" role="listbox" aria-label="commands" data-testid="command-menu">
+        <div
+          class="command-menu"
+          role="listbox"
+          aria-label={t("commandMenu.commandsAria")}
+          data-testid="command-menu"
+        >
           <For each={v().entries}>
             {(verb, i) => (
               <button

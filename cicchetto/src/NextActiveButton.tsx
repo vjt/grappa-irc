@@ -6,6 +6,7 @@ import {
   nextActiveKind,
 } from "./lib/activeWindows";
 import { getHideNextActive } from "./lib/hideNextActive";
+import { t } from "./lib/i18n";
 
 // GH #235 — the on-screen "jump to next active window" affordance
 // (irssi Alt+A). ONE component, placements selected by `variant`: the
@@ -40,8 +41,8 @@ const NextActiveButton: Component<Props> = (props) => {
         type="button"
         class={`next-active-btn next-active-btn-${props.variant}`}
         data-testid="next-active-btn"
-        aria-label="jump to next active window"
-        title="jump to next active window (Alt+A)"
+        aria-label={t("nextActiveButton.jumpNextActiveAria")}
+        title={t("nextActiveButton.jumpNextActiveTitle")}
         onClick={() => jumpToNextActiveWindow()}
       >
         <span class="next-active-glyph" aria-hidden="true">

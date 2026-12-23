@@ -7,6 +7,7 @@ import {
   dismissBundleRefreshToast,
 } from "./lib/bundleRefreshNotice";
 import { dismissJoinToast, joinToasts, joinToastText } from "./lib/channelJoin";
+import { rich, t } from "./lib/i18n";
 import { dismissInviteToast, inviteToasts, inviteToastText } from "./lib/inviteLink";
 import { copyToasts, dismissCopyToast } from "./lib/messageMenu";
 import { dismissPresenceToast, presenceToasts } from "./lib/notifyWatch";
@@ -58,6 +59,8 @@ const ToastRow: Component<{
   </button>
 );
 
+const nickOf = (nick: string) => <NickText nick={nick} extraClass="toast-nick" />;
+
 const Toasts: Component = () => {
   onMount(() => {
     announceAppliedBundleRefresh(Date.now(), bootBundleHashAccessor(), bootBundleVersionAccessor());
@@ -75,8 +78,9 @@ const Toasts: Component = () => {
           toast.kind === "error" ? (
             <ToastRow tone="error" icon="!" onDismiss={() => dismissPresenceToast(toast.id)}>
               <span class="toast-text">
-                Watch list full — not watching:{" "}
-                {toast.detail !== "" ? toast.detail : "(see server window)"}
+                {toast.detail !== ""
+                  ? t("toasts.watchListFull", { nicks: toast.detail })
+                  : t("toasts.watchListFullSee")}
               </span>
             </ToastRow>
           ) : (
@@ -85,9 +89,10 @@ const Toasts: Component = () => {
               icon={toast.presence === "online" ? "●" : "○"}
               onDismiss={() => dismissPresenceToast(toast.id)}
             >
-              <NickText nick={toast.nick} extraClass="toast-nick" />
               <span class="toast-text">
-                {toast.presence === "online" ? "is online" : "went offline"}
+                {toast.presence === "online"
+                  ? rich("toasts.online", { nick: nickOf(toast.nick) })
+                  : rich("toasts.wentOffline", { nick: nickOf(toast.nick) })}
               </span>
             </ToastRow>
           )

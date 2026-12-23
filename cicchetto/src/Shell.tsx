@@ -37,6 +37,7 @@ import { getDraft, tabComplete } from "./lib/compose";
 import { appendToCompose } from "./lib/composeAppend";
 import { placeCaretInView } from "./lib/composeCaret";
 import { focusedEncryptedWindow, sameEncryptedWindow } from "./lib/encryptedWindow";
+import { t } from "./lib/i18n";
 import { casemappingForNetwork } from "./lib/isupport";
 import { requestJumpToMessage } from "./lib/jumpToMessageCommand";
 import { install, registerHandlers, uninstall } from "./lib/keybindings";
@@ -1237,7 +1238,7 @@ const Shell: Component = () => {
                       onOpenRail={() =>
                         toggleMembersPanel({ membersOpen, setMembersOpen, setSettingsOpen })
                       }
-                      railLabel="open actions"
+                      railLabel={t("shell.openActionsAria")}
                     />
                   }
                 />
@@ -1272,7 +1273,7 @@ const Shell: Component = () => {
                         onOpenRail={() =>
                           toggleMembersPanel({ membersOpen, setMembersOpen, setSettingsOpen })
                         }
-                        railLabel="open actions"
+                        railLabel={t("shell.openActionsAria")}
                       />
                     }
                     onDialogOpen={() => setMembersOpen(false)}

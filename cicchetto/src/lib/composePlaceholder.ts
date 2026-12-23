@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { encryptedWindowPeer, SERVER_WINDOW_NAME } from "./windowKinds";
 
 // Friendly placeholder text for the compose textarea (#151).
@@ -21,9 +22,10 @@ import { encryptedWindowPeer, SERVER_WINDOW_NAME } from "./windowKinds";
 // unit-testable and importable into ComposeBox render tests without
 // dragging compose.ts's stateful network graph through the mock layer.
 export function composePlaceholder(networkSlug: string, channelName: string): string {
-  if (channelName === SERVER_WINDOW_NAME) return `message ${networkSlug}`;
+  if (channelName === SERVER_WINDOW_NAME)
+    return t("composePlaceholder.message", { network: networkSlug });
   const peer = encryptedWindowPeer(channelName);
-  if (peer !== null) return `encrypted message to ${peer}`;
-  if (channelName.startsWith("$")) return "send a command…";
-  return `message ${channelName}`;
+  if (peer !== null) return t("composePlaceholder.encryptedMessage", { nick: peer });
+  if (channelName.startsWith("$")) return t("composePlaceholder.sendCommand");
+  return t("composePlaceholder.message2", { channel: channelName });
 }
