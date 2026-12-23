@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import { pageLanguage } from "./i18n";
 import { moduleRoot } from "./moduleRoot";
 import { getTimeFormat, renderTimestamp, type TimeFormatKey } from "./timeFormat";
 
@@ -32,9 +33,10 @@ import { getTimeFormat, renderTimestamp, type TimeFormatKey } from "./timeFormat
 // on the reporter's devices (`en-US` + `Europe/Rome`). The TZ half was already
 // correct and is untouched here. Of the locale half, this key governs ORDER
 // only — never LANGUAGE. That split is why `renderDayLabel` takes both a key
-// and a locale: an Italian viewer who asks for `dmy` must still read `lunedì`,
+// and a locale: an Italian page that asks for `dmy` must still read `lunedì`,
 // and answering a notation question by switching the language to `en-GB` would
-// be a worse bug than the one being fixed.
+// be a worse bug than the one being fixed. The language is the one of the page
+// (issue 362): see `dayLabelLocale`.
 //
 // ## Why `auto` is a real key
 //
@@ -89,7 +91,7 @@ export function setDateFormat(key: DateFormatKey): void {
 }
 
 /**
- * The viewer's locale for date LANGUAGE, resolved once per call.
+ * The browser's locale, resolved once per call: the NOTATION of a date on `auto`.
  *
  * `navigator.languages[0]` → `navigator.language` → `FALLBACK_LOCALE`. Read
  * defensively: a stubbed or exotic environment may carry neither, and this
@@ -236,7 +238,26 @@ export function formatDateTime(epochMs: number): string {
   return renderDateTime(epochMs, current(), resolveLocale(), getTimeFormat());
 }
 
+/** Whether a locale writes 21/9 and not 9/21. */
+const dayFirst = (locale: string): boolean =>
+  new Intl.DateTimeFormat(locale, { day: "numeric", month: "numeric" })
+    .formatToParts()
+    .find(({ type }) => type === "day" || type === "month")?.type === "day";
+
+/**
+ * The locale of a label with WORDS in it, which are in the language of the page
+ * (issue 362). A browser in that language also gives its region, so `en-GB` and
+ * `en-US` keep their own order. For a browser in another language: only English
+ * has two orders among our languages, and it takes the one of the browser.
+ */
+function dayLabelLocale(): string {
+  const browser = resolveLocale();
+  if (browser.split("-")[0] === pageLanguage) return browser;
+  if (pageLanguage !== "en") return pageLanguage;
+  return dayFirst(browser) ? "en-GB" : "en-US";
+}
+
 /** The day-separator label per the CURRENT preference, on the CURRENT year. */
 export function formatDayLabel(epochMs: number): string {
-  return renderDayLabel(epochMs, current(), resolveLocale(), Date.now());
+  return renderDayLabel(epochMs, current(), dayLabelLocale(), Date.now());
 }
