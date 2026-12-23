@@ -94,7 +94,8 @@ export async function expectPseudoTexts(
   expect(texts.join("")).toContain("~");
 }
 
-async function expectFits(page: Page, root: string): Promise<void> {
+/** Nothing under `root` leaves the screen or its own box sideways. */
+export async function expectFits(page: Page, root: string): Promise<void> {
   const tooWide = await page.evaluate((root) => {
     const width = document.documentElement.clientWidth;
     return (

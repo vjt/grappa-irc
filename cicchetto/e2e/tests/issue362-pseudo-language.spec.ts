@@ -10,22 +10,25 @@
 //      translated later adds itself here.
 //
 // Not reached here: the banner of a session cut for flooding (it needs the
-// server to cut one), the reason of a failed passkey, whose words belong to a
-// slice still to come, and in the chat: the lines for IRC operators (KILL,
-// WALLOPS, GLOBOPS), a peer that changes host, an encrypted message that was
-// lost or is arriving, the bar and the buttons of a long scrollback.
+// server to cut one), the reason of a failed passkey, the screen of a start that
+// fails, a file that is too large, and in the chat: the lines for IRC operators
+// (KILL, WALLOPS, GLOBOPS), a peer that changes host, an encrypted message that
+// was lost or is arriving, the bar and the buttons of a long scrollback.
 //
 // Titles with `@webkit` run on the iPhone project, the others on chromium.
 
 import { expect, type Page, test } from "@playwright/test";
+import { DECODABLE_VIDEO, silentMp3, TINY_PNG_HEX } from "../fixtures/bytes";
 import {
   adminFactValue,
   adminLogin,
   adminSessionRowKey,
+  bootVisitor,
   closeMembersDrawer,
   composeTextarea,
   confirmModalCancel,
   confirmModalYes,
+  expectShellReady,
   inviteBanner,
   inviteBannerJoin,
   loginAs,
@@ -33,11 +36,23 @@ import {
   openAdminSessionsTab,
   openMembersDrawer,
   openRailMenu,
+  openSettingsDrawer,
   selectChannel,
 } from "../fixtures/cicchettoPage";
 import { box, meet } from "../fixtures/cornerFloats";
 import { answerFetchInPage, type FetchAnswer } from "../fixtures/fetchInPage";
-import { fetchAllMessagesAsc, setDisplayPref } from "../fixtures/grappaApi";
+import {
+  adminDeleteUploadBySlug,
+  createThrowawayUser,
+  deleteUserBestEffort,
+  fetchAllMessagesAsc,
+  GRAPPA_BASE_URL,
+  login,
+  mintVisitor,
+  reapVisitors,
+  setDisplayPref,
+  setUploadConfirmEnabled,
+} from "../fixtures/grappaApi";
 import {
   ANDROID_UA,
   IPHONE_UA,
@@ -48,6 +63,7 @@ import {
 import { IrcPeer } from "../fixtures/ircClient";
 import {
   expectAllPseudo,
+  expectFits,
   expectPseudoTexts,
   expectPseudoUnder,
   speakPseudo,
@@ -60,6 +76,7 @@ import {
 } from "../fixtures/seedData";
 import { specNick, specUser } from "../fixtures/specSubject";
 import { test as subjectTest } from "../fixtures/test";
+import { recordShares } from "../fixtures/webShare";
 
 // `BOOT_FETCH_TIMEOUT_MS` in `src/lib/bootTimeout.ts`, which the runner has not.
 const BOOT_FETCH_TIMEOUT_MS = 8_000;
@@ -305,15 +322,7 @@ const NO_NAMES = ".no-such-element";
 const HOME_SAME = [
   ".home-pane-network-reason", // a word of the server
   ".home-pane-available-connect", // "+" and the name of a network
-  // Slice 8: the welcome, the featured channels, the shared session.
-  ".home-pane-welcome p",
-  ".home-pane-networks-section .home-pane-section-intro",
-  ".home-pane-featured-heading",
-  ".home-pane-featured",
-  ".home-pane-share",
 ].join(", ");
-// Slice 9.
-const CANCEL = '[data-testid="confirm-modal-cancel"]';
 
 for (const tag of ["", "@webkit "]) {
   for (const width of [320, 393]) {
@@ -336,13 +345,13 @@ for (const tag of ["", "@webkit "]) {
         expect(meet(title, opener), "the title runs under the ☰").toBe(false);
 
         await disconnect.click();
-        await expectShellPseudo(page, DIALOG, CANCEL);
+        await expectShellPseudo(page, DIALOG, NO_NAMES);
         await confirmModalYes(page);
         const remove = page.locator(".home-pane-network-remove");
         await expect(remove).toBeVisible();
         await home();
         await remove.click();
-        await expectShellPseudo(page, DIALOG, CANCEL);
+        await expectShellPseudo(page, DIALOG, NO_NAMES);
         await confirmModalCancel(page);
       });
 
@@ -906,6 +915,334 @@ for (const { tag, width } of [
       await say(page, "2");
       await expect(error).not.toHaveText(before);
       await expectShellPseudo(page, ".compose-box-error", NO_NAMES);
+    });
+  });
+}
+
+// Registration, recovery, sharing and quitting; then uploads, the viewer, the
+// radio and the credits.
+const NETWORKS = /\/networks$/;
+
+/** Pushes events to the page on the user's topic, as the server does. */
+async function serverEvents(page: Page): Promise<(event: object) => void> {
+  let push = (_event: object): void => {
+    throw new Error("the page has not joined the user's topic");
+  };
+  await page.routeWebSocket(/\/socket\/websocket/, (socket) => {
+    const server = socket.connectToServer();
+    socket.onMessage((message) => {
+      const [joinRef, , topic, event] = JSON.parse(`${message}`);
+      if (event === "phx_join" && /^grappa:user:[^/]+$/.test(topic)) {
+        push = (payload) => socket.send(JSON.stringify([joinRef, null, topic, "event", payload]));
+      }
+      server.send(message);
+    });
+  });
+  return (event) => push(event);
+}
+
+async function pasteLines(page: Page, count: number): Promise<void> {
+  await composeTextarea(page).evaluate((el, text) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", text);
+    el.dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),
+    );
+  }, Array(count).fill("1").join("\n"));
+}
+
+for (const { tag, width } of [
+  { tag: "", width: 1280 },
+  { tag: "", width: 393 },
+  { tag: "", width: 320 },
+  { tag: "@webkit ", width: 393 },
+  { tag: "@webkit ", width: 320 },
+]) {
+  const place = `${tag}issue 362 — the pseudo-language in`;
+
+  subjectTest.describe(`${place} the account and its session, ${width} px`, () => {
+    subjectTest.use({ viewport: { width, height: 660 }, hasTouch: width < 1000 });
+    subjectTest.setTimeout(120_000);
+
+    subjectTest("the registration of a nick, and the recovery of one", async ({ page }) => {
+      const real = await fetch(`${GRAPPA_BASE_URL}/networks`, {
+        headers: { authorization: `Bearer ${specUser().token}` },
+      });
+      const networks = ((await real.json()) as { id: number; slug: string }[]).map((network) => ({
+        ...network,
+        services_flavor: "azzurra",
+      }));
+      await answerFetchInPage(page, { url: NETWORKS, method: "GET" }, () => json(200, networks));
+      await answerFetchInPage(page, { url: SEND, method: "POST" }, () => json(200, {}));
+      const push = await serverEvents(page);
+      await openShell(page, { windowBar: true });
+
+      await page.getByTestId(`home-register-nick-${NETWORK_SLUG}`).click();
+      const wizard = page.getByTestId("registration-wizard");
+      const error = page.getByTestId("registration-wizard-error");
+      const next = page.getByTestId("registration-wizard-next");
+      const expectStep = async (step: number) => {
+        await expect(wizard).toHaveAttribute("data-step", `${step}`);
+        await expectShellPseudo(page, ".registration-wizard", NO_NAMES);
+      };
+      await expectStep(1);
+      await next.click();
+      for (const { step, field, value } of [
+        { step: 2, field: "email", value: "1@example.com" },
+        { step: 3, field: "password", value: "12345678" },
+        { step: 5, field: "code", value: "123" },
+      ]) {
+        // Empty first: the wizard says what it wants.
+        await next.click();
+        await expect(error).toBeVisible();
+        await expectStep(step);
+        await page.getByTestId(`registration-wizard-${field}`).fill(value);
+        await next.click();
+        if (step !== 3) continue;
+        await expectStep(4);
+        await eventually(page.getByTestId("registration-wizard-timeout")).toBeVisible();
+        await expectStep(4);
+        await next.click();
+      }
+      await eventually(page.getByTestId("registration-wizard-timeout")).toBeVisible();
+      await expectStep(6);
+      const network_id = networks.find(({ slug }) => slug === NETWORK_SLUG)?.id;
+      push({ kind: "session_identity_changed", network_id, identified: true, account: null });
+      await expect(page.getByTestId("registration-wizard-success")).toBeVisible();
+      await expectStep(6);
+      await expect(wizard).toHaveCount(0); // it closes by itself
+
+      const network = NETWORK_SLUG;
+      const expectRecovery = () => expectShellPseudo(page, ".recover-modal", NO_NAMES);
+      for (const step of ["identify", "register", "nick", "recover", "release"]) {
+        push({ kind: "recover_progress", network, step, status: "running", reason: null });
+      }
+      await expect(page.getByTestId("recover-modal-step")).toHaveCount(5);
+      await expectRecovery();
+      const failure = page.getByTestId("recover-modal-failure");
+      let before = "";
+      for (const reason of ["wrong_password", "nick_unavailable", "services_declined", null]) {
+        push({ kind: "recover_result", network, outcome: "failed", reason });
+        await expect(failure).toBeVisible();
+        await expect(failure).not.toHaveText(before);
+        await expectRecovery();
+        before = await failure.innerText();
+      }
+      push({ kind: "recover_result", network, outcome: "succeeded", reason: null });
+      await expect(page.getByTestId("recover-modal-success")).toBeVisible();
+      await expectRecovery();
+    });
+
+    subjectTest("the home of a guest, and the session to share", async ({ page }) => {
+      const visitor = await mintVisitor(`v-${rand()}`);
+      try {
+        await setDisplayPref(visitor.token, "language", "it");
+        await speakPseudo(page);
+        await recordShares(page); // a browser that can share has one button more
+        await bootVisitor(page, visitor);
+        const share = page.getByTestId("home-share-session");
+        await expect(share).toBeVisible();
+        const same = { names: HOME_SAME, values: [visitor.network_slug, visitor.nick] };
+        await expectPseudoUnder(page, ".home-pane", same);
+        await share.click();
+        await expect(page.getByTestId("share-countdown")).toBeVisible();
+        await expect(page.getByTestId("share-native")).toBeVisible();
+        await expectPseudoUnder(page, ".share-modal", same);
+      } finally {
+        await reapVisitors(getSeededAdmin().token, visitor.id);
+      }
+    });
+
+    subjectTest("a shared link that carries nothing", async ({ page }) => {
+      await speakPseudo(page);
+      await page.goto("/share");
+      await expect(page.getByTestId("share-consume-error")).toBeVisible();
+      await expectAllPseudo(page, ".share-consume", BRAND);
+    });
+
+    subjectTest("the end of an account", async ({ page }) => {
+      const admin = getSeededAdmin();
+      const name = `e2e362-${rand()}`;
+      const id = await createThrowawayUser(admin.token, name, "test-password-not-secret");
+      try {
+        const { token, subject } = await login(`${name}@grappa.test`, "test-password-not-secret");
+        await setDisplayPref(token, "language", "it");
+        await speakPseudo(page);
+        await page.addInitScript(
+          ([bearer, who]) => {
+            localStorage.setItem("grappa-token", bearer);
+            localStorage.setItem("grappa-subject", who);
+            localStorage.setItem("cic.installChoice", "browser");
+          },
+          [token, JSON.stringify(subject)] as const,
+        );
+        await page.goto("/");
+        await expectShellReady(page);
+        await openSettingsDrawer(page);
+        await page.getByTestId("delete-account-btn").click();
+        await expect(page.getByTestId("delete-account-modal")).toBeVisible();
+        await expectPseudoUnder(page, ".delete-account-modal", { names: NO_NAMES, values: [name] });
+      } finally {
+        await deleteUserBestEffort(admin.token, id);
+      }
+    });
+  });
+
+  subjectTest.describe(`${place} the files, the radio and the credits, ${width} px`, () => {
+    subjectTest.use({ viewport: { width, height: 660 }, hasTouch: width < 1000 });
+    subjectTest.setTimeout(120_000);
+
+    subjectTest("an upload that works, one that fails, and the viewer", async ({ page }) => {
+      const channel = `#i362-${rand()}`;
+      const png = Buffer.from(TINY_PNG_HEX, "hex");
+      const files = [
+        { name: "1.png", mimeType: "image/png", buffer: png },
+        // More than the viewer shows.
+        { name: "2.txt", mimeType: "text/plain", buffer: Buffer.alloc(600 * 1024, "1 2 3\n") },
+        { name: "3.png", mimeType: "image/png", buffer: png },
+      ];
+      const preview = [
+        ...files,
+        { ...DECODABLE_VIDEO, name: "4.webm" },
+        { name: "5.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n") },
+      ];
+      const values = [...known(), channel, ...preview.map(({ name }) => name)];
+      const picker = page.locator("input[data-file-picker]");
+      await setUploadConfirmEnabled(specUser().token, true);
+      await recordShares(page);
+      await openChannel(page, channel);
+      await page.evaluate(() =>
+        localStorage.setItem("image-upload-privacy-acknowledged:embedded", "1"),
+      );
+
+      await picker.setInputFiles(preview);
+      await expect(page.getByTestId("confirm-modal-attachment")).toHaveCount(preview.length);
+      await expect(page.getByTestId("confirm-modal-attachment-source")).toBeVisible();
+      await expectPseudoUnder(page, DIALOG, { names: NO_NAMES, values });
+      await confirmModalCancel(page);
+
+      await picker.setInputFiles({ name: "6.zip", mimeType: "application/zip", buffer: png });
+      const failed = page.locator(".compose-box-upload-error-msg");
+      await expect(failed).toBeVisible();
+      // The types it takes, "jpg, png, …", are names.
+      const types = (await failed.innerText()).match(/\w+(, \w+)+/)?.[0] ?? "";
+      await expectPseudoUnder(page, ".compose-box-upload-error", {
+        names: NO_NAMES,
+        values: [types, "6.zip"],
+      });
+
+      await picker.setInputFiles(files);
+      await expect(page.getByTestId("confirm-modal-attachment")).toHaveCount(files.length);
+      await confirmModalYes(page);
+      const links = page.locator('[data-testid="scrollback"] .scrollback-link');
+      await eventually(links).toHaveCount(files.length);
+      const urls = await links.evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href));
+      const gone = urls[2]?.match(/\/uploads\/([a-z2-7]{26})/)?.[1];
+      if (gone === undefined) throw new Error(`no upload in ${urls[2]}`);
+      await adminDeleteUploadBySlug(getSeededAdmin().token, gone);
+
+      const viewer = page.locator(".media-viewer-modal");
+      const expectViewer = async (nth: number, shows: string) => {
+        await links.nth(nth).click();
+        await expect(viewer.locator(shows).first()).toBeVisible();
+        await expectPseudoUnder(page, ".media-viewer-modal", {
+          names: NO_NAMES,
+          values: [...values, ...urls],
+        });
+      };
+      const close = async () => {
+        await viewer.locator(".media-viewer-close").click();
+        await expect(viewer).toHaveCount(0);
+      };
+      await expectViewer(0, "img.media-viewer-media");
+      await close();
+      await expectViewer(1, ".media-viewer-text-truncated");
+      await close();
+      await expectViewer(2, ".media-viewer-error");
+    });
+
+    subjectTest("a paste of many lines, and of too many", async ({ page }) => {
+      await openShell(page, { windowBar: true });
+      await selectChannel(page, NETWORK_SLUG, CHANNEL, { ownNick: specNick() });
+      for (const lines of [4, 1_000]) {
+        await pasteLines(page, lines);
+        await expect(page.locator(DIALOG)).toBeVisible();
+        await expectShellPseudo(page, DIALOG, NO_NAMES);
+        await confirmModalCancel(page);
+        await expect(page.locator(DIALOG)).toHaveCount(0);
+      }
+    });
+
+    subjectTest("the radio, and what /np answers", async ({ page }) => {
+      await page.route("https://ice.somafm.com/**", (route) =>
+        route.fulfill({ contentType: "audio/mpeg", body: silentMp3(8) }),
+      );
+      await answerFetchInPage(page, { url: /^https:\/\/api\.somafm\.com\//, method: null }, () =>
+        json(503, {}),
+      );
+      await openShell(page, { windowBar: true });
+      await selectChannel(page, NETWORK_SLUG, CHANNEL, { ownNick: specNick() });
+      const station = "Groove Salad";
+      const error = page.locator(".compose-box-error");
+      const expectAnswer = async () => {
+        await say(page, "/np");
+        await expect(error).toBeVisible();
+        await expectPseudoUnder(page, ".compose-box-error", {
+          names: NO_NAMES,
+          values: [...known(), "/np", station],
+        });
+      };
+      await expectAnswer();
+      const nothingPlays = await error.innerText();
+
+      await openRailMenu(page);
+      await page.getByTestId("rail-action-radio").click();
+      await page.getByTestId("rail-radio-station-groovesalad").click();
+      await expect(page.getByTestId("audio-mini-player")).toBeVisible();
+      await expect(page.getByTestId("rail-radio-now")).toBeVisible();
+      await expectPseudoUnder(page, ".rail-radio", {
+        // What a station says of itself.
+        names: [
+          ".rail-radio-station-title",
+          ".rail-radio-station-genres",
+          ".rail-radio-station-format",
+          ".rail-radio-now-genres",
+        ].join(", "),
+        values: [
+          station,
+          ...(await page
+            .locator(".rail-radio-station")
+            .evaluateAll((all) => all.map((row) => row.getAttribute("title") ?? ""))),
+        ],
+      });
+      await expectPseudoUnder(page, ".audio-mini-player", { names: NO_NAMES, values: [station] });
+      await page.getByTestId("rail-radio-picker-close").click();
+      if (width < 1000) await closeMembersDrawer(page);
+      await expectAnswer();
+      await expect(error).not.toHaveText(nothingPlays);
+    });
+
+    subjectTest("the window of the credits", async ({ page }) => {
+      await openShell(page, { windowBar: true });
+      await say(page, "/credits");
+      await expect(page.getByTestId("credits-modal")).toBeVisible();
+      // The roll moves, so only its texts. Its prose is English in every language.
+      await expectPseudoTexts(page, ".credits-modal", {
+        names: [
+          ".credits-movement",
+          ".credits-title",
+          ".credits-version",
+          ".credits-build",
+          ".credits-person",
+          ".credits-cow",
+          ".credits-thanks",
+          ".credits-finale-line",
+          ".credits-manifesto",
+          ".credits-prose",
+        ].join(", "),
+        values: [],
+      });
+      await expectFits(page, ".credits-chrome");
     });
   });
 }
