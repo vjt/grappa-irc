@@ -298,7 +298,7 @@ defmodule GrappaWeb.ShareTokenController do
 
       # The login envelope, not a second hand-rolled copy of it: a share
       # consume IS a login as far as the client is concerned (cic feeds
-      # the response to the same `installSharedSession` → localStorage
+      # the response to the same `installSession` → localStorage
       # path), and the user variant only exists at all because AuthJSON
       # already had it.
       conn
