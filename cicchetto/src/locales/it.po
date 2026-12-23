@@ -1219,14 +1219,14 @@ msgstr "scrivi un comando…"
 #, python-brace-format
 msgctxt "composePlaceholder.message2"
 msgid "message {channel}"
-msgstr "scrivi a {channel}"
+msgstr "scrivi in {channel}"
 
 #. a private conversation with a person, not a channel
 #: src/lib/composePlaceholder.ts
 #, python-brace-format
 msgctxt "composePlaceholder.messageNick"
 msgid "message {nick}"
-msgstr ""
+msgstr "scrivi a {nick}"
 
 #: src/lib/windowClose.ts
 msgctxt "windowClose.leaveChannel"
