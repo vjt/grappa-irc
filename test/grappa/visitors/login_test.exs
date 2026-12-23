@@ -20,6 +20,7 @@ defmodule Grappa.Visitors.LoginTest do
   alias Grappa.AdmissionStateHelpers
   alias Grappa.Net.SourceAliasManager
   alias Grappa.Networks.{Credential, Credentials, Network, Server, SessionPlan}
+  alias Grappa.Repo.BusyRetry
   alias Grappa.{ServerSettings, Vhosts}
   alias Grappa.Vhosts.SourceMapping
   alias Grappa.Visitors.{Login, Visitor}
@@ -178,6 +179,59 @@ defmodule Grappa.Visitors.LoginTest do
 
       # No identity survives for the nick — a corrected retry starts clean.
       assert Visitors.resolve_identity_by_nick("orphan152", network.id) == nil
+    end
+
+    # Issue 2775. The database turns busy when the login reads the fresh
+    # credential back, right before the write of the ident, and is free again
+    # at the first read of `visitors` after that: the purge's own.
+    test "an ident that cannot be written → :db_unavailable AND purges the fresh anon row" do
+      {_, port} = IRCServer.start_server(IRCServer.passthrough_handler())
+      {network, _} = setup_visitor_network(port)
+
+      test = self()
+      handler = {__MODULE__, make_ref()}
+
+      on_exit(fn ->
+        :telemetry.detach(handler)
+        BusyRetry.disarm_faults(test)
+      end)
+
+      :telemetry.attach(
+        handler,
+        [:grappa, :repo, :query],
+        fn _, _, %{query: query}, _ ->
+          cond do
+            self() != test ->
+              :ok
+
+            String.starts_with?(query, ~s(INSERT INTO "network_credentials")) ->
+              Process.put(:database, :row_written)
+
+            Process.get(:database) == :row_written and query =~ ~s(FROM "network_credentials") ->
+              :ok = BusyRetry.arm_faults(test, 10_000, fire_on: 1)
+              Process.put(:database, :busy)
+
+            Process.get(:database) == :busy and query =~ ~s(FROM "visitors") ->
+              :ok = BusyRetry.disarm_faults(test)
+              send(test, :purge_reached)
+
+            true ->
+              :ok
+          end
+        end,
+        nil
+      )
+
+      assert {:error, :db_unavailable} =
+               Login.login(login_input(%{nick: "busy2775", ident: "grp"}), login_welcome_timeout_ms: 200)
+
+      assert_received :purge_reached
+      assert Visitors.resolve_identity_by_nick("busy2775", network.id) == nil
+
+      # Nothing was dialled: a busy database of ours is no failure of the
+      # upstream, and the circuit is shared by every visitor of the network.
+      _ = :sys.get_state(NetworkCircuit)
+      refute Enum.any?(NetworkCircuit.entries(), &(elem(&1, 0) == network.id))
     end
 
     test "a full threshold of malformed-ident logins leaves the circuit closed (#960)" do

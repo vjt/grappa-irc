@@ -24,7 +24,7 @@ defmodule Grappa.Release.CLITest do
   use GrappaWeb.ConnCase, async: false
 
   import ExUnit.CaptureIO
-  import Grappa.AuthFixtures, only: [user_with_credential: 2]
+  import Grappa.AuthFixtures, only: [network_with_server: 1, user_with_credential: 2]
 
   alias Grappa.{Accounts, Networks, Session}
   alias Grappa.Networks.{Credential, Credentials, SessionPlan}
@@ -310,6 +310,19 @@ defmodule Grappa.Release.CLITest do
 
       assert {:ok, message} = CLI.run(["remove-network", name, "azzurra"])
       assert message =~ "azzurra"
+      assert Credentials.list_credentials_for_user(user) == []
+    end
+
+    test "add-network says the database is busy and grants nothing (issue 2775)", %{name: name, user: user} do
+      {network, _} = network_with_server(port: 6697)
+      argv = ~w(add-network #{name} #{network.slug} --server irc.test:6697 --nick vjt --auth none)
+
+      :ok = BusyRetry.inject_transient_faults(10_000)
+      busy = CLI.run(argv)
+      :ok = BusyRetry.inject_transient_faults(0)
+
+      assert {:error, message} = busy
+      assert message =~ "database is busy"
       assert Credentials.list_credentials_for_user(user) == []
     end
 

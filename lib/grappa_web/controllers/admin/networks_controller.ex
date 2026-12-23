@@ -94,7 +94,7 @@ defmodule GrappaWeb.Admin.NetworksController do
   current value (per `Networks.update_network_settings/2`'s contract).
   """
   @spec update(Plug.Conn.t(), map()) ::
-          Plug.Conn.t() | {:error, :not_found | :bad_request | Ecto.Changeset.t()}
+          Plug.Conn.t() | {:error, :not_found | :bad_request | :db_unavailable | Ecto.Changeset.t()}
   def update(conn, %{"slug" => slug} = params) when is_binary(slug) do
     with {:ok, network} <- Networks.get_network_by_slug(slug),
          {:ok, attrs} <- settings_attrs(params),
@@ -153,7 +153,7 @@ defmodule GrappaWeb.Admin.NetworksController do
   slug / negative cap).
   """
   @spec create(Plug.Conn.t(), map()) ::
-          Plug.Conn.t() | {:error, :already_exists | :bad_request | Ecto.Changeset.t()}
+          Plug.Conn.t() | {:error, :already_exists | :bad_request | :db_unavailable | Ecto.Changeset.t()}
   def create(conn, params) do
     with {:ok, attrs} <- create_attrs(params),
          {:ok, net} <- Networks.create_network(attrs) do

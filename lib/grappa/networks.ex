@@ -227,7 +227,7 @@ defmodule Grappa.Networks do
             optional(:server) => map()
           },
           map()
-        ) :: {:ok, Credential.t()} | {:error, :no_enabled_server | Ecto.Changeset.t()}
+        ) :: {:ok, Credential.t()} | {:error, :no_enabled_server | :db_unavailable | Ecto.Changeset.t()}
   def add_network(%User{} = user, %{slug: slug} = network_spec, settings)
       when is_binary(slug) and is_map(settings) do
     with {:ok, network} <-
@@ -381,13 +381,16 @@ defmodule Grappa.Networks do
   changeset for FallbackController's `validation_failed` shape.
   """
   @spec create_network(map()) ::
-          {:ok, Network.t()} | {:error, :already_exists | Ecto.Changeset.t()}
+          {:ok, Network.t()} | {:error, :already_exists | :db_unavailable | Ecto.Changeset.t()}
   def create_network(attrs) when is_map(attrs) do
     changeset = Network.changeset(%Network{}, attrs)
 
-    case Repo.insert(changeset) do
+    case Repo.BusyRetry.run(fn -> Repo.insert(changeset) end) do
       {:ok, net} ->
         {:ok, net}
+
+      {:error, :db_unavailable} = err ->
+        err
 
       {:error, %Ecto.Changeset{} = cs} ->
         if uniqueness_violation?(cs, :slug),
@@ -687,11 +690,10 @@ defmodule Grappa.Networks do
           optional(:max_concurrent_visitor_sessions) => non_neg_integer() | nil,
           optional(:max_concurrent_user_sessions) => non_neg_integer() | nil,
           optional(:max_per_ip) => non_neg_integer() | nil
-        }) :: {:ok, Network.t()} | {:error, Ecto.Changeset.t()}
+        }) :: {:ok, Network.t()} | {:error, :db_unavailable | Ecto.Changeset.t()}
   def update_network_settings(%Network{} = network, attrs) when is_map(attrs) do
-    network
-    |> Network.changeset(attrs)
-    |> Repo.update()
+    changeset = Network.changeset(network, attrs)
+    Repo.BusyRetry.run(fn -> Repo.update(changeset) end)
   end
 
   @doc """

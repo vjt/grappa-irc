@@ -47,7 +47,7 @@ if Mix.env() in [:dev, :test] do
     # `GrappaWeb.FallbackController`; the changeset arms below return
     # `{:error, changeset}` into it.
 
-    @spec create(Plug.Conn.t(), map()) :: Plug.Conn.t() | {:error, Ecto.Changeset.t()}
+    @spec create(Plug.Conn.t(), map()) :: Plug.Conn.t() | {:error, :db_unavailable | Ecto.Changeset.t()}
     @doc """
     `POST /admin/test/subject` — provision a fresh subject.
 
@@ -79,11 +79,11 @@ if Mix.env() in [:dev, :test] do
           |> put_status(:not_found)
           |> json(%{error: "network_not_found", network_slug: slug})
 
-        {:error, {:user_invalid, changeset}} ->
+        {:error, {invalid, changeset}} when invalid in [:user_invalid, :credential_invalid] ->
           {:error, changeset}
 
-        {:error, {:credential_invalid, changeset}} ->
-          {:error, changeset}
+        {:error, :db_unavailable} = err ->
+          err
 
         {:error, {:reconnect_timeout, slug}} ->
           conn

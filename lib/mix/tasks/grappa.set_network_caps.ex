@@ -88,6 +88,9 @@ defmodule Mix.Tasks.Grappa.SetNetworkCaps do
             "max_per_ip=#{inspect(updated.max_per_ip)}"
         )
 
+      {:error, :db_unavailable} ->
+        Mix.raise("caps of #{slug}: the database is busy, try again")
+
       {:error, cs} ->
         Output.halt_changeset("setting network caps", cs)
     end

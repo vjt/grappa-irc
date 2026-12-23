@@ -162,6 +162,9 @@ defmodule Mix.Tasks.Grappa.BindNetwork do
       {:error, :no_enabled_server} ->
         Mix.raise("#{slug} has no ENABLED server — #{host}:#{port} exists but is disabled")
 
+      {:error, :db_unavailable} ->
+        Mix.raise("binding #{user.name} to #{slug}: the database is busy, try again")
+
       {:error, cs} ->
         Output.halt_changeset("binding #{slug}", cs)
     end

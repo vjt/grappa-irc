@@ -91,7 +91,7 @@ defmodule Grappa.Release.CLI do
   }
   @auth_strings Map.keys(@auth_map)
 
-  @db_busy "the database is busy, nothing was written — try again"
+  @db_busy "the database is busy — try again"
 
   @usage """
   Usage: grappa COMMAND [ARGS]
@@ -375,6 +375,9 @@ defmodule Grappa.Release.CLI do
 
       {:error, :no_enabled_server} ->
         {:error, "#{slug} has no ENABLED server — #{host}:#{port} exists but is disabled"}
+
+      {:error, :db_unavailable} ->
+        {:error, "adding #{slug}: #{@db_busy}"}
 
       {:error, changeset} ->
         {:error, "adding #{slug}: " <> changeset_message(changeset)}

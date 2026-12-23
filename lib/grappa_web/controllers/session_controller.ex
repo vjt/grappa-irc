@@ -353,7 +353,7 @@ defmodule GrappaWeb.SessionController do
   # representative existing user credential for continuity, falling back to the
   # account name when the user holds none yet.
   @spec bind_user_credential(User.t(), Network.t()) ::
-          {:ok, Credential.t()} | {:error, Ecto.Changeset.t()}
+          {:ok, Credential.t()} | {:error, :db_unavailable | Ecto.Changeset.t()}
   defp bind_user_credential(%User{} = user, %Network{} = network) do
     {nick, ident, realname} = user_identity_seed(user)
 
