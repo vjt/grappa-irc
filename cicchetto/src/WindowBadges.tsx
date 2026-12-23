@@ -2,6 +2,7 @@ import { type Component, Show } from "solid-js";
 import type { ChannelKey } from "./lib/channelKey";
 import { isConversationMuted, windowMuteKey } from "./lib/conversationMute";
 import { getShowEventBadge } from "./lib/eventBadge";
+import { t } from "./lib/i18n";
 import { mentionCounts } from "./lib/mentions";
 import { notificationPrefs } from "./lib/notificationPrefs";
 import { farBehindByChannel } from "./lib/scrollback";
@@ -62,10 +63,15 @@ export type BadgeKind = "messages" | "events";
 // place the number is seen. `kind` is explicit rather than defaulted: the
 // events badge is frozen for the same reason but is not counting messages,
 // and a silent default would have it lie.
-export const badgeLabel = (count: number, kind: BadgeKind, farBehind: boolean): string =>
-  farBehind
-    ? `${count} ${kind} behind — jump to the boundary to catch up`
-    : `${count} unread ${kind}`;
+export const badgeLabel = (count: number, kind: BadgeKind, farBehind: boolean): string => {
+  const n = `${count}` as const;
+  if (kind === "messages") {
+    return farBehind
+      ? t("windowBadges.behindJumpBoundary", { n })
+      : t("windowBadges.unread", { n });
+  }
+  return farBehind ? t("windowBadges.eventsBehind", { n }) : t("windowBadges.unreadEvents", { n });
+};
 
 type Props = {
   channelKey: ChannelKey;

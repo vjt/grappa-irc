@@ -3,6 +3,7 @@ import { getSubject, token } from "./auth";
 import { channelKey } from "./channelKey";
 import { requestConfirm } from "./confirmDialog";
 import { friendlyApiError } from "./friendlyApiError";
+import { t } from "./i18n";
 import { closeQueryWindowState } from "./queryWindows";
 import { forceParted } from "./windowState";
 
@@ -61,12 +62,12 @@ import { forceParted } from "./windowState";
 // that never reaches the server is EXACTLY the #511 bug (row gone locally,
 // resurrected on reload), so we do neither half.
 function partAndForget(networkSlug: string, name: string): void {
-  const t = token();
-  if (!t) return;
+  const bearer = token();
+  if (!bearer) return;
   // #1208 — a window close carries no reason: closing a tab is not a
   // statement to the channel. Explicit `null` keeps the wire frame the bare
   // `PART #chan` it has always been.
-  void postPart(t, networkSlug, name, null);
+  void postPart(bearer, networkSlug, name, null);
   forceParted(channelKey(networkSlug, name));
 }
 
@@ -148,8 +149,8 @@ export function dismissPseudoWindow(networkSlug: string, name: string): void {
 // Subject-undefined (post-logout race / poisoned localStorage that the
 // auth.ts narrower cleared) takes the safe path: no-op + warn.
 export function disconnectNetwork(networkSlug: string): void {
-  const t = token();
-  if (!t) return;
+  const bearer = token();
+  if (!bearer) return;
   const subject = getSubject();
   if (subject === null) {
     console.warn(
@@ -157,7 +158,7 @@ export function disconnectNetwork(networkSlug: string): void {
     );
     return;
   }
-  void patchNetwork(t, networkSlug, { connection_state: "parked" }).catch((err) => {
+  void patchNetwork(bearer, networkSlug, { connection_state: "parked" }).catch((err) => {
     console.warn(`[/disconnect] PATCH park failed for network ${networkSlug}:`, err);
   });
 }
@@ -169,9 +170,9 @@ export function disconnectNetwork(networkSlug: string): void {
 // #195 fixes (the #172 hold gate that silently swallowed touch taps is gone).
 export function confirmLeaveChannel(networkSlug: string, channelName: string): void {
   requestConfirm({
-    title: "Leave channel",
-    body: `Do you want to leave ${channelName}?`,
-    confirmLabel: "Yes",
+    title: t("windowClose.leaveChannel"),
+    body: t("windowClose.doWantLeave", { channel: channelName }),
+    confirmLabel: t("windowClose.yes"),
     onConfirm: () => closeChannelWindow(networkSlug, channelName),
     alternative: null,
     attachments: null,
@@ -186,9 +187,9 @@ export function confirmLeaveChannel(networkSlug: string, channelName: string): v
 // "Disconnect from <slug>?" modal before firing disconnectNetwork.
 export function confirmDisconnectNetwork(networkSlug: string): void {
   requestConfirm({
-    title: "Disconnect network",
-    body: `Disconnect from ${networkSlug}?`,
-    confirmLabel: "Yes",
+    title: t("windowClose.disconnectNetwork"),
+    body: t("windowClose.disconnect", { network: networkSlug }),
+    confirmLabel: t("windowClose.yes"),
     onConfirm: () => disconnectNetwork(networkSlug),
     alternative: null,
     attachments: null,
@@ -220,11 +221,9 @@ export function confirmRemoveNetwork(
   onError: (message: string) => void,
 ): void {
   requestConfirm({
-    title: "Remove network",
-    body:
-      `Remove ${networkSlug} from your session? Your nick, login details ` +
-      `and autojoin channels are kept — connecting it again restores them.`,
-    confirmLabel: "Remove",
+    title: t("windowClose.removeNetwork"),
+    body: t("windowClose.removeSessionNick", { network: networkSlug }),
+    confirmLabel: t("windowClose.remove"),
     onConfirm: () => removeNetwork(networkSlug, onError),
     alternative: null,
     attachments: null,
@@ -243,20 +242,20 @@ function removeNetwork(networkSlug: string, onError: (message: string) => void):
   // may not, and the two token/subject guards are exits like any other —
   // returning quietly here would reproduce the very case the sink exists
   // to prevent, one layer earlier (CLAUDE.md, no silent-swallow).
-  const t = token();
-  if (t === null) {
-    onError("not signed in");
+  const bearer = token();
+  if (bearer === null) {
+    onError(t("windowClose.notSigned"));
     return;
   }
   if (getSubject() === null) {
     console.warn(
       `[/remove] no subject in localStorage for slug=${networkSlug}; skipping (token-without-subject race)`,
     );
-    onError("not signed in");
+    onError(t("windowClose.notSigned"));
     return;
   }
-  void detachNetwork(t, networkSlug).catch((err) => {
+  void detachNetwork(bearer, networkSlug).catch((err) => {
     console.warn(`[/remove] DELETE failed for network ${networkSlug}:`, err);
-    onError(err instanceof ApiError ? friendlyApiError(err) : "remove failed");
+    onError(err instanceof ApiError ? friendlyApiError(err) : t("windowClose.removeFailed"));
   });
 }

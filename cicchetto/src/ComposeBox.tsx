@@ -26,6 +26,7 @@ import {
 import { placeCaretAtEndInView, placeCaretInView } from "./lib/composeCaret";
 import { composePlaceholder } from "./lib/composePlaceholder";
 import { frameBudgetForTarget } from "./lib/frameBudget";
+import { t } from "./lib/i18n";
 import { isComposingKeystroke } from "./lib/imeComposition";
 import { frameBudgetBaseForNetwork } from "./lib/isupport";
 import { createNetworkReconnect } from "./lib/networkReconnect";
@@ -127,8 +128,8 @@ type Feedback = { text: string; severity: "error" | "notice" };
 // (the #1108 precedent — extra detail in the seam distracts from the one
 // thing the line is there to say). Same lowercase-topic register as the
 // other notices ("notify: watching gigi").
-const AWAY_SET_NOTICE = "away: you are marked as away";
-const AWAY_UNSET_NOTICE = "away: you are no longer away";
+const AWAY_SET_NOTICE = t("composeBox.awayMarkedAway");
+const AWAY_UNSET_NOTICE = t("composeBox.awayNoLonger");
 
 // The amber seam line. Its own component only so the feedback `Show`'s
 // fallback stays a single expression; the copy and the precedence live at
@@ -378,7 +379,7 @@ const ComposeBox: Component<Props> = (props) => {
   const splitWarning = (): string | null => {
     const preview = framePreviewNow();
     if (preview === null || preview.messages < 2) return null;
-    return `your message will send as ${preview.messages} separate messages`;
+    return t("composeBox.messageWillSend", { n: `${preview.messages}` });
   };
 
   // The last ten bytes of the frame, counted down. Hidden until then, and
@@ -658,9 +659,9 @@ const ComposeBox: Component<Props> = (props) => {
           <button
             type="button"
             class="compose-box-image-picker"
-            aria-label="upload file"
+            aria-label={t("composeBox.uploadFileAria")}
             onClick={onPickerClick}
-            title="upload file"
+            title={t("composeBox.uploadFileTitle")}
           >
             {/* Paperclip icon (Feather) — inline SVG, theme-agnostic. A
              * generic "attach" affordance: the picker accepts every
@@ -732,7 +733,7 @@ const ComposeBox: Component<Props> = (props) => {
           aria-busy={isDraining(key()) || isQueueFull(key())}
           placeholder={composePlaceholder(props.networkSlug, props.channelName)}
           rows={1}
-          aria-label="compose message"
+          aria-label={t("composeBox.composeMessageAria")}
           // #352 — stable hook for the boot-time global paste listener
           // (lib/globalPaste) to find the ONE mounted compose surface without
           // coupling to the a11y label.
@@ -746,7 +747,7 @@ const ComposeBox: Component<Props> = (props) => {
             icon SVG precedent on the sibling picker button. */}
         <button
           type="submit"
-          aria-label="send message"
+          aria-label={t("composeBox.sendMessageAria")}
           // #241 — expose the in-flight state to assistive tech: the spinner
           // itself is decorative (aria-hidden), so aria-busy is the a11y twin
           // of the visual swap. Screen readers announce the busy state instead
@@ -838,11 +839,11 @@ const ComposeBox: Component<Props> = (props) => {
                   {(label) => <span class="compose-box-upload-batch">{label()}</span>}
                 </Show>
                 <Show when={st().phase === "transcoding"}>
-                  <span class="compose-box-upload-phase">processing video…</span>
+                  <span class="compose-box-upload-phase">{t("composeBox.processingVideo")}</span>
                 </Show>
                 <progress value={st().loaded} max={st().total} />
                 <button type="button" onClick={onCancelUpload}>
-                  cancel
+                  {t("composeBox.cancel")}
                 </button>
               </div>
             }
@@ -854,10 +855,10 @@ const ComposeBox: Component<Props> = (props) => {
               </Show>
               <span class="compose-box-upload-error-msg">{st().error}</span>
               <button type="button" onClick={onRetryUpload}>
-                retry
+                {t("composeBox.retry")}
               </button>
               <button type="button" onClick={onDismissUpload}>
-                dismiss
+                {t("composeBox.dismiss")}
               </button>
             </div>
           </Show>
@@ -865,7 +866,7 @@ const ComposeBox: Component<Props> = (props) => {
       </Show>
       <Show when={greyed()}>
         <p class="compose-box-not-joined muted">
-          (not joined)
+          {t("composeBox.notJoined")}
           {/* #1331 — the action rides the line that already states the
               state, and only on the NETWORK cause. Same accessible name as
               the HomePane chip (`Reconnect <slug>`): it is the same verb on
@@ -876,10 +877,10 @@ const ComposeBox: Component<Props> = (props) => {
               type="button"
               class="compose-box-reconnect"
               disabled={reconnector.pending()}
-              aria-label={`Reconnect ${props.networkSlug}`}
+              aria-label={t("composeBox.reconnectAria", { network: props.networkSlug })}
               onClick={() => void reconnector.reconnect(props.networkSlug)}
             >
-              {reconnector.pending() ? "Reconnecting…" : "Reconnect"}
+              {reconnector.pending() ? t("composeBox.reconnecting") : t("composeBox.reconnect")}
             </button>
           </Show>
         </p>

@@ -8,6 +8,7 @@ import { REPLY_QUOTE_BODY_LIMIT, REPLY_QUOTE_TAIL } from "../lib/replyQuote";
 import { UNREAD_RETENTION_CAP } from "../lib/scrollback";
 import { LOAD_MORE_THRESHOLD_PX, SCROLL_BOTTOM_THRESHOLD_PX } from "../lib/scrollThresholds";
 import { LIST_WINDOW_NAME, SERVER_WINDOW_NAME } from "../lib/windowKinds";
+import en from "../locales/en";
 
 // #1646 — the e2e tree hand-copies production constants, and until this file
 // nothing compared a copy with its original.
@@ -45,8 +46,9 @@ import { LIST_WINDOW_NAME, SERVER_WINDOW_NAME } from "../lib/windowKinds";
 //   - `PUSH_OPTIN_DECLINED_KEY` + `SHORT_HASH_LEN` (1 each) were already under
 //     `lib/` and only lacked `export`; each declaration says why exporting it
 //     gives away nothing it had.
-//   - `AWAY_SET_NOTICE` (1) stays private, and is pinned by `TEXT_MIRRORS` —
-//     the weaker text-vs-text oracle. See that table for the refusal.
+//   - `AWAY_SET_NOTICE` (1) stayed private and was read as text from both
+//     sides, until issue 362 moved its words to the English catalogue, which
+//     this file can import. It is a `MIRRORS` row like any other now.
 //   - the 2 Elixir module attributes (17 declarations) are pinned SERVER-SIDE,
 //     in `test/grappa_web/controllers/messages_limit_mirror_test.exs`. They
 //     cannot be pinned from here: `scripts/bun.sh` bind-mounts ONLY
@@ -254,46 +256,11 @@ const MIRRORS: readonly Mirror[] = [
     production: SHORT_HASH_LEN,
     origin: "SHORT_HASH_LEN (src/lib/bundleHash.ts)",
   },
-];
-
-/**
- * A mirror whose production side is read as TEXT rather than imported.
- *
- * A WEAKER oracle than `Mirror`, and used only where importing the original
- * would mean changing production to suit a test. Both sides are read off disk,
- * so this catches the two copies drifting apart — the defect #1646 names — but
- * unlike `Mirror` it never observes the value the product actually computes.
- * Prefer `Mirror`; reach for this when the alternative is moving or exporting a
- * constant that has no business being moved or exported.
- */
-type TextMirror = {
-  /** e2e file, relative to the cicchetto dir. */
-  readonly file: string;
-  /** The name the e2e side gives it. */
-  readonly name: string;
-  /** The production file, relative to the cicchetto dir. */
-  readonly originFile: string;
-  /** The production spelling — regularly NOT the e2e spelling. */
-  readonly originName: string;
-};
-
-// `AWAY_SET_NOTICE` stays private in `ComposeBox.tsx` (#1646 slice 2), and this
-// is the pin that costs production nothing to get.
-//
-// It is one half of a PAIR — `AWAY_UNSET_NOTICE` is its twin and has no e2e
-// mirror at all — and its own comment places it in a family kept beside the
-// component that renders it ("Same lowercase-topic register as the other
-// notices"). Moving it to `lib/` would split the pair and make it the only
-// centralised notice string in the tree, to buy a pin on ONE declaration; the
-// scroll-edge pair moved because the concept was already shared, and this one
-// is not. Exporting it in place would be the same trade with a smaller radius.
-// So both sides are read as text instead.
-const TEXT_MIRRORS: readonly TextMirror[] = [
   {
     file: "e2e/tests/issue1226-away-seam-feedback.spec.ts",
     name: "AWAY_SET_LINE",
-    originFile: "src/ComposeBox.tsx",
-    originName: "AWAY_SET_NOTICE",
+    production: en["composeBox.awayMarkedAway"],
+    origin: "composeBox.awayMarkedAway (src/locales/en/shell.ts)",
   },
 ];
 
@@ -449,40 +416,10 @@ describe("e2e mirrors of production constants (#1646)", () => {
     });
   }
 
-  for (const mirror of TEXT_MIRRORS) {
-    it(`${mirror.file} — ${mirror.name} still equals ${mirror.originName} (${mirror.originFile}, read as text)`, () => {
-      // Deliberately the SAME extractor on both sides. The production file is a
-      // `.tsx` component this test must not import — that is the whole reason
-      // the pin is here — so "read the declaration as text" is applied twice
-      // rather than once, and each side must yield exactly one plain literal.
-      const sides = [
-        { label: mirror.originFile, name: mirror.originName },
-        { label: mirror.file, name: mirror.name },
-      ].map((side) => {
-        const declarations = declarationsOf(readFileSync(side.label, "utf8"), side.name);
-        expect(declarations, `no \`${side.name}\` declaration in ${side.label}`).toHaveLength(1);
-
-        const declaration = declarations[0] as Declaration;
-        const value = parseLiteral(declaration.literal);
-        expect(
-          value,
-          `${side.label}:${declaration.line} — \`${declaration.literal}\` is not a plain literal, so this pin no longer reads it`,
-        ).not.toBeNull();
-        return value;
-      });
-
-      expect(
-        sides[1],
-        `${mirror.file} — the copy of ${mirror.originName} (${mirror.originFile}) has drifted`,
-      ).toBe(sides[0]);
-    });
-  }
-
   it("has no mirror outside the table", () => {
     const pinned = new Set(MIRRORS.map((m) => `${m.file}\0${m.name}`));
-    for (const text of TEXT_MIRRORS) pinned.add(`${text.file}\0${text.name}`);
     for (const known of KNOWN_UNPINNED) pinned.add(`${known.file}\0${known.name}`);
-    const names = [...new Set([...MIRRORS, ...TEXT_MIRRORS].map((m) => m.name))];
+    const names = [...new Set(MIRRORS.map((m) => m.name))];
 
     const unlisted: string[] = [];
     for (const file of e2eSourceFiles("e2e")) {

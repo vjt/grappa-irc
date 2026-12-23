@@ -11,6 +11,7 @@ import {
 import { Portal } from "solid-js/web";
 import { isDiagEnabled } from "./DiagFloat";
 import { diagPush } from "./lib/diagLog";
+import { t } from "./lib/i18n";
 import { computeMenuPosition, type MenuAnchor } from "./lib/menuPosition";
 import { createOverlayEscape } from "./lib/overlayScrollLock";
 import { isCoarsePointer } from "./lib/platform";
@@ -315,7 +316,7 @@ const ContextMenu: Component<Props> = (props) => {
       <button
         type="button"
         class="context-menu-backdrop"
-        aria-label="Close menu"
+        aria-label={t("contextMenu.closeMenuAria")}
         onClick={() => {
           if (mayAct("backdrop")) reportAndClose("backdrop");
         }}

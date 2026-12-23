@@ -1,4 +1,5 @@
 import type { Component, JSX } from "solid-js";
+import { t } from "./lib/i18n";
 
 /**
  * #1073 — the pane top bar, extracted from `TopicBar` so the admin console can
@@ -208,7 +209,7 @@ export const PaneTopBarWindowsOpener: Component<WindowsOpenerProps> = (props) =>
     <button
       type="button"
       class="topic-bar-windows-opener shell-chrome-btn"
-      aria-label="open windows sidebar"
+      aria-label={t("paneTopBar.openWindowsSidebarAria")}
       onClick={props.onOpenWindows}
     >
       {"\u{0023}"}

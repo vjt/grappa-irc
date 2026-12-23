@@ -522,3 +522,752 @@ msgstr "fino a domani"
 msgctxt "muteSnooze.untilIUnmute"
 msgid "until I unmute"
 msgstr "finché non lo tolgo"
+
+#: src/BottomBar.tsx
+#, python-brace-format
+msgctxt "bottomBar.disconnectAria"
+msgid "Disconnect {network}"
+msgstr "Disconnetti {network}"
+
+#: src/BottomBar.tsx
+#, python-brace-format
+msgctxt "bottomBar.closeAria"
+msgid "Close {name}"
+msgstr "Chiudi {name}"
+
+#: src/BottomBar.tsx
+#, python-brace-format
+msgctxt "bottomBar.closeDmAria"
+msgid "Close DM with {nick}"
+msgstr "Chiudi la query con {nick}"
+
+#: src/BottomBar.tsx
+msgctxt "bottomBar.encrypted"
+msgid "(encrypted)"
+msgstr "(cifrata)"
+
+#: src/BottomBar.tsx
+#, python-brace-format
+msgctxt "bottomBar.closeEncryptedQueryAria"
+msgid "Close encrypted query with {nick}"
+msgstr "Chiudi la query cifrata con {nick}"
+
+#: src/CommandMenu.tsx
+msgctxt "commandMenu.commandsAria"
+msgid "commands"
+msgstr "comandi"
+
+#: src/ComposeBox.tsx
+msgctxt "composeBox.awayMarkedAway"
+msgid "away: you are marked as away"
+msgstr "away: ora risulti away"
+
+#: src/ComposeBox.tsx
+msgctxt "composeBox.awayNoLonger"
+msgid "away: you are no longer away"
+msgstr "away: non risulti più away"
+
+#: src/ComposeBox.tsx
+#, python-brace-format
+msgctxt "composeBox.messageWillSend"
+msgid "your message will send as {n} separate messages"
+msgstr "il tuo messaggio partirà in {n} messaggi separati"
+
+#: src/ComposeBox.tsx
+msgctxt "composeBox.uploadFileAria"
+msgid "upload file"
+msgstr "carica un file"
+
+#: src/ComposeBox.tsx
+msgctxt "composeBox.uploadFileTitle"
+msgid "upload file"
+msgstr "carica un file"
+
+#: src/ComposeBox.tsx
+msgctxt "composeBox.composeMessageAria"
+msgid "compose message"
+msgstr "scrivi un messaggio"
+
+#: src/ComposeBox.tsx
+msgctxt "composeBox.sendMessageAria"
+msgid "send message"
+msgstr "invia il messaggio"
+
+#: src/ComposeBox.tsx
+msgctxt "composeBox.processingVideo"
+msgid "processing video…"
+msgstr "preparo il video…"
+
+#: src/ComposeBox.tsx
+msgctxt "composeBox.cancel"
+msgid "cancel"
+msgstr "annulla"
+
+#: src/ComposeBox.tsx
+msgctxt "composeBox.retry"
+msgid "retry"
+msgstr "riprova"
+
+#: src/ComposeBox.tsx
+msgctxt "composeBox.dismiss"
+msgid "dismiss"
+msgstr "chiudi"
+
+#: src/ComposeBox.tsx
+msgctxt "composeBox.notJoined"
+msgid "(not joined)"
+msgstr "(fuori dal canale)"
+
+#: src/ComposeBox.tsx
+#, python-brace-format
+msgctxt "composeBox.reconnectAria"
+msgid "Reconnect {network}"
+msgstr "Riconnetti {network}"
+
+#: src/ComposeBox.tsx
+msgctxt "composeBox.reconnecting"
+msgid "Reconnecting…"
+msgstr "Riconnessione…"
+
+#: src/ComposeBox.tsx
+msgctxt "composeBox.reconnect"
+msgid "Reconnect"
+msgstr "Riconnetti"
+
+#: src/ContextMenu.tsx
+msgctxt "contextMenu.closeMenuAria"
+msgid "Close menu"
+msgstr "Chiudi il menu"
+
+#: src/HomePane.tsx
+#, python-brace-format
+msgctxt "home.joinFailed"
+msgid "{channel}: join failed"
+msgstr "{channel}: ingresso non riuscito"
+
+#: src/HomePane.tsx
+msgctxt "home.welcomeGrappa"
+msgid "Welcome to Grappa"
+msgstr "Ti diamo il benvenuto su Grappa"
+
+#: src/HomePane.tsx
+#, python-brace-format
+msgctxt "home.connectFailed"
+msgid "{network}: connect failed"
+msgstr "{network}: connessione non riuscita"
+
+#: src/HomePane.tsx
+msgctxt "home.availableConnect"
+msgid "Available to connect"
+msgstr "Reti disponibili"
+
+#: src/HomePane.tsx
+msgctxt "home.tapNetworkConnect"
+msgid "Tap a network to connect and start chatting on it."
+msgstr "Tocca una rete per connetterti e iniziare a chattare."
+
+#: src/HomePane.tsx
+#, python-brace-format
+msgctxt "home.connecting"
+msgid "Connecting {network}…"
+msgstr "Connessione a {network}…"
+
+#. state of a network
+#: src/HomePane.tsx
+msgctxt "home.connectionState.failed"
+msgid "failed"
+msgstr "fallita"
+
+#: src/HomePane.tsx
+msgctxt "home.connectionState.connected"
+msgid "connected"
+msgstr "connessa"
+
+#: src/HomePane.tsx
+msgctxt "home.connectionState.failing"
+msgid "failing"
+msgstr "in difficoltà"
+
+#: src/HomePane.tsx
+msgctxt "home.connectionState.parked"
+msgid "parked"
+msgstr "in pausa"
+
+#: src/HomePane.tsx
+#, python-brace-format
+msgctxt "home.networkMapAria"
+msgid "Network map for {network}"
+msgstr "Mappa della rete {network}"
+
+#: src/HomePane.tsx
+msgctxt "home.map"
+msgid "🗺 Map"
+msgstr "🗺 Mappa"
+
+#: src/HomePane.tsx
+#, python-brace-format
+msgctxt "home.disconnectAria"
+msgid "Disconnect {network}"
+msgstr "Disconnetti {network}"
+
+#: src/HomePane.tsx
+msgctxt "home.disconnect"
+msgid "Disconnect"
+msgstr "Disconnetti"
+
+#: src/HomePane.tsx
+msgctxt "home.browseChannels"
+msgid "📇 Browse channels"
+msgstr "📇 Sfoglia i canali"
+
+#: src/HomePane.tsx
+msgctxt "home.registerNick"
+msgid "📝 Register nick"
+msgstr "📝 Registra il nick"
+
+#: src/HomePane.tsx
+msgctxt "home.recoverIdentity"
+msgid "🔑 Recover identity"
+msgstr "🔑 Recupera l'identità"
+
+#: src/HomePane.tsx
+#, python-brace-format
+msgctxt "home.reconnectAria"
+msgid "Reconnect {network}"
+msgstr "Riconnetti {network}"
+
+#: src/HomePane.tsx
+msgctxt "home.reconnecting"
+msgid "Reconnecting…"
+msgstr "Riconnessione…"
+
+#: src/HomePane.tsx
+msgctxt "home.reconnect"
+msgid "Reconnect"
+msgstr "Riconnetti"
+
+#: src/HomePane.tsx
+#, python-brace-format
+msgctxt "home.removeAria"
+msgid "Remove {network}"
+msgstr "Togli {network}"
+
+#: src/HomePane.tsx
+msgctxt "home.remove"
+msgid "Remove"
+msgstr "Togli"
+
+#: src/HomePane.tsx
+msgctxt "home.networks"
+msgid "Networks"
+msgstr "Reti"
+
+#: src/HomePane.tsx
+#, python-brace-format
+msgctxt "home.noNetworksBound"
+msgid "No networks bound. Ask the operator to bind one via {command}."
+msgstr "Nessuna rete associata. Chiedi all'amministratore di associarne una con {command}."
+
+#: src/HomePane.tsx
+msgctxt "home.connecting2"
+msgid "Connecting…"
+msgstr "Connessione…"
+
+#: src/HomePane.tsx
+msgctxt "home.pickNetworkBelow"
+msgid "Pick a network below to get started."
+msgstr "Scegli una rete qui sotto per iniziare."
+
+#: src/NextActiveButton.tsx
+msgctxt "nextActiveButton.jumpNextActiveAria"
+msgid "jump to next active window"
+msgstr "vai alla prossima finestra attiva"
+
+#: src/NextActiveButton.tsx
+msgctxt "nextActiveButton.jumpNextActiveTitle"
+msgid "jump to next active window (Alt+A)"
+msgstr "vai alla prossima finestra attiva (Alt+A)"
+
+#: src/PaneTopBar.tsx
+msgctxt "paneTopBar.openWindowsSidebarAria"
+msgid "open windows sidebar"
+msgstr "apri la barra laterale"
+
+#: src/RailActions.tsx
+msgctxt "railActions.windowActionsAria"
+msgid "window actions"
+msgstr "azioni della finestra"
+
+#: src/RailActions.tsx
+msgctxt "railActions.openHomeAria"
+msgid "open home"
+msgstr "apri la home"
+
+#: src/RailActions.tsx
+msgctxt "railActions.home"
+msgid "home"
+msgstr "home"
+
+#: src/RailActions.tsx
+msgctxt "railActions.openRoomsAria"
+msgid "open rooms"
+msgstr "apri i canali"
+
+#: src/RailActions.tsx
+msgctxt "railActions.rooms"
+msgid "rooms"
+msgstr "canali"
+
+#: src/RailActions.tsx
+msgctxt "railActions.openMentionsAria"
+msgid "open mentions"
+msgstr "apri le menzioni"
+
+#: src/RailActions.tsx
+msgctxt "railActions.mentions"
+msgid "mentions"
+msgstr "menzioni"
+
+#: src/RailActions.tsx
+msgctxt "railActions.showPlayerAria"
+msgid "show player"
+msgstr "mostra il player"
+
+#: src/RailActions.tsx
+#, python-brace-format
+msgctxt "railActions.showPlayerAria2"
+msgid "show player — {title}"
+msgstr "mostra il player: {title}"
+
+#: src/RailActions.tsx
+msgctxt "railActions.player"
+msgid "player"
+msgstr "player"
+
+#: src/RailActions.tsx
+msgctxt "railActions.openRadioAria"
+msgid "open radio"
+msgstr "apri la radio"
+
+#: src/RailActions.tsx
+msgctxt "railActions.radio"
+msgid "radio"
+msgstr "radio"
+
+#: src/RailActions.tsx
+msgctxt "railActions.openThemesAria"
+msgid "open themes"
+msgstr "apri i temi"
+
+#: src/RailActions.tsx
+msgctxt "railActions.themes"
+msgid "themes"
+msgstr "temi"
+
+#: src/RailActions.tsx
+msgctxt "railActions.openArchiveAria"
+msgid "open archive"
+msgstr "apri l'archivio"
+
+#: src/RailActions.tsx
+msgctxt "railActions.archive"
+msgid "archive"
+msgstr "archivio"
+
+#: src/RailActions.tsx
+msgctxt "railActions.openSettingsAria"
+msgid "open settings"
+msgstr "apri le impostazioni"
+
+#: src/RailActions.tsx
+msgctxt "railActions.settings"
+msgid "settings"
+msgstr "impostazioni"
+
+#: src/RailActions.tsx
+msgctxt "railActions.openAdminAria"
+msgid "open admin"
+msgstr "apri l'amministrazione"
+
+#: src/RailActions.tsx
+msgctxt "railActions.admin"
+msgid "admin"
+msgstr "admin"
+
+#: src/RailActions.tsx
+msgctxt "railActions.refresh"
+msgid "refresh"
+msgstr "ricarica"
+
+#: src/RailActions.tsx
+msgctxt "railActions.hideJoinPartTitle"
+msgid "Hide join/part/quit/mode for this channel"
+msgstr "Nascondi join/part/quit/mode in questo canale"
+
+#: src/RailActions.tsx
+msgctxt "railActions.showJoinPartTitle"
+msgid "Show join/part/quit/mode for this channel"
+msgstr "Mostra join/part/quit/mode in questo canale"
+
+#: src/RailActions.tsx
+msgctxt "railActions.denoiseJoinPartAria"
+msgid "denoise join/part/quit/mode signalling"
+msgstr "nascondi gli avvisi di join/part/quit/mode"
+
+#: src/RailActions.tsx
+msgctxt "railActions.denoise"
+msgid "denoise"
+msgstr "meno rumore"
+
+#: src/RailActions.tsx
+msgctxt "railActions.showPlaintextTitle"
+msgid "Show plaintext"
+msgstr "Mostra il testo in chiaro"
+
+#: src/RailActions.tsx
+msgctxt "railActions.showCiphertextTitle"
+msgid "Show ciphertext"
+msgstr "Mostra il testo cifrato"
+
+#: src/RailActions.tsx
+msgctxt "railActions.ciphertextViewAria"
+msgid "ciphertext view"
+msgstr "vista del testo cifrato"
+
+#: src/RailActions.tsx
+msgctxt "railActions.ciphertext"
+msgid "ciphertext"
+msgstr "testo cifrato"
+
+#: src/RailActions.tsx
+msgctxt "railActions.muted"
+msgid "muted"
+msgstr "silenziata"
+
+#: src/RailActions.tsx
+msgctxt "railActions.mute"
+msgid "mute"
+msgstr "silenzia"
+
+#: src/RailActions.tsx
+msgctxt "railActions.muteConversationAria"
+msgid "mute this conversation"
+msgstr "silenzia questa conversazione"
+
+#: src/RailActions.tsx
+msgctxt "railActions.change"
+msgid "change…"
+msgstr "cambia…"
+
+#: src/RailActions.tsx
+msgctxt "railActions.silence"
+msgid "silence…"
+msgstr "silenzia…"
+
+#: src/RailActions.tsx
+msgctxt "railActions.unmuteNow"
+msgid "unmute now"
+msgstr "togli il silenzio"
+
+#: src/RailActions.tsx
+msgctxt "railActions.switchAccountAria"
+msgid "switch account"
+msgstr "cambia account"
+
+#: src/RailActions.tsx
+msgctxt "railActions.switchAccount"
+msgid "switch account"
+msgstr "cambia account"
+
+#: src/RailActions.tsx
+msgctxt "railActions.quitIrcAria"
+msgid "quit IRC"
+msgstr "esci da IRC"
+
+#: src/RailActions.tsx
+msgctxt "railActions.quit"
+msgid "quit"
+msgstr "esci"
+
+#: src/RailActions.tsx
+msgctxt "railActions.actions"
+msgid "actions"
+msgstr "azioni"
+
+#: src/ResizeHandle.tsx
+msgctxt "resizeHandle.resizeSidebarAria"
+msgid "Resize sidebar"
+msgstr "Ridimensiona la barra laterale"
+
+#: src/ResizeHandle.tsx
+msgctxt "resizeHandle.resizeMembersPaneAria"
+msgid "Resize members pane"
+msgstr "Ridimensiona la lista degli utenti"
+
+#: src/Shell.tsx
+msgctxt "shell.openActionsAria"
+msgid "open actions"
+msgstr "apri le azioni"
+
+#: src/ShellChrome.tsx
+msgctxt "shellChrome.openActionsAria"
+msgid "open actions"
+msgstr "apri le azioni"
+
+#. the server says one of these words
+#: src/Sidebar.tsx
+msgctxt "sidebar.rowState.pending"
+msgid "pending"
+msgstr "in corso"
+
+#. the server says one of these words
+#: src/Sidebar.tsx
+msgctxt "sidebar.rowState.failed"
+msgid "failed"
+msgstr "fallito"
+
+#. the server says one of these words
+#: src/Sidebar.tsx
+msgctxt "sidebar.rowState.kicked"
+msgid "kicked"
+msgstr "kick"
+
+#. the server says one of these words
+#: src/Sidebar.tsx
+msgctxt "sidebar.rowState.parked"
+msgid "parked"
+msgstr "in pausa"
+
+#. the server says one of these words
+#: src/Sidebar.tsx
+msgctxt "sidebar.rowState.parted"
+msgid "parted"
+msgstr "fuori"
+
+#: src/Sidebar.tsx
+msgctxt "sidebar.home"
+msgid "home"
+msgstr "home"
+
+#: src/Sidebar.tsx
+msgctxt "sidebar.admin"
+msgid "admin"
+msgstr "admin"
+
+#: src/Sidebar.tsx
+msgctxt "sidebar.noNetworks"
+msgid "no networks"
+msgstr "nessuna rete"
+
+#: src/Sidebar.tsx
+#, python-brace-format
+msgctxt "sidebar.windowsAria"
+msgid "{network} windows"
+msgstr "finestre di {network}"
+
+#: src/Sidebar.tsx
+msgctxt "sidebar.awayAria"
+msgid "away"
+msgstr "away"
+
+#: src/Sidebar.tsx
+msgctxt "sidebar.awayTitle"
+msgid "away"
+msgstr "away"
+
+#: src/Sidebar.tsx
+msgctxt "sidebar.reconnecting"
+msgid "reconnecting…"
+msgstr "riconnessione…"
+
+#: src/Sidebar.tsx
+#, python-brace-format
+msgctxt "sidebar.userModesTitle"
+msgid "user modes: {modes}"
+msgstr "modi utente: {modes}"
+
+#: src/Sidebar.tsx
+#, python-brace-format
+msgctxt "sidebar.viewUserModesAria"
+msgid "view your user modes on {network}"
+msgstr "vedi i tuoi modi utente su {network}"
+
+#: src/Sidebar.tsx
+#, python-brace-format
+msgctxt "sidebar.disconnectAria"
+msgid "Disconnect {network}"
+msgstr "Disconnetti {network}"
+
+#: src/Sidebar.tsx
+msgctxt "sidebar.channels"
+msgid "channels"
+msgstr "canali"
+
+#: src/Sidebar.tsx
+msgctxt "sidebar.mentions"
+msgid "mentions"
+msgstr "menzioni"
+
+#: src/Sidebar.tsx
+#, python-brace-format
+msgctxt "sidebar.closeAria"
+msgid "Close {name}"
+msgstr "Chiudi {name}"
+
+#: src/Sidebar.tsx
+#, python-brace-format
+msgctxt "sidebar.closeAria2"
+msgid "Close {name}"
+msgstr "Chiudi {name}"
+
+#: src/Sidebar.tsx
+#, python-brace-format
+msgctxt "sidebar.closeDmAria"
+msgid "Close DM with {nick}"
+msgstr "Chiudi la query con {nick}"
+
+#: src/Sidebar.tsx
+msgctxt "sidebar.encrypted"
+msgid "(encrypted)"
+msgstr "(cifrata)"
+
+#: src/Sidebar.tsx
+#, python-brace-format
+msgctxt "sidebar.closeEncryptedQueryAria"
+msgid "Close encrypted query with {nick}"
+msgstr "Chiudi la query cifrata con {nick}"
+
+#: src/Sidebar.tsx
+msgctxt "sidebar.nick"
+msgid "your nick:"
+msgstr "il tuo nick:"
+
+#: src/Toasts.tsx
+#, python-brace-format
+msgctxt "toasts.watchListFull"
+msgid "Watch list full — not watching: {nicks}"
+msgstr "Lista dei nick da seguire piena, restano fuori: {nicks}"
+
+#: src/Toasts.tsx
+msgctxt "toasts.watchListFullSee"
+msgid "Watch list full — not watching: (see server window)"
+msgstr "Lista dei nick da seguire piena, qualcuno resta fuori (vedi la finestra del server)"
+
+#, python-brace-format
+msgctxt "toasts.online"
+msgid "{nick} is online"
+msgstr "{nick} è online"
+
+#, python-brace-format
+msgctxt "toasts.wentOffline"
+msgid "{nick} went offline"
+msgstr "{nick} è offline"
+
+#. joins, parts and the like, not messages
+#: src/WindowBadges.tsx
+#, python-brace-format
+msgctxt "windowBadges.unreadEvents"
+msgid "{n} unread event"
+msgid_plural "{n} unread events"
+msgstr[0] "{n} evento non letto"
+msgstr[1] "{n} eventi non letti"
+
+#: src/WindowBadges.tsx
+#, python-brace-format
+msgctxt "windowBadges.behindJumpBoundary"
+msgid "{n} message behind — jump to the boundary to catch up"
+msgid_plural "{n} messages behind — jump to the boundary to catch up"
+msgstr[0] "{n} messaggio arretrato: torna dove avevi smesso di leggere"
+msgstr[1] "{n} messaggi arretrati: torna dove avevi smesso di leggere"
+
+#: src/WindowBadges.tsx
+#, python-brace-format
+msgctxt "windowBadges.eventsBehind"
+msgid "{n} event behind — jump to the boundary to catch up"
+msgid_plural "{n} events behind — jump to the boundary to catch up"
+msgstr[0] "{n} evento arretrato: torna dove avevi smesso di leggere"
+msgstr[1] "{n} eventi arretrati: torna dove avevi smesso di leggere"
+
+#: src/WindowBadges.tsx
+#, python-brace-format
+msgctxt "windowBadges.unread"
+msgid "{n} unread message"
+msgid_plural "{n} unread messages"
+msgstr[0] "{n} messaggio non letto"
+msgstr[1] "{n} messaggi non letti"
+
+#: src/lib/composePlaceholder.ts
+#, python-brace-format
+msgctxt "composePlaceholder.message"
+msgid "message {network}"
+msgstr "scrivi a {network}"
+
+#: src/lib/composePlaceholder.ts
+#, python-brace-format
+msgctxt "composePlaceholder.encryptedMessage"
+msgid "encrypted message to {nick}"
+msgstr "messaggio cifrato per {nick}"
+
+#: src/lib/composePlaceholder.ts
+msgctxt "composePlaceholder.sendCommand"
+msgid "send a command…"
+msgstr "scrivi un comando…"
+
+#: src/lib/composePlaceholder.ts
+#, python-brace-format
+msgctxt "composePlaceholder.message2"
+msgid "message {channel}"
+msgstr "scrivi a {channel}"
+
+#: src/lib/windowClose.ts
+msgctxt "windowClose.leaveChannel"
+msgid "Leave channel"
+msgstr "Esci dal canale"
+
+#: src/lib/windowClose.ts
+#, python-brace-format
+msgctxt "windowClose.doWantLeave"
+msgid "Do you want to leave {channel}?"
+msgstr "Vuoi uscire da {channel}?"
+
+#: src/lib/windowClose.ts
+msgctxt "windowClose.yes"
+msgid "Yes"
+msgstr "Sì"
+
+#: src/lib/windowClose.ts
+msgctxt "windowClose.disconnectNetwork"
+msgid "Disconnect network"
+msgstr "Disconnetti la rete"
+
+#: src/lib/windowClose.ts
+#, python-brace-format
+msgctxt "windowClose.disconnect"
+msgid "Disconnect from {network}?"
+msgstr "Vuoi disconnetterti da {network}?"
+
+#: src/lib/windowClose.ts
+msgctxt "windowClose.removeNetwork"
+msgid "Remove network"
+msgstr "Togli la rete"
+
+#: src/lib/windowClose.ts
+#, python-brace-format
+msgctxt "windowClose.removeSessionNick"
+msgid "Remove {network} from your session? Your nick, login details and autojoin channels are kept — connecting it again restores them."
+msgstr "Vuoi togliere {network} dalla tua sessione? Nick, dati di accesso e canali automatici restano: se la riconnetti, tornano."
+
+#: src/lib/windowClose.ts
+msgctxt "windowClose.remove"
+msgid "Remove"
+msgstr "Togli"
+
+#: src/lib/windowClose.ts
+msgctxt "windowClose.notSigned"
+msgid "not signed in"
+msgstr "prima devi accedere"
+
+#: src/lib/windowClose.ts
+msgctxt "windowClose.removeFailed"
+msgid "remove failed"
+msgstr "rimozione non riuscita"

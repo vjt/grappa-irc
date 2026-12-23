@@ -1,4 +1,5 @@
 import type { Component, JSX } from "solid-js";
+import { t } from "./lib/i18n";
 
 // UX-4 bucket L (2026-05-19) — sticky chrome bar at the top of
 // `.shell-main`. Always rendered, regardless of selected window kind
@@ -116,7 +117,7 @@ export const RailOpenerButton: Component<RailOpenerProps> = (props) => {
     <button
       type="button"
       class="shell-chrome-btn shell-chrome-rail-opener"
-      aria-label="open actions"
+      aria-label={t("shellChrome.openActionsAria")}
       data-testid="shell-chrome-rail-opener"
       onClick={props.onOpenRail}
     >

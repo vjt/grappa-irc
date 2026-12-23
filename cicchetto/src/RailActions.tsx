@@ -10,6 +10,7 @@ import { createDismissOnOutsidePointer } from "./lib/dismissOnOutsidePointer";
 import { syncedSetChannelPresencePref } from "./lib/displayPrefs";
 import { encryptedWireView, toggleEncryptedWireView } from "./lib/encryptedChats";
 import { focusedEncryptedWindow } from "./lib/encryptedWindow";
+import { t } from "./lib/i18n";
 import { canDetach, confirmDetach, confirmQuit } from "./lib/lifecycle";
 import { membersByChannel } from "./lib/members";
 import { mentionsBundleBySlug } from "./lib/mentionsWindow";
@@ -328,7 +329,7 @@ const RailActions: Component<Props> = (props) => {
       class="rail-actions"
       classList={{ expanded: expanded() }}
       role="group"
-      aria-label="window actions"
+      aria-label={t("railActions.windowActionsAria")}
       ref={rootRef}
     >
       <Show when={expanded() || open()}>
@@ -360,7 +361,7 @@ const RailActions: Component<Props> = (props) => {
           <button
             type="button"
             class="shell-chrome-btn rail-action rail-action-home"
-            aria-label="open home"
+            aria-label={t("railActions.openHomeAria")}
             data-testid="mobile-panel-home"
             onClick={() => {
               openHomePanel(props.setters, () =>
@@ -376,7 +377,7 @@ const RailActions: Component<Props> = (props) => {
             <span class="rail-action-icon" aria-hidden="true">
               {"\u{1F3E0}"}
             </span>
-            <span class="rail-action-label">home</span>
+            <span class="rail-action-label">{t("railActions.home")}</span>
           </button>
 
           {/* #361 — rooms launcher (channel directory / $list). Gated on a
@@ -388,7 +389,7 @@ const RailActions: Component<Props> = (props) => {
               <button
                 type="button"
                 class="shell-chrome-btn rail-action rail-action-rooms"
-                aria-label="open rooms"
+                aria-label={t("railActions.openRoomsAria")}
                 data-testid="mobile-panel-list"
                 onClick={() => {
                   openListPanel(props.setters, () =>
@@ -404,7 +405,7 @@ const RailActions: Component<Props> = (props) => {
                 <span class="rail-action-icon" aria-hidden="true">
                   {"\u{1F4C7}"}
                 </span>
-                <span class="rail-action-label">rooms</span>
+                <span class="rail-action-label">{t("railActions.rooms")}</span>
               </button>
             )}
           </Show>
@@ -419,7 +420,7 @@ const RailActions: Component<Props> = (props) => {
               <button
                 type="button"
                 class="shell-chrome-btn rail-action rail-action-mentions"
-                aria-label="open mentions"
+                aria-label={t("railActions.openMentionsAria")}
                 data-testid="rail-action-mentions"
                 onClick={() => {
                   openMentionsPanel(props.setters, () =>
@@ -440,7 +441,7 @@ const RailActions: Component<Props> = (props) => {
                 <span class="rail-action-icon" aria-hidden="true">
                   {"\u{1F4E3}"}
                 </span>
-                <span class="rail-action-label">mentions</span>
+                <span class="rail-action-label">{t("railActions.mentions")}</span>
               </button>
             )}
           </Show>
@@ -473,8 +474,8 @@ const RailActions: Component<Props> = (props) => {
                    than inventing one. */
                 aria-label={
                   activeAudio()?.label === null || activeAudio()?.label === undefined
-                    ? "show player"
-                    : `show player — ${activeAudio()?.label}`
+                    ? t("railActions.showPlayerAria")
+                    : t("railActions.showPlayerAria2", { title: activeAudio()?.label ?? "" })
                 }
                 data-testid="rail-action-show-player"
                 onClick={() => {
@@ -485,7 +486,7 @@ const RailActions: Component<Props> = (props) => {
                 <span class="rail-action-icon" aria-hidden="true">
                   {"\u{1F39A}"}
                 </span>
-                <span class="rail-action-label">player</span>
+                <span class="rail-action-label">{t("railActions.player")}</span>
               </button>
             )}
           </Show>
@@ -499,7 +500,7 @@ const RailActions: Component<Props> = (props) => {
           <button
             type="button"
             class="shell-chrome-btn rail-action rail-action-radio"
-            aria-label="open radio"
+            aria-label={t("railActions.openRadioAria")}
             data-testid="rail-action-radio"
             onClick={() => {
               openRadioPicker();
@@ -509,7 +510,7 @@ const RailActions: Component<Props> = (props) => {
             <span class="rail-action-icon" aria-hidden="true">
               {"\u{1F4FB}"}
             </span>
-            <span class="rail-action-label">radio</span>
+            <span class="rail-action-label">{t("railActions.radio")}</span>
           </button>
 
           {/* #75/#332 — themes launcher: opens the settings drawer on the themes
@@ -517,7 +518,7 @@ const RailActions: Component<Props> = (props) => {
           <button
             type="button"
             class="shell-chrome-btn rail-action rail-action-themes"
-            aria-label="open themes"
+            aria-label={t("railActions.openThemesAria")}
             data-testid="mobile-panel-themes"
             onClick={() => {
               openThemesPanel(props.setters);
@@ -527,7 +528,7 @@ const RailActions: Component<Props> = (props) => {
             <span class="rail-action-icon" aria-hidden="true">
               {"\u{1F3A8}"}
             </span>
-            <span class="rail-action-label">themes</span>
+            <span class="rail-action-label">{t("railActions.themes")}</span>
           </button>
 
           {/* #473 — archive launcher. ALWAYS shown (like settings), NOT
@@ -536,7 +537,7 @@ const RailActions: Component<Props> = (props) => {
           <button
             type="button"
             class="shell-chrome-btn rail-action rail-action-archive"
-            aria-label="open archive"
+            aria-label={t("railActions.openArchiveAria")}
             data-testid="mobile-panel-archive"
             onClick={() => {
               openArchivePanel(props.setters);
@@ -546,7 +547,7 @@ const RailActions: Component<Props> = (props) => {
             <span class="rail-action-icon" aria-hidden="true">
               {"\u{1F4C2}"}
             </span>
-            <span class="rail-action-label">archive</span>
+            <span class="rail-action-label">{t("railActions.archive")}</span>
             {/* issue 2096 — the rollup of what is unread BEHIND this door.
                 Same two badge classes the sidebar and the modal's own rows
                 use, so messages and events stay distinguishable instead of
@@ -572,7 +573,7 @@ const RailActions: Component<Props> = (props) => {
           <button
             type="button"
             class="shell-chrome-btn rail-action rail-action-cog"
-            aria-label="open settings"
+            aria-label={t("railActions.openSettingsAria")}
             data-testid="action-cluster-cog"
             onClick={() => {
               openSettingsPanel(props.setters);
@@ -582,7 +583,7 @@ const RailActions: Component<Props> = (props) => {
             <span class="rail-action-icon" aria-hidden="true">
               {"\u{2699}\u{FE0F}"}
             </span>
-            <span class="rail-action-label">settings</span>
+            <span class="rail-action-label">{t("railActions.settings")}</span>
           </button>
 
           {/* UX-6 bucket C — admin launcher. isAdmin()-gated (capability, not
@@ -592,7 +593,7 @@ const RailActions: Component<Props> = (props) => {
             <button
               type="button"
               class="shell-chrome-btn rail-action rail-action-admin"
-              aria-label="open admin"
+              aria-label={t("railActions.openAdminAria")}
               data-testid="mobile-panel-admin"
               onClick={() => {
                 openAdminPanel(props.setters, () =>
@@ -608,7 +609,7 @@ const RailActions: Component<Props> = (props) => {
               <span class="rail-action-icon" aria-hidden="true">
                 {"\u{1F527}"}
               </span>
-              <span class="rail-action-label">admin</span>
+              <span class="rail-action-label">{t("railActions.admin")}</span>
             </button>
           </Show>
 
@@ -652,7 +653,7 @@ const RailActions: Component<Props> = (props) => {
                 <span class="rail-action-icon" aria-hidden="true">
                   {"\u{21BB}"}
                 </span>
-                <span class="rail-action-label">refresh</span>
+                <span class="rail-action-label">{t("railActions.refresh")}</span>
               </button>
             )}
           </Show>
@@ -685,16 +686,16 @@ const RailActions: Component<Props> = (props) => {
                   aria-pressed={!presenceShown()}
                   title={
                     presenceShown()
-                      ? "Hide join/part/quit/mode for this channel"
-                      : "Show join/part/quit/mode for this channel"
+                      ? t("railActions.hideJoinPartTitle")
+                      : t("railActions.showJoinPartTitle")
                   }
-                  aria-label="denoise join/part/quit/mode signalling"
+                  aria-label={t("railActions.denoiseJoinPartAria")}
                   onClick={togglePresence}
                 >
                   <span class="rail-action-icon" aria-hidden="true">
                     {presenceShown() ? "\u{1F441}" : "\u{1F648}"}
                   </span>
-                  <span class="rail-action-label">denoise</span>
+                  <span class="rail-action-label">{t("railActions.denoise")}</span>
                 </button>
               );
             }}
@@ -719,14 +720,18 @@ const RailActions: Component<Props> = (props) => {
                   classList={{ "wire-view-on": on() }}
                   data-testid="rail-action-wire-view"
                   aria-pressed={on()}
-                  title={on() ? "Show plaintext" : "Show ciphertext"}
-                  aria-label="ciphertext view"
+                  title={
+                    on()
+                      ? t("railActions.showPlaintextTitle")
+                      : t("railActions.showCiphertextTitle")
+                  }
+                  aria-label={t("railActions.ciphertextViewAria")}
                   onClick={() => toggleEncryptedWireView(w().networkSlug, w().nick)}
                 >
                   <span class="rail-action-icon" aria-hidden="true">
                     {on() ? "\u{1F523}" : "\u{1F512}"}
                   </span>
-                  <span class="rail-action-label">ciphertext</span>
+                  <span class="rail-action-label">{t("railActions.ciphertext")}</span>
                 </button>
               );
             }}
@@ -785,10 +790,12 @@ const RailActions: Component<Props> = (props) => {
                   <span class="rail-action-icon" aria-hidden="true">
                     {isMuted() ? "\u{1F507}" : "\u{1F514}"}
                   </span>
-                  <span class="rail-action-label">{isMuted() ? "muted" : "mute"}</span>
+                  <span class="rail-action-label">
+                    {isMuted() ? t("railActions.muted") : t("railActions.mute")}
+                  </span>
                   <select
                     class="rail-action-mute-select"
-                    aria-label="mute this conversation"
+                    aria-label={t("railActions.muteConversationAria")}
                     data-testid="rail-mute-picker"
                     // Resets to the placeholder after every pick so the same
                     // offer can be chosen twice in a row (re-snoozing).
@@ -800,12 +807,14 @@ const RailActions: Component<Props> = (props) => {
                       onPick(picked);
                     }}
                   >
-                    <option value="">{isMuted() ? "change…" : "silence…"}</option>
+                    <option value="">
+                      {isMuted() ? t("railActions.change") : t("railActions.silence")}
+                    </option>
                     <For each={MUTE_SNOOZE_OPTIONS}>
                       {(option) => <option value={option.value}>{option.label}</option>}
                     </For>
                     <Show when={isMuted()}>
-                      <option value={UNMUTE_VALUE}>unmute now</option>
+                      <option value={UNMUTE_VALUE}>{t("railActions.unmuteNow")}</option>
                     </Show>
                   </select>
                 </label>
@@ -833,7 +842,7 @@ const RailActions: Component<Props> = (props) => {
             <button
               type="button"
               class="shell-chrome-btn rail-action rail-action-detach"
-              aria-label="switch account"
+              aria-label={t("railActions.switchAccountAria")}
               data-testid="detach-btn"
               onClick={() => {
                 confirmDetach(toLogin);
@@ -843,7 +852,7 @@ const RailActions: Component<Props> = (props) => {
               <span class="rail-action-icon" aria-hidden="true">
                 {"\u{1F6AA}"}
               </span>
-              <span class="rail-action-label">switch account</span>
+              <span class="rail-action-label">{t("railActions.switchAccount")}</span>
             </button>
           </Show>
 
@@ -855,7 +864,7 @@ const RailActions: Component<Props> = (props) => {
           <button
             type="button"
             class="shell-chrome-btn rail-action rail-action-quit"
-            aria-label="quit IRC"
+            aria-label={t("railActions.quitIrcAria")}
             data-testid="quit-irc-btn"
             onClick={() => {
               confirmQuit(toLogin);
@@ -865,7 +874,7 @@ const RailActions: Component<Props> = (props) => {
             <span class="rail-action-icon" aria-hidden="true">
               {"\u{1F50C}"}
             </span>
-            <span class="rail-action-label">quit</span>
+            <span class="rail-action-label">{t("railActions.quit")}</span>
           </button>
         </div>
       </Show>
@@ -884,14 +893,14 @@ const RailActions: Component<Props> = (props) => {
           classList={{ open: open() }}
           aria-haspopup="menu"
           aria-expanded={open() ? "true" : "false"}
-          aria-label="window actions"
+          aria-label={t("railActions.windowActionsAria")}
           data-testid="rail-actions-launcher"
           onClick={() => setOpen((v) => !v)}
         >
           <span class="rail-action-icon" aria-hidden="true">
             {"\u{2630}"}
           </span>
-          <span class="rail-action-label">actions</span>
+          <span class="rail-action-label">{t("railActions.actions")}</span>
         </button>
       </Show>
     </div>

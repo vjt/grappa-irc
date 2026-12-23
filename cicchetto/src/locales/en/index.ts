@@ -6,5 +6,6 @@ import irc from "./irc";
 import language from "./language";
 import login from "./login";
 import settings from "./settings";
+import shell from "./shell";
 
-export default { ...format, ...irc, ...language, ...login, ...settings } as const;
+export default { ...format, ...irc, ...language, ...login, ...settings, ...shell } as const;
