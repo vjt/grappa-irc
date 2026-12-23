@@ -32,6 +32,7 @@ import {
   adminUpdateServer,
 } from "./lib/api";
 import { token } from "./lib/auth";
+import { formatNumber } from "./lib/i18n";
 import { isAdminNarrow } from "./lib/theme";
 import {
   NETWORKS_NETWORK_SERVICES_FLAVOR,
@@ -154,11 +155,6 @@ const AUTOCONNECT_LOCKED_HINT =
 // slug + the nine secondary columns + actions. Feeds the detail row's
 // `colspan` at desktop width; on a phone only slug + actions survive.
 const NETWORK_COLUMNS = 11;
-
-// issue 2320 — the delete confirm's message count. An explicit locale, not
-// `toLocaleString()`: an implicit default would take the browser's UI
-// language as its notation (issue 2270's lesson, and `localeDateGuard`).
-const COUNT_FORMAT = new Intl.NumberFormat("en-US");
 
 function reapKey(): string {
   return "force-reap";
@@ -485,7 +481,7 @@ const AdminNetworksTab: Component = () => {
     const count = deleteCounts()[slug];
     if (count === undefined) return "Counting messages…";
     const noun = count === 1 ? "message" : "messages";
-    return `Delete network and ${COUNT_FORMAT.format(count)} ${noun}`;
+    return `Delete network and ${formatNumber(count)} ${noun}`;
   };
 
   const onDeleteNetwork = async (net: AdminNetwork): Promise<void> => {

@@ -73,7 +73,7 @@ import {
 } from "./lib/fontSize";
 import { errorMessage, friendlyApiError } from "./lib/friendlyApiError";
 import { getHideNextActive, setHideNextActive } from "./lib/hideNextActive";
-import { COMPLETE, storedLanguage, t } from "./lib/i18n";
+import { COMPLETE, formatList, storedLanguage, t } from "./lib/i18n";
 import {
   autoAwayReasonValue,
   loadAutoAwayReason,
@@ -1425,7 +1425,7 @@ const SettingsDrawer: Component<Props> = (props) => {
     const parts: string[] = [];
     if (activeHost().ttlOptions.length > 0) parts.push("upload retention");
     if (hasNetworks()) parts.push("per-network identity");
-    return parts.join(" and ");
+    return formatList(parts);
   };
 
   // #460 — shared back-header for the INLINE sub-pages (general / profile /
