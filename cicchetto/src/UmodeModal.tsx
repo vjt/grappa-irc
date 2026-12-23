@@ -1,5 +1,6 @@
 import { type Component, For, Show } from "solid-js";
 import { createBackdropDismiss } from "./lib/backdropDismiss";
+import { t } from "./lib/i18n";
 import { networkIdBySlug } from "./lib/networks";
 import { runOpsVerb } from "./lib/opsMenu";
 import { createOverlayLock } from "./lib/overlayScrollLock";
@@ -42,9 +43,9 @@ const UmodeModal: Component = () => {
   const target = () => umodeModalState();
 
   const networkId = (): number | undefined => {
-    const t = target();
-    if (!t) return undefined;
-    return networkIdBySlug(t.networkSlug);
+    const shown = target();
+    if (!shown) return undefined;
+    return networkIdBySlug(shown.networkSlug);
   };
 
   const activeModes = (): string[] => {
@@ -71,7 +72,10 @@ const UmodeModal: Component = () => {
     const id = networkId();
     if (id === undefined) return;
     const sign = isActive(m.letter) ? "-" : "+";
-    runOpsVerb(`User mode ${sign}${m.letter}`, pushChannelUmode(id, `${sign}${m.letter}`));
+    runOpsVerb(
+      t("umode.change", { mode: `${sign}${m.letter}` }),
+      pushChannelUmode(id, `${sign}${m.letter}`),
+    );
   };
 
   // Overlay refcount so ScrollbackPane freezes while the modal covers it +
@@ -88,7 +92,7 @@ const UmodeModal: Component = () => {
 
   return (
     <Show when={target()} keyed>
-      {(t) => (
+      {(shown) => (
         // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop close-on-outside; Esc via the shared overlay stack (keybindings → runTopmostOverlayEscape)
         // biome-ignore lint/a11y/noStaticElementInteractions: backdrop is non-interactive scrim
         <div
@@ -107,11 +111,11 @@ const UmodeModal: Component = () => {
             tabIndex={-1}
           >
             <header class="mode-modal-header">
-              <h2 id="umode-modal-title">User modes: {t.networkSlug}</h2>
+              <h2 id="umode-modal-title">{t("umode.userModes", { network: shown.networkSlug })}</h2>
               <button
                 type="button"
                 class="modal-chrome-button mode-modal-close"
-                aria-label="close user modes"
+                aria-label={t("umode.closeUserModesAria")}
                 onClick={closeUmodeModal}
               >
                 ×
@@ -135,7 +139,7 @@ const UmodeModal: Component = () => {
                       <span class="mode-modal-toggle-label">{m.label}</span>
                       <span class="mode-modal-toggle-desc">{m.desc}</span>
                       <Show when={!m.settable}>
-                        <span class="mode-modal-toggle-param">server-set</span>
+                        <span class="mode-modal-toggle-param">{t("umode.serverSet")}</span>
                       </Show>
                     </button>
                   );

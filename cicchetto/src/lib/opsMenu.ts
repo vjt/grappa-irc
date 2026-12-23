@@ -4,6 +4,7 @@ import { banMaskFormValue } from "./banMaskPref";
 import { casemappingForSlug } from "./casemapping";
 import { channelKey } from "./channelKey";
 import { friendlyError } from "./friendlyError";
+import { t } from "./i18n";
 import { banHost, kickban } from "./kickban";
 import { membersByChannel } from "./members";
 import { nickEquals } from "./nickEquals";
@@ -33,7 +34,9 @@ export const dismissOpsMenuToast = failures.dismiss;
 
 /** Run a menu verb detached; a rejection becomes a toast prefixed with `label`. */
 export function runOpsVerb(label: string, push: Promise<void>): void {
-  push.catch((e: unknown) => failures.queue({ message: `${label}: ${friendlyError(e)}` }));
+  push.catch((e: unknown) =>
+    failures.queue({ message: t("opsMenu.failed", { command: label, reason: friendlyError(e) }) }),
+  );
 }
 
 // The shared verbs already return their error string rather than throw.
@@ -63,55 +66,55 @@ export type BanMenuTarget = {
  * be IN the channel: a quit row's nick is gone, and there is no one to kick.
  * Reads the members store, so call it inside an accessor to stay reactive.
  */
-export function banMenuItems(t: BanMenuTarget): ContextMenuAction[] {
-  const isOp = t.ownModes.includes("@");
-  const casemapping = casemappingForSlug(t.networkSlug);
-  const present = (membersByChannel()[channelKey(t.networkSlug, t.channelName)] ?? []).some((m) =>
-    nickEquals(m.nick, t.nick, casemapping),
-  );
+export function banMenuItems(target: BanMenuTarget): ContextMenuAction[] {
+  const isOp = target.ownModes.includes("@");
+  const casemapping = casemappingForSlug(target.networkSlug);
+  const present = (
+    membersByChannel()[channelKey(target.networkSlug, target.channelName)] ?? []
+  ).some((m) => nickEquals(m.nick, target.nick, casemapping));
   return [
     {
-      label: "Ban nick",
+      label: t("opsMenu.banNick"),
       enabled: isOp,
       action: () =>
         runOpsVerb(
-          "Ban nick",
+          t("opsMenu.banNick"),
           pushChannelBan(
-            t.networkId,
-            t.channelName,
-            buildBanMask("nick", { nick: t.nick, user: null, host: null }),
+            target.networkId,
+            target.channelName,
+            buildBanMask("nick", { nick: target.nick, user: null, host: null }),
           ),
         ),
     },
     {
-      label: "Ban host",
+      label: t("opsMenu.banHost"),
       enabled: isOp,
       action: () =>
         reportError(
           banHost({
-            networkId: t.networkId,
-            channel: t.channelName,
-            nick: t.nick,
-            knownHost: t.host,
-            label: "Ban host",
+            networkId: target.networkId,
+            channel: target.channelName,
+            nick: target.nick,
+            knownHost: target.host,
+            label: t("opsMenu.banHost"),
           }),
         ),
     },
     {
-      label: "Kickban",
+      label: t("opsMenu.kickban"),
       enabled: isOp && present,
       // Bare reason, like the Kick row: a menu has nowhere to type one.
       action: () =>
         reportError(
           kickban({
-            networkId: t.networkId,
-            channel: t.channelName,
-            nick: t.nick,
+            networkId: target.networkId,
+            channel: target.channelName,
+            nick: target.nick,
             reason: "",
             // Read at the click, not at menu build: a change made in settings
             // while the menu is open still applies (issue 2347).
             form: banMaskFormValue(),
-            label: "Kickban",
+            label: t("opsMenu.kickban"),
           }),
         ),
     },

@@ -26,6 +26,7 @@ import PIN from "./raw-texts-pin.json";
 export { PIN };
 
 export const EXCLUSIONS: Exclusions & Readonly<Record<string, { readonly why: string }>> = {
+  "src/BanlistModal.tsx": { count: 1, why: "a command with its arguments, as it is typed" },
   "src/ContextMenu.tsx": {
     count: 2,
     why: "two lines of the diagnostic log, which a developer reads",
