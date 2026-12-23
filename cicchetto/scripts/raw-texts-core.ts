@@ -31,6 +31,7 @@ export const EXCLUSIONS: Exclusions & Readonly<Record<string, { readonly why: st
     why: "two lines of the diagnostic log, which a developer reads",
   },
   "src/HomePane.tsx": { count: 1, why: "a command to type in a shell" },
+  "src/LinksModal.tsx": { count: 2, why: "two attributes of the drawing, SVG syntax" },
   "src/Login.tsx": {
     count: 3,
     why: "the two names in the logo, and the Error of a branch that cannot be reached: it goes to console.warn, for a developer",

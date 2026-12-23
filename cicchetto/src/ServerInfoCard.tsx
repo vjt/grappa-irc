@@ -2,6 +2,7 @@ import { type Component, Show } from "solid-js";
 import type { Network } from "./lib/api";
 import { connectionStateEmoji } from "./lib/connectionStateEmoji";
 import { formatDurationSince } from "./lib/duration";
+import { t } from "./lib/i18n";
 import { MircBody } from "./MircText";
 
 // #474 — the per-network "server info" card that fills the right rail on a
@@ -65,7 +66,7 @@ const ServerInfoCard: Component<Props> = (props) => {
         <span class="rail-server-info-title">{props.network.slug}</span>
       </div>
       <dl class="rail-server-info-fields">
-        <dt>status</dt>
+        <dt>{t("serverInfo.status")}</dt>
         <dd>
           <span
             class="rail-server-info-glyph"
@@ -88,7 +89,7 @@ const ServerInfoCard: Component<Props> = (props) => {
         <Show when={uptime()}>
           {(up) => (
             <>
-              <dt>connected</dt>
+              <dt>{t("serverInfo.connected")}</dt>
               <dd>{up()}</dd>
             </>
           )}
@@ -96,27 +97,34 @@ const ServerInfoCard: Component<Props> = (props) => {
         <Show when={props.network.connection}>
           {(conn) => (
             <>
-              <dt>server</dt>
+              <dt>{t("serverInfo.server")}</dt>
               <dd>
-                {conn().server}:{conn().port}
+                {`${conn().server}:${conn().port}`}
                 <Show when={conn().tls}>
                   {" "}
-                  <span class="rail-server-info-tls" role="img" title="TLS" aria-label="TLS">
+                  <span
+                    class="rail-server-info-tls"
+                    role="img"
+                    title={t("serverInfo.tlsTitle")}
+                    aria-label={t("serverInfo.tlsAria")}
+                  >
                     🔒
                   </span>
                 </Show>
               </dd>
-              <dt>identified</dt>
-              <dd data-testid="rail-server-info-identified">{conn().registered ? "yes" : "no"}</dd>
+              <dt>{t("serverInfo.identified")}</dt>
+              <dd data-testid="rail-server-info-identified">
+                {conn().registered ? t("serverInfo.yes") : t("serverInfo.no")}
+              </dd>
             </>
           )}
         </Show>
-        <dt>nick</dt>
+        <dt>{t("serverInfo.nick")}</dt>
         <dd>{props.network.nick}</dd>
         <Show when={services()}>
           {(flavor) => (
             <>
-              <dt>services</dt>
+              <dt>{t("serverInfo.services")}</dt>
               <dd>{flavor()}</dd>
             </>
           )}

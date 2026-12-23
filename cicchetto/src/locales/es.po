@@ -967,6 +967,34 @@ msgid_plural "{n} bytes"
 msgstr[0] "{n} byte"
 msgstr[1] "{n} bytes"
 
+#: src/ArchiveModal.tsx
+msgctxt "archive.archive"
+msgid "Archive"
+msgstr "Archivados"
+
+#: src/ArchiveModal.tsx
+msgctxt "archive.closeArchiveAria"
+msgid "close archive"
+msgstr "cerrar los archivados"
+
+#: src/ArchiveModal.tsx
+msgctxt "archive.noArchivedWindows"
+msgid "no archived windows"
+msgstr "no hay ventanas archivadas"
+
+msgctxt "archive.entryKind.channel"
+msgid "channel"
+msgstr "canal"
+
+msgctxt "archive.entryKind.query"
+msgid "query"
+msgstr "privado"
+
+#: src/ArchiveModal.tsx
+msgctxt "archive.reallyDelete"
+msgid "really delete?"
+msgstr "¿borrar de verdad?"
+
 #: src/lib/duration.ts
 msgctxt "directory.justNow"
 msgid "just now"
@@ -990,6 +1018,83 @@ msgctxt "directory.dAgo"
 msgid "{n}d ago"
 msgstr "hace {n} d"
 
+#. the button of a row, for a screen reader: it goes to the channel, or joins it
+#, python-brace-format
+msgctxt "directory.openAria"
+msgid "Open {channel}"
+msgstr ""
+
+#, python-brace-format
+msgctxt "directory.joinAria"
+msgid "Join {channel}"
+msgstr ""
+
+#: src/DirectoryPane.tsx
+msgctxt "directory.joinFailed"
+msgid "join failed"
+msgstr "no se pudo entrar"
+
+#: src/DirectoryPane.tsx
+msgctxt "directory.featured"
+msgid "featured"
+msgstr "destacado"
+
+#: src/DirectoryPane.tsx
+msgctxt "directory.joined"
+msgid "joined"
+msgstr "dentro"
+
+#: src/DirectoryPane.tsx
+msgctxt "directory.loading"
+msgid "loading…"
+msgstr "cargando…"
+
+#. when the list was fetched, in the place of "5m ago"
+#: src/DirectoryPane.tsx
+msgctxt "directory.never"
+msgid "never"
+msgstr ""
+
+#: src/DirectoryPane.tsx
+msgctxt "directory.loadingFetching"
+msgid "Fetching the channel list…"
+msgstr "Descargando la lista de canales…"
+
+#: src/DirectoryPane.tsx
+msgctxt "directory.unknown"
+msgid "No channel list yet."
+msgstr "Todavía no hay lista de canales."
+
+#: src/DirectoryPane.tsx
+msgctxt "directory.noResults"
+msgid "No channels match your search."
+msgstr "Ningún canal coincide."
+
+#: src/DirectoryPane.tsx
+msgctxt "directory.searchChannelsPlaceholder"
+msgid "Search channels…"
+msgstr "Buscar canales…"
+
+#: src/DirectoryPane.tsx
+msgctxt "directory.refreshing"
+msgid "Refreshing…"
+msgstr "Actualizando…"
+
+#: src/DirectoryPane.tsx
+msgctxt "directory.refresh"
+msgid "Refresh"
+msgstr "Actualizar"
+
+#: src/DirectoryPane.tsx
+msgctxt "directory.closeDirectoryAria"
+msgid "Close directory"
+msgstr "Cerrar la lista de canales"
+
+#: src/DirectoryPane.tsx
+msgctxt "directory.reload"
+msgid "Reload"
+msgstr "Recargar"
+
 #: src/DirectoryPane.tsx
 #, python-brace-format
 msgctxt "directory.channels"
@@ -997,6 +1102,180 @@ msgid "{n} channel"
 msgid_plural "{n} channels"
 msgstr[0] "{n} canal"
 msgstr[1] "{n} canales"
+
+#. {time} is a text such as "5m ago"
+#: src/DirectoryPane.tsx
+#, python-brace-format
+msgctxt "directory.refreshNow"
+msgid "{time} — refresh now"
+msgstr "{time} — actualizar"
+
+#: src/DirectoryPane.tsx
+#, python-brace-format
+msgctxt "directory.sort"
+msgid "Sort: {order} ▾"
+msgstr "Orden: {order} ▾"
+
+msgctxt "directory.activesort.name"
+msgid "name"
+msgstr "nombre"
+
+msgctxt "directory.activesort.users"
+msgid "users"
+msgstr "usuarios"
+
+#: src/DirectoryPane.tsx
+msgctxt "directory.loadingMore"
+msgid "Loading more…"
+msgstr "Cargando más…"
+
+#: src/LinksModal.tsx
+#, python-brace-format
+msgctxt "links.networkMap"
+msgid "network map — {n} server"
+msgid_plural "network map — {n} servers"
+msgstr[0] "mapa de la red: {n} servidor"
+msgstr[1] "mapa de la red: {n} servidores"
+
+#: src/LinksModal.tsx
+msgctxt "links.zoomOutAria"
+msgid "zoom out"
+msgstr "alejar"
+
+#: src/LinksModal.tsx
+msgctxt "links.resetViewAria"
+msgid "reset view"
+msgstr "restablecer la vista"
+
+#: src/LinksModal.tsx
+msgctxt "links.zoomAria"
+msgid "zoom in"
+msgstr "acercar"
+
+#: src/LinksModal.tsx
+msgctxt "links.closeLinksAria"
+msgid "close links"
+msgstr "cerrar el mapa"
+
+#: src/LinksModal.tsx
+msgctxt "links.networkHidesTopology"
+msgid "this network hides its topology"
+msgstr "esta red oculta su topología"
+
+#: src/LinksModal.tsx
+msgctxt "links.linksReturnedNo"
+msgid "LINKS returned no servers — many networks restrict it to operators."
+msgstr "LINKS no ha devuelto servidores: muchas redes lo reservan a los opers."
+
+#: src/LinksModal.tsx
+#, python-brace-format
+msgctxt "links.noServerMatches"
+msgid "no server matches {mask}"
+msgstr "ningún servidor coincide con {mask}"
+
+#: src/LinksModal.tsx
+msgctxt "links.tryLinksNo"
+msgid "try /links with no argument for the full network map."
+msgstr "para ver el mapa completo prueba /links sin argumentos."
+
+#: src/LinksModal.tsx
+#, python-brace-format
+msgctxt "links.networkTopologyServersAria"
+msgid "network topology, {n} server"
+msgid_plural "network topology, {n} servers"
+msgstr[0] "topología de la red, {n} servidor"
+msgstr[1] "topología de la red, {n} servidores"
+
+#: src/LinksModal.tsx
+#, python-brace-format
+msgctxt "links.hops"
+msgid "({n} hop)"
+msgid_plural "({n} hops)"
+msgstr[0] "({n} salto)"
+msgstr[1] "({n} saltos)"
+
+#: src/LinksModal.tsx
+msgctxt "links.here"
+msgid "— you are here"
+msgstr "— estás aquí"
+
+#: src/LinksModal.tsx
+msgctxt "links.here2"
+msgid "◎ you are here"
+msgstr "◎ estás aquí"
+
+#. after a small colour sample
+#: src/LinksModal.tsx
+msgctxt "links.colourHopsServer"
+msgid "colour = hops from your server"
+msgstr "color = saltos desde tu servidor"
+
+#: src/LinksModal.tsx
+msgctxt "links.dragPanScroll"
+msgid "drag to pan · scroll or pinch to zoom · tap a server for detail"
+msgstr "arrastra para moverte · rueda o dos dedos para el zoom · toca un servidor para ver los detalles"
+
+#: src/LinksModal.tsx
+msgctxt "links.endLinksList"
+msgid "End of /LINKS list"
+msgstr "Fin de la lista de /LINKS"
+
+#: src/LinksModal.tsx
+#, python-brace-format
+msgctxt "links.hops2"
+msgid "{n} hop"
+msgid_plural "{n} hops"
+msgstr[0] "{n} salto"
+msgstr[1] "{n} saltos"
+
+#: src/LusersCard.tsx
+msgctxt "lusers.networkState"
+msgid "network state"
+msgstr "estado de la red"
+
+#: src/LusersCard.tsx
+msgctxt "lusers.dismissLusersAria"
+msgid "Dismiss LUSERS"
+msgstr "Cerrar LUSERS"
+
+#: src/LusersCard.tsx
+msgctxt "lusers.users"
+msgid "users"
+msgstr "usuarios"
+
+#. users with mode +i, after the number of users
+#: src/LusersCard.tsx
+#, python-brace-format
+msgctxt "lusers.invisible"
+msgid "({n} invisible)"
+msgid_plural "({n} invisible)"
+msgstr[0] "({n} invisible)"
+msgstr[1] "({n} invisibles)"
+
+#: src/LusersCard.tsx
+msgctxt "lusers.operators"
+msgid "operators"
+msgstr "opers"
+
+#: src/LusersCard.tsx
+msgctxt "lusers.unknown"
+msgid "unknown"
+msgstr "desconocidos"
+
+#: src/LusersCard.tsx
+msgctxt "lusers.channels"
+msgid "channels"
+msgstr "canales"
+
+#: src/LusersCard.tsx
+msgctxt "lusers.servers"
+msgid "servers"
+msgstr "servidores"
+
+#: src/LusersCard.tsx
+msgctxt "lusers.server"
+msgid "this server"
+msgstr "este servidor"
 
 #: src/LusersCard.tsx
 #, python-brace-format
@@ -1014,6 +1293,522 @@ msgid ", {n} server"
 msgid_plural ", {n} servers"
 msgstr[0] ", {n} servidor"
 msgstr[1] ", {n} servidores"
+
+#: src/LusersCard.tsx
+msgctxt "lusers.localUsers"
+msgid "local users"
+msgstr "usuarios locales"
+
+#: src/LusersCard.tsx
+#, python-brace-format
+msgctxt "lusers.max"
+msgid "(max {max})"
+msgstr "(máximo {max})"
+
+#: src/LusersCard.tsx
+msgctxt "lusers.globalUsers"
+msgid "global users"
+msgstr "usuarios globales"
+
+#: src/NamesModal.tsx
+msgctxt "names.q"
+msgid "Founders"
+msgstr "Fundadores"
+
+#: src/NamesModal.tsx
+msgctxt "names.a"
+msgid "Admins"
+msgstr "Admins"
+
+#: src/NamesModal.tsx
+msgctxt "names.o"
+msgid "Operators"
+msgstr "Operadores"
+
+#: src/NamesModal.tsx
+msgctxt "names.h"
+msgid "Halfops"
+msgstr "Halfops"
+
+#: src/NamesModal.tsx
+msgctxt "names.v"
+msgid "Voices"
+msgstr "Voices"
+
+#: src/NamesModal.tsx
+msgctxt "names.users"
+msgid "Users"
+msgstr "Usuarios"
+
+#: src/NamesModal.tsx
+#, python-brace-format
+msgctxt "names.mode"
+msgid "mode +{letter}"
+msgstr "modo +{letter}"
+
+#: src/NamesModal.tsx
+#, python-brace-format
+msgctxt "names.people"
+msgid "{channel} — {n} person"
+msgid_plural "{channel} — {n} people"
+msgstr[0] "{channel} — {n} persona"
+msgstr[1] "{channel} — {n} personas"
+
+#: src/NamesModal.tsx
+msgctxt "names.closeNamesAria"
+msgid "close names"
+msgstr "cerrar la lista de nombres"
+
+#: src/NamesModal.tsx
+#, python-brace-format
+msgctxt "names.endNamesList"
+msgid "End of /NAMES list: {n}"
+msgstr "Fin de la lista de /NAMES: {n}"
+
+#: src/RailContext.tsx
+#, python-brace-format
+msgctxt "railContext.privateConversation"
+msgid "private conversation with {nick}"
+msgstr "conversación privada con {nick}"
+
+#: src/RailContext.tsx
+#, python-brace-format
+msgctxt "railContext.encryptedConversation"
+msgid "encrypted conversation with {nick}"
+msgstr "conversación cifrada con {nick}"
+
+#: src/ServerInfoCard.tsx
+msgctxt "serverInfo.status"
+msgid "status"
+msgstr "estado"
+
+#: src/ServerInfoCard.tsx
+msgctxt "serverInfo.connected"
+msgid "connected"
+msgstr "conectado desde hace"
+
+#: src/ServerInfoCard.tsx
+msgctxt "serverInfo.server"
+msgid "server"
+msgstr "servidor"
+
+#: src/ServerInfoCard.tsx
+msgctxt "serverInfo.tlsTitle"
+msgid "TLS"
+msgstr "TLS"
+
+#: src/ServerInfoCard.tsx
+msgctxt "serverInfo.tlsAria"
+msgid "TLS"
+msgstr "TLS"
+
+#: src/ServerInfoCard.tsx
+msgctxt "serverInfo.identified"
+msgid "identified"
+msgstr "identificado"
+
+#: src/ServerInfoCard.tsx
+msgctxt "serverInfo.yes"
+msgid "yes"
+msgstr "sí"
+
+#: src/ServerInfoCard.tsx
+msgctxt "serverInfo.no"
+msgid "no"
+msgstr "no"
+
+#: src/ServerInfoCard.tsx
+msgctxt "serverInfo.nick"
+msgid "nick"
+msgstr "nick"
+
+#: src/ServerInfoCard.tsx
+msgctxt "serverInfo.services"
+msgid "services"
+msgstr "servicios"
+
+#: src/ServerPeekPanel.tsx
+#, python-brace-format
+msgctxt "serverPeek.serverMessagesAria"
+msgid "{network} server messages"
+msgstr "mensajes del servidor de {network}"
+
+#: src/ServerPeekPanel.tsx
+msgctxt "serverPeek.closeAria"
+msgid "close"
+msgstr "cerrar"
+
+#: src/ServerReplyModal.tsx
+msgctxt "serverReply.info"
+msgid "Server Info"
+msgstr "Información del servidor"
+
+#: src/ServerReplyModal.tsx
+msgctxt "serverReply.version"
+msgid "Version"
+msgstr "Versión"
+
+#: src/ServerReplyModal.tsx
+msgctxt "serverReply.motd"
+msgid "Message of the Day"
+msgstr "Mensaje del día (MOTD)"
+
+#: src/ServerReplyModal.tsx
+msgctxt "serverReply.admin"
+msgid "Server Administrator"
+msgstr "Administrador del servidor"
+
+#: src/ServerReplyModal.tsx
+msgctxt "serverReply.closeAria"
+msgid "close"
+msgstr "cerrar"
+
+#: src/ServerReplyModal.tsx
+msgctxt "serverReply.noReply"
+msgid "(no reply)"
+msgstr "(sin respuesta)"
+
+#: src/ServerReplyModal.tsx
+#, python-brace-format
+msgctxt "serverReply.lines"
+msgid "{n} line"
+msgid_plural "{n} lines"
+msgstr[0] "{n} línea"
+msgstr[1] "{n} líneas"
+
+#: src/ServiceModal.tsx
+msgctxt "service.closeAria"
+msgid "close"
+msgstr "cerrar"
+
+#: src/ServiceModal.tsx
+#, python-brace-format
+msgctxt "service.waitingReply"
+msgid "(waiting for {service} to reply…)"
+msgstr "(esperando la respuesta de {service}…)"
+
+#: src/ServiceModal.tsx
+#, python-brace-format
+msgctxt "service.sendCommandAria"
+msgid "send a command to {service}"
+msgstr "envía un comando a {service}"
+
+#: src/ServiceModal.tsx
+#, python-brace-format
+msgctxt "service.sendCommandPlaceholder"
+msgid "send a command to {service}"
+msgstr "envía un comando a {service}"
+
+#: src/ServiceModal.tsx
+msgctxt "service.sendCommandAria2"
+msgid "send command"
+msgstr "enviar el comando"
+
+#: src/UserContextMenu.tsx
+msgctxt "userContextMenu.op"
+msgid "Op"
+msgstr "Op"
+
+#: src/UserContextMenu.tsx
+msgctxt "userContextMenu.deop"
+msgid "Deop"
+msgstr "Deop"
+
+#: src/UserContextMenu.tsx
+msgctxt "userContextMenu.voice"
+msgid "Voice"
+msgstr "Voice"
+
+#: src/UserContextMenu.tsx
+msgctxt "userContextMenu.devoice"
+msgid "Devoice"
+msgstr "Devoice"
+
+#: src/UserContextMenu.tsx
+msgctxt "userContextMenu.kick"
+msgid "Kick"
+msgstr "Expulsar"
+
+#: src/UserContextMenu.tsx
+msgctxt "userContextMenu.encryptedQuery"
+msgid "Encrypted query"
+msgstr "Privado cifrado"
+
+#: src/UserContextMenu.tsx
+msgctxt "userContextMenu.query"
+msgid "Query"
+msgstr "Privado"
+
+#: src/WhoModal.tsx
+msgctxt "who.chanop"
+msgid "chanop"
+msgstr "op"
+
+#: src/WhoModal.tsx
+msgctxt "who.halfop"
+msgid "halfop"
+msgstr "halfop"
+
+#: src/WhoModal.tsx
+msgctxt "who.voice"
+msgid "voice"
+msgstr "voice"
+
+#: src/WhoModal.tsx
+msgctxt "who.gone"
+msgid "gone"
+msgstr "ausente"
+
+#: src/WhoModal.tsx
+msgctxt "who.here"
+msgid "here"
+msgstr "presente"
+
+#: src/WhoModal.tsx
+msgctxt "who.ircop"
+msgid "ircop"
+msgstr "ircop"
+
+#: src/WhoModal.tsx
+msgctxt "who.invisible"
+msgid "invisible"
+msgstr "invisible"
+
+#: src/WhoModal.tsx
+msgctxt "who.secure"
+msgid "secure"
+msgstr "seguro"
+
+#: src/WhoModal.tsx
+#, python-brace-format
+msgctxt "who.users"
+msgid "{target} — {n} user"
+msgid_plural "{target} — {n} users"
+msgstr[0] "{target} — {n} usuario"
+msgstr[1] "{target} — {n} usuarios"
+
+#: src/WhoModal.tsx
+msgctxt "who.closeWhoAria"
+msgid "close who"
+msgstr "cerrar el WHO"
+
+#: src/WhoModal.tsx
+#, python-brace-format
+msgctxt "who.hops"
+msgid "· {n} hop"
+msgid_plural "· {n} hops"
+msgstr[0] "· {n} salto"
+msgstr[1] "· {n} saltos"
+
+#: src/WhoModal.tsx
+#, python-brace-format
+msgctxt "who.endWhoList"
+msgid "End of /WHO list: {n}"
+msgstr "Fin de la lista de /WHO: {n}"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.oper"
+msgid "oper"
+msgstr "oper"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.serverAdmin"
+msgid "server admin"
+msgstr "server admin"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.servicesAdmin"
+msgid "services admin"
+msgstr "services admin"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.servicesAgent"
+msgid "services agent"
+msgstr "services agent"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.helper"
+msgid "helper"
+msgstr "help operator"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.chanop"
+msgid "chanop"
+msgstr "op"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.registered"
+msgid "registered"
+msgstr "registrado"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.ssl"
+msgid "SSL"
+msgstr "SSL"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.java"
+msgid "java"
+msgstr "java"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.noSocketConnected"
+msgid "no socket connected"
+msgstr "ningún socket conectado"
+
+#: src/WhoisCard.tsx
+#, python-brace-format
+msgctxt "whois.noSocketConnectedLast"
+msgid "no socket connected, last known address {address}"
+msgstr "ningún socket conectado, última dirección conocida {address}"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.dismissWhoisAria"
+msgid "Dismiss WHOIS"
+msgstr "Cerrar el WHOIS"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.noWhoisInformation"
+msgid "no WHOIS information returned (target unknown or privacy-stripped)"
+msgstr "el WHOIS no ha dado información (el nick no existe u oculta los datos)"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.userhost"
+msgid "userhost"
+msgstr "user@host"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.account"
+msgid "account"
+msgstr "cuenta"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.secure"
+msgid "secure"
+msgstr "seguro"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.cert"
+msgid "cert"
+msgstr "certificado"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.realname"
+msgid "realname"
+msgstr "nombre real"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.away"
+msgid "away"
+msgstr "ausente"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.connecting"
+msgid "connecting from"
+msgstr "se conecta desde"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.clientIp"
+msgid "client IP"
+msgstr "IP del cliente"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.modes"
+msgid "modes"
+msgstr "modos"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.server"
+msgid "server"
+msgstr "servidor"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.idle"
+msgid "idle"
+msgstr "inactivo desde hace"
+
+#: src/WhoisCard.tsx
+#, python-brace-format
+msgctxt "whois.signon"
+msgid "· signon {time}"
+msgstr "· conectado desde el {time}"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.channels"
+msgid "channels"
+msgstr "canales"
+
+#: src/WhoisCard.tsx
+msgctxt "whois.info"
+msgid "info"
+msgstr "info"
+
+#: src/WhoisCard.tsx
+#, python-brace-format
+msgctxt "whois.numericTitle"
+msgid "numeric {code}"
+msgstr "numérico {code}"
+
+#: src/WhowasCard.tsx
+msgctxt "whowas.dismissWhowasAria"
+msgid "Dismiss WHOWAS"
+msgstr "Cerrar el WHOWAS"
+
+#: src/WhowasCard.tsx
+#, python-brace-format
+msgctxt "whowas.noHistory"
+msgid "no history for {nick}"
+msgstr "no hay rastro de {nick}"
+
+#: src/WhowasCard.tsx
+msgctxt "whowas.userhost"
+msgid "userhost"
+msgstr "user@host"
+
+#: src/WhowasCard.tsx
+msgctxt "whowas.realname"
+msgid "realname"
+msgstr "nombre real"
+
+#: src/WhowasCard.tsx
+msgctxt "whowas.lastSeen"
+msgid "last seen on"
+msgstr "último servidor"
+
+#: src/WhowasCard.tsx
+msgctxt "whowas.loggedOff"
+msgid "logged off"
+msgstr "salió el"
+
+#: src/lib/channelDirectory.ts
+msgctxt "channelDirectory.couldntReachServer"
+msgid "Couldn't reach the server."
+msgstr "No se pudo contactar con el servidor."
+
+#: src/lib/connectionStateEmoji.ts
+msgctxt "connectionStateEmoji.connected"
+msgid "connected"
+msgstr "conectada"
+
+#: src/lib/connectionStateEmoji.ts
+msgctxt "connectionStateEmoji.failing"
+msgid "failing"
+msgstr "con problemas"
+
+#: src/lib/connectionStateEmoji.ts
+msgctxt "connectionStateEmoji.parked"
+msgid "parked"
+msgstr "en pausa"
+
+#: src/lib/connectionStateEmoji.ts
+msgctxt "connectionStateEmoji.failed"
+msgid "failed"
+msgstr "fallida"
+
+#: src/lib/connectionStateEmoji.ts
+msgctxt "connectionStateEmoji.unknown"
+msgid "unknown"
+msgstr "desconocida"
 
 #. In the settings, before the menu with the languages.
 #: src/SettingsDrawer.tsx
@@ -1081,6 +1876,7 @@ msgid "Installing…"
 msgstr "Instalando…"
 
 #: src/InstallSplash.tsx
+#: src/Login.tsx
 msgctxt "install.installApp"
 msgid "Install app"
 msgstr "Instalar la app"

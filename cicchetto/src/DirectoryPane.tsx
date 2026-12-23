@@ -215,8 +215,8 @@ const DirectoryRow: Component<DirectoryRowProps> = (props) => {
     windowStateByChannel()[channelKey(props.networkSlug, props.entry.name)] === "joined";
 
   const onJoin = async () => {
-    const t = token();
-    if (!t) return;
+    const bearer = token();
+    if (!bearer) return;
     setError(null);
     try {
       // issue 2719 — THE join verb. A tap is the intent, so on a network with
@@ -228,9 +228,9 @@ const DirectoryRow: Component<DirectoryRowProps> = (props) => {
       // automatic re-join cannot steal focus, and a refused join (+i) never
       // foregrounds a phantom window. The server's window_pending broadcast
       // drives the badge; no local pending state.
-      await joinChannel(t, props.networkSlug, [props.entry.name], null);
+      await joinChannel(bearer, props.networkSlug, [props.entry.name], null);
     } catch (err) {
-      setError(err instanceof ApiError ? friendlyApiError(err) : "join failed");
+      setError(err instanceof ApiError ? friendlyApiError(err) : t("directory.joinFailed"));
     }
   };
 
@@ -260,18 +260,20 @@ const DirectoryRow: Component<DirectoryRowProps> = (props) => {
       <button
         type="button"
         class="directory-row-join"
-        aria-label={`${isJoined() ? "Open" : "Join"} ${props.entry.name}`}
+        aria-label={t(isJoined() ? "directory.openAria" : "directory.joinAria", {
+          channel: props.entry.name,
+        })}
         onClick={onActivate}
       >
         <span class="directory-row-head">
           <span class="directory-row-name">{props.entry.name}</span>
           <Show when={props.entry.featured}>
             <span class="directory-row-featured" data-testid="directory-row-featured">
-              featured
+              {t("directory.featured")}
             </span>
           </Show>
           <Show when={isJoined()}>
-            <span class="directory-row-badge">joined</span>
+            <span class="directory-row-badge">{t("directory.joined")}</span>
           </Show>
         </span>
         <span class="directory-row-count">{props.entry.user_count}</span>
@@ -525,7 +527,8 @@ const DirectoryPane: Component<{ networkSlug: string }> = (props) => {
   const capturedAt = () => {
     const p = page();
     if (!p) return null;
-    if (p.captured_at === null) return p.status === "loading" ? "loading…" : "never";
+    if (p.captured_at === null)
+      return p.status === "loading" ? t("directory.loading") : t("directory.never");
     return timeAgo(p.captured_at);
   };
 
@@ -544,11 +547,11 @@ const DirectoryPane: Component<{ networkSlug: string }> = (props) => {
     if (!p || p.entries.length > 0) return null;
     switch (p.status) {
       case "loading":
-        return "Fetching the channel list…";
+        return t("directory.loadingFetching");
       case "unknown":
-        return "No channel list yet.";
+        return t("directory.unknown");
       case "no_results":
-        return "No channels match your search.";
+        return t("directory.noResults");
       default:
         return null;
     }
@@ -560,19 +563,19 @@ const DirectoryPane: Component<{ networkSlug: string }> = (props) => {
         <input
           type="search"
           class="directory-search"
-          placeholder="Search channels…"
+          placeholder={t("directory.searchChannelsPlaceholder")}
           value={searchText()}
           onInput={onSearchInput}
         />
         <button type="button" class="directory-refresh" disabled={busy()} onClick={onRefresh}>
-          {busy() ? "Refreshing…" : "Refresh"}
+          {busy() ? t("directory.refreshing") : t("directory.refresh")}
         </button>
         {/* #125 — close the directory and return to the previously
             active window (restore the prior selection, not a blank pane). */}
         <button
           type="button"
           class="directory-close"
-          aria-label="Close directory"
+          aria-label={t("directory.closeDirectoryAria")}
           onClick={() => closeToPreviousWindow(props.networkSlug)}
         >
           ✕
@@ -594,7 +597,7 @@ const DirectoryPane: Component<{ networkSlug: string }> = (props) => {
               class="directory-error-retry"
               onClick={() => void loadDirectory(props.networkSlug)}
             >
-              Reload
+              {t("directory.reload")}
             </button>
           </div>
         )}
@@ -619,12 +622,12 @@ const DirectoryPane: Component<{ networkSlug: string }> = (props) => {
                     disabled={busy()}
                     onClick={onRefresh}
                   >
-                    {capturedAt()} — refresh now
+                    {t("directory.refreshNow", { time: capturedAt() ?? "" })}
                   </button>
                 </Show>
               </Show>
               <button type="button" class="directory-sort-toggle" onClick={onToggleSort}>
-                Sort: {activeSort()} ▾
+                {t("directory.sort", { order: t(`directory.activesort.${activeSort()}`) })}
               </button>
             </div>
             <div
@@ -683,7 +686,7 @@ const DirectoryPane: Component<{ networkSlug: string }> = (props) => {
                 </Show>
                 <Show when={isLoadingMore(props.networkSlug)}>
                   <div class="directory-loading-more muted" role="status">
-                    Loading more…
+                    {t("directory.loadingMore")}
                   </div>
                 </Show>
               </div>

@@ -3,6 +3,7 @@ import ContextMenu, { type ContextMenuAction, type ContextMenuItem } from "./Con
 import { casemappingForSlug } from "./lib/casemapping";
 import { sendCtcpQuery } from "./lib/ctcpQuery";
 import { openEncryptedWindow } from "./lib/encryptedWindow";
+import { t } from "./lib/i18n";
 import { nickEquals } from "./lib/nickEquals";
 import { banMenuItems, runOpsVerb } from "./lib/opsMenu";
 import { canonicalQueryNick, openQueryWindowState } from "./lib/queryWindows";
@@ -96,42 +97,48 @@ const UserContextMenu: Component<Props> = (props) => {
 
   const items = (): ContextMenuItem[] => [
     {
-      label: "Op",
-      enabled: isOp(),
-      action: () =>
-        runOpsVerb("Op", pushChannelOp(props.networkId, props.channelName, [props.targetNick])),
-    },
-    {
-      label: "Deop",
-      enabled: isOp(),
-      action: () =>
-        runOpsVerb("Deop", pushChannelDeop(props.networkId, props.channelName, [props.targetNick])),
-    },
-    {
-      label: "Voice",
+      label: t("userContextMenu.op"),
       enabled: isOp(),
       action: () =>
         runOpsVerb(
-          "Voice",
+          t("userContextMenu.op"),
+          pushChannelOp(props.networkId, props.channelName, [props.targetNick]),
+        ),
+    },
+    {
+      label: t("userContextMenu.deop"),
+      enabled: isOp(),
+      action: () =>
+        runOpsVerb(
+          t("userContextMenu.deop"),
+          pushChannelDeop(props.networkId, props.channelName, [props.targetNick]),
+        ),
+    },
+    {
+      label: t("userContextMenu.voice"),
+      enabled: isOp(),
+      action: () =>
+        runOpsVerb(
+          t("userContextMenu.voice"),
           pushChannelVoice(props.networkId, props.channelName, [props.targetNick]),
         ),
     },
     {
-      label: "Devoice",
+      label: t("userContextMenu.devoice"),
       enabled: isOp(),
       action: () =>
         runOpsVerb(
-          "Devoice",
+          t("userContextMenu.devoice"),
           pushChannelDevoice(props.networkId, props.channelName, [props.targetNick]),
         ),
     },
     {
-      label: "Kick",
+      label: t("userContextMenu.kick"),
       // Bare KICK, no reason input prompt in C5.1.
       enabled: isOp(),
       action: () =>
         runOpsVerb(
-          "Kick",
+          t("userContextMenu.kick"),
           pushChannelKick(props.networkId, props.channelName, props.targetNick, ""),
         ),
     },
@@ -163,7 +170,7 @@ const UserContextMenu: Component<Props> = (props) => {
       // cic-local encrypted window. There is no encrypted query with oneself.
       // ABOVE Query, as #1192 put CTCP: the last row stays a verb that is
       // always enabled and closes the menu (the #487 clamp e2e clicks it).
-      label: "Encrypted query",
+      label: t("userContextMenu.encryptedQuery"),
       enabled: !nickEquals(props.targetNick, props.ownNick, casemappingForSlug(props.networkSlug)),
       action: () => {
         void openEncryptedWindow(props.networkSlug, props.targetNick).catch((err: unknown) => {
@@ -172,7 +179,7 @@ const UserContextMenu: Component<Props> = (props) => {
       },
     },
     {
-      label: "Query",
+      label: t("userContextMenu.query"),
       // Always enabled — no perm required. Opens DM window + switches focus.
       // canonicalQueryNick wraps to keep focus on an existing
       // case-insensitive match (RFC 2812 §2.2 — IRC nicks are

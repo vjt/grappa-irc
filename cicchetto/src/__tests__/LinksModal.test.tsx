@@ -114,7 +114,7 @@ describe("LinksModal (#238)", () => {
 
     const detail = screen.getByTestId("links-modal-detail");
     expect(detail.textContent).toContain("mid.test.org");
-    expect(detail.textContent).toContain("1 hops");
+    expect(detail.textContent).toMatch(/1 hop(?!s)/);
     // The uplink arrow shows the reconstructed parent (the raw linked_to).
     expect(detail.textContent).toContain("hub.test.org");
   });

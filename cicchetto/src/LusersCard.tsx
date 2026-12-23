@@ -52,12 +52,12 @@ const LusersCard: Component<Props> = (props) => {
       {(s) => (
         <div class="lusers-card selectable-text" data-testid="lusers-card">
           <div class="lusers-card-header">
-            <span class="lusers-card-title">network state</span>
+            <span class="lusers-card-title">{t("lusers.networkState")}</span>
             {/* P-0f — close affordance, mirror of WhoisCard / WhowasCard. */}
             <button
               type="button"
               class="lusers-card-close"
-              aria-label="Dismiss LUSERS"
+              aria-label={t("lusers.dismissLusersAria")}
               onClick={() => dismissLusersCard(props.networkSlug)}
             >
               ×
@@ -65,35 +65,37 @@ const LusersCard: Component<Props> = (props) => {
           </div>
           <dl class="lusers-card-fields">
             <Show when={s.total_users !== null || s.invisible !== null}>
-              <dt>users</dt>
+              <dt>{t("lusers.users")}</dt>
               <dd>
                 {fmt(s.total_users)}
                 <Show when={s.invisible !== null}>
                   {" "}
-                  <span class="lusers-card-muted">({fmt(s.invisible)} invisible)</span>
+                  <span class="lusers-card-muted">
+                    {t("lusers.invisible", { n: s.invisible ?? 0 })}
+                  </span>
                 </Show>
               </dd>
             </Show>
             <Show when={s.operators !== null}>
-              <dt>operators</dt>
+              <dt>{t("lusers.operators")}</dt>
               <dd>{fmt(s.operators)}</dd>
             </Show>
             <Show when={s.unknown_connections !== null && s.unknown_connections > 0}>
-              <dt>unknown</dt>
+              <dt>{t("lusers.unknown")}</dt>
               <dd>{fmt(s.unknown_connections)}</dd>
             </Show>
             <Show when={s.channels_formed !== null}>
-              <dt>channels</dt>
+              <dt>{t("lusers.channels")}</dt>
               <dd>{fmt(s.channels_formed)}</dd>
             </Show>
             <Show when={s.servers !== null}>
-              <dt>servers</dt>
+              <dt>{t("lusers.servers")}</dt>
               <dd>{fmt(s.servers)}</dd>
             </Show>
             <Show when={thisServer(s.local_clients, s.local_servers)}>
               {(text) => (
                 <>
-                  <dt>this server</dt>
+                  <dt>{t("lusers.server")}</dt>
                   {/* #579 — the one per-SERVER field on the card (RPL_LUSERME's
                       m_client / m_server), so it is what changes when the two-token
                       `/lusers <mask> <server>` form routes the query elsewhere. The
@@ -103,17 +105,17 @@ const LusersCard: Component<Props> = (props) => {
               )}
             </Show>
             <Show when={s.current_local !== null || s.max_local !== null}>
-              <dt>local users</dt>
+              <dt>{t("lusers.localUsers")}</dt>
               <dd>
                 {fmt(s.current_local)}{" "}
-                <span class="lusers-card-muted">(max {fmt(s.max_local)})</span>
+                <span class="lusers-card-muted">{t("lusers.max", { max: fmt(s.max_local) })}</span>
               </dd>
             </Show>
             <Show when={s.current_global !== null || s.max_global !== null}>
-              <dt>global users</dt>
+              <dt>{t("lusers.globalUsers")}</dt>
               <dd>
                 {fmt(s.current_global)}{" "}
-                <span class="lusers-card-muted">(max {fmt(s.max_global)})</span>
+                <span class="lusers-card-muted">{t("lusers.max", { max: fmt(s.max_global) })}</span>
               </dd>
             </Show>
           </dl>

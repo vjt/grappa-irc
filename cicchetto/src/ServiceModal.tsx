@@ -14,6 +14,7 @@ import { historyLines, recordSentLine } from "./lib/compose";
 import { placeCaretAtEndInView, placeCaretInView } from "./lib/composeCaret";
 import { trapTabKey } from "./lib/focusTrap";
 import { friendlyError } from "./lib/friendlyError";
+import { t } from "./lib/i18n";
 import { isComposingKeystroke } from "./lib/imeComposition";
 import { nickEquals } from "./lib/nickEquals";
 import { createOverlayLock } from "./lib/overlayScrollLock";
@@ -285,7 +286,7 @@ const ServiceModal: Component = () => {
                 <button
                   type="button"
                   class="modal-chrome-button service-modal-close"
-                  aria-label="close"
+                  aria-label={t("service.closeAria")}
                   onClick={close}
                 >
                   ×
@@ -295,7 +296,9 @@ const ServiceModal: Component = () => {
                 <Show
                   when={lines().length > 0}
                   fallback={
-                    <div class="service-modal-empty">(waiting for {st.service} to reply…)</div>
+                    <div class="service-modal-empty">
+                      {t("service.waitingReply", { service: st.service })}
+                    </div>
                   }
                 >
                   <For each={lines()}>
@@ -324,7 +327,7 @@ const ServiceModal: Component = () => {
               </Show>
               <footer class="service-modal-prompt">
                 <span class="service-modal-prompt-sigil" aria-hidden="true">
-                  &gt;
+                  {">"}
                 </span>
                 {/* issue 2375 item 4 — a one-row textarea, the composer's own
                     shape, because iOS offered Contacts addresses in the
@@ -342,8 +345,8 @@ const ServiceModal: Component = () => {
                   autocapitalize="none"
                   autocorrect="off"
                   spellcheck={false}
-                  aria-label={`send a command to ${st.service}`}
-                  placeholder={`send a command to ${st.service}`}
+                  aria-label={t("service.sendCommandAria", { service: st.service })}
+                  placeholder={t("service.sendCommandPlaceholder", { service: st.service })}
                   value={draft()}
                   onInput={(e) => {
                     setSendError(null);
@@ -399,7 +402,7 @@ const ServiceModal: Component = () => {
                 <button
                   type="button"
                   class="service-modal-send"
-                  aria-label="send command"
+                  aria-label={t("service.sendCommandAria2")}
                   aria-busy={sending()}
                   aria-disabled={nothingToSend() || sending()}
                   {...sendButton}

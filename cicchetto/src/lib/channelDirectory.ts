@@ -2,6 +2,7 @@ import { createSignal } from "solid-js";
 import * as api from "./api";
 import { token } from "./auth";
 import { friendlyApiError } from "./friendlyApiError";
+import { t } from "./i18n";
 import { identityScopedStore } from "./identityScopedStore";
 
 // Per-slug directory view preferences: sort order + text filter.
@@ -155,15 +156,15 @@ const exports_ = identityScopedStore((onIdentityChange) => {
   // line. Never rethrows: callers fire these verbs as `void`, so a rejection
   // here is an unhandled rejection and a pane that stays blank forever.
   const describe = (err: unknown): string =>
-    err instanceof api.ApiError ? friendlyApiError(err) : "Couldn't reach the server.";
+    err instanceof api.ApiError ? friendlyApiError(err) : t("channelDirectory.couldntReachServer");
 
   const fetchInto = async (slug: string): Promise<void> => {
-    const t = token();
-    if (!t) return;
+    const bearer = token();
+    if (!bearer) return;
     const view = currentView(slug);
     const id = issue(slug);
     try {
-      const page = await api.listDirectory(t, slug, { sort: view.sort, q: view.q });
+      const page = await api.listDirectory(bearer, slug, { sort: view.sort, q: view.q });
       if (!isNewest(slug, id)) return;
       setPages((prev) => ({ ...prev, [slug]: { id, page } }));
       clearError(slug);
@@ -215,8 +216,8 @@ const exports_ = identityScopedStore((onIdentityChange) => {
   // or a load is already in flight for this slug. The cursor is opaque —
   // fed straight back to the server, which encodes sort into it.
   const loadMore = async (slug: string): Promise<void> => {
-    const t = token();
-    if (!t) return;
+    const bearer = token();
+    if (!bearer) return;
     const current = pages()[slug];
     if (!current || current.page.next_cursor === null) return;
     if (loadingMore()[slug]) return;
@@ -232,7 +233,7 @@ const exports_ = identityScopedStore((onIdentityChange) => {
     setLoadingMore((prev) => ({ ...prev, [slug]: true }));
     try {
       const view = currentView(slug);
-      const next = await api.listDirectory(t, slug, {
+      const next = await api.listDirectory(bearer, slug, {
         sort: view.sort,
         q: view.q,
         cursor: current.page.next_cursor,
@@ -304,8 +305,8 @@ const exports_ = identityScopedStore((onIdentityChange) => {
   // nothing else happened, so a refresh refused (no live session, upstream
   // timeout) read exactly like a refresh that worked.
   const triggerRefresh = async (slug: string): Promise<void> => {
-    const t = token();
-    if (!t) return;
+    const bearer = token();
+    if (!bearer) return;
     // #1445 — every door onto the re-capture comes through here: the toolbar
     // button, the stale CTA, and the pull gesture to come. The guard lives at
     // the verb rather than on whichever door happens to be disabled, so a new
@@ -318,7 +319,7 @@ const exports_ = identityScopedStore((onIdentityChange) => {
     // no longer has a pane, or on the next tenant's.
     const id = newest[slug];
     try {
-      await api.refreshDirectory(t, slug);
+      await api.refreshDirectory(bearer, slug);
     } catch (err) {
       // A refusal releases the latch at once: no capture is coming, so no page
       // write is either, and a door left disabled is worse than the duplicate
