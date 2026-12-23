@@ -2,6 +2,7 @@ import { type Component, For, Show } from "solid-js";
 import type { WhoisBundle } from "./lib/api";
 import { formatDateTime } from "./lib/dateFormat";
 import { formatDuration } from "./lib/duration";
+import { t } from "./lib/i18n";
 import { createOverlayEscape } from "./lib/overlayScrollLock";
 import { whoisBundleHasFields } from "./lib/whoisBundle";
 import { MircBody } from "./MircText";
@@ -64,21 +65,21 @@ type TagChip = { label: string; cssMod: string };
 
 const collectTags = (b: WhoisBundle): TagChip[] => {
   const tags: TagChip[] = [];
-  if (b.is_operator) tags.push({ label: "oper", cssMod: "oper" });
-  if (b.is_admin) tags.push({ label: "server admin", cssMod: "admin" });
-  if (b.is_services_admin) tags.push({ label: "services admin", cssMod: "sadmin" });
-  if (b.is_agent) tags.push({ label: "services agent", cssMod: "agent" });
-  if (b.is_helper) tags.push({ label: "helper", cssMod: "helper" });
-  if (b.is_chanop) tags.push({ label: "chanop", cssMod: "chanop" });
+  if (b.is_operator) tags.push({ label: t("whois.oper"), cssMod: "oper" });
+  if (b.is_admin) tags.push({ label: t("whois.serverAdmin"), cssMod: "admin" });
+  if (b.is_services_admin) tags.push({ label: t("whois.servicesAdmin"), cssMod: "sadmin" });
+  if (b.is_agent) tags.push({ label: t("whois.servicesAgent"), cssMod: "agent" });
+  if (b.is_helper) tags.push({ label: t("whois.helper"), cssMod: "helper" });
+  if (b.is_chanop) tags.push({ label: t("whois.chanop"), cssMod: "chanop" });
   // #221 — "registered" fires for bahamut (307 → is_registered) AND solanum
   // (330 → account present). "SSL" fires for bahamut (275 → using_ssl) AND
   // solanum (671 → secure). The two ircds signal the same fact via different
   // numerics; the badge must read BOTH sources or a Libera user's modal
   // looks anonymous + insecure (the reopened-#221 regression).
   if (b.is_registered || b.account !== null)
-    tags.push({ label: "registered", cssMod: "registered" });
-  if (b.using_ssl || b.secure) tags.push({ label: "SSL", cssMod: "ssl" });
-  if (b.is_java) tags.push({ label: "java", cssMod: "java" });
+    tags.push({ label: t("whois.registered"), cssMod: "registered" });
+  if (b.using_ssl || b.secure) tags.push({ label: t("whois.ssl"), cssMod: "ssl" });
+  if (b.is_java) tags.push({ label: t("whois.java"), cssMod: "java" });
   return tags;
 };
 
@@ -92,8 +93,8 @@ const clientIpText = (b: WhoisBundle): string => {
   if (ips.length > 0) return ips.join(", ");
   const lastKnown = b.grappa_client_last_known_ip;
   return lastKnown === null
-    ? "no socket connected"
-    : `no socket connected, last known address ${lastKnown}`;
+    ? t("whois.noSocketConnected")
+    : t("whois.noSocketConnectedLast", { address: lastKnown });
 };
 
 const WhoisCard: Component<Props> = (props) => {
@@ -141,7 +142,7 @@ const WhoisCard: Component<Props> = (props) => {
               <button
                 type="button"
                 class="whois-card-close"
-                aria-label="Dismiss WHOIS"
+                aria-label={t("whois.dismissWhoisAria")}
                 onClick={() => props.onDismiss?.()}
               >
                 ×
@@ -150,15 +151,11 @@ const WhoisCard: Component<Props> = (props) => {
           </div>
           <Show
             when={hasFields()}
-            fallback={
-              <p class="whois-card-empty muted">
-                no WHOIS information returned (target unknown or privacy-stripped)
-              </p>
-            }
+            fallback={<p class="whois-card-empty muted">{t("whois.noWhoisInformation")}</p>}
           >
             <dl class="whois-card-fields">
               <Show when={b().user !== null && b().host !== null}>
-                <dt>userhost</dt>
+                <dt>{t("whois.userhost")}</dt>
                 <dd>
                   {b().user}@{b().host}
                 </dd>
@@ -172,7 +169,7 @@ const WhoisCard: Component<Props> = (props) => {
                   upstream-ircd pass-through, so it routes through MircBody
                   like every other free-text whois field (#142). */}
               <Show when={b().oper_text}>
-                <dt>oper</dt>
+                <dt>{t("whois.oper")}</dt>
                 <dd class="whois-card-oper-text">
                   <MircBody body={b().oper_text ?? ""} />
                 </dd>
@@ -183,7 +180,7 @@ const WhoisCard: Component<Props> = (props) => {
                   match collectTags's badge gate — a badge with no matching
                   row (or vice-versa) would be an inconsistency. */}
               <Show when={b().account !== null}>
-                <dt>account</dt>
+                <dt>{t("whois.account")}</dt>
                 <dd class="whois-card-account">
                   <MircBody body={b().account ?? ""} />
                 </dd>
@@ -192,32 +189,32 @@ const WhoisCard: Component<Props> = (props) => {
                   payload). The "SSL" badge signals TLS; this row shows the
                   version + cipher when the server exposed it. */}
               <Show when={b().secure_cipher}>
-                <dt>secure</dt>
+                <dt>{t("whois.secure")}</dt>
                 <dd class="whois-card-secure-cipher">
                   <MircBody body={b().secure_cipher ?? ""} />
                 </dd>
               </Show>
               {/* #221 — client cert fingerprint (276 RPL_WHOISCERTFP). */}
               <Show when={b().certfp}>
-                <dt>cert</dt>
+                <dt>{t("whois.cert")}</dt>
                 <dd class="whois-card-certfp">
                   <MircBody body={b().certfp ?? ""} />
                 </dd>
               </Show>
               <Show when={b().realname}>
-                <dt>realname</dt>
+                <dt>{t("whois.realname")}</dt>
                 <dd>
                   <MircBody body={b().realname ?? ""} />
                 </dd>
               </Show>
               <Show when={b().away_message}>
-                <dt>away</dt>
+                <dt>{t("whois.away")}</dt>
                 <dd class="whois-card-away">
                   <MircBody body={b().away_message ?? ""} />
                 </dd>
               </Show>
               <Show when={b().actually_host}>
-                <dt>connecting from</dt>
+                <dt>{t("whois.connecting")}</dt>
                 <dd>
                   <MircBody body={b().actually_host ?? ""} />
                   <Show when={b().actually_ip}>
@@ -233,17 +230,17 @@ const WhoisCard: Component<Props> = (props) => {
                   session holds. Null for anyone else, so no row. These are
                   grappa's own records, not ircd pass-through — no MircBody. */}
               <Show when={b().grappa_client_ips !== null}>
-                <dt>client IP</dt>
+                <dt>{t("whois.clientIp")}</dt>
                 <dd class="whois-card-client-ips">{clientIpText(b())}</dd>
               </Show>
               <Show when={b().umodes}>
-                <dt>modes</dt>
+                <dt>{t("whois.modes")}</dt>
                 <dd class="whois-card-umodes">
                   <MircBody body={b().umodes ?? ""} />
                 </dd>
               </Show>
               <Show when={b().server}>
-                <dt>server</dt>
+                <dt>{t("whois.server")}</dt>
                 <dd>
                   {b().server}
                   <Show when={b().server_info}>
@@ -254,14 +251,16 @@ const WhoisCard: Component<Props> = (props) => {
                 </dd>
               </Show>
               <Show when={b().idle_seconds !== null}>
-                <dt>idle</dt>
+                <dt>{t("whois.idle")}</dt>
                 <dd>
                   {formatDuration(b().idle_seconds)}
-                  <Show when={b().signon !== null}> · signon {formatSignon(b().signon)}</Show>
+                  <Show when={formatSignon(b().signon)}>
+                    {(time) => ` ${t("whois.signon", { time: time() })}`}
+                  </Show>
                 </dd>
               </Show>
               <Show when={(b().channels?.length ?? 0) > 0}>
-                <dt>channels</dt>
+                <dt>{t("whois.channels")}</dt>
                 <dd>
                   <For each={b().channels ?? []}>
                     {(chan) => <span class="whois-card-channel">{chan}</span>}
@@ -286,11 +285,14 @@ const WhoisCard: Component<Props> = (props) => {
                   line can carry mIRC colour (#142). The numeric is oper
                   diagnostics, so it rides in `title` rather than the body. */}
               <Show when={(b().extra_lines?.length ?? 0) > 0}>
-                <dt>info</dt>
+                <dt>{t("whois.info")}</dt>
                 <dd>
                   <For each={b().extra_lines ?? []}>
                     {(line) => (
-                      <div class="whois-card-extra-line" title={`numeric ${line.numeric}`}>
+                      <div
+                        class="whois-card-extra-line"
+                        title={t("whois.numericTitle", { code: line.numeric })}
+                      >
                         <MircBody body={line.text} />
                       </div>
                     )}

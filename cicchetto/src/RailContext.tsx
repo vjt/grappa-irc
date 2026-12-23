@@ -12,6 +12,7 @@ import {
 } from "solid-js";
 import EncryptedRail from "./EncryptedRail";
 import { focusedEncryptedWindow, sameEncryptedWindow } from "./lib/encryptedWindow";
+import { t } from "./lib/i18n";
 import { networkBySlug } from "./lib/networks";
 import { railPeer } from "./lib/railPeer";
 import { railWhoisFor, requestRailWhois } from "./lib/railWhois";
@@ -88,9 +89,7 @@ const QueryContext: Component<{
     {/* Mirrors the MembersPane `<h3>members (n)</h3>` slot (uppercased by
         CSS). A peer rename moves no window (issue 1365), so the heading
         keeps the nick the window was opened under. */}
-    <h3 class="rail-query-heading">
-      {props.heading} {props.nick}
-    </h3>
+    <h3 class="rail-query-heading">{props.heading}</h3>
     {props.controls}
     <WhoisCard bundle={railWhoisFor(props.networkSlug, props.nick)} />
   </div>
@@ -155,7 +154,7 @@ const RailContext: Component<Props> = (props) => {
         <QueryContext
           networkSlug={sel()?.networkSlug ?? ""}
           nick={sel()?.channelName ?? ""}
-          heading="private conversation with"
+          heading={t("railContext.privateConversation", { nick: sel()?.channelName ?? "" })}
           controls={
             // issue 2486 — the one door to an encrypted chat with this peer.
             <StartEncryptedChat
@@ -170,7 +169,7 @@ const RailContext: Component<Props> = (props) => {
           <QueryContext
             networkSlug={w.networkSlug}
             nick={w.nick}
-            heading="encrypted conversation with"
+            heading={t("railContext.encryptedConversation", { nick: w.nick })}
             controls={<EncryptedRail networkSlug={w.networkSlug} nick={w.nick} />}
           />
         )}

@@ -3,6 +3,7 @@ import type { WhoUser } from "./lib/api";
 import { casemappingForSlug, prefixForSlug, sigilRankForSlug } from "./lib/casemapping";
 import { channelKey } from "./lib/channelKey";
 import { membershipLevelName } from "./lib/channelModes";
+import { t } from "./lib/i18n";
 import { memberSigil } from "./lib/memberSigil";
 import { membersByChannel } from "./lib/members";
 import { networks } from "./lib/networks";
@@ -135,9 +136,9 @@ const rosterMembership = (
 // theme carries a colour for it. Naming the level beats surfacing a raw `~`
 // as an "unknown" flag, which is what the closed union used to do.
 const CLASSIC_MEMBERSHIP_CHIP: Record<string, WhoFlagChip> = {
-  "@": { label: "chanop", cssMod: "chanop" },
-  "%": { label: "halfop", cssMod: "halfop" },
-  "+": { label: "voice", cssMod: "voice" },
+  "@": { label: t("who.chanop"), cssMod: "chanop" },
+  "%": { label: t("who.halfop"), cssMod: "halfop" },
+  "+": { label: t("who.voice"), cssMod: "voice" },
 };
 
 const membershipChip = (sigil: Membership, prefix: Record<string, string>): WhoFlagChip =>
@@ -198,11 +199,13 @@ const resolveWhoRow = (
 // they render as CSS chips, never through MircBody.
 const whoChips = (row: ResolvedWhoRow, prefix: Record<string, string>): WhoFlagChip[] => {
   const chips: WhoFlagChip[] = [
-    row.away === "gone" ? { label: "gone", cssMod: "gone" } : { label: "here", cssMod: "here" },
+    row.away === "gone"
+      ? { label: t("who.gone"), cssMod: "gone" }
+      : { label: t("who.here"), cssMod: "here" },
   ];
-  if (row.oper) chips.push({ label: "ircop", cssMod: "ircop" });
-  if (row.invisible) chips.push({ label: "invisible", cssMod: "invisible" });
-  if (row.secure) chips.push({ label: "secure", cssMod: "secure" });
+  if (row.oper) chips.push({ label: t("who.ircop"), cssMod: "ircop" });
+  if (row.invisible) chips.push({ label: t("who.invisible"), cssMod: "invisible" });
+  if (row.secure) chips.push({ label: t("who.secure"), cssMod: "secure" });
   if (row.membership !== null) chips.push(membershipChip(row.membership, prefix));
   for (const ch of row.unknown) chips.push({ label: ch, cssMod: "unknown" });
   return chips;
@@ -267,12 +270,12 @@ const WhoModal: Component = () => {
             >
               <header class="who-modal-header">
                 <h2 id="who-modal-title">
-                  {b.target} — {total()} {total() === 1 ? "user" : "users"}
+                  {t("who.users", { target: b.target, n: `${total()}` })}
                 </h2>
                 <button
                   type="button"
                   class="modal-chrome-button who-modal-close"
-                  aria-label="close who"
+                  aria-label={t("who.closeWhoAria")}
                   onClick={close}
                 >
                   ×
@@ -348,7 +351,9 @@ const WhoModal: Component = () => {
                           <div class="who-modal-line who-modal-line-meta">
                             <span class="who-modal-server">{u.server}</span>
                             <Show when={u.hops !== null}>
-                              <span class="who-modal-hops">· {u.hops} hops</span>
+                              <span class="who-modal-hops">
+                                {t("who.hops", { n: `${u.hops ?? 0}` })}
+                              </span>
                             </Show>
                           </div>
                         </li>
@@ -357,7 +362,7 @@ const WhoModal: Component = () => {
                   </For>
                 </ul>
               </div>
-              <footer class="who-modal-footer">End of /WHO list: {total()}</footer>
+              <footer class="who-modal-footer">{t("who.endWhoList", { n: `${total()}` })}</footer>
             </div>
           </div>
         );

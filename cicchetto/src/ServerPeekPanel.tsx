@@ -1,5 +1,6 @@
 import { type Component, createEffect, For, type JSX, Show } from "solid-js";
 import type { ScrollbackMessage } from "./lib/api";
+import { t } from "./lib/i18n";
 import { closeServerPeek, serverPeekRows } from "./lib/serverPeek";
 
 // issue 2625 — the `$server` peek card: on a phone, the `$server` lines that
@@ -36,14 +37,14 @@ const ServerPeekPanel: Component<{
       <section
         class="server-peek selectable-text"
         data-testid="server-peek"
-        aria-label={`${props.networkSlug} server messages`}
+        aria-label={t("serverPeek.serverMessagesAria", { network: props.networkSlug })}
       >
         <div class="server-peek-header">
           <span class="server-peek-title">{props.networkSlug}</span>
           <button
             type="button"
             class="server-peek-close"
-            aria-label="close"
+            aria-label={t("serverPeek.closeAria")}
             onClick={() => closeServerPeek()}
           >
             ×

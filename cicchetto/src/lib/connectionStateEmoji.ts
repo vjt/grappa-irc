@@ -1,4 +1,5 @@
 import type { ConnectionState } from "./api";
+import { t } from "./i18n";
 
 // ADMIN-LAYOUT-FIX (2026-07-12) — DB-canonical connection-state → glyph
 // map for the admin Visitors tab per-network cell. Gemello of
@@ -51,16 +52,16 @@ export type ConnectionStateGlyph = {
 // ⏸️  parked    — user-driven /disconnect or /quit; paused, not an error.
 // 🔴 failed     — server-set permanent error (k-line 465 / SASL 904/906).
 const GLYPHS: Record<ConnectionState, ConnectionStateGlyph> = {
-  connected: { glyph: "🟢", label: "connected" },
-  failing: { glyph: "⚠️", label: "failing" },
-  parked: { glyph: "⏸️", label: "parked" },
-  failed: { glyph: "🔴", label: "failed" },
+  connected: { glyph: "🟢", label: t("connectionStateEmoji.connected") },
+  failing: { glyph: "⚠️", label: t("connectionStateEmoji.failing") },
+  parked: { glyph: "⏸️", label: t("connectionStateEmoji.parked") },
+  failed: { glyph: "🔴", label: t("connectionStateEmoji.failed") },
 };
 
 // ⚪ neutral fallback for a defensive `null` or an unrecognised string —
 // a future server state cic hasn't shipped a glyph for. Both degrade
 // visibly, never throw.
-const UNKNOWN: ConnectionStateGlyph = { glyph: "⚪", label: "unknown" };
+const UNKNOWN: ConnectionStateGlyph = { glyph: "⚪", label: t("connectionStateEmoji.unknown") };
 
 export function connectionStateEmoji(state: ConnectionState | null): ConnectionStateGlyph {
   if (state === null) return UNKNOWN;

@@ -8,6 +8,7 @@ import {
   onCleanup,
   Show,
 } from "solid-js";
+import { rich, t } from "./lib/i18n";
 import {
   clampPan,
   clientToViewBox,
@@ -53,8 +54,8 @@ const LABEL_HALO = 5;
 // pure geometry. cic owns all colour/label strings (no server display text).
 // The footer legend spells this out — the ramp keys "hops from your server".
 const depthColor = (depth: number, maxDepth: number): string => {
-  const t = maxDepth === 0 ? 0 : depth / maxDepth;
-  const hue = 190 + t * 160; // 190 (teal) → 350 (magenta)
+  const share = maxDepth === 0 ? 0 : depth / maxDepth;
+  const hue = 190 + share * 160; // 190 (teal) → 350 (magenta)
   return `hsl(${hue} 68% 58%)`;
 };
 
@@ -238,14 +239,12 @@ const LinksModal: Component = () => {
               tabIndex={-1}
             >
               <header class="links-modal-header">
-                <h2 id="links-modal-title">
-                  network map — {nodeCount()} {nodeCount() === 1 ? "server" : "servers"}
-                </h2>
+                <h2 id="links-modal-title">{t("links.networkMap", { n: `${nodeCount()}` })}</h2>
                 <div class="links-modal-controls">
                   <button
                     type="button"
                     class="modal-chrome-button links-modal-zoom"
-                    aria-label="zoom out"
+                    aria-label={t("links.zoomOutAria")}
                     onClick={() =>
                       zoomAround(
                         layout().width / 2,
@@ -261,7 +260,7 @@ const LinksModal: Component = () => {
                   <button
                     type="button"
                     class="modal-chrome-button links-modal-zoom"
-                    aria-label="reset view"
+                    aria-label={t("links.resetViewAria")}
                     onClick={resetView}
                   >
                     ⊙
@@ -269,7 +268,7 @@ const LinksModal: Component = () => {
                   <button
                     type="button"
                     class="modal-chrome-button links-modal-zoom"
-                    aria-label="zoom in"
+                    aria-label={t("links.zoomAria")}
                     onClick={() =>
                       zoomAround(
                         layout().width / 2,
@@ -285,7 +284,7 @@ const LinksModal: Component = () => {
                   <button
                     type="button"
                     class="modal-chrome-button links-modal-close"
-                    aria-label="close links"
+                    aria-label={t("links.closeLinksAria")}
                     onClick={close}
                   >
                     ×
@@ -311,19 +310,13 @@ const LinksModal: Component = () => {
                         when={b.mask !== null}
                         fallback={
                           <>
-                            <p>this network hides its topology</p>
-                            <p class="links-modal-empty-sub">
-                              LINKS returned no servers — many networks restrict it to operators.
-                            </p>
+                            <p>{t("links.networkHidesTopology")}</p>
+                            <p class="links-modal-empty-sub">{t("links.linksReturnedNo")}</p>
                           </>
                         }
                       >
-                        <p>
-                          no server matches <code>{b.mask}</code>
-                        </p>
-                        <p class="links-modal-empty-sub">
-                          try /links with no argument for the full network map.
-                        </p>
+                        <p>{rich("links.noServerMatches", { mask: <code>{b.mask}</code> })}</p>
+                        <p class="links-modal-empty-sub">{t("links.tryLinksNo")}</p>
                       </Show>
                     </div>
                   }
@@ -335,7 +328,7 @@ const LinksModal: Component = () => {
                     viewBox={`0 0 ${layout().width} ${layout().height}`}
                     preserveAspectRatio="xMidYMid meet"
                     role="img"
-                    aria-label={`network topology, ${nodeCount()} servers`}
+                    aria-label={t("links.networkTopologyServersAria", { n: `${nodeCount()}` })}
                     onWheel={(e) => onWheel(e, layout().width, layout().height)}
                     onPointerDown={onPointerDown}
                     onPointerMove={(e) => onPointerMove(e, layout().width, layout().height)}
@@ -396,8 +389,10 @@ const LinksModal: Component = () => {
                               >
                                 <title>
                                   {node.server}
-                                  {node.hopcount !== null ? ` (${node.hopcount} hops)` : ""}
-                                  {node.isRoot ? " — you are here" : ""}
+                                  {node.hopcount !== null
+                                    ? ` ${t("links.hops", { n: `${node.hopcount}` })}`
+                                    : ""}
+                                  {node.isRoot ? ` ${t("links.here")}` : ""}
                                 </title>
                                 {/* #578 — a "you are here" halo ring around the
                                     root so the eye lands there first (the ramp's
@@ -441,7 +436,7 @@ const LinksModal: Component = () => {
                     hint/detail swap. */}
                 <Show when={nodeCount() > 0}>
                   <div class="links-modal-legend" data-testid="links-modal-legend">
-                    <span class="links-modal-legend-you">◎ you are here</span>
+                    <span class="links-modal-legend-you">{t("links.here2")}</span>
                     <span class="links-modal-legend-ramp">
                       {/* Gradient stops come from the SAME depthColor ramp the
                           nodes use (root→leaf), so a ramp tuning stays one
@@ -453,7 +448,7 @@ const LinksModal: Component = () => {
                           background: `linear-gradient(90deg, ${depthColor(0, 1)}, ${depthColor(1, 1)})`,
                         }}
                       />
-                      colour = hops from your server
+                      {t("links.colourHopsServer")}
                     </span>
                   </div>
                 </Show>
@@ -461,9 +456,7 @@ const LinksModal: Component = () => {
                   when={detail()}
                   fallback={
                     <span class="links-modal-hint">
-                      {nodeCount() > 0
-                        ? "drag to pan · scroll or pinch to zoom · tap a server for detail"
-                        : "End of /LINKS list"}
+                      {nodeCount() > 0 ? t("links.dragPanScroll") : t("links.endLinksList")}
                     </span>
                   }
                 >
@@ -471,7 +464,9 @@ const LinksModal: Component = () => {
                     <div class="links-modal-detail" data-testid="links-modal-detail">
                       <span class="links-modal-detail-name">{d().server}</span>
                       <Show when={d().hopcount !== null}>
-                        <span class="links-modal-detail-hops">{d().hopcount} hops</span>
+                        <span class="links-modal-detail-hops">
+                          {t("links.hops2", { n: `${d().hopcount ?? 0}` })}
+                        </span>
                       </Show>
                       <Show when={d().parent !== null}>
                         <span class="links-modal-detail-uplink">↑ {d().parent}</span>

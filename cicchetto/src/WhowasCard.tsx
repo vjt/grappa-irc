@@ -1,4 +1,5 @@
 import { type Component, Show } from "solid-js";
+import { rich, t } from "./lib/i18n";
 import { createOverlayEscape } from "./lib/overlayScrollLock";
 import { dismissWhowasCard, whowasCardBySlug } from "./lib/whowasCard";
 import { MircBody } from "./MircText";
@@ -43,12 +44,12 @@ const WhowasCard: Component<Props> = (props) => {
       {(b) => (
         <div class="whowas-card selectable-text" data-testid="whowas-card">
           <div class="whowas-card-header">
-            <span class="whowas-card-title">/whowas</span>
+            <span class="whowas-card-title">{"/whowas"}</span>
             <NickText nick={b().target} extraClass="whowas-card-target" />
             <button
               type="button"
               class="whowas-card-close"
-              aria-label="Dismiss WHOWAS"
+              aria-label={t("whowas.dismissWhowasAria")}
               onClick={() => dismissWhowasCard(props.networkSlug)}
             >
               ×
@@ -58,29 +59,29 @@ const WhowasCard: Component<Props> = (props) => {
             when={!b().not_found}
             fallback={
               <p class="whowas-card-empty muted">
-                no history for <NickText nick={b().target} />
+                {rich("whowas.noHistory", { nick: <NickText nick={b().target} /> })}
               </p>
             }
           >
             <dl class="whowas-card-fields">
               <Show when={b().user !== null && b().host !== null}>
-                <dt>userhost</dt>
+                <dt>{t("whowas.userhost")}</dt>
                 <dd>
                   {b().user}@{b().host}
                 </dd>
               </Show>
               <Show when={b().realname}>
-                <dt>realname</dt>
+                <dt>{t("whowas.realname")}</dt>
                 <dd>
                   <MircBody body={b().realname ?? ""} />
                 </dd>
               </Show>
               <Show when={b().server}>
-                <dt>last seen on</dt>
+                <dt>{t("whowas.lastSeen")}</dt>
                 <dd>{b().server}</dd>
               </Show>
               <Show when={b().logoff_time}>
-                <dt>logged off</dt>
+                <dt>{t("whowas.loggedOff")}</dt>
                 <dd class="whowas-card-logoff">{b().logoff_time}</dd>
               </Show>
             </dl>

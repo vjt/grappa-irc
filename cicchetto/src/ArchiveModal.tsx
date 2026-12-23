@@ -12,6 +12,7 @@ import { archivedUnreadForSlug } from "./lib/archiveRollup";
 import { token } from "./lib/auth";
 import { casemappingForSlug } from "./lib/casemapping";
 import { type ChannelKey, channelKey } from "./lib/channelKey";
+import { t } from "./lib/i18n";
 import { mentionCounts } from "./lib/mentions";
 import { networks } from "./lib/networks";
 import { normalizeNick } from "./lib/nickEquals";
@@ -159,11 +160,11 @@ const ArchiveModal: Component = () => {
           tabIndex={-1}
         >
           <header class="archive-modal-header">
-            <h2 id="archive-modal-title">Archive</h2>
+            <h2 id="archive-modal-title">{t("archive.archive")}</h2>
             <button
               type="button"
               class="archive-modal-close"
-              aria-label="close archive"
+              aria-label={t("archive.closeArchiveAria")}
               onClick={close}
             >
               ×
@@ -240,7 +241,7 @@ const ArchiveModal: Component = () => {
                     when={entries().length > 0}
                     fallback={
                       <Show when={loaded()}>
-                        <p class="archive-modal-empty muted">no archived windows</p>
+                        <p class="archive-modal-empty muted">{t("archive.noArchivedWindows")}</p>
                       </Show>
                     }
                   >
@@ -257,7 +258,9 @@ const ArchiveModal: Component = () => {
                                   handleSelectEntry(network.slug, entry.target, entry.kind)
                                 }
                               >
-                                <span class="archive-modal-kind">{entry.kind}</span>
+                                <span class="archive-modal-kind">
+                                  {t(`archive.entryKind.${entry.kind}`)}
+                                </span>
                                 {entry.kind === "query" ? (
                                   <NickText nick={entry.target} extraClass="archive-modal-target" />
                                 ) : (
@@ -302,7 +305,7 @@ const ArchiveModal: Component = () => {
                               </button>
                               <InlineConfirmButton
                                 idleLabel="×"
-                                confirmLabel="really delete?"
+                                confirmLabel={t("archive.reallyDelete")}
                                 armed={armedKey() === key}
                                 onArm={() => setArmedKey(key)}
                                 onConfirm={() => handleConfirmDelete(network.slug, entry.target)}

@@ -1,5 +1,6 @@
 import { type Component, For, Show } from "solid-js";
 import type { ServerReplySource } from "./lib/api";
+import { t } from "./lib/i18n";
 import { createOverlayLock } from "./lib/overlayScrollLock";
 import { selectedChannel } from "./lib/selection";
 import { dismissServerReplyModal, serverReplyBySlug } from "./lib/serverReplyModal";
@@ -26,10 +27,10 @@ import { MircBody } from "./MircText";
 // each query type can carry its own accent.
 
 const SOURCE_TITLE: Record<ServerReplySource, string> = {
-  info: "Server Info",
-  version: "Version",
-  motd: "Message of the Day",
-  admin: "Server Administrator",
+  info: t("serverReply.info"),
+  version: t("serverReply.version"),
+  motd: t("serverReply.motd"),
+  admin: t("serverReply.admin"),
 };
 
 const ServerReplyModal: Component = () => {
@@ -81,7 +82,7 @@ const ServerReplyModal: Component = () => {
                 <button
                   type="button"
                   class="modal-chrome-button server-reply-modal-close"
-                  aria-label="close"
+                  aria-label={t("serverReply.closeAria")}
                   onClick={close}
                 >
                   ×
@@ -90,7 +91,7 @@ const ServerReplyModal: Component = () => {
               <div class="server-reply-modal-body">
                 <Show
                   when={r.lines.length > 0}
-                  fallback={<div class="server-reply-modal-empty">(no reply)</div>}
+                  fallback={<div class="server-reply-modal-empty">{t("serverReply.noReply")}</div>}
                 >
                   <For each={r.lines}>
                     {(line: string) => (
@@ -108,7 +109,7 @@ const ServerReplyModal: Component = () => {
                 <span class="server-reply-modal-cursor" aria-hidden="true">
                   ▮
                 </span>{" "}
-                {r.lines.length} {r.lines.length === 1 ? "line" : "lines"}
+                {t("serverReply.lines", { n: `${r.lines.length}` })}
               </footer>
             </div>
           </div>

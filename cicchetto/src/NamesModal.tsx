@@ -1,5 +1,6 @@
 import { type Component, For, Show } from "solid-js";
 import { prefixForSlug, sigilRankForSlug } from "./lib/casemapping";
+import { t } from "./lib/i18n";
 import { memberSigil } from "./lib/memberSigil";
 import type { MemberEntry } from "./lib/memberTypes";
 import { dismissNamesModal, namesModalBySlug } from "./lib/namesModal";
@@ -44,16 +45,17 @@ import NickText, { type PrefixGlyph } from "./NickText";
 // wants ("delivered to ops and voice only"). A letter nobody named renders
 // as `mode +<letter>` — the same generic shape `modeDescription` uses.
 const SECTION_LABELS: Record<string, string> = {
-  q: "Founders",
-  a: "Admins",
-  o: "Operators",
-  h: "Halfops",
-  v: "Voices",
+  q: t("names.q"),
+  a: t("names.a"),
+  o: t("names.o"),
+  h: t("names.h"),
+  v: t("names.v"),
 };
 
-const PLAIN_SECTION_LABEL = "Users";
+const PLAIN_SECTION_LABEL = t("names.users");
 
-const sectionLabel = (letter: string): string => SECTION_LABELS[letter] ?? `mode +${letter}`;
+const sectionLabel = (letter: string): string =>
+  SECTION_LABELS[letter] ?? t("names.mode", { letter });
 
 // modes → NickText prefix glyph. memberSigil returns " " for plain;
 // NickText treats plain as "" (no leading-space span). Same translation
@@ -135,12 +137,12 @@ const NamesModal: Component = () => {
             >
               <header class="names-modal-header">
                 <h2 id="names-modal-title">
-                  {b.channel} — {total()} {total() === 1 ? "person" : "people"}
+                  {t("names.people", { channel: b.channel, n: `${total()}` })}
                 </h2>
                 <button
                   type="button"
                   class="modal-chrome-button names-modal-close"
-                  aria-label="close names"
+                  aria-label={t("names.closeNamesAria")}
                   onClick={close}
                 >
                   ×
@@ -151,7 +153,7 @@ const NamesModal: Component = () => {
                   {(section) => (
                     <section class="names-modal-section">
                       <h3 class="names-modal-section-title">
-                        {section.label} ({section.members.length})
+                        {`${section.label} (${section.members.length})`}
                       </h3>
                       <ul class="names-modal-section-grid">
                         <For each={section.members}>
@@ -172,7 +174,9 @@ const NamesModal: Component = () => {
                   )}
                 </For>
               </div>
-              <footer class="names-modal-footer">End of /NAMES list: {total()}</footer>
+              <footer class="names-modal-footer">
+                {t("names.endNamesList", { n: `${total()}` })}
+              </footer>
             </div>
           </div>
         );
