@@ -1022,12 +1022,12 @@ msgstr "il y a {n} j"
 #, python-brace-format
 msgctxt "directory.openAria"
 msgid "Open {channel}"
-msgstr ""
+msgstr "Ouvrir {channel}"
 
 #, python-brace-format
 msgctxt "directory.joinAria"
 msgid "Join {channel}"
-msgstr ""
+msgstr "Rejoindre {channel}"
 
 #: src/DirectoryPane.tsx
 msgctxt "directory.joinFailed"
@@ -1053,7 +1053,7 @@ msgstr "chargement…"
 #: src/DirectoryPane.tsx
 msgctxt "directory.never"
 msgid "never"
-msgstr ""
+msgstr "jamais chargée"
 
 #: src/DirectoryPane.tsx
 msgctxt "directory.loadingFetching"
@@ -1809,6 +1809,831 @@ msgstr "échec"
 msgctxt "connectionStateEmoji.unknown"
 msgid "unknown"
 msgstr "inconnu"
+
+#: src/BanlistModal.tsx
+#, python-brace-format
+msgctxt "banlist.couldntLoadList"
+msgid "couldn't load the list: {reason}"
+msgstr "impossible de charger la liste : {reason}"
+
+#: src/BanlistModal.tsx
+msgctxt "banlist.enterNickMask"
+msgid "enter a nick or a mask"
+msgstr "indiquez un pseudo ou un masque"
+
+#: src/BanlistModal.tsx
+#, python-brace-format
+msgctxt "banlist.couldntLookUp"
+msgid "couldn't look up {nick}: {reason}"
+msgstr "recherche de {nick} impossible : {reason}"
+
+#: src/BanlistModal.tsx
+#, python-brace-format
+msgctxt "banlist.hostUnknownRun"
+msgid "host unknown for {nick} — run /whois {nick} first"
+msgstr "hôte de {nick} inconnu : faites d'abord /whois {nick}"
+
+#: src/BanlistModal.tsx
+msgctxt "banlist.couldntBuildBan"
+msgid "couldn't build a ban mask"
+msgstr "impossible de construire un masque de ban"
+
+#: src/BanlistModal.tsx
+#, python-brace-format
+msgctxt "banlist.banFailed"
+msgid "ban failed: {reason}"
+msgstr "échec du ban : {reason}"
+
+#: src/BanlistModal.tsx
+#, python-brace-format
+msgctxt "banlist.unbanFailed"
+msgid "unban failed: {reason}"
+msgstr "échec de l'unban : {reason}"
+
+#: src/BanlistModal.tsx
+msgctxt "banlist.notOppedServer"
+msgid "(not opped — the server decides)"
+msgstr "(vous n'êtes pas op : c'est le serveur qui décide)"
+
+#: src/BanlistModal.tsx
+msgctxt "banlist.closeBanListAria"
+msgid "close ban list"
+msgstr "fermer la liste des bans"
+
+#: src/BanlistModal.tsx
+#, python-brace-format
+msgctxt "banlist.readOnlyHere"
+msgid "read-only here — set with {command}"
+msgstr "lecture seule ici : utilisez {command}"
+
+#: src/BanlistModal.tsx
+msgctxt "banlist.nickMaskBanAria"
+msgid "nick or mask to ban"
+msgstr "pseudo ou masque à bannir"
+
+#: src/BanlistModal.tsx
+msgctxt "banlist.nickMaskPlaceholder"
+msgid "nick or mask"
+msgstr "pseudo ou masque"
+
+#: src/BanlistModal.tsx
+msgctxt "banlist.banMaskFormAria"
+msgid "ban mask form"
+msgstr "forme du masque de ban"
+
+#: src/BanlistModal.tsx
+msgctxt "banlist.addBan"
+msgid "Add ban"
+msgstr "Bannir"
+
+#. {list} is one of listModes.inside
+#: src/BanlistModal.tsx
+#, python-brace-format
+msgctxt "banlist.loading"
+msgid "Loading {list}…"
+msgstr "Chargement de la liste : {list}…"
+
+#. {list} is one of listModes.inside
+#: src/BanlistModal.tsx
+#, python-brace-format
+msgctxt "banlist.noSet"
+msgid "no {list} set on {channel}"
+msgstr "{channel} : liste vide ({list})"
+
+#: src/BanlistModal.tsx
+#, python-brace-format
+msgctxt "banlist.set"
+msgid "set by {nick}"
+msgstr "mis par {nick}"
+
+#: src/BanlistModal.tsx
+#, python-brace-format
+msgctxt "banlist.removeBanAria"
+msgid "remove ban {mask}"
+msgstr "retirer le ban {mask}"
+
+#: src/BanlistModal.tsx
+msgctxt "banlist.refresh"
+msgid "Refresh"
+msgstr "Actualiser"
+
+#: src/ModeModal.tsx
+#, python-brace-format
+msgctxt "mode.valueAria"
+msgid "{mode} value"
+msgstr "valeur de {mode}"
+
+#: src/ModeModal.tsx
+msgctxt "mode.newValuePlaceholder"
+msgid "new value"
+msgstr "nouvelle valeur"
+
+#: src/ModeModal.tsx
+msgctxt "mode.set"
+msgid "Set"
+msgstr "Définir"
+
+#: src/ModeModal.tsx
+msgctxt "mode.remove"
+msgid "Remove"
+msgstr "Retirer"
+
+#: src/ModeModal.tsx
+#, python-brace-format
+msgctxt "mode.channelModes"
+msgid "Channel modes: {channel}"
+msgstr "Modes du canal : {channel}"
+
+#: src/ModeModal.tsx
+msgctxt "mode.readOnly"
+msgid "(read-only)"
+msgstr "(lecture seule)"
+
+#: src/ModeModal.tsx
+msgctxt "mode.closeModesAria"
+msgid "close modes"
+msgstr "fermer les modes"
+
+#: src/ModeModal.tsx
+msgctxt "mode.modesUnknownNot"
+msgid "modes unknown — not in this channel"
+msgstr "modes inconnus : vous n'êtes pas dans le canal"
+
+#. what was tried, before the reason of a failure: {mode} is "+m" or "-m"
+#: src/ModeModal.tsx
+#, python-brace-format
+msgctxt "mode.change"
+msgid "Mode {mode}"
+msgstr ""
+
+#: src/UmodeModal.tsx
+#, python-brace-format
+msgctxt "umode.userModes"
+msgid "User modes: {network}"
+msgstr "Modes utilisateur : {network}"
+
+#: src/UmodeModal.tsx
+msgctxt "umode.closeUserModesAria"
+msgid "close user modes"
+msgstr "fermer les modes utilisateur"
+
+#: src/UmodeModal.tsx
+msgctxt "umode.serverSet"
+msgid "server-set"
+msgstr "mis par le serveur"
+
+#. as mode.change, for a mode of the user
+#: src/UmodeModal.tsx
+#, python-brace-format
+msgctxt "umode.change"
+msgid "User mode {mode}"
+msgstr ""
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.B"
+msgid "hide bans"
+msgstr "bans masqués"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.BDesc"
+msgid "Hides the channel ban list and ban changes from users who are not channel operators."
+msgstr "Cache la liste des bans du canal et ses changements à ceux qui ne sont pas opérateurs du canal."
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.c"
+msgid "no colors"
+msgstr "pas de couleurs"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.cDesc"
+msgid "Blocks all messages containing colors sent to the channel."
+msgstr "Empêche d'envoyer au canal des messages avec les couleurs"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.C"
+msgid "no CTCP"
+msgstr "pas de CTCP"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.CDesc"
+msgid "Blocks all CTCPs sent to the channel."
+msgstr "Empêche d'envoyer des CTCP au canal"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.d"
+msgid "no nick change"
+msgstr "pas de changement de pseudo"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.dDesc"
+msgid "Only channel operators and voices can change nick while in channel."
+msgstr "Empêche de changer nick à qui n'est pas opérateur du canal"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.i"
+msgid "invite only"
+msgstr "sur invitation"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.iDesc"
+msgid "Sets the channel invite only."
+msgstr "Permet d'entrer dans le canal seulement par invitation"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.j"
+msgid "identified only"
+msgstr "identifiés seulement"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.jDesc"
+msgid "Only users identified to a registered nick can join the channel."
+msgstr "Permet que seulement les usagers identifiés aux nicks enregistrés entrent dans le canal."
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.k"
+msgid "key"
+msgstr "mot de passe"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.kDesc"
+msgid "Sets a key to the channel."
+msgstr "Permet d'entrer dans le canal seulement par mot de passe"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.l"
+msgid "limit"
+msgstr "limite"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.lDesc"
+msgid "Sets the maximum number of users allowed in the channel."
+msgstr "Configure une limite maximale d'usagers pour le canal"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.m"
+msgid "moderated"
+msgstr "modéré"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.mDesc"
+msgid "Sets channel moderation; only operators, half-operators and voices can talk."
+msgstr "Rend le canal modéré: seulement les +o, les +h et les +v peuvent parler"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.M"
+msgid "moderated (reg'd)"
+msgstr "modéré (enregistrés)"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.MDesc"
+msgid "Sets channel moderation; only users with a registered nick can talk."
+msgstr "Rend le canal modéré: seulement le nicks enregistrés avec NickServ peuvent parler"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.n"
+msgid "no external"
+msgstr "rien de l'extérieur"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.nDesc"
+msgid "Blocks all outside messages to channel."
+msgstr "Empêche d'envoyer au canal des messages de l'extérieur"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.O"
+msgid "opers only"
+msgstr "opers seulement"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.ODesc"
+msgid "(IRCop Only) Only IRC Operators can join the channel."
+msgstr "(IRCop Only) Permet d'entrer seulement aux IRCops"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.p"
+msgid "private"
+msgstr "privé"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.pDesc"
+msgid "Channel is private (does not show in /WHOIS, topic is hidden in /LIST )."
+msgstr "Rend le canal privé (ne résulte pas dans le /whois )"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.r"
+msgid "registered"
+msgstr "enregistré"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.rDesc"
+msgid "(Services Only) Channel is registered with ChanServ."
+msgstr "(Services Only) Marque un canal enregistré avec ChanServ"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.R"
+msgid "reg'd only"
+msgstr "enregistrés seulement"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.RDesc"
+msgid "Only users with registered nicks can join the channel."
+msgstr "Permet d'entrer seulement aux nicks enregistrés"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.s"
+msgid "secret"
+msgstr "secret"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.sDesc"
+msgid "Channel is secret (does not show in /WHOIS or /LIST )."
+msgstr "Rend le canal sécret (ne résulte pas dans le /list )"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.S"
+msgid "SSL only"
+msgstr "SSL seulement"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.SDesc"
+msgid "Only SSL client can join the channel."
+msgstr "Seulement les usagers connectés par SSL peuvent entrer dans le canal"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.t"
+msgid "topic lock"
+msgstr "topic verrouillé"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.tDesc"
+msgid "Only channel operators can change the topic."
+msgstr "Permet de changer le topic seulement aux opérateurs"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.u"
+msgid "no part/quit"
+msgstr "pas de part/quit"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.uDesc"
+msgid "Blocks PART/QUIT messages sent to the channel."
+msgstr "Ne montre pas les messages de QUIT ou PART"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.U"
+msgid "allow unreg'd"
+msgstr "non enregistrés admis"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.UDesc"
+msgid "Allow users without a registered nick on .US and .EU robins to join the channel."
+msgstr "Permet qu'aussi les usagers non-italiens pas identifiés aux nicks entrent dans le canal"
+
+#: src/lib/channelModes.ts
+#, python-brace-format
+msgctxt "channelMode.mode"
+msgid "mode +{letter}"
+msgstr "mode +{letter}"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.channelModeNo"
+msgid "channel mode (no description available)"
+msgstr "mode de canal (pas de description)"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.q"
+msgid "founder"
+msgstr "fondateur"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.a"
+msgid "admin"
+msgstr "admin"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.o"
+msgid "ops"
+msgstr "ops"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.h"
+msgid "halfop"
+msgstr "halfops"
+
+#: src/lib/channelModes.ts
+msgctxt "channelMode.v"
+msgid "voice"
+msgstr "voices"
+
+#. {modes} are names such as "ops and halfop"
+#: src/lib/channelModes.ts
+#, python-brace-format
+msgctxt "channelMode.deliveredOnly"
+msgid "delivered to {modes} only"
+msgstr "n'arrive qu'aux {modes}"
+
+msgctxt "kickban.userHost"
+msgid "user@host"
+msgstr "user@host"
+
+msgctxt "kickban.host"
+msgid "host"
+msgstr "hôte"
+
+#: src/lib/kickban.ts
+#, python-brace-format
+msgctxt "kickban.unknownBanNot"
+msgid "{command}: {what} unknown for {nick} — ban not set (run /whois {nick} first)"
+msgstr "{command} : {what} inconnu pour {nick}, ban non posé (faites d'abord /whois {nick})"
+
+#: src/lib/kickban.ts
+#, python-brace-format
+msgctxt "kickban.kickingAnyway"
+msgid "{command}: {what} unknown for {nick} — ban not set (run /whois {nick} first); kicking anyway"
+msgstr "{command} : {what} inconnu pour {nick}, ban non posé (faites d'abord /whois {nick}) ; le kick part quand même"
+
+#: src/lib/kickban.ts
+#, python-brace-format
+msgctxt "kickban.banFailed"
+msgid "{command}: ban failed — {reason}"
+msgstr "{command} : échec du ban : {reason}"
+
+#: src/lib/kickban.ts
+#, python-brace-format
+msgctxt "kickban.kickFailed"
+msgid "{command}: kick failed — {reason}"
+msgstr "{command} : échec du kick : {reason}"
+
+#: src/lib/listModes.ts
+msgctxt "listModes.b"
+msgid "Bans"
+msgstr "Bans"
+
+#: src/lib/listModes.ts
+msgctxt "listModes.e"
+msgid "Exempts"
+msgstr "Exceptions"
+
+#: src/lib/listModes.ts
+msgctxt "listModes.I"
+msgid "Invites"
+msgstr "Invitations"
+
+#: src/lib/listModes.ts
+msgctxt "listModes.R"
+msgid "Reops"
+msgstr "Reops"
+
+#: src/lib/listModes.ts
+msgctxt "listModes.z"
+msgid "Restricted"
+msgstr "Restreints"
+
+#: src/lib/listModes.ts
+msgctxt "listModes.q"
+msgid "Quiets"
+msgstr "Quiets"
+
+#. the same names, inside a sentence: banlist.loading and banlist.noSet
+#: src/lib/listModes.ts
+msgctxt "listModes.inside.b"
+msgid "bans"
+msgstr "bans"
+
+#: src/lib/listModes.ts
+msgctxt "listModes.inside.e"
+msgid "exempts"
+msgstr "exceptions"
+
+#: src/lib/listModes.ts
+msgctxt "listModes.inside.I"
+msgid "invites"
+msgstr "invitations"
+
+#: src/lib/listModes.ts
+msgctxt "listModes.inside.R"
+msgid "reops"
+msgstr "reops"
+
+#: src/lib/listModes.ts
+msgctxt "listModes.inside.z"
+msgid "restricted"
+msgstr "restreints"
+
+#: src/lib/listModes.ts
+msgctxt "listModes.inside.q"
+msgid "quiets"
+msgstr "quiets"
+
+#. the title of the window: {list} is one of the names above, "Bans"
+#: src/lib/listModes.ts
+#, python-brace-format
+msgctxt "listModes.title"
+msgid "{list}: {channel}"
+msgstr ""
+
+#: src/lib/opsMenu.ts
+msgctxt "opsMenu.banNick"
+msgid "Ban nick"
+msgstr "Bannir le pseudo"
+
+#: src/lib/opsMenu.ts
+msgctxt "opsMenu.banHost"
+msgid "Ban host"
+msgstr "Bannir l'hôte"
+
+#: src/lib/opsMenu.ts
+msgctxt "opsMenu.kickban"
+msgid "Kickban"
+msgstr "Kickban"
+
+#. a verb of the menu, or a mode that was tried, that did not work
+#: src/lib/opsMenu.ts
+#, python-brace-format
+msgctxt "opsMenu.failed"
+msgid "{command}: {reason}"
+msgstr ""
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.i"
+msgid "invisible"
+msgstr "invisible"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.iDesc"
+msgid "hidden from WHO / global nick lists"
+msgstr "Invisible aux usagers qui employent la commande /names ou /who"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.w"
+msgid "wallops"
+msgstr "wallops"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.wDesc"
+msgid "receive network WALLOPS broadcasts"
+msgstr "Permet la vision des messages WALLOPS"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.s"
+msgid "server notices"
+msgstr "avis du serveur"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.sDesc"
+msgid "receive server notice broadcasts"
+msgstr "Permet la vision des messages du serveur (par exemple les Kills)"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.x"
+msgid "masked host"
+msgstr "hôte masqué"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.xDesc"
+msgid "cloak your hostname from other users"
+msgstr "Encrypte partie de l'host ou de l'adresse IP"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.R"
+msgid "reg'd only"
+msgstr "enregistrés seulement"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.RDesc"
+msgid "only registered nicks may /msg you"
+msgstr "Accepte query seulement par nicks enregistrés et identifiés avec NickServ"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.b"
+msgid "chatops"
+msgstr "chatops"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.bDesc"
+msgid "IRCop: receive CHATOPS messages"
+msgstr "(IRCop Only) Permet la vision des messages CHATOPS"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.c"
+msgid "client notices"
+msgstr "avis sur les clients"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.cDesc"
+msgid "IRCop: server connect/disconnect notices"
+msgstr "(IRCop Only) Visualise les connexions/déconnexions des clients"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.d"
+msgid "debug notices"
+msgstr "avis de débogage"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.dDesc"
+msgid "IRCop: receive DEBUG messages"
+msgstr "(IRCop Only) Permet la vision des messages de Debug"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.e"
+msgid "invalid DCC"
+msgstr "avis de DCC non valides"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.eDesc"
+msgid "IRCop: receive invalid-DCC notices"
+msgstr "(IRCop Only) Permet la vision des messages de DCC pas valides"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.f"
+msgid "flood notices"
+msgstr "avis de flood"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.fDesc"
+msgid "IRCop: receive FLOOD messages"
+msgstr "(IRCop Only) Permet la vision des messages de Flood"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.g"
+msgid "globops"
+msgstr "globops"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.gDesc"
+msgid "IRCop: receive GLOBOPS messages"
+msgstr "(IRCop Only) Permet la vision des messages GLOBOPS"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.k"
+msgid "kill notices"
+msgstr "avis de kill"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.kDesc"
+msgid "IRCop: receive KILL (non-U:Line)"
+msgstr "(IRCop Only) Permet la vision des messages de Kill par clients non U:Lined"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.K"
+msgid "U:Line kills"
+msgstr "kills U:Line"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.KDesc"
+msgid "IRCop: receive KILL (U:Lined)"
+msgstr "(IRCop Only) Permet la vision des messages de Kill par clients U:Lined"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.m"
+msgid "spam notices"
+msgstr "avis de spam"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.mDesc"
+msgid "IRCop: receive SPAM messages"
+msgstr "(IRCop Only) Permet la vision des messages de Spam"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.n"
+msgid "routing notices"
+msgstr "avis de routage"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.nDesc"
+msgid "IRCop: receive ROUTING messages"
+msgstr "(IRCop Only) Permet la vision des messages de Routing"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.y"
+msgid "command notices"
+msgstr "avis sur les commandes"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.yDesc"
+msgid "IRCop: notify on /ADMIN /LINKS /WHOIS …"
+msgstr "(IRCop Only) Visualise la notification du whois e des commandes comme ADMIN, INFO, etc."
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.F"
+msgid "flood immune"
+msgstr "sans limite de flood"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.FDesc"
+msgid "IRCop: immune from flood limits"
+msgstr "(IRCop Only) Exempte un nick des limitations de Flood"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.I"
+msgid "hide idle"
+msgstr "inactivité cachée"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.IDesc"
+msgid "IRCop: hide idle time in WHOIS"
+msgstr "(IRCop Only) Permet de cacher le temps d'inactivité dans le WHOIS"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.j"
+msgid "java user"
+msgstr "utilisateur Java"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.jDesc"
+msgid "chatting from the web via Java"
+msgstr "Marque un client Java"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.S"
+msgid "SSL"
+msgstr "SSL"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.SDesc"
+msgid "connected to the server via SSL"
+msgstr "Marque un client connexe par SSL (Secure Sockets Layer)"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.o"
+msgid "operator"
+msgstr "opérateur"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.oDesc"
+msgid "IRC operator (server-granted)"
+msgstr "(IRCop Only) Marque un IRC Operator global"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.O"
+msgid "local op"
+msgstr "oper local"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.ODesc"
+msgid "local IRC operator (server-granted)"
+msgstr "(IRCop Only) Marque un IRC Operator local"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.r"
+msgid "registered"
+msgstr "enregistré"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.rDesc"
+msgid "identified to NickServ (services-set)"
+msgstr "(Services Only) Marque un nick enregistré et identifié avec NickServ"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.a"
+msgid "services admin"
+msgstr "services admin"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.aDesc"
+msgid "services administrator (services-set)"
+msgstr "(Services Only) Marque un Services Administrator"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.A"
+msgid "server admin"
+msgstr "server admin"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.ADesc"
+msgid "server administrator (server-set)"
+msgstr "(IRCop Only) Marque un Server Administrator"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.h"
+msgid "help operator"
+msgstr "help operator"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.hDesc"
+msgid "services: Help Operator"
+msgstr "(Services Only) Marque un Help Operator"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.z"
+msgid "services agent"
+msgstr "services agent"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.zDesc"
+msgid "services: Services Agent"
+msgstr "(Services Only) Marque un Services Agent"
+
+#: src/lib/umodeModes.ts
+#, python-brace-format
+msgctxt "userMode.mode"
+msgid "mode +{letter}"
+msgstr "mode +{letter}"
+
+#: src/lib/umodeModes.ts
+msgctxt "userMode.userModeNo"
+msgid "user mode (no description available)"
+msgstr "mode utilisateur (pas de description)"
 
 #. In the settings, before the menu with the languages.
 #: src/SettingsDrawer.tsx

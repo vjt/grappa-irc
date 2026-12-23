@@ -1,5 +1,6 @@
 import { type BanMaskForm, buildBanMask, type UserhostParts } from "./banMask";
 import { friendlyError } from "./friendlyError";
+import { t } from "./i18n";
 import { pushChannelBan, pushChannelKick, resolveUserhost } from "./socket";
 
 // issue 2346 — the host-mask ban and the kickban, lifted out of `/kb` (#386)
@@ -46,10 +47,8 @@ async function banByForm(
 
 // Names the component the form needed, so the operator knows what /whois
 // would fill in. Only the host and user_host forms can miss.
-function partsUnknown(label: string, nick: string, form: BanMaskForm): string {
-  const what = form === "user_host" ? "user@host" : "host";
-  return `${label}: ${what} unknown for ${nick} — ban not set (run /whois ${nick} first)`;
-}
+const missing = (form: BanMaskForm): string =>
+  t(form === "user_host" ? "kickban.userHost" : "kickban.host");
 
 export type BanHostParams = {
   networkId: number;
@@ -66,9 +65,13 @@ export async function banHost(p: BanHostParams): Promise<string | null> {
     case "banned":
       return null;
     case "parts_unknown":
-      return partsUnknown(p.label, p.nick, "host");
+      return t("kickban.unknownBanNot", {
+        command: p.label,
+        what: missing("host"),
+        nick: p.nick,
+      });
     case "failed":
-      return `${p.label}: ban failed — ${friendlyError(outcome.e)}`;
+      return t("kickban.banFailed", { command: p.label, reason: friendlyError(outcome.e) });
   }
 }
 
@@ -98,13 +101,20 @@ export async function kickban(p: KickbanParams): Promise<string | null> {
   const outcome = await banByForm(p.networkId, p.channel, p.nick, p.form, null);
   let banError: string | null = null;
   if (outcome.kind === "parts_unknown")
-    banError = `${partsUnknown(p.label, p.nick, p.form)}; kicking anyway`;
-  if (outcome.kind === "failed") banError = `${p.label}: ban failed — ${friendlyError(outcome.e)}`;
+    banError = t("kickban.kickingAnyway", {
+      command: p.label,
+      what: missing(p.form),
+      nick: p.nick,
+    });
+  if (outcome.kind === "failed")
+    banError = t("kickban.banFailed", { command: p.label, reason: friendlyError(outcome.e) });
 
   try {
     await pushChannelKick(p.networkId, p.channel, p.nick, p.reason);
   } catch (kickErr) {
-    return banError ?? `${p.label}: kick failed — ${friendlyError(kickErr)}`;
+    return (
+      banError ?? t("kickban.kickFailed", { command: p.label, reason: friendlyError(kickErr) })
+    );
   }
   return banError;
 }

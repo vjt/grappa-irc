@@ -8,8 +8,9 @@ import { ownHoldsChannelEditorSigil } from "./lib/channelEditPerm";
 import { canonicalChannel, channelKey } from "./lib/channelKey";
 import { formatDateTime } from "./lib/dateFormat";
 import { friendlyError } from "./lib/friendlyError";
+import { rich, t } from "./lib/i18n";
 import { isupportForNetwork } from "./lib/isupport";
-import { listModeLabel, listModeTitle } from "./lib/listModes";
+import { listModeInside, listModeLabel, listModeTitle } from "./lib/listModes";
 import { networks } from "./lib/networks";
 import { createOverlayLock } from "./lib/overlayScrollLock";
 import {
@@ -76,8 +77,8 @@ const BanlistModal: Component = () => {
   const [editError, setEditError] = createSignal<string | null>(null);
 
   const networkId = (): number | undefined => {
-    const t = target();
-    return t ? networks()?.find((n) => n.slug === t.networkSlug)?.id : undefined;
+    const shown = target();
+    return shown ? networks()?.find((n) => n.slug === shown.networkSlug)?.id : undefined;
   };
 
   // Rows for THIS modal's channel AND mode. The #376 store holds one bundle
@@ -87,12 +88,12 @@ const BanlistModal: Component = () => {
   // after switching b→e the ban bundle is still the newest one in the store,
   // and rendering it under an "Exempts" heading would be a lie.
   const bundle = () => {
-    const t = target();
-    if (!t) return undefined;
-    const b = banlistCardBySlug()[t.networkSlug];
+    const shown = target();
+    if (!shown) return undefined;
+    const b = banlistCardBySlug()[shown.networkSlug];
     if (!b) return undefined;
-    if (b.mode !== t.mode) return undefined;
-    return canonicalChannel(b.channel) === canonicalChannel(t.channel) ? b : undefined;
+    if (b.mode !== shown.mode) return undefined;
+    return canonicalChannel(b.channel) === canonicalChannel(shown.channel) ? b : undefined;
   };
 
   // #1251 — the letters this NETWORK can be asked for, straight from 005 (the
@@ -109,18 +110,22 @@ const BanlistModal: Component = () => {
   const editable = (): boolean => (target()?.mode ?? "b") === "b";
 
   const switchMode = (mode: string): void => {
-    const t = target();
+    const shown = target();
     const id = networkId();
-    if (!t || id === undefined || t.mode === mode) return;
-    openBanlistModal(t.networkSlug, t.channel, mode);
+    if (!shown || id === undefined || shown.mode === mode) return;
+    openBanlistModal(shown.networkSlug, shown.channel, mode);
   };
 
   // Op-gate HINT only (never a hard block, vjt decision #2).
   const canEdit = (): boolean => {
-    const t = target();
+    const shown = target();
     const id = networkId();
-    if (!t || id === undefined) return false;
-    return ownHoldsChannelEditorSigil(t.networkSlug, channelKey(t.networkSlug, t.channel), id);
+    if (!shown || id === undefined) return false;
+    return ownHoldsChannelEditorSigil(
+      shown.networkSlug,
+      channelKey(shown.networkSlug, shown.channel),
+      id,
+    );
   };
 
   // Ask for the list on screen. The rows arrive as a bundle; a refusal arrives
@@ -135,11 +140,11 @@ const BanlistModal: Component = () => {
   const refresh = (): void => {
     const query = ++latest;
     setRefused(null);
-    const t = target();
+    const shown = target();
     const id = networkId();
-    if (!t || id === undefined) return;
+    if (!shown || id === undefined) return;
     const had = bundle();
-    pushChannelBanlist(id, t.channel, t.mode).catch((error: unknown) => {
+    pushChannelBanlist(id, shown.channel, shown.mode).catch((error: unknown) => {
       if (query === latest) setRefused({ error, had });
     });
   };
@@ -151,7 +156,7 @@ const BanlistModal: Component = () => {
     if (r === null) return null;
     const rows = bundle();
     if (r.error instanceof NoReply && rows !== undefined && rows !== r.had) return null;
-    return `couldn't load the list: ${friendlyError(r.error)}`;
+    return t("banlist.couldntLoadList", { reason: friendlyError(r.error) });
   };
 
   // Every new target, a reopening on the same list included, starts clean and
@@ -165,12 +170,12 @@ const BanlistModal: Component = () => {
 
   const onAdd = async (): Promise<void> => {
     setEditError(null);
-    const t = target();
+    const shown = target();
     const id = networkId();
-    if (!t || id === undefined) return;
+    if (!shown || id === undefined) return;
     const raw = maskInput().trim();
     if (raw === "") {
-      setEditError("enter a nick or a mask");
+      setEditError(t("banlist.enterNickMask"));
       return;
     }
 
@@ -188,12 +193,12 @@ const BanlistModal: Component = () => {
       try {
         uh = await resolveUserhost(id, raw);
       } catch (e) {
-        setEditError(`couldn't look up ${raw}: ${friendlyError(e)}`);
+        setEditError(t("banlist.couldntLookUp", { nick: raw, reason: friendlyError(e) }));
         return;
       }
       mask = uh ? buildBanMask(form(), { nick: raw, user: uh.user, host: uh.host }) : null;
       if (mask === null) {
-        setEditError(`host unknown for ${raw} — run /whois ${raw} first`);
+        setEditError(t("banlist.hostUnknownRun", { nick: raw }));
         return;
       }
     }
@@ -201,29 +206,29 @@ const BanlistModal: Component = () => {
     // Narrow away the `nick`-form builder's `string | null` (never null for a
     // present nick, but tsc can't prove it) before the push.
     if (mask === null) {
-      setEditError("couldn't build a ban mask");
+      setEditError(t("banlist.couldntBuildBan"));
       return;
     }
 
     try {
-      await pushChannelBan(id, t.channel, mask);
+      await pushChannelBan(id, shown.channel, mask);
       setMaskInput("");
       refresh();
     } catch (e) {
-      setEditError(`ban failed: ${friendlyError(e)}`);
+      setEditError(t("banlist.banFailed", { reason: friendlyError(e) }));
     }
   };
 
   const onRemove = async (mask: string): Promise<void> => {
     setEditError(null);
-    const t = target();
+    const shown = target();
     const id = networkId();
-    if (!t || id === undefined) return;
+    if (!shown || id === undefined) return;
     try {
-      await pushChannelUnban(id, t.channel, mask);
+      await pushChannelUnban(id, shown.channel, mask);
       refresh();
     } catch (e) {
-      setEditError(`unban failed: ${friendlyError(e)}`);
+      setEditError(t("banlist.unbanFailed", { reason: friendlyError(e) }));
     }
   };
 
@@ -237,7 +242,7 @@ const BanlistModal: Component = () => {
 
   return (
     <Show when={target()}>
-      {(t) => (
+      {(shown) => (
         // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop close-on-outside; Esc via the shared overlay stack
         // biome-ignore lint/a11y/noStaticElementInteractions: backdrop is non-interactive scrim
         <div
@@ -257,15 +262,15 @@ const BanlistModal: Component = () => {
           >
             <header class="banlist-modal-header">
               <h2 id="banlist-modal-title">
-                {listModeTitle(t().mode, t().channel)}
+                {listModeTitle(shown().mode, shown().channel)}
                 <Show when={!canEdit()}>
-                  <span class="banlist-modal-hint"> (not opped — the server decides)</span>
+                  <span class="banlist-modal-hint"> {t("banlist.notOppedServer")}</span>
                 </Show>
               </h2>
               <button
                 type="button"
                 class="modal-chrome-button banlist-modal-close"
-                aria-label="close ban list"
+                aria-label={t("banlist.closeBanListAria")}
                 onClick={closeBanlistModal}
               >
                 ×
@@ -291,8 +296,8 @@ const BanlistModal: Component = () => {
                       <button
                         type="button"
                         class="banlist-modal-mode-btn"
-                        classList={{ "banlist-modal-mode-active": mode === t().mode }}
-                        aria-pressed={mode === t().mode}
+                        classList={{ "banlist-modal-mode-active": mode === shown().mode }}
+                        aria-pressed={mode === shown().mode}
                         data-testid={`banlist-mode-${mode}`}
                         onClick={() => switchMode(mode)}
                       >
@@ -305,10 +310,9 @@ const BanlistModal: Component = () => {
 
               <Show when={!editable()}>
                 <p class="banlist-modal-readonly muted" data-testid="banlist-modal-readonly">
-                  read-only here — set with{" "}
-                  <code>
-                    /mode {t().channel} +{t().mode} &lt;mask&gt;
-                  </code>
+                  {rich("banlist.readOnlyHere", {
+                    command: <code>{`/mode ${shown().channel} +${shown().mode} <mask>`}</code>,
+                  })}
                 </p>
               </Show>
 
@@ -319,8 +323,8 @@ const BanlistModal: Component = () => {
                     type="text"
                     class="banlist-modal-add-input"
                     data-testid="banlist-add-input"
-                    aria-label="nick or mask to ban"
-                    placeholder="nick or mask"
+                    aria-label={t("banlist.nickMaskBanAria")}
+                    placeholder={t("banlist.nickMaskPlaceholder")}
                     value={maskInput()}
                     onInput={(e) => setMaskInput(e.currentTarget.value)}
                     onKeyDown={(e) => {
@@ -330,7 +334,7 @@ const BanlistModal: Component = () => {
                   <select
                     class="banlist-modal-add-form"
                     data-testid="banlist-add-form"
-                    aria-label="ban mask form"
+                    aria-label={t("banlist.banMaskFormAria")}
                     value={form()}
                     onChange={(e) => setForm(e.currentTarget.value as BanMaskForm)}
                   >
@@ -342,7 +346,7 @@ const BanlistModal: Component = () => {
                     data-testid="banlist-add-btn"
                     onClick={() => void onAdd()}
                   >
-                    Add ban
+                    {t("banlist.addBan")}
                   </button>
                 </div>
               </Show>
@@ -352,7 +356,7 @@ const BanlistModal: Component = () => {
                 fallback={
                   <Show when={listError() === null}>
                     <p class="banlist-modal-empty muted">
-                      Loading {listModeLabel(t().mode).toLowerCase()}…
+                      {t("banlist.loading", { list: listModeInside(shown().mode) })}
                     </p>
                   </Show>
                 }
@@ -362,7 +366,10 @@ const BanlistModal: Component = () => {
                     when={b().entries.length > 0}
                     fallback={
                       <p class="banlist-modal-empty muted">
-                        no {listModeLabel(t().mode).toLowerCase()} set on {t().channel}
+                        {t("banlist.noSet", {
+                          list: listModeInside(shown().mode),
+                          channel: shown().channel,
+                        })}
                       </p>
                     }
                   >
@@ -372,7 +379,9 @@ const BanlistModal: Component = () => {
                           <li class="banlist-modal-row">
                             <span class="banlist-modal-mask">{entry.mask}</span>
                             <Show when={entry.setter}>
-                              <span class="banlist-modal-setter muted">set by {entry.setter}</span>
+                              <span class="banlist-modal-setter muted">
+                                {t("banlist.set", { nick: entry.setter ?? "" })}
+                              </span>
                             </Show>
                             <Show when={formatBanSetAt(entry.set_ts)}>
                               {(time) => <span class="banlist-modal-time muted">{time()}</span>}
@@ -383,7 +392,7 @@ const BanlistModal: Component = () => {
                                 class="banlist-modal-remove"
                                 classList={{ "banlist-modal-deemph": !canEdit() }}
                                 data-testid="banlist-remove-btn"
-                                aria-label={`remove ban ${entry.mask}`}
+                                aria-label={t("banlist.removeBanAria", { mask: entry.mask })}
                                 onClick={() => void onRemove(entry.mask)}
                               >
                                 ×
@@ -405,7 +414,7 @@ const BanlistModal: Component = () => {
                 data-testid="banlist-refresh"
                 onClick={refresh}
               >
-                Refresh
+                {t("banlist.refresh")}
               </button>
             </footer>
           </div>

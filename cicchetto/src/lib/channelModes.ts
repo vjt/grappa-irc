@@ -1,4 +1,4 @@
-import { formatList } from "./i18n";
+import { formatList, t } from "./i18n";
 import type { IsupportEntry } from "./isupport";
 
 // #216 — static channel-mode description table + the ISUPPORT→display
@@ -57,71 +57,26 @@ const MODE_DESCRIPTIONS: Record<string, ModeInfo> = {
   // withheld from non-privileged users (bahamut src/channel.c:1559) and
   // MODE +b/-b are routed to channel operators only (src/channel.c:3609,
   // 3634). Every OTHER entry below is verbatim from the helpfile.
-  B: {
-    label: "hide bans",
-    desc: "Hides the channel ban list and ban changes from users who are not channel operators.",
-  },
-  c: {
-    label: "no colors",
-    desc: "Blocks all messages containing colors sent to the channel.",
-  },
-  C: { label: "no CTCP", desc: "Blocks all CTCPs sent to the channel." },
-  d: {
-    label: "no nick change",
-    desc: "Only channel operators and voices can change nick while in channel.",
-  },
-  i: { label: "invite only", desc: "Sets the channel invite only." },
-  j: {
-    label: "identified only",
-    desc: "Only users identified to a registered nick can join the channel.",
-  },
-  k: { label: "key", desc: "Sets a key to the channel." },
-  l: {
-    label: "limit",
-    desc: "Sets the maximum number of users allowed in the channel.",
-  },
-  m: {
-    label: "moderated",
-    desc: "Sets channel moderation; only operators, half-operators and voices can talk.",
-  },
-  M: {
-    label: "moderated (reg'd)",
-    desc: "Sets channel moderation; only users with a registered nick can talk.",
-  },
-  n: { label: "no external", desc: "Blocks all outside messages to channel." },
-  O: {
-    label: "opers only",
-    desc: "(IRCop Only) Only IRC Operators can join the channel.",
-  },
-  p: {
-    label: "private",
-    desc: "Channel is private (does not show in /WHOIS, topic is hidden in /LIST ).",
-  },
-  r: {
-    label: "registered",
-    desc: "(Services Only) Channel is registered with ChanServ.",
-  },
-  R: {
-    label: "reg'd only",
-    desc: "Only users with registered nicks can join the channel.",
-  },
-  s: {
-    label: "secret",
-    desc: "Channel is secret (does not show in /WHOIS or /LIST ).",
-  },
-  S: { label: "SSL only", desc: "Only SSL client can join the channel." },
-  t: {
-    label: "topic lock",
-    desc: "Only channel operators can change the topic.",
-  },
-  u: {
-    label: "no part/quit",
-    desc: "Blocks PART/QUIT messages sent to the channel.",
-  },
-  U: {
-    label: "allow unreg'd",
-    desc: "Allow users without a registered nick on .US and .EU robins to join the channel.",
-  },
+  B: { label: t("channelMode.B"), desc: t("channelMode.BDesc") },
+  c: { label: t("channelMode.c"), desc: t("channelMode.cDesc") },
+  C: { label: t("channelMode.C"), desc: t("channelMode.CDesc") },
+  d: { label: t("channelMode.d"), desc: t("channelMode.dDesc") },
+  i: { label: t("channelMode.i"), desc: t("channelMode.iDesc") },
+  j: { label: t("channelMode.j"), desc: t("channelMode.jDesc") },
+  k: { label: t("channelMode.k"), desc: t("channelMode.kDesc") },
+  l: { label: t("channelMode.l"), desc: t("channelMode.lDesc") },
+  m: { label: t("channelMode.m"), desc: t("channelMode.mDesc") },
+  M: { label: t("channelMode.M"), desc: t("channelMode.MDesc") },
+  n: { label: t("channelMode.n"), desc: t("channelMode.nDesc") },
+  O: { label: t("channelMode.O"), desc: t("channelMode.ODesc") },
+  p: { label: t("channelMode.p"), desc: t("channelMode.pDesc") },
+  r: { label: t("channelMode.r"), desc: t("channelMode.rDesc") },
+  R: { label: t("channelMode.R"), desc: t("channelMode.RDesc") },
+  s: { label: t("channelMode.s"), desc: t("channelMode.sDesc") },
+  S: { label: t("channelMode.S"), desc: t("channelMode.SDesc") },
+  t: { label: t("channelMode.t"), desc: t("channelMode.tDesc") },
+  u: { label: t("channelMode.u"), desc: t("channelMode.uDesc") },
+  U: { label: t("channelMode.U"), desc: t("channelMode.UDesc") },
 };
 
 /**
@@ -133,8 +88,8 @@ const MODE_DESCRIPTIONS: Record<string, ModeInfo> = {
 export function modeDescription(letter: string): ModeInfo {
   return (
     MODE_DESCRIPTIONS[letter] ?? {
-      label: `mode +${letter}`,
-      desc: "channel mode (no description available)",
+      label: t("channelMode.mode", { letter }),
+      desc: t("channelMode.channelModeNo"),
     }
   );
 }
@@ -209,11 +164,11 @@ export function sanitizeModeParam(value: string): string | null {
 // PREFIX map — hardcoding `~&@%+` anywhere is the exact duplication of the
 // 005 this issue exists to delete.
 const MEMBERSHIP_MODE_NAMES: Record<string, string> = {
-  q: "founder",
-  a: "admin",
-  o: "ops",
-  h: "halfop",
-  v: "voice",
+  q: t("channelMode.q"),
+  a: t("channelMode.a"),
+  o: t("channelMode.o"),
+  h: t("channelMode.h"),
+  v: t("channelMode.v"),
 };
 
 /**
@@ -229,7 +184,7 @@ const MEMBERSHIP_MODE_NAMES: Record<string, string> = {
 export function membershipLevelName(sigil: string, prefix: Record<string, string>): string {
   const letter = Object.keys(prefix).find((l) => prefix[l] === sigil);
   if (letter === undefined) return sigil;
-  return MEMBERSHIP_MODE_NAMES[letter] ?? `mode +${letter}`;
+  return MEMBERSHIP_MODE_NAMES[letter] ?? t("channelMode.mode", { letter });
 }
 
 /**
@@ -247,7 +202,7 @@ export function membershipLevelName(sigil: string, prefix: Record<string, string
  */
 export function statusmsgDescription(run: string, prefix: Record<string, string>): string {
   const names = [...run].map((sigil) => membershipLevelName(sigil, prefix));
-  return `delivered to ${formatList(names)} only`;
+  return t("channelMode.deliveredOnly", { modes: formatList(names) });
 }
 
 /**

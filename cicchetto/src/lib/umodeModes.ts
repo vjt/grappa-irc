@@ -20,6 +20,8 @@
 // the umode twin of #216's param-modes-read-only decision). Toggling a
 // settable umode pushes the same `umode` WS verb `/umode +x` uses.
 
+import { t } from "./i18n";
+
 export type UmodeInfo = { label: string; desc: string; settable: boolean };
 
 // The bahamut/Azzurra user-mode set. Keys are single mode letters.
@@ -36,37 +38,37 @@ export type UmodeInfo = { label: string; desc: string; settable: boolean };
 // (cic can't grant itself an oper/services capability).
 const UMODE_DESCRIPTIONS: Record<string, UmodeInfo> = {
   // User-settable — a normal user may flip these themselves.
-  i: { label: "invisible", desc: "hidden from WHO / global nick lists", settable: true },
-  w: { label: "wallops", desc: "receive network WALLOPS broadcasts", settable: true },
-  s: { label: "server notices", desc: "receive server notice broadcasts", settable: true },
-  x: { label: "masked host", desc: "cloak your hostname from other users", settable: true },
-  R: { label: "reg'd only", desc: "only registered nicks may /msg you", settable: true },
+  i: { label: t("userMode.i"), desc: t("userMode.iDesc"), settable: true },
+  w: { label: t("userMode.w"), desc: t("userMode.wDesc"), settable: true },
+  s: { label: t("userMode.s"), desc: t("userMode.sDesc"), settable: true },
+  x: { label: t("userMode.x"), desc: t("userMode.xDesc"), settable: true },
+  R: { label: t("userMode.R"), desc: t("userMode.RDesc"), settable: true },
   // IRCop snomask-style RECEIVE flags — the ircd grants these to opers; a
   // normal user cannot set them → read-only in the modal.
-  b: { label: "chatops", desc: "IRCop: receive CHATOPS messages", settable: false },
-  c: { label: "client notices", desc: "IRCop: server connect/disconnect notices", settable: false },
-  d: { label: "debug notices", desc: "IRCop: receive DEBUG messages", settable: false },
-  e: { label: "invalid DCC", desc: "IRCop: receive invalid-DCC notices", settable: false },
-  f: { label: "flood notices", desc: "IRCop: receive FLOOD messages", settable: false },
-  g: { label: "globops", desc: "IRCop: receive GLOBOPS messages", settable: false },
-  k: { label: "kill notices", desc: "IRCop: receive KILL (non-U:Line)", settable: false },
-  K: { label: "U:Line kills", desc: "IRCop: receive KILL (U:Lined)", settable: false },
-  m: { label: "spam notices", desc: "IRCop: receive SPAM messages", settable: false },
-  n: { label: "routing notices", desc: "IRCop: receive ROUTING messages", settable: false },
-  y: { label: "command notices", desc: "IRCop: notify on /ADMIN /LINKS /WHOIS …", settable: false },
+  b: { label: t("userMode.b"), desc: t("userMode.bDesc"), settable: false },
+  c: { label: t("userMode.c"), desc: t("userMode.cDesc"), settable: false },
+  d: { label: t("userMode.d"), desc: t("userMode.dDesc"), settable: false },
+  e: { label: t("userMode.e"), desc: t("userMode.eDesc"), settable: false },
+  f: { label: t("userMode.f"), desc: t("userMode.fDesc"), settable: false },
+  g: { label: t("userMode.g"), desc: t("userMode.gDesc"), settable: false },
+  k: { label: t("userMode.k"), desc: t("userMode.kDesc"), settable: false },
+  K: { label: t("userMode.K"), desc: t("userMode.KDesc"), settable: false },
+  m: { label: t("userMode.m"), desc: t("userMode.mDesc"), settable: false },
+  n: { label: t("userMode.n"), desc: t("userMode.nDesc"), settable: false },
+  y: { label: t("userMode.y"), desc: t("userMode.yDesc"), settable: false },
   // Other IRCop / connection-property flags — server-managed, read-only.
-  F: { label: "flood immune", desc: "IRCop: immune from flood limits", settable: false },
-  I: { label: "hide idle", desc: "IRCop: hide idle time in WHOIS", settable: false },
-  j: { label: "java user", desc: "chatting from the web via Java", settable: false },
-  S: { label: "SSL", desc: "connected to the server via SSL", settable: false },
+  F: { label: t("userMode.F"), desc: t("userMode.FDesc"), settable: false },
+  I: { label: t("userMode.I"), desc: t("userMode.IDesc"), settable: false },
+  j: { label: t("userMode.j"), desc: t("userMode.jDesc"), settable: false },
+  S: { label: t("userMode.S"), desc: t("userMode.SDesc"), settable: false },
   // Server/services-managed — read-only in the modal (the ircd sets these).
-  o: { label: "operator", desc: "IRC operator (server-granted)", settable: false },
-  O: { label: "local op", desc: "local IRC operator (server-granted)", settable: false },
-  r: { label: "registered", desc: "identified to NickServ (services-set)", settable: false },
-  a: { label: "services admin", desc: "services administrator (services-set)", settable: false },
-  A: { label: "server admin", desc: "server administrator (server-set)", settable: false },
-  h: { label: "help operator", desc: "services: Help Operator", settable: false },
-  z: { label: "services agent", desc: "services: Services Agent", settable: false },
+  o: { label: t("userMode.o"), desc: t("userMode.oDesc"), settable: false },
+  O: { label: t("userMode.O"), desc: t("userMode.ODesc"), settable: false },
+  r: { label: t("userMode.r"), desc: t("userMode.rDesc"), settable: false },
+  a: { label: t("userMode.a"), desc: t("userMode.aDesc"), settable: false },
+  A: { label: t("userMode.A"), desc: t("userMode.ADesc"), settable: false },
+  h: { label: t("userMode.h"), desc: t("userMode.hDesc"), settable: false },
+  z: { label: t("userMode.z"), desc: t("userMode.zDesc"), settable: false },
 };
 
 /**
@@ -80,8 +82,8 @@ const UMODE_DESCRIPTIONS: Record<string, UmodeInfo> = {
 export function umodeDescription(letter: string): UmodeInfo {
   return (
     UMODE_DESCRIPTIONS[letter] ?? {
-      label: `mode +${letter}`,
-      desc: "user mode (no description available)",
+      label: t("userMode.mode", { letter }),
+      desc: t("userMode.userModeNo"),
       settable: false,
     }
   );

@@ -4,6 +4,7 @@ import { ownHoldsChannelEditorSigil } from "./lib/channelEditPerm";
 import { channelKey } from "./lib/channelKey";
 import { type AvailableMode, availableModes, sanitizeModeParam } from "./lib/channelModes";
 import { modesByChannel } from "./lib/channelTopic";
+import { t } from "./lib/i18n";
 import { isupportForNetwork } from "./lib/isupport";
 import { closeModeModal, modeModalState } from "./lib/modeModal";
 import { networks } from "./lib/networks";
@@ -82,8 +83,8 @@ const ParamModeRow: Component<{
             type="text"
             class="mode-modal-param-input"
             data-testid={`mode-param-input-${props.mode.letter}`}
-            aria-label={`${props.mode.label} value`}
-            placeholder={props.active() ? "new value" : props.mode.label}
+            aria-label={t("mode.valueAria", { mode: props.mode.label })}
+            placeholder={props.active() ? t("mode.newValuePlaceholder") : props.mode.label}
             value={draft()}
             onInput={(e) => setDraft(e.currentTarget.value)}
             onKeyDown={(e) => {
@@ -96,7 +97,7 @@ const ParamModeRow: Component<{
             data-testid={`mode-param-set-${props.mode.letter}`}
             onClick={submit}
           >
-            Set
+            {t("mode.set")}
           </button>
           <Show when={props.active()}>
             <button
@@ -105,7 +106,7 @@ const ParamModeRow: Component<{
               data-testid={`mode-param-remove-${props.mode.letter}`}
               onClick={() => props.onUnset()}
             >
-              Remove
+              {t("mode.remove")}
             </button>
           </Show>
         </div>
@@ -118,14 +119,14 @@ const ModeModal: Component = () => {
   const target = () => modeModalState();
 
   const key = () => {
-    const t = target();
-    return t ? channelKey(t.networkSlug, t.channel) : null;
+    const shown = target();
+    return shown ? channelKey(shown.networkSlug, shown.channel) : null;
   };
 
   const networkId = (): number | undefined => {
-    const t = target();
-    if (!t) return undefined;
-    return networks()?.find((n) => n.slug === t.networkSlug)?.id;
+    const shown = target();
+    if (!shown) return undefined;
+    return networks()?.find((n) => n.slug === shown.networkSlug)?.id;
   };
 
   // #975 — "no cache entry" and "an entry that lists no modes" are
@@ -162,15 +163,15 @@ const ModeModal: Component = () => {
   // up in membersByChannel; no parallel state). Editing is allowed for
   // op (@) or halfop (%).
   const canEdit = (): boolean => {
-    const t = target();
+    const shown = target();
     const k = key();
     const id = networkId();
-    if (!t || !k || id === undefined) return false;
+    if (!shown || !k || id === undefined) return false;
     // Edit gate = op-or-higher (+ halfop), derived from the network's
     // ISUPPORT PREFIX ranking so founder/admin sigils on PREFIX-rich
     // networks aren't wrongly locked out — the shared `channelEditPerm`
     // derivation TopicBar's +t topic gate reuses (#74).
-    return ownHoldsChannelEditorSigil(t.networkSlug, k, id);
+    return ownHoldsChannelEditorSigil(shown.networkSlug, k, id);
   };
 
   const isActive = (letter: string): boolean => currentModes().includes(letter);
@@ -178,19 +179,25 @@ const ModeModal: Component = () => {
   const onToggle = (m: AvailableMode): void => {
     if (!canEdit()) return;
     const id = networkId();
-    const t = target();
-    if (id === undefined || !t) return;
+    const shown = target();
+    if (id === undefined || !shown) return;
     const sign = isActive(m.letter) ? "-" : "+";
-    runOpsVerb(`Mode ${sign}${m.letter}`, pushChannelMode(id, t.channel, `${sign}${m.letter}`, []));
+    runOpsVerb(
+      t("mode.change", { mode: `${sign}${m.letter}` }),
+      pushChannelMode(id, shown.channel, `${sign}${m.letter}`, []),
+    );
   };
 
   // #240 — set a param mode to a value: `+<letter> <value>`.
   const onSetParam = (m: AvailableMode, value: string): void => {
     if (!canEdit()) return;
     const id = networkId();
-    const t = target();
-    if (id === undefined || !t) return;
-    runOpsVerb(`Mode +${m.letter}`, pushChannelMode(id, t.channel, `+${m.letter}`, [value]));
+    const shown = target();
+    if (id === undefined || !shown) return;
+    runOpsVerb(
+      t("mode.change", { mode: `+${m.letter}` }),
+      pushChannelMode(id, shown.channel, `+${m.letter}`, [value]),
+    );
   };
 
   // #240 — unset a param mode. Type B (key) keeps its arg (`-k <key>`,
@@ -198,11 +205,14 @@ const ModeModal: Component = () => {
   const onUnsetParam = (m: AvailableMode): void => {
     if (!canEdit()) return;
     const id = networkId();
-    const t = target();
-    if (id === undefined || !t) return;
+    const shown = target();
+    if (id === undefined || !shown) return;
     const current = currentParams()[m.letter] ?? null;
     const params = m.paramOnUnset && current !== null ? [current] : [];
-    runOpsVerb(`Mode -${m.letter}`, pushChannelMode(id, t.channel, `-${m.letter}`, params));
+    runOpsVerb(
+      t("mode.change", { mode: `-${m.letter}` }),
+      pushChannelMode(id, shown.channel, `-${m.letter}`, params),
+    );
   };
 
   // Overlay refcount so ScrollbackPane freezes while the modal covers it +
@@ -218,7 +228,7 @@ const ModeModal: Component = () => {
 
   return (
     <Show when={target()} keyed>
-      {(t) => (
+      {(shown) => (
         // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop close-on-outside; Esc via the shared overlay stack (keybindings → runTopmostOverlayEscape)
         // biome-ignore lint/a11y/noStaticElementInteractions: backdrop is non-interactive scrim
         <div
@@ -238,15 +248,15 @@ const ModeModal: Component = () => {
           >
             <header class="mode-modal-header">
               <h2 id="mode-modal-title">
-                Channel modes: {t.channel}
+                {t("mode.channelModes", { channel: shown.channel })}
                 <Show when={!canEdit()}>
-                  <span class="mode-modal-readonly"> (read-only)</span>
+                  <span class="mode-modal-readonly"> {t("mode.readOnly")}</span>
                 </Show>
               </h2>
               <button
                 type="button"
                 class="modal-chrome-button mode-modal-close"
-                aria-label="close modes"
+                aria-label={t("mode.closeModesAria")}
                 onClick={closeModeModal}
               >
                 ×
@@ -257,7 +267,7 @@ const ModeModal: Component = () => {
                 when={modesKnown()}
                 fallback={
                   <p class="mode-modal-unknown" data-testid="mode-modal-unknown">
-                    modes unknown — not in this channel
+                    {t("mode.modesUnknownNot")}
                   </p>
                 }
               >

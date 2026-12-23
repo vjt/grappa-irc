@@ -110,7 +110,6 @@
         "src/AdminVhostsTab.tsx",
         "src/AliasSettings.tsx",
         "src/AudioMiniPlayer.tsx",
-        "src/BanlistModal.tsx",
         "src/BootErrorBoundary.tsx",
         "src/BundleReadout.tsx",
         "src/ConfirmModal.tsx",
@@ -125,7 +124,6 @@
         "src/EncryptedRail.tsx",
         "src/IgnoresSettings.tsx",
         "src/MediaViewerModal.tsx",
-        "src/ModeModal.tsx",
         "src/PairJoin.tsx",
         "src/PairResults.tsx",
         "src/PasskeySettings.tsx",
@@ -142,7 +140,6 @@
         "src/ThemeEditor.tsx",
         "src/ThemeGallery.tsx",
         "src/TotpSettings.tsx",
-        "src/UmodeModal.tsx",
         "src/VhostSettingsPage.tsx",
         "src/WatchlistsSettings.tsx",
         "src/admin/AdminStatus.tsx"
