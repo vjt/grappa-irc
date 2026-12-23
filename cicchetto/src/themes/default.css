@@ -11036,9 +11036,7 @@ html.is-ios27-band .shell {
   margin: 0;
   font-size: 1rem;
   font-weight: normal;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .names-modal-body,
@@ -11302,9 +11300,7 @@ html.is-ios27-band .shell {
   margin: 0;
   font-size: 1rem;
   font-weight: normal;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .links-modal-controls {
@@ -11590,9 +11586,7 @@ html.is-ios27-band .shell {
   font-weight: normal;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .mode-modal-readonly {
@@ -11684,6 +11678,12 @@ html.is-ios27-band .shell {
 .mode-modal-toggle-param {
   color: var(--muted);
   font-size: 0.85em;
+}
+
+/* "server-set" comes after the description: without a column of its own it
+ * would fall in the narrow one of the letter. */
+.mode-modal-toggle > .mode-modal-toggle-param {
+  grid-column: 2 / 4;
 }
 
 /* #240 — param mode row (+k key / +l limit): same flag/label/desc grammar
@@ -12606,9 +12606,7 @@ html.is-ios27-band .shell {
   margin: 0;
   font-size: 1rem;
   font-weight: normal;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -12704,9 +12702,7 @@ html.is-ios27-band .shell {
   margin: 0;
   font-size: 1rem;
   font-weight: normal;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -13830,9 +13826,7 @@ html.is-ios27-band .shell {
   font-weight: normal;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .banlist-modal-hint {
@@ -14822,6 +14816,7 @@ button.home-pane-network-title:hover .home-pane-network-slug {
 
 .directory-search {
   flex: 1 1 auto;
+  min-width: 0;
   background: var(--bg-alt);
   color: var(--fg);
   border: 1px solid var(--border);

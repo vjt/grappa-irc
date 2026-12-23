@@ -426,22 +426,27 @@ async function say(page: Page, text: string): Promise<void> {
   await message.press("Enter");
 }
 
+/** The shell in `channel`, which `/join` opens. */
+async function openChannel(page: Page, channel: string): Promise<void> {
+  await openShell(page, { windowBar: true });
+  await selectChannel(page, NETWORK_SLUG, CHANNEL, { ownNick: specNick() });
+  await say(page, `/join ${channel}`);
+  await eventually(page.locator(".topic-bar-channel")).toHaveText(channel);
+  await selectChannel(page, NETWORK_SLUG, channel, { ownNick: specNick() });
+}
+
+/** The strings in a value from the server. A letter or two could hide a piece of an English word. */
+function wordsIn(value: unknown): string[] {
+  if (typeof value === "string") return value.length > 2 ? [value] : [];
+  return typeof value === "object" && value !== null ? Object.values(value).flatMap(wordsIn) : [];
+}
+
 const serverRows = (channel: string) =>
   fetchAllMessagesAsc(specUser().token, NETWORK_SLUG, channel);
 
 /** What the server wrote or passed on in a window: hosts, reasons, the words of a CTCP. */
 async function serverWords(channel: string): Promise<string[]> {
-  const leaves = (value: unknown): string[] => {
-    if (typeof value === "string") return [value];
-    return typeof value === "object" && value !== null ? Object.values(value).flatMap(leaves) : [];
-  };
-  const rows = await serverRows(channel);
-  return (
-    rows
-      .flatMap((row) => leaves([row.sender, row.body, row.meta]))
-      // A letter or two could hide a piece of an English word.
-      .filter((word) => word.length > 2)
-  );
+  return (await serverRows(channel)).flatMap((row) => wordsIn([row.sender, row.body, row.meta]));
 }
 
 for (const { tag, width } of [
@@ -455,15 +460,6 @@ for (const { tag, width } of [
 
     const lines = (page: Page, kind: string) =>
       page.locator(`[data-testid="scrollback-line"][data-kind="${kind}"]`);
-
-    /** The shell in `channel`, which `/join` opens. */
-    const openChannel = async (page: Page, channel: string) => {
-      await openShell(page, { windowBar: true });
-      await selectChannel(page, NETWORK_SLUG, CHANNEL, { ownNick: specNick() });
-      await say(page, `/join ${channel}`);
-      await eventually(page.locator(".topic-bar-channel")).toHaveText(channel);
-      await selectChannel(page, NETWORK_SLUG, channel, { ownNick: specNick() });
-    };
 
     subjectTest("a line of every kind, and the menu of a message", async ({ page }) => {
       const channel = `#i362-${rand()}`;
@@ -529,7 +525,7 @@ for (const { tag, width } of [
         await eventually(page.getByTestId("unread-marker")).toBeVisible();
 
         await expectPseudoUnder(page, '[data-testid="scrollback"]', {
-          names: ".scrollback-day-separator", // slice 4
+          names: ".scrollback-day-separator", // a date: its words are the browser's
           values: [
             ...known(),
             channel,
@@ -664,4 +660,151 @@ for (const { tag, width } of [
       }
     });
   });
+}
+
+// The windows of the IRC commands: people, channels, modes and bans.
+const CHANNEL_LIST = /\/networks\/[^/]+\/directory(\?|$)/;
+// "+m", the name of a mode in every language.
+const MODES = [..."abcdefghijklmnopqrstuvwxyz"].flatMap((m) => [`+${m}`, `+${m.toUpperCase()}`]);
+
+/** Fills with what the server says in its answers of these kinds: hosts, servers, the words about a person. */
+function serverAnswers(page: Page, kinds: string[]): string[] {
+  const words: string[] = [];
+  page.on("websocket", (socket) =>
+    socket.on("framereceived", ({ payload }) => {
+      const answer = JSON.parse(`${payload}`)[4];
+      if (kinds.includes(answer?.kind)) words.push(...wordsIn(answer));
+    }),
+  );
+  return words;
+}
+
+for (const { tag, width } of [
+  { tag: "", width: 1280 },
+  { tag: "", width: 393 },
+  { tag: "", width: 320 },
+  { tag: "@webkit ", width: 393 },
+  { tag: "@webkit ", width: 320 },
+]) {
+  subjectTest.describe(
+    `${tag}issue 362 — the pseudo-language in the IRC windows, ${width} px`,
+    () => {
+      subjectTest.use({ viewport: { width, height: 660 }, hasTouch: width < 1000 });
+      subjectTest.setTimeout(120_000);
+
+      subjectTest("the WHOIS card, WHO and the names", async ({ page }) => {
+        const answered = serverAnswers(page, ["whois_bundle", "who_reply", "names_reply"]);
+        const channel = `#i362-${rand()}`;
+        const peer = await IrcPeer.connect({ nick: `p-${rand()}`, gecos: "1 2 3" });
+        try {
+          await openChannel(page, channel);
+          await peer.join(channel);
+          await peer.away("4 5 6");
+          const expectWindow = (id: string, names: string) =>
+            expectPseudoUnder(page, `[data-testid="${id}"]`, {
+              names,
+              values: [...known(), channel, peer.nick, ...answered],
+            });
+
+          await say(page, `/whois ${peer.nick}`);
+          await eventually(page.getByTestId("whois-card")).toBeVisible();
+          await expectWindow("whois-card", ".whois-card-umodes");
+          for (const { command, id } of [
+            { command: `/who ${channel}`, id: "who-modal" },
+            { command: "/names", id: "names-modal" },
+          ]) {
+            await say(page, command);
+            await eventually(page.getByTestId(id)).toContainText(peer.nick);
+            await expectWindow(id, NO_NAMES);
+            await page.keyboard.press("Escape");
+            await eventually(page.getByTestId(id)).toHaveCount(0);
+          }
+        } finally {
+          await peer.disconnect("0").catch(() => {});
+        }
+      });
+
+      subjectTest("the list of the channels: old, unknown, and never fetched", async ({ page }) => {
+        const row = { topic: "1 2 3", user_count: 1234, featured: true };
+        const full = { entries: [CHANNEL, "#1"].map((name) => ({ ...row, name })), total: 1234 };
+        const never = { next_cursor: null, captured_at: null };
+        let list: object = {};
+        await answerFetchInPage(page, { url: CHANNEL_LIST, method: "GET" }, () => json(200, list));
+        await openShell(page, { windowBar: true });
+        const pane = page.locator(".directory-pane");
+        const expectList = async (answer: object, shows: string) => {
+          list = answer;
+          await selectChannel(page, NETWORK_SLUG, CHANNEL, { ownNick: specNick() });
+          await say(page, "/list");
+          await eventually(pane.locator(shows)).toBeVisible();
+          await expectShellPseudo(page, ".directory-pane", NO_NAMES);
+          await pane.locator(".directory-sort-toggle").click();
+          await eventually(pane.locator(shows)).toBeVisible();
+          await expectShellPseudo(page, ".directory-pane", NO_NAMES);
+          await pane.locator(".directory-close").click();
+          await eventually(pane).toHaveCount(0);
+        };
+        const captured_at = new Date(Date.now() - 5 * 86_400_000).toISOString();
+        await expectList(
+          { ...never, ...full, captured_at, status: "stale" },
+          ".directory-row-badge",
+        );
+        await expectList(
+          { ...never, entries: [], total: 0, status: "unknown" },
+          ".directory-empty",
+        );
+        await expectList({ ...never, ...full, status: "stale" }, ".directory-stale");
+      });
+
+      subjectTest("the modes, of a channel and of the user", async ({ page }) => {
+        const channel = `#i362-${rand()}`;
+        await openChannel(page, channel);
+        const expectModes = async (command: string, id: string, shows: string) => {
+          const window = page.getByTestId(id);
+          await say(page, command);
+          await eventually(window.locator(shows).first()).toBeVisible();
+          await expectPseudoUnder(page, `[data-testid="${id}"]`, {
+            names: ".mode-modal-toggle-flag",
+            values: [...known(), channel, ...MODES],
+          });
+          await page.keyboard.press("Escape");
+          await eventually(window).toHaveCount(0);
+        };
+        await expectModes("/mode", "mode-modal", ".mode-modal-param-input");
+        await expectModes("/umode", "umode-modal", ".mode-modal-toggle-param");
+        // No longer an operator: the title says so too.
+        await say(page, `/mode ${channel} -o ${specNick()}`);
+        await expectModes("/mode", "mode-modal", ".mode-modal-readonly");
+      });
+
+      subjectTest("the ban list, empty and not, as an operator and not", async ({ page }) => {
+        const answered = serverAnswers(page, ["banlist_bundle"]); // who set a ban
+        const channel = `#i362-${rand()}`;
+        await openChannel(page, channel);
+        const window = page.getByTestId("banlist-modal");
+        const mask = "1*!*@*";
+        const expectBans = () =>
+          expectPseudoUnder(page, '[data-testid="banlist-modal"]', {
+            names: "option", // the forms of a mask
+            values: [...known(), channel, mask, ...answered],
+          });
+        await say(page, "/banlist");
+        // Empty first: a ban added while the list is on its way would be lost (issue 386).
+        await eventually(window.locator(".banlist-modal-empty")).toContainText(channel);
+        await expectBans();
+        await page.getByTestId("banlist-add-input").fill(mask);
+        await page.getByTestId("banlist-add-btn").click();
+        await eventually(window.locator(".banlist-modal-mask")).toHaveText(mask);
+        await expectBans();
+        await page.keyboard.press("Escape");
+        await eventually(window).toHaveCount(0);
+
+        await say(page, `/mode ${channel} -o ${specNick()}`);
+        await say(page, "/banlist");
+        await eventually(window.locator(".banlist-modal-hint")).toBeVisible();
+        await eventually(window.locator(".banlist-modal-mask")).toHaveText(mask);
+        await expectBans();
+      });
+    },
+  );
 }
