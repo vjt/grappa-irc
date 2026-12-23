@@ -1103,3 +1103,52 @@ credential, the bind, the create and the settings of a network. The writes that
 a session makes by itself are left as they were. One of these edits runs inside
 the visitor login, before the session exists: there a fresh visitor row that
 cannot take its ident is purged, or it would hold the nick until its expiry.
+<!-- entry #362-s1 -->
+
+---
+
+## 2026-12-23 — #362-s1: numbers, sizes, durations, lists and dates in the language of the page
+
+**`Intl.DurationFormat` is not used, and there is no polyfill.** It needs Chrome
+129, Firefox 136 or Safari 16.4 (`mdn/browser-compat-data`,
+`javascript/builtins/Intl/DurationFormat.json`, read 2026-12-23). We name no
+list of browsers in the docs, so the build decides: `target: "es2022"`, and for
+the CSS the default of Vite 8.3.4, which is chrome111, edge111, firefox114,
+safari16.4 and ios16.4. Chrome 111 to 128 and Firefox 114 to 135 are in there
+without it. The keys `duration.*` of the catalogue do the same job, and a
+translator can choose "min" over "m". `Intl.ListFormat` is older than all of
+those browsers (Chrome 72, Firefox 78, Safari 14.1), so lists use it.
+
+**The `Intl` objects live in `lib/i18n.ts`, and nowhere else.** The language of a
+page never changes, so each of them exists once. `localeDateGuard.test.ts` holds
+it. `dateFormat.ts` keeps `DateTimeFormat`, because a date also depends on the
+browser.
+
+**A number in a text has the separators of the language; digits given as a text
+stay as they are.** English today writes "1023 KB", "1234d 0h" and "12345
+channels" with no separator, and only the LUSERS card and one admin button write
+"1,234". So the hole `{n}` takes `12345` or `"12345"`. Both choose the plural.
+
+**A text without a translation takes its plural form by the English rule.** It
+shows English forms, and it chose them by the rule of the page: a French page
+would have written "0 unread message", because zero is singular in French.
+
+**English lists use `en-GB`.** `en` writes "a, b, and c", our texts have no comma
+there. Lists joined with a bare ", " stay: they are values, not sentences.
+
+**The words of a day label are in the language of the page, their order comes
+from the browser.** Until now both came from the browser, so an Italian browser
+read "lunedì 21 settembre" in an English page. Now it reads "Monday 21
+September". When the two languages are the same, the locale of the browser is
+used whole, as before. An English page in a browser of another language takes
+`en-GB` or `en-US`, by which of day and month that locale writes first: English
+is the only one of our languages with two orders. Dates in digits have no
+language and did not change.
+
+**Three forms of a duration stay, because English may not change:** "1h 0m" for
+people, "1h0m" in the column of the ended sessions, and the exact one of the
+session log, with milliseconds and without a zero. They are three functions in
+one file.
+
+**The LUSERS card no longer has a form for "servers but no clients".** Numeric
+255 fills the two from one list, clients first, so it could not happen.
