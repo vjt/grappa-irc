@@ -32,7 +32,7 @@ import { isAndroid, isIos } from "./lib/platform";
 // it doesn't need to re-evaluate the gates.
 //
 // `beforeinstallprompt` capture: the Window event handler is
-// installed at `main.tsx` boot to catch the early-fire window;
+// installed by `lib/installPrompt.ts` to catch the early-fire window;
 // the captured event is exposed via the `window.__cicInstallPrompt`
 // global so this component can read it on mount.
 
