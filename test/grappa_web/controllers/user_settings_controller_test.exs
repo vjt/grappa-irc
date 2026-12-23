@@ -853,7 +853,8 @@ defmodule GrappaWeb.UserSettingsControllerTest do
       "strip_formatting" => false,
       "show_event_badge" => false,
       "bold_mentions" => true,
-      "date_format" => "auto"
+      "date_format" => "auto",
+      "language" => "auto"
     }
   end
 
@@ -912,7 +913,8 @@ defmodule GrappaWeb.UserSettingsControllerTest do
                "bold_mentions" => true,
                "strip_formatting" => false,
                "show_event_badge" => false,
-               "date_format" => "auto"
+               "date_format" => "auto",
+               "language" => "auto"
              }
     end
 

@@ -4,7 +4,7 @@ defmodule GrappaWeb.AuthJSON do
 
   `login/1` renders the success body for `POST /auth/login` per Q-E:
 
-      %{token, subject: %{kind: "user" | "visitor", id, ...}}
+      %{token, subject: %{kind: "user" | "visitor", id, ...}, language}
 
   The user variant delegates to `Grappa.Accounts.Wire.user_to_credential_json/1`.
   The visitor variant delegates to
@@ -14,11 +14,17 @@ defmodule GrappaWeb.AuthJSON do
   credentials — resolved here via `Networks.Credentials.visitor_registered?/1`
   at render time (a single derivation point, no flag to drift).
 
+  `language` is the subject's display preference (issue 362), read by the
+  reader that serves `GET /me/settings/display-prefs`. It rides here because
+  the client must know it before it draws the first screen. This is the one
+  answer of every login door, so no door can lack it.
+
   Login is a credential-exchange surface, not a profile lookup.
   Clients that want the full profile call `GET /me` after login.
   """
   alias Grappa.Accounts.{User, Wire}
   alias Grappa.Networks.Credentials
+  alias Grappa.UserSettings
   alias Grappa.Visitors.Visitor
   alias Grappa.Visitors.Wire, as: VisitorsWire
 
@@ -52,16 +58,16 @@ defmodule GrappaWeb.AuthJSON do
   @type subject_wire :: user_subject_wire() | visitor_subject_wire()
 
   @typedoc "A minted bearer and its subject — every `render(:login, …)` site in `AuthController`."
-  @type login_response :: %{token: String.t(), subject: subject_wire()}
+  @type login_response :: %{token: String.t(), subject: subject_wire(), language: String.t()}
 
-  @doc "Renders the `:login` action — `{token, subject}`."
+  @doc "Renders the `:login` action — `{token, subject, language}`."
   @spec login(%{
           token: String.t(),
           subject: {:user, User.t()} | {:visitor, Visitor.t()}
         }) :: login_response()
   def login(%{token: token, subject: {:user, %User{} = user}}) do
     %{id: id, name: name} = Wire.user_to_credential_json(user)
-    %{token: token, subject: %{kind: :user, id: id, name: name}}
+    %{token: token, subject: %{kind: :user, id: id, name: name}, language: language({:user, id})}
   end
 
   def login(%{token: token, subject: {:visitor, %Visitor{} = v}}) do
@@ -70,6 +76,8 @@ defmodule GrappaWeb.AuthJSON do
       |> VisitorsWire.visitor_to_credential_json(Credentials.visitor_registered?(v.id))
       |> Map.put(:kind, :visitor)
 
-    %{token: token, subject: subject}
+    %{token: token, subject: subject, language: language({:visitor, v.id})}
   end
+
+  defp language(subject), do: UserSettings.get_display_prefs(subject).language
 end

@@ -107,6 +107,7 @@ defmodule GrappaWeb.PasskeyControllerTest do
       body = build_conn() |> post("/auth/passkeys/verify", params) |> json_response(200)
 
       assert is_binary(body["token"])
+      assert body["language"] == "auto"
     end
 
     test "POST /auth/passkeys/verify refuses an assertion with a mutated signature", ctx do

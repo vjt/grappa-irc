@@ -489,7 +489,12 @@ let _socket: Socket | null = null;
 // and `friendlyChannelError` name it ("still connecting"); an older server
 // answers the same moment with `upstream_unreachable` or a false success.
 // `MIN_SERVER_PROTOCOL_VERSION` stays at 9.
-export const CLIENT_PROTOCOL_VERSION = 68;
+//
+// 69 (issue 362) — `language`, a ninth key on `display_prefs` and on the
+// answer of every login door. A server below 69 sends neither: the stored
+// language stays as it is, and a choice made here is not synced.
+// `MIN_SERVER_PROTOCOL_VERSION` stays at 9.
+export const CLIENT_PROTOCOL_VERSION = 69;
 
 // #193 — force the correct WS scheme from the page origin, absolutely.
 //

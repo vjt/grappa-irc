@@ -44,7 +44,7 @@ defmodule GrappaWeb.ShareTokenControllerTest do
 
   import Grappa.AuthFixtures
 
-  alias Grappa.{Accounts, ShareTokens}
+  alias Grappa.{Accounts, ShareTokens, UserSettings}
   alias Grappa.PubSub.Topic
   alias Grappa.RateLimit.FailureWindow
   alias Grappa.Repo.BusyRetry
@@ -234,6 +234,23 @@ defmodule GrappaWeb.ShareTokenControllerTest do
       assert me["id"] == visitor.id
     end
 
+    test "the envelope carries the stored language of the guest", %{
+      conn: conn,
+      visitor: visitor,
+      token: token
+    } do
+      {:ok, _} =
+        UserSettings.put_display_prefs({:visitor, visitor.id}, %{
+          "time_format" => "hms",
+          "colored_nicklist" => false,
+          "presence_filter" => %{},
+          "language" => "it"
+        })
+
+      body = conn |> post("/auth/share/consume", %{"token" => token}) |> json_response(200)
+      assert body["language"] == "it"
+    end
+
     test "visitor deleted between mint and consume returns 404", %{
       conn: conn,
       visitor: visitor,
@@ -280,6 +297,23 @@ defmodule GrappaWeb.ShareTokenControllerTest do
 
       assert me["kind"] == "user"
       assert me["id"] == user.id
+    end
+
+    test "the envelope carries the stored language of the account", %{
+      conn: conn,
+      user: user,
+      token: token
+    } do
+      {:ok, _} =
+        UserSettings.put_display_prefs({:user, user.id}, %{
+          "time_format" => "hms",
+          "colored_nicklist" => false,
+          "presence_filter" => %{},
+          "language" => "it"
+        })
+
+      body = conn |> post("/auth/share/consume", %{"token" => token}) |> json_response(200)
+      assert body["language"] == "it"
     end
 
     test "user deleted between mint and consume returns 404", %{conn: conn, token: token} do
