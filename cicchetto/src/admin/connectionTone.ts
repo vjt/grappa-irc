@@ -1,5 +1,4 @@
 import type { ConnectionState } from "../lib/api";
-import { connectionStateEmoji } from "../lib/connectionStateEmoji";
 import type { Tone } from "./AdminBadge";
 
 // Admin redesign (2026-08-07 plan, Layer 4) — DB-canonical
@@ -12,17 +11,15 @@ import type { Tone } from "./AdminBadge";
 // how the two would drift into disagreeing about what "parked" looks
 // like.
 //
-// `connectionStateEmoji` stays the source of truth for the WORD, and
-// this keys off that word rather than off the raw state: the fallback
-// for an unrecognised value is then shared too, so a future server-side
-// state degrades to `neutral` here for the same reason it degrades to ⚪
-// there — visibly, never a throw.
+// Keyed on the state and not on the word of `connectionStateEmoji`: the word
+// follows the language of the page (#362). A state this bundle does not know
+// is `neutral`, never a throw.
 //
 // The tones mirror what each state MEANS to an operator, not a severity
 // ladder: `parked` is a user-driven pause, not a fault, so it warns
 // rather than alarms; only `failed` (a server-set permanent error) is
 // danger.
-const BY_LABEL: Record<string, Tone> = {
+const BY_STATE: Record<ConnectionState, Tone> = {
   connected: "ok",
   // #1675 — `failing` is danger and not warn, on the same
   // meaning-not-severity reading: it is a genuine outage the operator
@@ -33,9 +30,9 @@ const BY_LABEL: Record<string, Tone> = {
   failing: "danger",
   parked: "warn",
   failed: "danger",
-  unknown: "neutral",
 };
 
 export function connectionTone(state: ConnectionState | null): Tone {
-  return BY_LABEL[connectionStateEmoji(state).label] ?? "neutral";
+  if (state === null) return "neutral";
+  return BY_STATE[state] ?? "neutral";
 }
