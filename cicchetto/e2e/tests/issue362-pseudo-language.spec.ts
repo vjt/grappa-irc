@@ -1,0 +1,166 @@
+// Issue 362 — the language of the page, in the browser.
+//
+//   1. An Italian browser still gets English: Italian is not complete, and a
+//      half-translated page is worse than an English one.
+//   2. A stored "it" gives the page in Italian. The module that holds the texts
+//      waits for its chunk at the top level, so this is also the check that
+//      WebKit runs such a page at all (a real iPhone is a separate check).
+//   3. The pseudo-language: no text on the screens already translated is
+//      written in the code, and a longer language fits. Each screen that is
+//      translated later adds itself here.
+//
+// Not reached here: the banner of a session cut for flooding (it needs the
+// server to cut one), and the reason of a failed passkey, whose words belong to
+// a slice still to come.
+//
+// Titles with `@webkit` run on the iPhone project, the others on chromium.
+
+import { expect, type Page, test } from "@playwright/test";
+import { expectAllPseudo, speakPseudo } from "../fixtures/pseudo";
+
+const BRAND = ".login-brand";
+const FORM = ".login-form";
+const SPLASH = ".install-splash-card";
+
+const openLogin = async (page: Page): Promise<void> => {
+  await page.addInitScript(() => localStorage.setItem("cic.installChoice", "browser"));
+  await page.goto("/login");
+  await expect(page.locator("#login-identifier")).toBeVisible();
+};
+const submit = (page: Page) => page.locator(`${FORM} button[type=submit]`).click();
+
+for (const tag of ["", "@webkit "]) {
+  test.describe(`${tag}issue 362 — the language of the page`, () => {
+    test.describe("with an Italian browser", () => {
+      test.use({ locale: "it-IT" });
+
+      test("nothing stored gives English", async ({ page }) => {
+        await openLogin(page);
+        expect(await page.evaluate(() => navigator.language)).toBe("it-IT");
+        await expect(page.getByRole("button", { name: "Connect", exact: true })).toBeVisible();
+        await expect(page.locator("html")).toHaveAttribute("lang", "en");
+      });
+    });
+
+    test("a stored language gives its texts, constants included", async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem("cicchetto.language", "it"));
+      await page.route("**/auth/login", () => {}); // never answered
+      await openLogin(page);
+      await expect(page.locator("html")).toHaveAttribute("lang", "it");
+      await expect(page.getByRole("button", { name: "Connetti", exact: true })).toBeVisible();
+      await page.locator("#login-identifier").fill("alice");
+      await submit(page);
+      await expect(page.getByTestId("login-connecting")).toContainText("connessione a IRC…");
+    });
+  });
+
+  test.describe(`${tag}issue 362 — the pseudo-language`, () => {
+    test.beforeEach(({ page }) => speakPseudo(page));
+
+    test("login: the form, Advanced and the recovery code", async ({ page }) => {
+      await openLogin(page);
+      await expectAllPseudo(page, FORM, BRAND);
+      await page.locator(".login-advanced-toggle").click();
+      await expect(page.getByTestId("login-incognito-hint")).toBeVisible();
+      await expectAllPseudo(page, FORM, BRAND);
+      await page.locator(".login-alt-auth").last().click();
+      await expect(page.locator("#login-recovery-code")).toBeVisible();
+      await expectAllPseudo(page, FORM, BRAND);
+    });
+
+    test("login: the errors that the form finds by itself", async ({ page }) => {
+      await openLogin(page);
+      const error = page.locator(".login-error");
+      const shows = async (act: () => Promise<void>, before: string | null) => {
+        await act();
+        if (before === null) await expect(error).toBeVisible();
+        else await expect(error).not.toHaveText(before);
+        await expectAllPseudo(page, FORM, BRAND);
+        return error.innerText();
+      };
+      const nick = page.locator("#login-identifier");
+      await nick.fill("1alice");
+      let last = await shows(() => submit(page), null);
+      await nick.fill("alice@nowhere");
+      last = await shows(() => submit(page), last);
+      await page.locator(".login-advanced-toggle").click();
+      last = await shows(() => page.locator(".login-alt-auth").first().click(), last);
+      await nick.fill("alice");
+      await page.locator(".login-alt-auth").last().click();
+      await shows(() => page.locator(`.login-advanced .login-connect`).click(), last);
+    });
+
+    test("login: a captcha that does not load", async ({ page }) => {
+      await page.route("**/auth/login", (route) =>
+        route.fulfill({
+          status: 400,
+          json: { error: "captcha_required", provider: "turnstile", site_key: "x" },
+        }),
+      );
+      await page.route("https://challenges.cloudflare.com/**", (route) => route.abort());
+      await openLogin(page);
+      await page.locator("#login-identifier").fill("alice");
+      await submit(page);
+      await expect(page.locator(".login-error")).toBeVisible();
+      await expectAllPseudo(page, FORM, BRAND);
+    });
+
+    test("login: the connecting messages", async ({ page }) => {
+      await page.route("**/auth/login", () => {}); // never answered
+      await openLogin(page);
+      await page.locator("#login-identifier").fill("alice");
+      await submit(page);
+      const message = page.locator(".login-connecting-msg");
+      await expect(message).toBeVisible();
+      await expectAllPseudo(page, ".login-connecting", BRAND);
+      const first = await message.innerText();
+      await expect(message).not.toHaveText(first);
+      await expectAllPseudo(page, ".login-connecting", BRAND);
+    });
+
+    test("login: the second factor", async ({ page }) => {
+      await page.route("**/auth/login", (route) =>
+        route.fulfill({ json: { two_factor_required: true, challenge_token: "x" } }),
+      );
+      await openLogin(page);
+      await page.locator("#login-identifier").fill("alice");
+      await submit(page);
+      await expect(page.getByTestId("totp-login-form")).toBeVisible();
+      await expectAllPseudo(page, FORM, BRAND);
+    });
+  });
+}
+
+test.describe("issue 362 — the pseudo-language on the install page", () => {
+  test.beforeEach(({ page }) => speakPseudo(page));
+
+  test("a browser that cannot install", async ({ page }) => {
+    await page.addInitScript(() =>
+      window.addEventListener("beforeinstallprompt", (e) => e.stopImmediatePropagation(), true),
+    );
+    await page.goto("/");
+    await expect(page.locator(".install-splash-hint")).toBeVisible();
+    await expectAllPseudo(page, SPLASH, BRAND);
+  });
+
+  test("a browser that can, before and during the installation", async ({ page }) => {
+    await page.addInitScript(() => {
+      const event = { prompt: () => new Promise(() => {}), platforms: ["web"] };
+      (window as unknown as { __cicInstallPrompt?: unknown }).__cicInstallPrompt = event;
+    });
+    await page.goto("/");
+    const install = page.locator(".install-splash-primary");
+    await expect(install).toBeEnabled();
+    await expectAllPseudo(page, SPLASH, BRAND);
+    const before = await install.innerText();
+    await install.click();
+    await expect(install).not.toHaveText(before);
+    await expectAllPseudo(page, SPLASH, BRAND);
+  });
+
+  test("@webkit Safari on an iPhone", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByTestId("install-ios-steps")).toBeVisible();
+    await expectAllPseudo(page, SPLASH, BRAND);
+  });
+});
