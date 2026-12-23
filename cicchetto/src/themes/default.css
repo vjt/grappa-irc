@@ -14023,6 +14023,8 @@ html.is-ios27-band .shell {
   padding: max(1rem, var(--safe-area-inset-top)) 1rem max(1rem, var(--safe-area-inset-bottom));
   overflow-y: auto;
   touch-action: pan-y;
+  /* It takes the focus when it opens, and is no control to point out. */
+  outline: none;
 }
 
 /* `margin: auto` centres the card, and gives way when the card is taller than

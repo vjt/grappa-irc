@@ -1014,3 +1014,39 @@ the settings, with a language chosen by hand, it can be another one.
 **Settled from slice 0:** the listener for `beforeinstallprompt` is now the
 first import of `main.tsx`, in a module that waits for nothing. A browser test
 that holds the Italian texts back loses the event with the old order.
+<!-- entry #2778 -->
+
+---
+
+## 2026-12-23 — #2778: the login page in a browser always offers "Install app"
+
+"Continue from browser" is stored for good, and it was the only gate of the
+install page: whoever pressed it once never saw the steps of #2774. The choice
+still stops the page from coming by itself, and the first visit did not change.
+What is new is a second door, a button on `/login`, there in every browser tab
+and never in the installed app.
+
+**One page, two doors.** `lib/installPage.ts` holds whether the page is open,
+and `main.tsx` still mounts it, beside the router. The login stays mounted under
+it, so what was typed, the advanced fields and a captcha are as they were. A
+second copy inside the login was the alternative: on a first visit the button
+can be reached with the keyboard under the page, and there would have been two
+pages, one over the other.
+
+**The page takes the focus when it opens, and gives it back to the button.** On
+an iPhone `lib/keepKeyboard.ts` keeps the focus in a field when a button is
+tapped, so the keyboard would have stayed up over the steps.
+
+**The button is the last thing of the form**, after Connect and after an error,
+so it cannot push either out of a low viewport, at any width and in any
+language. The row of "Advanced" had room for it in English; a longer language
+would have wrapped there, above Connect.
+
+**The form of the second factor has no button.** That step is short-lived, and
+the installed app starts its login from the beginning; "Back" leads to the form
+that has it. The captcha and the recovery code are in that form already.
+
+**The event of Chrome is good for one use, and nothing new was needed for it.**
+The page reads `window.__cicInstallPrompt` each time it mounts, a used event is
+cleared before its answer, and `lib/installPrompt.ts` keeps one that comes while
+the page is closed. With no event the page shows the steps by hand.

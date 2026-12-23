@@ -11,18 +11,23 @@ export const MAC_UA =
 export const ANDROID_UA =
   "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36";
 
+export type FakeBrowser = { touchPoints: number; installable: boolean };
+
 /**
- * The first visit of a fresh context. With `installable`, the page has an
- * install prompt that waits for `refuseInstall`; without, it never gets one.
+ * Before the page loads. With `installable`, the page has an install prompt that
+ * waits for `refuseInstall`; without, it has none until `offerInstall`.
  */
-export async function openInstallPage(
-  page: Page,
-  browser: { touchPoints: number; installable: boolean },
-): Promise<void> {
+export async function pretendBrowser(page: Page, browser: FakeBrowser): Promise<void> {
   await page.addInitScript(({ touchPoints, installable }) => {
     Object.defineProperty(navigator, "maxTouchPoints", { get: () => touchPoints });
-    // Chromium may fire its own event: only the one below counts.
-    window.addEventListener("beforeinstallprompt", (e) => e.stopImmediatePropagation(), true);
+    // Chromium may fire its own event: only ours count.
+    window.addEventListener(
+      "beforeinstallprompt",
+      (e) => {
+        if (e.isTrusted) e.stopImmediatePropagation();
+      },
+      true,
+    );
     if (!installable) return;
     const userChoice = new Promise((resolve) => {
       window.addEventListener("refuse-install", () => resolve({ outcome: "dismissed" }));
@@ -32,9 +37,28 @@ export async function openInstallPage(
       userChoice,
     };
   }, browser);
+}
+
+/** The first visit of a fresh context. */
+export async function openInstallPage(page: Page, browser: FakeBrowser): Promise<void> {
+  await pretendBrowser(page, browser);
   await page.goto("/");
   await expect(page.locator(".install-splash")).toBeVisible();
 }
+
+/** The browser offers the installation (again), as Chrome does by itself. */
+export const offerInstall = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    const userChoice = new Promise((resolve) => {
+      window.addEventListener("refuse-install", () => resolve({ outcome: "dismissed" }));
+    });
+    window.dispatchEvent(
+      Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
+        prompt: () => Promise.resolve(),
+        userChoice,
+      }),
+    );
+  });
 
 /**
  * The page has its title, its blurb, one thing out of `offers`, and the last

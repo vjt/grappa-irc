@@ -242,6 +242,12 @@ describe("InstallSplash", () => {
     expect(screen.getByRole("button", { name: /Install app/i })).not.toBeDisabled();
   });
 
+  // Issue 2778 — on an iPhone a field that keeps it keeps the keyboard too.
+  it("takes the focus when it opens", () => {
+    render(() => <InstallSplash onDismiss={() => {}} />);
+    expect(screen.getByRole("dialog")).toHaveFocus();
+  });
+
   // Issue 2774 — the steps by hand, for a browser that offers no installation.
   it.each([
     ["Safari on an iPhone", IPHONE_UA],

@@ -8,9 +8,10 @@ import { isAndroid, isIos } from "./lib/platform";
 
 // Push notifications cluster B0 (2026-05-14) — pre-PWA install splash.
 //
-// Shown only when the page is loaded in browser-tab mode (NOT
+// Shown by itself only when the page is loaded in browser-tab mode (NOT
 // installed-to-home-screen) AND the user hasn't previously chosen
-// "Continue from browser". What it offers depends on the browser (issue
+// "Continue from browser"; after that, from the button of the login page
+// (issue 2778, `lib/installPage.ts`). What it offers depends on the browser (issue
 // 2774), in this order:
 //
 //   1. `beforeinstallprompt` fired (Chromium: Android + desktop) → the
@@ -128,7 +129,11 @@ const InstallSplash: Component<{ onDismiss: () => void }> = (props) => {
     setInstallPrompt(e as BeforeInstallPromptEvent);
   };
 
+  let page: HTMLDivElement | undefined;
   onMount(() => {
+    // Out of the field that had it: on an iPhone the keyboard would stay up,
+    // over the steps (`lib/keepKeyboard.ts` holds it across a tap on a button).
+    page?.focus();
     window.addEventListener("beforeinstallprompt", onPrompt);
   });
 
@@ -169,7 +174,11 @@ const InstallSplash: Component<{ onDismiss: () => void }> = (props) => {
 
   return (
     <div
+      ref={(el) => {
+        page = el;
+      }}
       class="install-splash"
+      tabindex="-1"
       role="dialog"
       aria-modal="true"
       aria-labelledby="install-splash-title"

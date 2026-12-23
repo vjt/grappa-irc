@@ -7,7 +7,9 @@ import { CONNECTING_MESSAGES } from "./lib/connectingMessages";
 import { severedForFlood } from "./lib/floodSever";
 import { errorMessage, friendlyApiError } from "./lib/friendlyApiError";
 import { t } from "./lib/i18n";
+import { openInstallPage } from "./lib/installPage";
 import { classifyLoginIdentifier } from "./lib/loginIdentifier";
+import { isStandalonePwa } from "./lib/platform";
 
 // Bare credential form. The walking-skeleton login surface is one card,
 // no branding, no "remember me" — the bouncer is single-tenant per
@@ -609,6 +611,21 @@ const Login: Component = () => {
                         {msg()}
                       </p>
                     )}
+                  </Show>
+
+                  {/* Issue 2778 — always here in a browser tab, whatever
+                      `cic.installChoice` says. Last, so that it moves neither
+                      Connect nor an error out of a low viewport. Not in the
+                      second factor's form: that step is short-lived and the
+                      installed app starts its login again; Back leads here. */}
+                  <Show when={!isStandalonePwa()}>
+                    <button
+                      type="button"
+                      class="login-quiet-button"
+                      onClick={(e) => openInstallPage(e.currentTarget)}
+                    >
+                      {t("install.installApp")}
+                    </button>
                   </Show>
                 </form>
               }
