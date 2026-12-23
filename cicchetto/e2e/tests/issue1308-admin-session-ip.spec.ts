@@ -24,8 +24,9 @@
 //
 // Per `feedback_e2e_user_class_parity_matrix`: admin-gated EXEMPT.
 
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import {
+  adminFactValue,
   adminSessionRowKey,
   openAdminSessionDetail,
   openAdminSessionsTab,
@@ -40,21 +41,6 @@ import { expect, test } from "../fixtures/test";
 // and pinning `127.0.0.1` would be an assertion about docker, not about
 // the field.
 const AN_ADDRESS = /^(\d{1,3}(\.\d{1,3}){3}|[0-9a-f:]+)$/i;
-
-/** One fact's value, addressed by its label. The panel renders `upstream`
- * — an address too — so asserting over the whole card's text could not
- * tell the two apart, and telling them apart is the point: `upstream` is
- * the IRC server the bouncer dialled OUT to, not where the client is. */
-async function factValue(panel: Locator, label: string): Promise<string | null> {
-  return panel.evaluate((el, wanted) => {
-    for (const pair of Array.from(el.querySelectorAll(".adm-fact"))) {
-      if (pair.querySelector("dt")?.textContent?.trim() === wanted) {
-        return pair.querySelector("dd")?.textContent?.trim() ?? null;
-      }
-    }
-    return null;
-  }, label);
-}
 
 async function loginAsAdmin(page: Page): Promise<void> {
   const admin = getSeededAdmin();
@@ -87,7 +73,7 @@ test("admin Sessions card: the per-session source address, on BOTH subject kinds
     // the value.
     const userKey = await adminSessionRowKey(page, "user", vjtId);
     const userPanel = await openAdminSessionDetail(page, userKey);
-    const userIp = await factValue(userPanel, "ip");
+    const userIp = await adminFactValue(userPanel, "ip");
     expect(userIp, "a user row must carry a source address fact at all").not.toBeNull();
     expect(userIp, "and it must be the address the seeded login came from, not an em-dash").toMatch(
       AN_ADDRESS,
@@ -95,14 +81,14 @@ test("admin Sessions card: the per-session source address, on BOTH subject kinds
 
     // It is NOT the upstream peer. Both are on this card and both are
     // addresses; the pair is what makes the labelling load-bearing.
-    const upstream = await factValue(userPanel, "upstream");
+    const upstream = await adminFactValue(userPanel, "upstream");
     expect(upstream, "the upstream fact still renders — it just is not the client").not.toBeNull();
     expect(upstream).not.toBe(userIp);
 
     const visitorKey = await adminSessionRowKey(page, "visitor", visitor.id);
     const visitorPanel = await openAdminSessionDetail(page, visitorKey);
     expect(
-      await factValue(visitorPanel, "ip"),
+      await adminFactValue(visitorPanel, "ip"),
       "the visitor card kept its address through the swap",
     ).toMatch(AN_ADDRESS);
   } finally {
