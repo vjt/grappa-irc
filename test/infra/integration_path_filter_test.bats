@@ -213,3 +213,33 @@ assert_listed() {
             "the e2e stack's own \`$shown\` run reads it to produce GRAPPA_VERSION"
     done <<<"$sources"
 }
+
+@test "what vite reads to build the client is in the filter (issue 362)" {
+    # The suite tests a bundle, and `src/` is only a part of what it is made
+    # of. Vite takes its config, its entry page, the public folder and the
+    # compiler options from fixed names in the root of the project; the plugins
+    # come from wherever the config imports them.
+    local cic="$REPO_ROOT/cicchetto" paths
+    paths="$(paths_for push)"
+
+    local name
+    for name in vite.config.ts index.html tsconfig.json; do
+        [ -f "$cic/$name" ] || {
+            printf 'cicchetto/%s is gone: take it out of this test and of the filter\n' "$name" >&2
+            return 1
+        }
+        assert_listed "$paths" "cicchetto/$name" "vite reads it to build the client"
+    done
+    [ -d "$cic/public" ]
+    assert_listed "$paths" "cicchetto/public/**" "vite copies it into the bundle"
+
+    local dirs dir
+    dirs="$(sed -nE 's|^.*from "\./([^/"]+)/.*$|\1|p' "$cic/vite.config.ts" | sort -u)"
+    [ -n "$dirs" ] || {
+        printf 'vite.config.ts imports nothing from a folder of the project: assertion vacuous\n' >&2
+        return 1
+    }
+    for dir in $dirs; do
+        assert_listed "$paths" "cicchetto/$dir/**" "vite.config.ts imports a module from it"
+    done
+}
