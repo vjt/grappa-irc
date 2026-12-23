@@ -1,6 +1,8 @@
 import { createSignal } from "solid-js";
 import * as api from "./api";
+import { replaceDocument } from "./documentNavigation";
 import { setSeveredForFlood } from "./floodSever";
+import { languageChanged, storeLanguage } from "./i18n";
 import { getPasskey } from "./passkeys";
 
 // Auth state is a single module-level signal. The token is *the* identity
@@ -135,7 +137,7 @@ export async function login(
     if ("passkey_options" in response) {
       try {
         const assertion = await getPasskey(response.passkey_options);
-        installLogin(await api.verifyPasskeySecondFactor(assertion));
+        await installSession(await api.verifyPasskeySecondFactor(assertion));
         return { kind: "authenticated" };
       } catch (error) {
         if (response.challenge_token !== null) {
@@ -152,42 +154,42 @@ export async function login(
     }
     return { kind: "totp", challengeToken: response.challenge_token, passkeyError: null };
   }
-  installLogin(response);
+  await installSession(response);
   return { kind: "authenticated" };
 }
 
-function installLogin(response: api.AuthenticatedLoginResponse): void {
-  const { token: t, subject } = response;
+// The one door from an answer to a session, for every login and for `/share`.
+//
+// Issue 362 — the answer carries the person's language. When it is another than
+// this page's, the page has to start again, and it does so BEFORE the session is
+// live here: the token goes to the storage only, so neither the socket nor the
+// shell starts twice. The promise then never settles, because the callers go to
+// "/" when it does, and with no token in the signal `RequireAuth` would send them
+// back to the login while the new page loads.
+export function installSession(response: api.AuthenticatedLoginResponse): Promise<void> {
+  const { token: t, subject, language } = response;
   localStorage.setItem(SUBJECT_KEY, JSON.stringify(subject));
-  setToken(t);
+  if (language !== undefined) storeLanguage(language);
+  if (!languageChanged()) {
+    setToken(t);
+    return Promise.resolve();
+  }
+  localStorage.setItem(STORAGE_KEY, t);
+  replaceDocument("/");
+  return new Promise(() => {});
 }
 
 export async function verifyTotp(challengeToken: string, code: string): Promise<void> {
-  installLogin(await api.verifyTotpLogin(challengeToken, code));
+  await installSession(await api.verifyTotpLogin(challengeToken, code));
 }
 
 export async function loginWithPasskey(identifier: string): Promise<void> {
   const options = await api.getPasskeyLoginOptions(identifier);
-  installLogin(await api.verifyPasskeyLogin(await getPasskey(options)));
+  await installSession(await api.verifyPasskeyLogin(await getPasskey(options)));
 }
 
 export async function loginWithRecoveryCode(identifier: string, code: string): Promise<void> {
-  installLogin(await api.recoverPasskeyLogin(identifier, code));
-}
-
-// Session-sharing — install a bearer + subject pair minted via
-// `POST /auth/share/consume`. Same effect as `login()` minus the
-// request: the consume endpoint already verified the one-shot signed
-// token + minted a fresh accounts_sessions row for the SAME subject
-// (#1306 — a user or a visitor; the token itself carries which).
-// Callers (the `/share` SPA route) need a write path that lands
-// on the same localStorage keys without re-running the credential
-// dance. Without an explicit helper, the consume route would either
-// reach for the module-private SUBJECT_KEY or duplicate the JSON write
-// + setToken pair — both drift hazards.
-export function installSharedSession(token: string, subject: api.Subject): void {
-  localStorage.setItem(SUBJECT_KEY, JSON.stringify(subject));
-  setToken(token);
+  await installSession(await api.recoverPasskeyLogin(identifier, code));
 }
 
 // C3 — localStorage is mutated by the user (devtools), browser

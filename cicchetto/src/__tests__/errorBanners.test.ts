@@ -110,7 +110,11 @@ vi.mock("../lib/e2e/pairingOffer", () => ({
   acceptPairingOffer: pairingOfferHolder.accept,
   pairingOfferHere: () => pairingOfferHolder.offer,
 }));
-vi.mock("../lib/documentNavigation", () => ({ loadDocument: vi.fn() }));
+vi.mock("../lib/documentNavigation", () => ({
+  loadDocument: vi.fn(),
+  replaceDocument: vi.fn(),
+  reloadDocument: vi.fn(),
+}));
 
 const mockShouldShowRefresh = vi.mocked(shouldShowRefreshBanner);
 const mockShouldShowPushOptin = vi.mocked(shouldShowPushOptinBanner);

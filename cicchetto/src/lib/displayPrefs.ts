@@ -1,10 +1,12 @@
-import { createEffect } from "solid-js";
+import { createEffect, createSignal } from "solid-js";
 import { token } from "./auth";
 import { getBoldMentions, setBoldMentions } from "./boldMentions";
 import { type ChannelKey, decodeChannelKey } from "./channelKey";
 import { getColoredNicklist, setColoredNicklist } from "./colorNicklist";
 import { type DateFormatKey, getDateFormat, setDateFormat } from "./dateFormat";
+import { reloadDocument } from "./documentNavigation";
 import { getShowEventBadge, setShowEventBadge } from "./eventBadge";
+import { languageChanged, storedLanguage, storeLanguage } from "./i18n";
 import { identityMoved } from "./identityMoved";
 import {
   getAllPresencePrefs,
@@ -44,6 +46,10 @@ import { type DisplayPrefs, getDisplayPrefs, putDisplayPrefs } from "./userSetti
 // the `??` coalesce must land on `true`, and the value worth asserting in a
 // test is `false`. See the comments at each site.
 //
+// The ninth, the language (issue 362), is apart: the page takes it only when it
+// starts, so it has its own mark, its own apply and a notice. See "The language"
+// below.
+//
 // ## The THEME sync shape, not the notification-prefs shape
 //
 // These are boot-APPLIED UI state (like the custom theme), not a form the user
@@ -72,7 +78,7 @@ import { type DisplayPrefs, getDisplayPrefs, putDisplayPrefs } from "./userSetti
 // The reset baseline — mirror of the server's `default_display_prefs/0`
 // (the authoritative default). Used by the logout clear so a logged-out
 // browser holds no subject's residual prefs.
-const DEFAULT_DISPLAY_PREFS: Required<DisplayPrefs> = {
+const DEFAULT_DISPLAY_PREFS: Required<Omit<DisplayPrefs, "language">> = {
   time_format: "hms",
   colored_nicklist: false,
   presence_filter: {},
@@ -112,12 +118,37 @@ function hasUnsyncedWrite(): boolean {
   return localStorage.getItem(UNSYNCED_KEY) === "1";
 }
 
+// ## The language (issue 362)
+//
+// Its mark is separate from the one above. That one is about the whole map, so a
+// lost change of the time format would push up the language of THIS browser too,
+// over one chosen since on another device. Here a map carries the language only
+// while a choice made in this browser is not confirmed; without it the server
+// keeps the stored one.
+const UNSYNCED_LANGUAGE_KEY = "cic.displayPrefs.languageUnsynced";
+
+function hasUnsyncedLanguage(): boolean {
+  return localStorage.getItem(UNSYNCED_LANGUAGE_KEY) === "1";
+}
+
+const [languageNotice, setLanguageNotice] = createSignal(false);
+
+/** The server has another language than this page: chosen on another device. */
+export const languageChangedElsewhere = languageNotice;
+
+// The page does not reload by itself here: a message may be half written.
+function applyServerLanguage(language: string | undefined): void {
+  if (language === undefined) return;
+  storeLanguage(language);
+  setLanguageNotice(languageChanged());
+}
+
 // Read the seven owner modules into the wire shape (the seed-up + every PUT
 // body). Pure snapshot; no reactivity intended. `show_bottom_bar` (#1766) and
 // `strip_formatting` (#2029) are OPTIONAL on the type (an older server omits
 // them on the way IN) but always populated here — cic is the writer, and it
 // knows the keys.
-export function buildWireMap(): Required<DisplayPrefs> {
+export function buildWireMap(): DisplayPrefs {
   return {
     time_format: getTimeFormat(),
     colored_nicklist: getColoredNicklist(),
@@ -127,6 +158,7 @@ export function buildWireMap(): Required<DisplayPrefs> {
     show_event_badge: getShowEventBadge(),
     bold_mentions: getBoldMentions(),
     date_format: getDateFormat(),
+    ...(hasUnsyncedLanguage() ? { language: storedLanguage() } : {}),
   };
 }
 
@@ -196,6 +228,11 @@ export function mountDisplayPrefsSync(): void {
     if (!t) {
       clearUnsynced(); // a logged-out browser holds no pending write
       applyServerPrefs(DEFAULT_DISPLAY_PREFS);
+      // The page keeps its language until its next start (a reload would lose the
+      // reason of a flood disconnection), and the login page shows no notice.
+      localStorage.removeItem(UNSYNCED_LANGUAGE_KEY);
+      storeLanguage("auto");
+      setLanguageNotice(false);
       return;
     }
     void getDisplayPrefs(t)
@@ -203,6 +240,9 @@ export function mountDisplayPrefsSync(): void {
         // Token rotated mid-flight — a later effect run owns the state now,
         // and the seed-up PUT below would carry a retired bearer (#837).
         if (identityMoved(t)) return;
+        // The language first, and whatever the other mark says: it has its own.
+        const languagePending = hasUnsyncedLanguage();
+        if (!languagePending) applyServerLanguage(resp.display_prefs.language);
         // PUSH the LOCAL state up (never let the server clobber it) when either:
         //   * an earlier `syncedSet*` write is still UNCONFIRMED (its PUT never
         //     ACKed — e.g. a reload raced the fire-and-forget PUT). Without this
@@ -213,13 +253,10 @@ export function mountDisplayPrefsSync(): void {
         // server holds them, so the unsynced marker clears and server-wins
         // resumes (a later cross-device change propagates normally).
         if (hasUnsyncedWrite() || !resp.persisted) {
-          void putDisplayPrefs(t, buildWireMap())
-            .then(clearUnsynced)
-            .catch((e) => {
-              console.warn("displayPrefs: seed-up/re-push PUT failed", e);
-            });
+          void putWireMap(t);
         } else {
           applyServerPrefs(resp.display_prefs); // server wins
+          if (languagePending) void putWireMap(t);
         }
       })
       .catch((e) => {
@@ -248,8 +285,18 @@ function pushDisplayPrefs(): Promise<void> {
   // fire-and-forget request re-pushes local on reconcile instead of losing it
   // to a stale server value (#222). Cleared once the server ACKs.
   markUnsynced();
-  return putDisplayPrefs(t, buildWireMap())
-    .then(clearUnsynced)
+  return putWireMap(t);
+}
+
+// The one PUT. Its ACK clears the marks: the language's only when the map had the
+// language that is stored now, not one of before a newer choice.
+function putWireMap(t: string): Promise<void> {
+  const map = buildWireMap();
+  return putDisplayPrefs(t, map)
+    .then(() => {
+      clearUnsynced();
+      if (map.language === storedLanguage()) localStorage.removeItem(UNSYNCED_LANGUAGE_KEY);
+    })
     .catch((e) => {
       console.warn("displayPrefs: PUT failed", e);
     });
@@ -291,6 +338,19 @@ export function syncedSetBoldMentions(on: boolean): void {
 export function syncedSetDateFormat(key: DateFormatKey): void {
   setDateFormat(key);
   pushDisplayPrefs();
+}
+
+// Issue 362 — the choice in the settings. The page starts again at once in the
+// new language; if that cuts the PUT short, the language's mark sends it again.
+// Not `pushDisplayPrefs`: the mark of the whole map would push up the other
+// preferences too, over the ones changed since on another device.
+export function syncedSetLanguage(language: string): void {
+  localStorage.setItem(UNSYNCED_LANGUAGE_KEY, "1");
+  storeLanguage(language);
+  setLanguageNotice(false); // it is this choice that counts now
+  const t = token();
+  if (t) void putWireMap(t);
+  if (languageChanged()) reloadDocument();
 }
 
 export function syncedSetChannelPresencePref(key: ChannelKey, pref: PresencePref): void {

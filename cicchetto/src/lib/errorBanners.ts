@@ -5,9 +5,11 @@ import { acceptInvite, declineInvite } from "./channelJoin";
 import { isOffline } from "./connectivity";
 import { acceptDccOffer, refuseDccOffer } from "./dccConsent";
 import { type DccOffer, dccOffersById } from "./dccOffers";
-import { loadDocument } from "./documentNavigation";
+import { languageChangedElsewhere } from "./displayPrefs";
+import { loadDocument, reloadDocument } from "./documentNavigation";
 import { acceptPairingOffer, type PairingOffer, pairingOfferHere } from "./e2e/pairingOffer";
 import { formatBytes } from "./formatBytes";
+import { t } from "./i18n";
 import { acceptPushOptin, declinePushOptin, shouldShowPushOptinBanner } from "./pushOptin";
 import { serverOutdatedMessage, shouldShowServerOutdatedBanner } from "./serverProtocol";
 import {
@@ -67,6 +69,9 @@ export const BANNER_SOURCES = [
   "wire-drop",
   "sw-registration",
   "bundle-refresh",
+  // issue 362 — another device of the account chose another language. This page
+  // takes it at its next start, and the person says when.
+  "language-changed",
   "push-optin",
   "invite",
   "share-target",
@@ -294,6 +299,17 @@ export function activeBanners(): BannerEntry[] {
       // identical with the same banner on it, so "it did not work" and "I
       // mis-tapped" are the same picture.
       actionHint: { label: "Refresh", onAction: () => void requestBundleRefreshNow("user") },
+    });
+  }
+
+  // issue 362 — beside the update prompt: the same kind of offer, a reload when
+  // the person is ready.
+  if (languageChangedElsewhere()) {
+    entries.push({
+      source: "language-changed",
+      severity: "info",
+      message: t("language.changed"),
+      actionHint: { label: t("language.reload"), onAction: () => reloadDocument() },
     });
   }
 

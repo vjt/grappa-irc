@@ -417,6 +417,10 @@ export type DisplayPrefs = {
   // is not a boolean: absent ⇒ `"auto"`, the key that defers to the resolved
   // locale. `buildWireMap()` always populates it.
   date_format?: DateFormatKey;
+  // Issue 362 — the language of the texts: "auto" or a code. An older server
+  // omits it on the way in, and then this browser keeps what it has. On the way
+  // out it is there only while the server has not confirmed a choice made here.
+  language?: string;
 };
 
 export type DisplayPrefsResponse = {

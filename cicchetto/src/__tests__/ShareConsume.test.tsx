@@ -30,10 +30,10 @@ vi.mock("../lib/api", () => ({
 }));
 
 const authHolder = vi.hoisted(() => ({
-  installSharedSession: vi.fn(),
+  installSession: vi.fn(),
 }));
 vi.mock("../lib/auth", () => ({
-  installSharedSession: authHolder.installSharedSession,
+  installSession: authHolder.installSession,
 }));
 
 import ShareConsume from "../ShareConsume";
@@ -59,10 +59,9 @@ describe("ShareConsume", () => {
     });
 
     await waitFor(() => {
-      expect(authHolder.installSharedSession).toHaveBeenCalledWith("new-bearer-uuid", {
-        kind: "visitor",
-        id: "v1",
-        registered: false,
+      expect(authHolder.installSession).toHaveBeenCalledWith({
+        token: "new-bearer-uuid",
+        subject: { kind: "visitor", id: "v1", registered: false },
       });
       expect(routerHolder.navigate).toHaveBeenCalledWith("/", { replace: true });
     });
@@ -78,7 +77,7 @@ describe("ShareConsume", () => {
     });
 
     // No session install, no nav home
-    expect(authHolder.installSharedSession).not.toHaveBeenCalled();
+    expect(authHolder.installSession).not.toHaveBeenCalled();
     expect(routerHolder.navigate).not.toHaveBeenCalledWith("/", { replace: true });
   });
 
