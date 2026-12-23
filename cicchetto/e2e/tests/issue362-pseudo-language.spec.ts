@@ -16,6 +16,7 @@
 // Titles with `@webkit` run on the iPhone project, the others on chromium.
 
 import { expect, type Page, test } from "@playwright/test";
+import { answerFetchInPage, type FetchAnswer } from "../fixtures/fetchInPage";
 import { expectAllPseudo, speakPseudo } from "../fixtures/pseudo";
 
 const BRAND = ".login-brand";
@@ -27,6 +28,16 @@ const openLogin = async (page: Page): Promise<void> => {
   await page.goto("/login");
   await expect(page.locator("#login-identifier")).toBeVisible();
 };
+// Not `page.route`: on WebKit it sees nothing once the service worker has the
+// page, and the login then reaches the real server.
+const answerLogin = (page: Page, answer: () => FetchAnswer | Promise<FetchAnswer>) =>
+  answerFetchInPage(page, { url: /\/auth\/login$/, method: "POST" }, answer);
+const neverAnswerLogin = (page: Page) => answerLogin(page, () => new Promise(() => {}));
+const json = (status: number, body: unknown): FetchAnswer => ({
+  status,
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify(body),
+});
 const submit = (page: Page) => page.locator(`${FORM} button[type=submit]`).click();
 
 for (const tag of ["", "@webkit "]) {
@@ -44,7 +55,7 @@ for (const tag of ["", "@webkit "]) {
 
     test("a stored language gives its texts, constants included", async ({ page }) => {
       await page.addInitScript(() => localStorage.setItem("cicchetto.language", "it"));
-      await page.route("**/auth/login", () => {}); // never answered
+      await neverAnswerLogin(page);
       await openLogin(page);
       await expect(page.locator("html")).toHaveAttribute("lang", "it");
       await expect(page.getByRole("button", { name: "Connetti", exact: true })).toBeVisible();
@@ -91,13 +102,21 @@ for (const tag of ["", "@webkit "]) {
     });
 
     test("login: a captcha that does not load", async ({ page }) => {
-      await page.route("**/auth/login", (route) =>
-        route.fulfill({
-          status: 400,
-          json: { error: "captcha_required", provider: "turnstile", site_key: "x" },
-        }),
+      await answerLogin(page, () =>
+        json(400, { error: "captcha_required", provider: "turnstile", site_key: "x" }),
       );
-      await page.route("https://challenges.cloudflare.com/**", (route) => route.abort());
+      // Turnstile's script, which the worker hides from `page.route` too. The
+      // page's own policy refuses a `data:` script, so its load fails for real.
+      await page.addInitScript(() => {
+        const src = Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype, "src");
+        Object.defineProperty(HTMLScriptElement.prototype, "src", {
+          ...src,
+          set(url: string) {
+            const turnstile = url.startsWith("https://challenges.cloudflare.com/");
+            src?.set?.call(this, turnstile ? "data:," : url);
+          },
+        });
+      });
       await openLogin(page);
       await page.locator("#login-identifier").fill("alice");
       await submit(page);
@@ -106,7 +125,7 @@ for (const tag of ["", "@webkit "]) {
     });
 
     test("login: the connecting messages", async ({ page }) => {
-      await page.route("**/auth/login", () => {}); // never answered
+      await neverAnswerLogin(page);
       await openLogin(page);
       await page.locator("#login-identifier").fill("alice");
       await submit(page);
@@ -119,9 +138,7 @@ for (const tag of ["", "@webkit "]) {
     });
 
     test("login: the second factor", async ({ page }) => {
-      await page.route("**/auth/login", (route) =>
-        route.fulfill({ json: { two_factor_required: true, challenge_token: "x" } }),
-      );
+      await answerLogin(page, () => json(200, { two_factor_required: true, challenge_token: "x" }));
       await openLogin(page);
       await page.locator("#login-identifier").fill("alice");
       await submit(page);
