@@ -80,6 +80,11 @@ on:
     paths:
       - "lib/**"
       - "cicchetto/src/**"
+      - "cicchetto/scripts/**"
+      - "cicchetto/public/**"
+      - "cicchetto/index.html"
+      - "cicchetto/vite.config.ts"
+      - "cicchetto/tsconfig.json"
       - "cicchetto/e2e/**"
       - "cicchetto/package.json"
       - "cicchetto/bun.lock"
@@ -102,6 +107,11 @@ on:
     paths:
       - "lib/**"
       - "cicchetto/src/**"
+      - "cicchetto/scripts/**"
+      - "cicchetto/public/**"
+      - "cicchetto/index.html"
+      - "cicchetto/vite.config.ts"
+      - "cicchetto/tsconfig.json"
       - "cicchetto/e2e/**"
       - "cicchetto/package.json"
       - "cicchetto/bun.lock"
