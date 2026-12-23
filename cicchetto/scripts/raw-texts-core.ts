@@ -35,6 +35,10 @@ export const EXCLUSIONS: Exclusions & Readonly<Record<string, { readonly why: st
     count: 3,
     why: "the two names in the logo, and the Error of a branch that cannot be reached: it goes to console.warn, for a developer",
   },
+  "src/ScrollbackPane.tsx": {
+    count: 1,
+    why: "a line of the diagnostic log, which a developer reads",
+  },
   "src/Shell.tsx": { count: 2, why: "the CSS selectors of the two drawers" },
 };
 

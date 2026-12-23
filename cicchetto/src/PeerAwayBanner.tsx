@@ -1,6 +1,7 @@
 import { type Component, Show } from "solid-js";
 import { atKey } from "./lib/byKey";
 import { casemappingForSlug } from "./lib/casemapping";
+import { rich, t } from "./lib/i18n";
 import { normalizeNick } from "./lib/nickEquals";
 import { dismissPeerAway, peerAwayBySlug } from "./lib/peerAway";
 import NickText from "./NickText";
@@ -35,13 +36,15 @@ const PeerAwayBanner: Component<Props> = (props) => {
       {(msg) => (
         <div class="peer-away-banner" data-testid="peer-away-banner">
           <span class="peer-away-banner-label">
-            <NickText nick={props.peer} extraClass="peer-away-banner-peer" /> is away:{" "}
-            <span class="peer-away-banner-message">{msg()}</span>
+            {rich("peerAwayBanner.away", {
+              nick: <NickText nick={props.peer} extraClass="peer-away-banner-peer" />,
+              message: <span class="peer-away-banner-message">{msg()}</span>,
+            })}
           </span>
           <button
             type="button"
             class="peer-away-banner-close"
-            aria-label="Dismiss away notice"
+            aria-label={t("peerAwayBanner.dismissAwayNoticeAria")}
             onClick={() => dismissPeerAway(props.networkSlug, props.peer)}
           >
             ×
