@@ -266,6 +266,11 @@ person reads goes in `EXCLUSIONS` (`raw-texts-core.ts`), with its reason. A file
 with no text left between two tags must also leave the last override of
 `cicchetto/biome.json`; the stage says so.
 
+**Numbers, sizes, durations and lists have one place each**, and
+`localeDateGuard.test.ts` is red on `toLocaleString` or an `Intl` formatter
+anywhere else: numbers and lists in `lib/i18n.ts`, spans and "ago" in
+`lib/duration.ts`, sizes in `lib/formatBytes.ts`, dates in `lib/dateFormat.ts`.
+
 **A screen that gets translated adds itself to
 `issue362-pseudo-language.spec.ts`.** Open it after `speakPseudo(page)` and call
 `expectAllPseudo`: it is red on any plain letter on the screen, and on a box that

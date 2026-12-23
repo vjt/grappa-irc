@@ -21,12 +21,11 @@ import { describe, expect, it } from "vitest";
 // resolved locale, never through an implicit `toLocale*` default.
 const RENDERER = "src/lib/dateFormat.ts";
 
-// A NUMBER is a different axis, and the issue left it out of scope on purpose
-// ("thousands separators … left alone unless the same decision is extended to
-// numbers"). The exemption is by file, so it is paired with a second assertion
-// below proving that file formats no DATE — otherwise the exemption would
-// quietly widen the day someone put a timestamp in it.
-const NUMBER_AXIS_EXEMPT = "src/LusersCard.tsx";
+// Issue 362 — the same for everything else that `Intl` writes in a language.
+// Numbers and lists come from `lib/i18n.ts`, durations and "ago" from the
+// catalogue. `Segmenter` writes nothing, and `DisplayNames` gives a language its
+// own name, so neither is here.
+const TEXTS = "src/lib/i18n.ts";
 
 const isTestFile = (rel: string): boolean =>
   rel.includes("__tests__") || /\.test\.tsx?$/.test(rel) || rel === "src/setupTests.ts";
@@ -41,20 +40,25 @@ const isProse = (line: string): boolean => {
 
 // `toLocaleDateString` / `toLocaleTimeString` are date renderers whatever the
 // receiver. `toLocaleString` is the ambiguous one — `Date` and `Number` both
-// have it — and it is caught too, with the number axis exempted by file above.
+// have it — and both are wrong: the default is the browser's language.
 // `toLocaleUpperCase` / `toLocaleLowerCase` are NOT matched: they are a casing
 // axis with its own documented posture (`radioLogoPlaceholder.ts`).
 const LOCALE_CALL = /\.toLocale(?:Date|Time)?String\s*\(/;
 
-/** Every offending line number in one module's source. Pure over text. */
-function localeCallLines(src: string): number[] {
+const INTL_DATE = /\bIntl\.DateTimeFormat\b/;
+const INTL_TEXT =
+  /\bIntl\.(?:NumberFormat|ListFormat|PluralRules|RelativeTimeFormat|DurationFormat)\b/;
+
+/** Every line number of one module's source that `pattern` finds. Pure over text. */
+function lines(src: string, pattern: RegExp): number[] {
   const found: number[] = [];
   src.split("\n").forEach((line, i) => {
     if (isProse(line)) return;
-    if (LOCALE_CALL.test(line)) found.push(i + 1);
+    if (pattern.test(line)) found.push(i + 1);
   });
   return found;
 }
+const localeCallLines = (src: string): number[] => lines(src, LOCALE_CALL);
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];
@@ -80,6 +84,14 @@ describe("locale date guard (issue 2270 — the predicate)", () => {
     );
   });
 
+  it("flags the objects of Intl that write in a language, and leaves the others", () => {
+    expect(lines("const n = new Intl.NumberFormat(language);", INTL_TEXT)).toEqual([1]);
+    expect(lines("const l = new Intl.ListFormat();", INTL_TEXT)).toEqual([1]);
+    expect(lines("const d = new Intl.DateTimeFormat();", INTL_DATE)).toEqual([1]);
+    expect(lines("const s = new Intl.Segmenter();", INTL_TEXT)).toEqual([]);
+    expect(lines("const s = new Intl.DisplayNames([c], o);", INTL_TEXT)).toEqual([]);
+  });
+
   it("leaves the casing axis alone — it is a different rule with its own posture", () => {
     expect(localeCallLines("  return s.toLocaleUpperCase();")).toEqual([]);
     expect(localeCallLines("  return s.toLocaleLowerCase();")).toEqual([]);
@@ -93,31 +105,25 @@ describe("locale date guard (issue 2270 — the predicate)", () => {
 });
 
 describe("locale date guard (issue 2270 — one renderer, and it stays one)", () => {
-  it("no module renders a date through an implicit locale default", () => {
-    const root = resolve(process.cwd(), "src");
+  it("no module but the one of its kind formats in a language", () => {
     const found: string[] = [];
-
-    for (const file of sourceFiles(root)) {
+    for (const file of sourceFiles(resolve(process.cwd(), "src"))) {
       const rel = relative(process.cwd(), file);
-      if (isTestFile(rel) || rel === NUMBER_AXIS_EXEMPT) continue;
-      for (const line of localeCallLines(readFileSync(file, "utf8"))) {
-        found.push(`${rel}:${line}`);
-      }
+      if (isTestFile(rel)) continue;
+      const src = readFileSync(file, "utf8");
+      const wrong = [
+        ...localeCallLines(src),
+        ...(rel === RENDERER ? [] : lines(src, INTL_DATE)),
+        ...(rel === TEXTS ? [] : lines(src, INTL_TEXT)),
+      ];
+      found.push(...wrong.map((line) => `${rel}:${line}`));
     }
 
     expect(
       found,
-      `render dates through lib/dateFormat.ts — a bare toLocale* inherits the\n` +
-        `browser UI LANGUAGE as its notation, which is issue 2270:\n${found.join("\n")}`,
+      `dates go through lib/dateFormat.ts (issue 2270), numbers and lists through\n` +
+        `lib/i18n.ts, durations through lib/duration.ts (issue 362):\n${found.join("\n")}`,
     ).toEqual([]);
-  });
-
-  it("the number-axis exemption covers no date — otherwise it is a hole", () => {
-    // The exemption is granted to a file, so what keeps it honest is that the
-    // file has no Date in it at all. The moment one appears, this fails and the
-    // exemption has to be re-argued rather than silently inherited.
-    const src = readFileSync(resolve(process.cwd(), NUMBER_AXIS_EXEMPT), "utf8");
-    expect(src).not.toMatch(/\bDate\b/);
   });
 
   it("still guards something — the renderer exists and resolves a locale itself", () => {
@@ -127,5 +133,7 @@ describe("locale date guard (issue 2270 — one renderer, and it stays one)", ()
     expect(src).toMatch(/Intl\.DateTimeFormat/);
     expect(src).toMatch(/export function resolveLocale/);
     expect(localeCallLines(src)).toEqual([]);
+    const texts = readFileSync(resolve(process.cwd(), TEXTS), "utf8");
+    expect(lines(texts, INTL_TEXT).length).toBeGreaterThan(0);
   });
 });
