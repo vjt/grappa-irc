@@ -3352,6 +3352,14 @@ html.resize-dragging * {
    exists to end. `margin-inline-start: auto` pushes the control to the
    trailing edge like the launcher's caret; the width cap keeps the longest
    offer from pushing the row's own label out of the menu. */
+.rail-action-mute {
+  /* Issue 362 — a language with a longer label ("stummschalten") gets the
+     control on a second line instead of pushing it out of the row, and the
+     row keeps the height of both when the menu is full. */
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
 .rail-action-mute .rail-action-mute-select {
   margin-inline-start: auto;
   max-width: 55%;
@@ -14532,6 +14540,13 @@ ul.install-splash-steps {
   font-size: 1.1rem;
 }
 
+/* Issue 362 — the floated ☰ sits on the first line of the home window, and a
+   title longer than the English one ran under it. The rule of the pinned band,
+   "Inset rather than pushed below", for the same float. */
+.shell-main:has(> .shell-chrome .shell-chrome-rail-opener) .home-pane-welcome > .home-pane-title {
+  padding-right: var(--chrome-tap-min);
+}
+
 .home-pane p {
   margin: 0 0 0.75rem 0;
 }
@@ -15334,7 +15349,9 @@ button.home-pane-network-title:hover .home-pane-network-slug {
   align-items: center;
   justify-content: flex-end;
   gap: 0.5rem;
-  flex: 0 0 auto;
+  /* Issue 362 — it may shrink, so that its own wrap works: on a narrow phone a
+     longer state and button went out of the card on one line. */
+  flex: 0 1 auto;
 }
 
 /* #496 — shared chip geometry so the per-network controls (📝 Register nick,
