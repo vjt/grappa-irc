@@ -673,6 +673,12 @@ services:
       # host file is the single source of truth, both containers see the
       # same bytes. See cicchetto/e2e/fixtures/bundleSwap.ts.
       - ${E2E_STATE_DIR:-../../runtime/e2e}/cicchetto-dist:/work/dist-test
+      # Issue 362 — the English catalogue, for fixtures/pseudo.ts. It is
+      # outside /work so that `../../src/locales` is the same path here and
+      # in the repository, where tsc checks the import. The package.json is
+      # what says that those files are ES modules.
+      - ../src/locales:/src/locales:ro
+      - ../package.json:/package.json:ro
     working_dir: /work
     environment:
       CI: "1"
