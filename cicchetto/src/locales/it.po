@@ -34,7 +34,7 @@ msgstr "Installa Cicchetto"
 #: src/InstallSplash.tsx
 msgctxt "install.installAppBest"
 msgid "Install the app for the best experience — keeps you logged in and lets you receive notifications when channels you watch get a mention."
-msgstr "Installa l'app per usarla al meglio: l'accesso resta attivo e ricevi una notifica quando ti nominano nei canali che segui."
+msgstr "Installa l'app per usarla al meglio: non devi rifare l'accesso e ricevi una notifica quando ti nominano nei canali che segui."
 
 #: src/InstallSplash.tsx
 msgctxt "install.installing"
@@ -55,19 +55,19 @@ msgstr "Su iOS: tocca {icon} {more}, poi {share}, poi {add}."
 
 #. As Apple writes it in Safari on an iPhone in this language.
 #: src/InstallSplash.tsx
-msgctxt "install.iosMore"
+msgctxt "install.more"
 msgid "More"
 msgstr "Altro"
 
 #. As Apple writes it in Safari on an iPhone in this language.
 #: src/InstallSplash.tsx
-msgctxt "install.iosShare"
+msgctxt "install.share"
 msgid "Share"
 msgstr "Condividi"
 
 #. As Apple writes it in Safari on an iPhone in this language.
 #: src/InstallSplash.tsx
-msgctxt "install.iosAddHomeScreen"
+msgctxt "install.add"
 msgid "Add to Home Screen"
 msgstr "Aggiungi alla schermata Home"
 
@@ -80,7 +80,7 @@ msgstr "tocca ⋯ qui"
 #: src/InstallSplash.tsx
 msgctxt "install.notInstallableBrowser"
 msgid "Not installable from this browser yet — use your browser menu's \"Install\" or \"Add to Home Screen\" option."
-msgstr "Da questo browser non si può ancora installare: usa la voce \"Installa\" o \"Aggiungi a schermata Home\" del menu del browser."
+msgstr "Questo browser non propone l'installazione: usa la voce \"Installa\" o \"Aggiungi a schermata Home\" del menu del browser."
 
 #: src/InstallSplash.tsx
 msgctxt "install.continueBrowser"
@@ -97,7 +97,7 @@ msgstr "Incognito — cancella questa sessione e la sua cronologia quando chiudo
 #: src/Login.tsx
 msgctxt "login.closingBrowserDeletes"
 msgid "Closing the browser deletes this session and its message history. Some things aren't tied to that: files you upload follow their own expiry (1 hour by default here, adjustable up to 72 hours), themes you've published stay in the gallery, your nick stays in the admin audit log, and everyone you talk to keeps their own copy of the conversation."
-msgstr "Alla chiusura del browser questa sessione e la sua cronologia dei messaggi vengono cancellate. Alcune cose non dipendono da questo: i file che carichi hanno una scadenza propria (qui 1 ora se non la cambi, e al massimo 72 ore), i temi che hai pubblicato restano nella galleria, il tuo nick resta nel registro di controllo degli amministratori e chi parla con te conserva la sua copia della conversazione."
+msgstr "Quando chiudi il browser, questa sessione e la sua cronologia vengono cancellate. Qualcosa però resta: i file che carichi hanno una scadenza loro (qui 1 ora, puoi arrivare a 72), i temi che hai pubblicato restano nella galleria, il tuo nick resta nel registro dell'amministratore, e chi ha parlato con te conserva la sua copia della conversazione."
 
 #: src/Login.tsx
 msgctxt "login.loginFailed"
@@ -190,7 +190,7 @@ msgstr "Codice di recupero"
 #: src/Login.tsx
 msgctxt "login.recoverAccount"
 msgid "Recover account"
-msgstr "Recupera account"
+msgstr "Recupera l'account"
 
 #: src/Login.tsx
 msgctxt "login.connect"

@@ -13,11 +13,11 @@ export default {
   // The holes are Safari's own words, translated below: {icon} is ⋯, then "More", "Share" and "Add to Home Screen".
   "install.iosTapMore": "On iOS: tap {icon} {more}, then {share}, then {add}.",
   // As Apple writes it in Safari on an iPhone in this language.
-  "install.iosMore": "More",
+  "install.more": "More",
   // As Apple writes it in Safari on an iPhone in this language.
-  "install.iosShare": "Share",
+  "install.share": "Share",
   // As Apple writes it in Safari on an iPhone in this language.
-  "install.iosAddHomeScreen": "Add to Home Screen",
+  "install.add": "Add to Home Screen",
   // Next to an arrow that points at the ⋯ button of Safari.
   "install.tapHere": "tap ⋯ here",
   "install.notInstallableBrowser":

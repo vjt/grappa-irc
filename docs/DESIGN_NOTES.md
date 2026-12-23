@@ -849,7 +849,7 @@ another start of the page. What it costs:
 
 - English is in the main chunk and awaits nothing.
 - Another language delays the first paint of a first visit by the download of
-  its chunk: 1,424 bytes gzip for the 41 Italian texts of this slice. It grows
+  its chunk: 1,391 bytes gzip for the 41 Italian texts of this slice. It grows
   with the catalogue. **There is no timeout, on purpose**: a page that gives up
   waiting is a page in two languages. A chunk that FAILS gives an English page,
   with `lang="en"` and a warning in the console.
