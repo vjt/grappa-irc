@@ -39,6 +39,10 @@ export function isIos(): boolean {
   return false;
 }
 
+export function isAndroid(): boolean {
+  return typeof navigator !== "undefined" && /Android/.test(navigator.userAgent);
+}
+
 export function applyIosClass(): void {
   if (typeof document === "undefined") return;
   if (isIos()) {

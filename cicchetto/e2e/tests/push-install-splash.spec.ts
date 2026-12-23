@@ -28,9 +28,8 @@ test.describe("push install splash", () => {
 
     // Splash card mounts as `.install-splash` (role=dialog) — see
     // cicchetto/src/InstallSplash.tsx. The "Continue from browser"
-    // CTA is the always-rendered secondary button (the primary
-    // "Install app" CTA is iOS-conditional + beforeinstallprompt-
-    // gated; we only need the secondary path for the test seam).
+    // button is there in every browser. What is above it depends on
+    // the browser: `issue259-install-hint.spec.ts`.
     const splash = page.locator(".install-splash");
     await expect(splash).toBeVisible({ timeout: 5_000 });
 

@@ -107,11 +107,6 @@ describe("Login — #284 main-form view (password always visible, optional)", ()
     expect(nick.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(toggle.compareDocumentPosition(connect) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
-
-  it("does NOT render the A2HS install arrow on the login screen (vjt Q2: splash-only)", () => {
-    renderLogin();
-    expect(screen.queryByTestId("install-a2hs-arrow")).toBeNull();
-  });
 });
 
 describe("Login — #204 on-submit nick sanitization", () => {

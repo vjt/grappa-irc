@@ -17,6 +17,13 @@
 
 import { expect, type Page, test } from "@playwright/test";
 import { answerFetchInPage, type FetchAnswer } from "../fixtures/fetchInPage";
+import {
+  ANDROID_UA,
+  IPHONE_UA,
+  MAC_UA,
+  openInstallPage,
+  refuseInstall,
+} from "../fixtures/installPage";
 import { expectAllPseudo, speakPseudo } from "../fixtures/pseudo";
 
 const BRAND = ".login-brand";
@@ -148,36 +155,46 @@ for (const tag of ["", "@webkit "]) {
   });
 }
 
-test.describe("issue 362 — the pseudo-language on the install page", () => {
-  test.beforeEach(({ page }) => speakPseudo(page));
+for (const tag of ["", "@webkit "]) {
+  test.describe(`${tag}issue 362 — the pseudo-language on the install page`, () => {
+    test.beforeEach(({ page }) => speakPseudo(page));
 
-  test("a browser that cannot install", async ({ page }) => {
-    await page.addInitScript(() =>
-      window.addEventListener("beforeinstallprompt", (e) => e.stopImmediatePropagation(), true),
-    );
-    await page.goto("/");
-    await expect(page.locator(".install-splash-hint")).toBeVisible();
-    await expectAllPseudo(page, SPLASH, BRAND);
-  });
+    // The narrowest phone: what fits there fits everywhere.
+    const viewport = { width: 320, height: 568 };
 
-  test("a browser that can, before and during the installation", async ({ page }) => {
-    await page.addInitScript(() => {
-      const event = { prompt: () => new Promise(() => {}), platforms: ["web"] };
-      (window as unknown as { __cicInstallPrompt?: unknown }).__cicInstallPrompt = event;
+    test.describe("a desktop browser that cannot install", () => {
+      test.use({ userAgent: MAC_UA, viewport });
+      test("the hint", async ({ page }) => {
+        await openInstallPage(page, { touchPoints: 0, installable: false });
+        await expect(page.locator(".install-splash-hint")).toBeVisible();
+        await expectAllPseudo(page, SPLASH, BRAND);
+      });
     });
-    await page.goto("/");
-    const install = page.locator(".install-splash-primary");
-    await expect(install).toBeEnabled();
-    await expectAllPseudo(page, SPLASH, BRAND);
-    const before = await install.innerText();
-    await install.click();
-    await expect(install).not.toHaveText(before);
-    await expectAllPseudo(page, SPLASH, BRAND);
-  });
 
-  test("@webkit Safari on an iPhone", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByTestId("install-ios-steps")).toBeVisible();
-    await expectAllPseudo(page, SPLASH, BRAND);
+    test.describe("Android", () => {
+      test.use({ userAgent: ANDROID_UA, viewport });
+      test("the button, before and during the installation, and the lines", async ({ page }) => {
+        await openInstallPage(page, { touchPoints: 5, installable: true });
+        const install = page.locator(".install-splash-primary");
+        await expect(install).toBeEnabled();
+        await expectAllPseudo(page, SPLASH, BRAND);
+        const before = await install.innerText();
+        await install.click();
+        await expect(install).not.toHaveText(before);
+        await expectAllPseudo(page, SPLASH, BRAND);
+        await refuseInstall(page);
+        await expect(page.getByTestId("install-android-lines")).toBeVisible();
+        await expectAllPseudo(page, SPLASH, BRAND);
+      });
+    });
+
+    test.describe("an iPhone", () => {
+      test.use({ userAgent: IPHONE_UA, viewport });
+      test("the steps", async ({ page }) => {
+        await openInstallPage(page, { touchPoints: 5, installable: false });
+        await expect(page.getByTestId("install-ios-steps")).toBeVisible();
+        await expectAllPseudo(page, SPLASH, BRAND);
+      });
+    });
   });
-});
+}
