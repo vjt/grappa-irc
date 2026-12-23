@@ -1,4 +1,5 @@
 import { type Component, createSignal, onCleanup, onMount, Show } from "solid-js";
+import { rich, t } from "./lib/i18n";
 import { isStandalonePwa } from "./lib/platform";
 
 // Push notifications cluster B0 (2026-05-14) — pre-PWA install splash.
@@ -134,11 +135,8 @@ const InstallSplash: Component<{ onDismiss: () => void }> = (props) => {
       aria-labelledby="install-splash-title"
     >
       <div class="install-splash-card">
-        <h1 id="install-splash-title">Install Cicchetto</h1>
-        <p class="install-splash-blurb">
-          Install the app for the best experience — keeps you logged in and lets you receive
-          notifications when channels you watch get a mention.
-        </p>
+        <h1 id="install-splash-title">{t("install.installCicchetto")}</h1>
+        <p class="install-splash-blurb">{t("install.installAppBest")}</p>
         {/* 1. Native install — Android / Chromium / desktop Chrome fired
             `beforeinstallprompt`. No arrow, no manual steps: the browser
             owns the flow. */}
@@ -149,7 +147,7 @@ const InstallSplash: Component<{ onDismiss: () => void }> = (props) => {
             disabled={!promptAvailable() || installing()}
             onClick={handleInstall}
           >
-            {installing() ? "Installing…" : "Install app"}
+            {installing() ? t("install.installing") : t("install.installApp")}
           </button>
         </Show>
         {/* 2. iOS Safari manual path (#259). iOS exposes NO
@@ -164,16 +162,20 @@ const InstallSplash: Component<{ onDismiss: () => void }> = (props) => {
         <Show when={!showInstallButton() && ios && !isStandalonePwa()}>
           <div class="install-splash-ios">
             <p data-testid="install-ios-steps">
-              On iOS: tap{" "}
-              <span class="install-splash-glyph" aria-hidden="true">
-                ⋯
-              </span>{" "}
-              <strong>More</strong>, then <strong>Share</strong>, then{" "}
-              <strong>Add to Home Screen</strong>.
+              {rich("install.iosTapMore", {
+                icon: (
+                  <span class="install-splash-glyph" aria-hidden="true">
+                    ⋯
+                  </span>
+                ),
+                more: <strong>{t("install.iosMore")}</strong>,
+                share: <strong>{t("install.iosShare")}</strong>,
+                add: <strong>{t("install.iosAddHomeScreen")}</strong>,
+              })}
             </p>
           </div>
           <div class="install-a2hs" data-testid="install-a2hs-arrow" aria-hidden="true">
-            <span class="install-a2hs-caption">tap ⋯ here</span>
+            <span class="install-a2hs-caption">{t("install.tapHere")}</span>
             <span class="install-a2hs-arrow">↘</span>
           </div>
         </Show>
@@ -182,13 +184,10 @@ const InstallSplash: Component<{ onDismiss: () => void }> = (props) => {
             programmatic install AND no universal chrome to aim an arrow at.
             Prefer a manual-menu hint over a dead disabled button. */}
         <Show when={!showInstallButton() && !ios}>
-          <p class="install-splash-hint">
-            Not installable from this browser yet — use your browser menu's "Install" or "Add to
-            Home Screen" option.
-          </p>
+          <p class="install-splash-hint">{t("install.notInstallableBrowser")}</p>
         </Show>
         <button type="button" class="install-splash-secondary" onClick={handleContinueBrowser}>
-          Continue from browser
+          {t("install.continueBrowser")}
         </button>
       </div>
     </div>

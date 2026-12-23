@@ -635,6 +635,9 @@ describe("Login — #728 the TOTP fallback says why the passkey didn't run", () 
     const note = await screen.findByTestId("totp-passkey-fallback");
     expect(note).toHaveTextContent(/Passkey authentication cancelled/);
     expect(note).toHaveTextContent(/authenticator or a recovery code/i);
+    expect(note.textContent).toBe(
+      "Passkey sign-in didn't complete. Passkey authentication cancelled Use your authenticator or a recovery code instead.",
+    );
   });
 
   it("renders a server refusal as friendly copy, not a wire token", async () => {

@@ -16,9 +16,11 @@
 // Index 0 is the anchor line the connecting view renders immediately; the
 // component rotates through the rest on a timer (see Login.tsx).
 
+import { t } from "./i18n";
+
 export const CONNECTING_MESSAGES: readonly string[] = [
-  "connecting to IRC…",
-  "authenticating…",
-  "waiting for the welcome banner…",
-  "almost there…",
+  t("connectingMessages.connectingIrc"),
+  t("connectingMessages.authenticating"),
+  t("connectingMessages.waitingWelcomeBanner"),
+  t("connectingMessages.almostThere"),
 ];
