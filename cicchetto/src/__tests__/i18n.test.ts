@@ -20,6 +20,9 @@ const ITALIAN = {
 
 type Italian = { default: typeof ITALIAN };
 type Loose = {
+  formatNumber: (n: number) => string;
+  formatPlain: (n: number) => string;
+  formatList: (items: readonly string[]) => string;
   t: (key: string, args?: Record<string, string | number>) => string;
   rich: (key: string, args?: Record<string, unknown>) => unknown;
   storedLanguage: () => string;
@@ -38,6 +41,8 @@ async function start(
   vi.resetModules();
   vi.doMock("../locales/en", () => ({ default: ENGLISH }));
   vi.doMock("../locales/it.po", italian);
+  // French has a file and no translation in it.
+  vi.doMock("../locales/fr.po", () => ({ default: {} }));
   return (await import("../lib/i18n")) as unknown as Loose;
 }
 
@@ -45,6 +50,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.doUnmock("../locales/en");
   vi.doUnmock("../locales/it.po");
+  vi.doUnmock("../locales/fr.po");
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.documentElement.lang = "";
@@ -178,6 +184,22 @@ describe("the texts", () => {
     expect((await start()).t("englishOnly")).toBe("Only in English");
   });
 
+  it("takes the English plural form of a text that shows in English", async () => {
+    stored("fr");
+    const { t } = await start();
+    expect(document.documentElement.lang).toBe("fr");
+    // For French zero is singular.
+    expect(t("unread", { n: 0 })).toBe("0 unread messages");
+    expect(t("unread", { n: 1 })).toBe("1 unread message");
+  });
+
+  it("writes a number that comes as digits as it is, and still picks its plural", async () => {
+    stored("it");
+    const { t } = await start();
+    expect(t("unread", { n: "12345" })).toBe("12345 messaggi non letti");
+    expect(t("unread", { n: "1" })).toBe("1 messaggio non letto");
+  });
+
   it("keeps a component whole in its hole", async () => {
     stored("it");
     const nick = document.createElement("b");
@@ -194,6 +216,24 @@ describe("the texts", () => {
   it("leaves a value that looks like a hole alone", async () => {
     const { t } = await start();
     expect(t("joined", { nick: "{channel}", channel: "#x" })).toBe("* {channel} has joined #x");
+  });
+});
+
+describe("what depends on the language and is no sentence", () => {
+  it.each([
+    ["en", "12,345", "12345.6", "a", "a and b", "a, b and c"],
+    ["it", "12.345", "12345,6", "a", "a e b", "a, b e c"],
+    ["fr", "12\u202f345", "12345,6", "a", "a et b", "a, b et c"],
+    ["es", "12.345", "12345,6", "a", "a y b", "a, b y c"],
+    ["de", "12.345", "12345,6", "a", "a und b", "a, b und c"],
+  ])("numbers and lists in %s", async (language, grouped, plain, one, two, three) => {
+    stored(language);
+    const { formatNumber, formatPlain, formatList } = await start();
+    expect(formatNumber(12345)).toBe(grouped);
+    expect(formatPlain(12345.6)).toBe(plain);
+    expect(formatList(["a"])).toBe(one);
+    expect(formatList(["a", "b"])).toBe(two);
+    expect(formatList(["a", "b", "c"])).toBe(three);
   });
 });
 
