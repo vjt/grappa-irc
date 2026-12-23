@@ -513,7 +513,8 @@ defmodule GrappaWeb.UserSettingsController do
   `PUT /me/settings/display-prefs` — replace the subject's display prefs.
   Body: `{"display_prefs": {"time_format": ..., "colored_nicklist": ...,
   "presence_filter": {...}}}` (wrapped so an empty/cleared object is
-  distinguishable from a malformed body). Full-map PUT, no PATCH/diff.
+  distinguishable from a malformed body). Full-map PUT, no PATCH/diff; only an
+  absent `language` keeps its stored value (issue 362).
 
   Validation (closed sets, tri-state presence values, DOS bounds) lives in
   `Grappa.UserSettings.put_display_prefs/2`; 422 + `field_errors.display_prefs`
