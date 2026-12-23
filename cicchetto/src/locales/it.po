@@ -6,180 +6,221 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 
+#: src/lib/connectingMessages.ts
 msgctxt "connectingMessages.connectingIrc"
 msgid "connecting to IRC…"
 msgstr "connessione a IRC…"
 
+#: src/lib/connectingMessages.ts
 msgctxt "connectingMessages.authenticating"
 msgid "authenticating…"
 msgstr "autenticazione…"
 
+#: src/lib/connectingMessages.ts
 msgctxt "connectingMessages.waitingWelcomeBanner"
 msgid "waiting for the welcome banner…"
 msgstr "aspetto il benvenuto del server…"
 
+#: src/lib/connectingMessages.ts
 msgctxt "connectingMessages.almostThere"
 msgid "almost there…"
 msgstr "ci siamo quasi…"
 
+#: src/InstallSplash.tsx
 msgctxt "install.installCicchetto"
 msgid "Install Cicchetto"
 msgstr "Installa Cicchetto"
 
+#: src/InstallSplash.tsx
 msgctxt "install.installAppBest"
 msgid "Install the app for the best experience — keeps you logged in and lets you receive notifications when channels you watch get a mention."
 msgstr "Installa l'app per usarla al meglio: l'accesso resta attivo e ricevi una notifica quando ti nominano nei canali che segui."
 
+#: src/InstallSplash.tsx
 msgctxt "install.installing"
 msgid "Installing…"
 msgstr "Installazione…"
 
+#: src/InstallSplash.tsx
 msgctxt "install.installApp"
 msgid "Install app"
 msgstr "Installa l'app"
 
 #. The holes are Safari's own words, translated below: {icon} is ⋯, then "More", "Share" and "Add to Home Screen".
+#: src/InstallSplash.tsx
 #, python-brace-format
 msgctxt "install.iosTapMore"
 msgid "On iOS: tap {icon} {more}, then {share}, then {add}."
 msgstr "Su iOS: tocca {icon} {more}, poi {share}, poi {add}."
 
 #. As Apple writes it in Safari on an iPhone in this language.
+#: src/InstallSplash.tsx
 msgctxt "install.iosMore"
 msgid "More"
 msgstr "Altro"
 
 #. As Apple writes it in Safari on an iPhone in this language.
+#: src/InstallSplash.tsx
 msgctxt "install.iosShare"
 msgid "Share"
 msgstr "Condividi"
 
 #. As Apple writes it in Safari on an iPhone in this language.
+#: src/InstallSplash.tsx
 msgctxt "install.iosAddHomeScreen"
 msgid "Add to Home Screen"
 msgstr "Aggiungi alla schermata Home"
 
 #. Next to an arrow that points at the ⋯ button of Safari.
+#: src/InstallSplash.tsx
 msgctxt "install.tapHere"
 msgid "tap ⋯ here"
 msgstr "tocca ⋯ qui"
 
+#: src/InstallSplash.tsx
 msgctxt "install.notInstallableBrowser"
 msgid "Not installable from this browser yet — use your browser menu's \"Install\" or \"Add to Home Screen\" option."
 msgstr "Da questo browser non si può ancora installare: usa la voce \"Installa\" o \"Aggiungi a schermata Home\" del menu del browser."
 
+#: src/InstallSplash.tsx
 msgctxt "install.continueBrowser"
 msgid "Continue from browser"
 msgstr "Continua dal browser"
 
 #. The checkbox of a session that is deleted when the browser closes.
+#: src/Login.tsx
 msgctxt "login.incognitoDeleteSession"
 msgid "Incognito — delete this session and its history when I close the browser"
 msgstr "Incognito — cancella questa sessione e la sua cronologia quando chiudo il browser"
 
 #. It must promise neither more nor less than this: some things survive the session.
+#: src/Login.tsx
 msgctxt "login.closingBrowserDeletes"
 msgid "Closing the browser deletes this session and its message history. Some things aren't tied to that: files you upload follow their own expiry (1 hour by default here, adjustable up to 72 hours), themes you've published stay in the gallery, your nick stays in the admin audit log, and everyone you talk to keeps their own copy of the conversation."
 msgstr "Alla chiusura del browser questa sessione e la sua cronologia dei messaggi vengono cancellate. Alcune cose non dipendono da questo: i file che carichi hanno una scadenza propria (qui 1 ora, se non la cambi, fino a 72 ore), i temi che hai pubblicato restano nella galleria, il tuo nick resta nel registro degli amministratori e chi parla con te conserva la sua copia della conversazione."
 
+#: src/Login.tsx
 msgctxt "login.loginFailed"
 msgid "login_failed"
 msgstr "Accesso non riuscito."
 
+#: src/Login.tsx
 msgctxt "login.captchaUnavailableDisable"
 msgid "Captcha unavailable. Disable ad-blocker or try again."
 msgstr "Captcha non disponibile. Disattiva l'ad-blocker o riprova."
 
+#: src/Login.tsx
 msgctxt "login.doesntLookLike"
 msgid "That doesn't look like a valid email address. Check for typos."
 msgstr "Non sembra un indirizzo email valido. Controlla gli errori di battitura."
 
+#: src/Login.tsx
 msgctxt "login.pleasePickValid"
 msgid "Please pick a valid nickname — it must start with a letter and contain no spaces."
 msgstr "Scegli un nick valido: deve iniziare con una lettera e non avere spazi."
 
+#: src/Login.tsx
 msgctxt "login.enterAccountName"
 msgid "Enter your account name or email first."
 msgstr "Prima scrivi il nome dell'account o l'email."
 
+#: src/Login.tsx
 msgctxt "login.enterRecoveryCode"
 msgid "Enter your recovery code."
 msgstr "Scrivi il codice di recupero."
 
+#: src/Login.tsx
 msgctxt "login.wereDisconnectedSending"
 msgid "You were disconnected for sending too fast. Please sign in again."
 msgstr "La sessione è stata chiusa perché inviavi troppo in fretta. Accedi di nuovo."
 
+#: src/Login.tsx
 msgctxt "login.nickEmail"
 msgid "Nick or email"
 msgstr "Nick o email"
 
+#: src/Login.tsx
 msgctxt "login.passwordOptional"
 msgid "Password (optional)"
 msgstr "Password (facoltativa)"
 
+#: src/Login.tsx
 msgctxt "login.leaveBlankJoin"
 msgid "Leave blank to join as a guest. Enter your account password to log into a registered account."
 msgstr "Lascia vuoto per entrare come ospite. Metti la password del tuo account per usare un account registrato."
 
 #. The button when the section is open.
+#: src/Login.tsx
 msgctxt "login.advanced"
 msgid "▾ Advanced"
 msgstr "▾ Avanzate"
 
 #. The button when the section is closed.
+#: src/Login.tsx
 msgctxt "login.advanced2"
 msgid "▸ Advanced"
 msgstr "▸ Avanzate"
 
+#: src/Login.tsx
 msgctxt "login.realName"
 msgid "Real name"
 msgstr "Nome reale"
 
 #. The IRC term for the user name in nick!ident@host.
+#: src/Login.tsx
 msgctxt "login.ident"
 msgid "Ident"
 msgstr "Ident"
 
+#: src/Login.tsx
 msgctxt "login.realNameIdent"
 msgid "Real name and ident are optional and shown to other users. Leave blank to use the defaults."
 msgstr "Nome reale e ident sono facoltativi e gli altri utenti li vedono. Lasciali vuoti per usare quelli predefiniti."
 
+#: src/Login.tsx
 msgctxt "login.passkey"
 msgid "Passkey"
 msgstr "Passkey"
 
+#: src/Login.tsx
 msgctxt "login.recoveryCode"
 msgid "Recovery code"
 msgstr "Codice di recupero"
 
+#: src/Login.tsx
 msgctxt "login.recoverAccount"
 msgid "Recover account"
 msgstr "Recupera account"
 
+#: src/Login.tsx
 msgctxt "login.connect"
 msgid "Connect"
 msgstr "Connetti"
 
+#: src/Login.tsx
 msgctxt "login.twoFactorAuthentication"
 msgid "two-factor authentication"
 msgstr "autenticazione a due fattori"
 
-#. {reason} is a whole sentence, with its full stop.
+#. {reason} is a message of its own, in the language of the page. It may have no full stop.
+#: src/Login.tsx
 #, python-brace-format
 msgctxt "login.passkeySignDidnt"
 msgid "Passkey sign-in didn't complete. {reason} Use your authenticator or a recovery code instead."
 msgstr "Accesso con passkey non riuscito. {reason} Usa l'app di autenticazione o un codice di recupero."
 
 #. The code comes from an authenticator app, or from the list of recovery codes.
+#: src/Login.tsx
 msgctxt "login.authenticatorRecoveryCode"
 msgid "Authenticator or recovery code"
 msgstr "Codice dell'app di autenticazione o di recupero"
 
+#: src/Login.tsx
 msgctxt "login.verify"
 msgid "Verify"
 msgstr "Verifica"
 
+#: src/Login.tsx
 msgctxt "login.back"
 msgid "Back"
 msgstr "Indietro"

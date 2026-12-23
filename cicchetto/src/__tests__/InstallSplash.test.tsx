@@ -170,6 +170,21 @@ describe("InstallSplash", () => {
     expect(steps.textContent).toMatch(/Add to Home Screen/);
   });
 
+  // Issue 362 — the sentence is one text with four components in it, so the
+  // spaces around them are the catalogue's.
+  it("iOS step text is one sentence, spaces included", () => {
+    stubIosStandalone(false);
+    render(() => <InstallSplash onDismiss={() => {}} />);
+    const steps = screen.getByTestId("install-ios-steps");
+    expect(steps.textContent).toBe("On iOS: tap ⋯ More, then Share, then Add to Home Screen.");
+    expect([...steps.querySelectorAll("strong")].map((el) => el.textContent)).toEqual([
+      "More",
+      "Share",
+      "Add to Home Screen",
+    ]);
+    expect(steps.querySelector("span")).toHaveAttribute("aria-hidden", "true");
+  });
+
   it("suppresses the A2HS arrow when already installed (standalone PWA)", () => {
     stubIosStandalone(true);
     render(() => <InstallSplash onDismiss={() => {}} />);

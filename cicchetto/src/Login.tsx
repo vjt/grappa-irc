@@ -6,6 +6,7 @@ import { type CaptchaProvider, mountCaptchaWidget } from "./lib/captcha";
 import { CONNECTING_MESSAGES } from "./lib/connectingMessages";
 import { severedForFlood } from "./lib/floodSever";
 import { errorMessage, friendlyApiError } from "./lib/friendlyApiError";
+import { t } from "./lib/i18n";
 import { classifyLoginIdentifier } from "./lib/loginIdentifier";
 
 // Bare credential form. The walking-skeleton login surface is one card,
@@ -17,7 +18,8 @@ import { classifyLoginIdentifier } from "./lib/loginIdentifier";
 
 type CaptchaChallenge = { provider: CaptchaProvider; siteKey: string };
 
-// #363 — INCOGNITO COPY, single swap point.
+// #363 — INCOGNITO COPY. The words are in `locales/en/login.ts`; these are the
+// rules that they, and every translation of them, must keep.
 //
 // vjt's rules (confirmed on IRC, applied here):
 //   * PROMISE: the session AND its message history are DELETED when the
@@ -36,9 +38,8 @@ type CaptchaChallenge = { provider: CaptchaProvider; siteKey: string };
 //     keeps their own scrollback copy (incognito only ever covers YOUR half).
 // The e2e keys off the checkbox's `data-testid`, NOT this text, so the exact
 // wording stays vjt's to bless without ever breaking a test.
-const INCOGNITO_LABEL = "Incognito — delete this session and its history when I close the browser";
-const INCOGNITO_HINT =
-  "Closing the browser deletes this session and its message history. Some things aren't tied to that: files you upload follow their own expiry (1 hour by default here, adjustable up to 72 hours), themes you've published stay in the gallery, your nick stays in the admin audit log, and everyone you talk to keeps their own copy of the conversation.";
+const INCOGNITO_LABEL = t("login.incognitoDeleteSession");
+const INCOGNITO_HINT = t("login.closingBrowserDeletes");
 
 // Codebase audit cic M6 — sub-component captures the challenge prop
 // and runs mount inside `onMount` (after the ref-bound div is in the
@@ -196,7 +197,7 @@ const Login: Component = () => {
       }
       setError(friendlyMessage(err));
     } else {
-      setError(err instanceof Error ? err.message : "login_failed");
+      setError(err instanceof Error ? err.message : t("login.loginFailed"));
     }
   };
 
@@ -284,7 +285,7 @@ const Login: Component = () => {
     setCaptcha(null);
     setConnecting(false);
     stopRotation();
-    setError("Captcha unavailable. Disable ad-blocker or try again.");
+    setError(t("login.captchaUnavailableDisable"));
   };
 
   const onSubmit = async (e: Event): Promise<void> => {
@@ -298,11 +299,7 @@ const Login: Component = () => {
     const raw = identifier();
     const classified = classifyLoginIdentifier(raw);
     if (classified.kind === "invalid") {
-      setError(
-        raw.includes("@")
-          ? "That doesn't look like a valid email address. Check for typos."
-          : "Please pick a valid nickname — it must start with a letter and contain no spaces.",
-      );
+      setError(raw.includes("@") ? t("login.doesntLookLike") : t("login.pleasePickValid"));
       return;
     }
 
@@ -327,7 +324,7 @@ const Login: Component = () => {
   const passkeyIdentifier = (): string | null => {
     const classified = classifyLoginIdentifier(identifier());
     if (classified.kind === "invalid") {
-      setError("Enter your account name or email first.");
+      setError(t("login.enterAccountName"));
       return null;
     }
     setIdentifier(classified.value);
@@ -352,7 +349,7 @@ const Login: Component = () => {
     // The recovery flow validates its own input instead.
     const code = recoveryCode();
     if (code === "") {
-      setError("Enter your recovery code.");
+      setError(t("login.enterRecoveryCode"));
       return;
     }
     await underConnecting(async () => {
@@ -412,7 +409,7 @@ const Login: Component = () => {
             successful login (auth.ts setToken). */}
         <Show when={severedForFlood()}>
           <div class="login-flood-banner" role="alert" data-testid="login-flood-banner">
-            You were disconnected for sending too fast. Please sign in again.
+            {t("login.wereDisconnectedSending")}
           </div>
         </Show>
         <Show
@@ -424,7 +421,7 @@ const Login: Component = () => {
               fallback={
                 <form class="login-form" onSubmit={onSubmit}>
                   <Brand />
-                  <label for="login-identifier">Nick or email</label>
+                  <label for="login-identifier">{t("login.nickEmail")}</label>
                   <input
                     ref={(el) => {
                       nickInput = el;
@@ -448,7 +445,7 @@ const Login: Component = () => {
                 session_plan.with_login_identify → auth_fsm.maybe_nickserv_identify),
                 so prompting up-front wastes nothing: no login branch ever
                 drops the password. */}
-                  <label for="login-password">Password (optional)</label>
+                  <label for="login-password">{t("login.passwordOptional")}</label>
                   <input
                     id="login-password"
                     type="password"
@@ -456,10 +453,7 @@ const Login: Component = () => {
                     value={password()}
                     onInput={(e) => setPassword(e.currentTarget.value)}
                   />
-                  <p class="login-advanced-hint">
-                    Leave blank to join as a guest. Enter your account password to log into a
-                    registered account.
-                  </p>
+                  <p class="login-advanced-hint">{t("login.leaveBlankJoin")}</p>
 
                   {/* Advanced toggle sits BETWEEN the password and Connect (vjt
                 layout fix). Real button + aria-expanded + conditional render
@@ -491,7 +485,7 @@ const Login: Component = () => {
                       aria-controls="login-advanced"
                       onClick={() => setAdvanced((v) => !v)}
                     >
-                      {advanced() ? "▾ Advanced" : "▸ Advanced"}
+                      {advanced() ? t("login.advanced") : t("login.advanced2")}
                     </button>
                   </div>
                   <Show when={advanced()}>
@@ -499,7 +493,7 @@ const Login: Component = () => {
                       {/* #152 — realname + ident, optional. Blank = server
                     defaults (nick for ident, "Grappa Visitor" for
                     realname). ident is the `user` slot of nick!user@host. */}
-                      <label for="login-realname">Real name</label>
+                      <label for="login-realname">{t("login.realName")}</label>
                       <input
                         id="login-realname"
                         type="text"
@@ -511,7 +505,7 @@ const Login: Component = () => {
                         onInput={(e) => setRealname(e.currentTarget.value)}
                       />
 
-                      <label for="login-ident">Ident</label>
+                      <label for="login-ident">{t("login.ident")}</label>
                       <input
                         id="login-ident"
                         type="text"
@@ -522,16 +516,12 @@ const Login: Component = () => {
                         value={ident()}
                         onInput={(e) => setIdent(e.currentTarget.value)}
                       />
-                      <p class="login-advanced-hint">
-                        Real name and ident are optional and shown to other users. Leave blank to
-                        use the defaults.
-                      </p>
+                      <p class="login-advanced-hint">{t("login.realNameIdent")}</p>
 
                       {/* #363 — incognito (ephemeral) session. Visitor-path only:
                     hidden when the identifier is an email (an account login is
                     never ephemeral; the server also drops the flag there).
-                    Copy lives in INCOGNITO_LABEL/HINT (one swap point, pending
-                    vjt's final wording); the e2e keys off data-testid. */}
+                    The e2e keys off data-testid. */}
                       <Show when={!identifier().includes("@")}>
                         <label class="login-incognito" for="login-incognito">
                           <input
@@ -562,14 +552,14 @@ const Login: Component = () => {
                         class="login-quiet-button login-alt-auth"
                         onClick={() => void onPasskeyLogin()}
                       >
-                        Passkey
+                        {t("login.passkey")}
                       </button>
                       <button
                         type="button"
                         class="login-quiet-button login-alt-auth"
                         onClick={() => setRecoveryMode((value) => !value)}
                       >
-                        Recovery code
+                        {t("login.recoveryCode")}
                       </button>
                       {/* #724 — the field still renders inside the credential
                       form, so Enter here still reaches that form's implicit
@@ -579,7 +569,7 @@ const Login: Component = () => {
                       contract is re-pinned in Login.test.tsx + the e2e. */}
                       <Show when={recoveryMode()}>
                         <div>
-                          <label for="login-recovery-code">Recovery code</label>
+                          <label for="login-recovery-code">{t("login.recoveryCode")}</label>
                           <input
                             id="login-recovery-code"
                             type="text"
@@ -593,7 +583,7 @@ const Login: Component = () => {
                             class="login-connect"
                             onClick={() => void onRecoveryLogin()}
                           >
-                            Recover account
+                            {t("login.recoverAccount")}
                           </button>
                         </div>
                       </Show>
@@ -601,7 +591,7 @@ const Login: Component = () => {
                   </Show>
 
                   <button type="submit" class="login-connect" disabled={connecting()}>
-                    Connect
+                    {t("login.connect")}
                   </button>
 
                   <Show when={captcha()} keyed>
@@ -626,7 +616,7 @@ const Login: Component = () => {
               {(_challenge) => (
                 <form class="login-form" onSubmit={onTotpSubmit} data-testid="totp-login-form">
                   <Brand />
-                  <h2>two-factor authentication</h2>
+                  <h2>{t("login.twoFactorAuthentication")}</h2>
                   {/* #728 — never let the passkey prompt vanish without a
                       word. Every ceremony failure (cancel, wrong
                       authenticator, a 401 on the assertion, a network error)
@@ -635,12 +625,11 @@ const Login: Component = () => {
                   <Show when={passkeyFallback()}>
                     {(reason) => (
                       <p class="login-advanced-hint" data-testid="totp-passkey-fallback">
-                        Passkey sign-in didn't complete. {reason()} Use your authenticator or a
-                        recovery code instead.
+                        {t("login.passkeySignDidnt", { reason: reason() })}
                       </p>
                     )}
                   </Show>
-                  <label for="login-totp-code">Authenticator or recovery code</label>
+                  <label for="login-totp-code">{t("login.authenticatorRecoveryCode")}</label>
                   <input
                     id="login-totp-code"
                     type="text"
@@ -653,7 +642,7 @@ const Login: Component = () => {
                     autofocus
                   />
                   <button type="submit" class="login-connect">
-                    Verify
+                    {t("login.verify")}
                   </button>
                   <button
                     type="button"
@@ -665,7 +654,7 @@ const Login: Component = () => {
                       setPasskeyFallback(null);
                     }}
                   >
-                    Back
+                    {t("login.back")}
                   </button>
                   <Show when={error()}>
                     {(msg) => (

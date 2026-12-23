@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CONNECTING_MESSAGES } from "../lib/connectingMessages";
 
 // #204 foolproof-login — connecting-screen reassurance copy.
@@ -27,5 +27,14 @@ describe("CONNECTING_MESSAGES", () => {
 
   it("provides more than one line so the view can rotate", () => {
     expect(CONNECTING_MESSAGES.length).toBeGreaterThan(1);
+  });
+
+  // Issue 362 — a constant holds the text of the page's language: the module
+  // that gives it is awaited before this one runs.
+  it("is in Italian when Italian is stored", async () => {
+    localStorage.setItem("cicchetto.language", "it");
+    vi.resetModules();
+    const italian = await import("../lib/connectingMessages");
+    expect(italian.CONNECTING_MESSAGES[0]).toBe("connessione a IRC…");
   });
 });
