@@ -2016,6 +2016,9 @@ describe("SettingsDrawer (#126 — registered-visitor drawer surface)", () => {
       },
     ];
     wrap(true);
+    expect(screen.getByTestId("general-settings-entry")).toHaveTextContent(
+      "upload retention and per-network identity",
+    );
     // #476 — the visitor-only gate (retired premise: "users have no
     // per-network identity") is gone; the editor shows for a user too, seeded
     // from the user's network row.

@@ -30,6 +30,7 @@ describe("formatDuration (seconds → human)", () => {
 
   it("renders days+hours past a day", () => {
     expect(formatDuration(2 * 86400 + 3 * 3600)).toBe("2d 3h");
+    expect(formatDuration(1234 * 86400)).toBe("1234d 0h");
   });
 });
 
