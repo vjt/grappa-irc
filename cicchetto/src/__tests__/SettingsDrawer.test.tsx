@@ -37,6 +37,14 @@ vi.mock("../lib/dateFormat", async (importOriginal) => {
   return { ...real, getDateFormat: vi.fn(() => "auto"), setDateFormat: vi.fn() };
 });
 
+// issue 362 — how many languages are complete is the one thing these cases
+// change; the texts and the storage are the real ones.
+const complete = vi.hoisted(() => ["en"]);
+vi.mock("../lib/i18n", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/i18n")>()),
+  COMPLETE: complete,
+}));
+
 vi.mock("../lib/colorNicklist", () => ({
   getColoredNicklist: vi.fn(() => false),
   setColoredNicklist: vi.fn(),
@@ -527,6 +535,36 @@ describe("SettingsDrawer", () => {
       expect(new Set(previews).size).toBe(3);
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it("issue 362 — offers no language while English is the only complete one", () => {
+    wrap(true);
+    openSub("display-settings-entry");
+    expect(screen.queryByTestId("language-select")).toBeNull();
+    expect(screen.queryByText("Changing it reloads the page.")).toBeNull();
+  });
+
+  it("issue 362 — offers the complete languages, each under its own name", async () => {
+    const { storedLanguage } = await import("../lib/i18n");
+    complete.push("it");
+    try {
+      wrap(true);
+      openSub("display-settings-entry");
+      const select = screen.getByTestId("language-select") as HTMLSelectElement;
+      // In lower case: whether "Italiano" has a capital depends on the browser.
+      expect([...select.options].map((o) => [o.value, o.textContent.toLowerCase()])).toEqual([
+        ["auto", "browser language"],
+        ["en", "english"],
+        ["it", "italiano"],
+      ]);
+      expect(select.value).toBe("auto");
+      expect(screen.getByText("Changing it reloads the page.")).toBeInTheDocument();
+      fireEvent.change(select, { target: { value: "en" } });
+      expect(storedLanguage()).toBe("en");
+    } finally {
+      complete.pop();
+      localStorage.removeItem("cicchetto.language");
     }
   });
 

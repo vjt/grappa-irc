@@ -216,6 +216,9 @@ export type Subject =
 export type AuthenticatedLoginResponse = {
   token: string;
   subject: Subject;
+  // Issue 362 — the `language` display preference. A server before protocol 69
+  // does not send it.
+  language?: string;
 };
 
 export type TotpChallengeResponse = {

@@ -1,14 +1,14 @@
 import { useNavigate } from "@solidjs/router";
 import { type Component, createSignal, onMount, Show } from "solid-js";
 import { consumeShareToken } from "./lib/api";
-import { installSharedSession } from "./lib/auth";
+import { installSession } from "./lib/auth";
 
 // Session-sharing — landing route for `/share`, path-mode, mounted in
 // `main.tsx`. Auto-consumes on mount:
 //   1. Read the token from the FRAGMENT and scrub it (see below), then
 //      POST /auth/share/consume with it.
-//   2. On 200, installSharedSession({token, subject}) writes the bearer
-//      + subject into localStorage and the existing RequireAuth
+//   2. On 200, installSession(answer) writes the bearer + subject
+//      into localStorage and the existing RequireAuth
 //      createEffect navigates the user into the Shell.
 //   3. On error, render the wire-shape error string so the operator can
 //      tell "expired" / "already used" / "not found" apart.
@@ -78,8 +78,7 @@ const ShareConsume: Component = () => {
       return;
     }
     try {
-      const { token: bearer, subject } = await consumeShareToken(shareToken);
-      installSharedSession(bearer, subject);
+      await installSession(await consumeShareToken(shareToken));
       navigate("/", { replace: true });
     } catch (err) {
       const code = err instanceof Error ? err.message : "consume_failed";

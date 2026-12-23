@@ -15,3 +15,8 @@ export function loadDocument(url: string): void {
 export function replaceDocument(url: string): void {
   window.location.replace(url);
 }
+
+/** Starts this page again: how a new language is taken (issue 362). */
+export function reloadDocument(): void {
+  window.location.reload();
+}

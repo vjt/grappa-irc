@@ -31,24 +31,34 @@ const fileOf = (code: string) => files[`../locales/${code}.po`];
  * its catalogue is complete: before that, every browser in that language would
  * get a half-translated page.
  */
-const COMPLETE: readonly string[] = ["en"];
+export const COMPLETE: readonly string[] = ["en"];
 
 const STORAGE_KEY = "cicchetto.language";
 
 // Reading the storage throws when the browser blocks it. This module runs
 // before everything else, so an exception here would be a white page.
-function storedLanguage(): string | null {
+/** The choice of the person, as this browser has it: a language, or "auto". */
+export function storedLanguage(): string {
   try {
-    return localStorage.getItem(STORAGE_KEY);
+    return localStorage.getItem(STORAGE_KEY) ?? "auto";
   } catch (_) {
-    return null;
+    return "auto";
+  }
+}
+
+/** Keeps the choice for the next start. A browser that refuses it starts as before. */
+export function storeLanguage(language: string): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, language);
+  } catch (error) {
+    console.warn("[i18n] the browser did not keep the language:", error);
   }
 }
 
 /** The stored language if we have it, or else the first of the browser's that is complete. */
 function wantedLanguage(): string {
   const stored = storedLanguage();
-  if (stored !== null && (stored === "en" || fileOf(stored) !== undefined)) return stored;
+  if (stored === "en" || fileOf(stored) !== undefined) return stored;
   const codes = navigator.languages.map((tag) => tag.split("-")[0] ?? "");
   return codes.find((code) => COMPLETE.includes(code)) ?? "en";
 }
@@ -57,7 +67,8 @@ function wantedLanguage(): string {
 // is loaded, so a constant can hold a text. English is in the main chunk and
 // waits for nothing. The language of a page never changes: another language is
 // another start of the page.
-let language = wantedLanguage();
+const wantedAtStart = wantedLanguage();
+let language = wantedAtStart;
 let translated: Texts = {};
 try {
   translated = (await fileOf(language)?.()) ?? {};
@@ -66,6 +77,14 @@ try {
   language = "en";
 }
 document.documentElement.lang = language;
+
+/**
+ * Whether a new start would ask for another language than this one did. It reads
+ * the storage back, so a browser that keeps nothing never gets a reload; and it
+ * does not look at the language on the screen, which is English when the texts
+ * did not load: that page would reload, or ask to, at every start.
+ */
+export const languageChanged = (): boolean => wantedLanguage() !== wantedAtStart;
 
 const texts: Texts = { ...en, ...translated };
 const plural = new Intl.PluralRules(language);

@@ -1457,18 +1457,27 @@ export async function setUploadConfirmEnabled(token: string, enabled: boolean): 
  * silently reset the other five to the server's defaults — the same trap
  * `displayPrefs.ts` documents for `buildWireMap`.
  */
-export async function setShowEventBadge(token: string, on: boolean): Promise<void> {
+export function setShowEventBadge(token: string, on: boolean): Promise<void> {
+  return setDisplayPref(token, "show_event_badge", on);
+}
+
+/** Writes one display preference of `token`'s subject, the others as they are. */
+export async function setDisplayPref(
+  token: string,
+  key: string,
+  value: boolean | string,
+): Promise<void> {
   const url = `${GRAPPA_BASE_URL}/me/settings/display-prefs`;
   const headers = { "content-type": "application/json", authorization: `Bearer ${token}` };
 
   const current = await fetch(url, { headers });
   if (!current.ok) {
     throw new Error(
-      `setShowEventBadge(${on}): GET display-prefs → ${current.status} ${await current.text()}`,
+      `setDisplayPref(${key}, ${value}): GET display-prefs → ${current.status} ${await current.text()}`,
     );
   }
   const body = (await current.json()) as { display_prefs?: Record<string, unknown> };
-  const prefs = { ...(body.display_prefs ?? {}), show_event_badge: on };
+  const prefs = { ...(body.display_prefs ?? {}), [key]: value };
 
   const written = await fetch(url, {
     method: "PUT",
@@ -1477,7 +1486,7 @@ export async function setShowEventBadge(token: string, on: boolean): Promise<voi
   });
   if (!written.ok) {
     throw new Error(
-      `setShowEventBadge(${on}): PUT display-prefs → ${written.status} ${await written.text()}`,
+      `setDisplayPref(${key}, ${value}): PUT display-prefs → ${written.status} ${await written.text()}`,
     );
   }
 }

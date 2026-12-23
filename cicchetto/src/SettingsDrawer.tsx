@@ -56,6 +56,7 @@ import {
   syncedSetBoldMentions,
   syncedSetColoredNicklist,
   syncedSetDateFormat,
+  syncedSetLanguage,
   syncedSetShowBottomBar,
   syncedSetShowEventBadge,
   syncedSetStripFormatting,
@@ -72,6 +73,7 @@ import {
 } from "./lib/fontSize";
 import { errorMessage, friendlyApiError } from "./lib/friendlyApiError";
 import { getHideNextActive, setHideNextActive } from "./lib/hideNextActive";
+import { COMPLETE, storedLanguage, t } from "./lib/i18n";
 import {
   autoAwayReasonValue,
   loadAutoAwayReason,
@@ -2733,6 +2735,30 @@ const SettingsDrawer: Component<Props> = (props) => {
                   </For>
                 </select>
               </label>
+
+              {/* issue 362 — not there while English is the only complete
+              language: a choice would show nothing. Each language has its own
+              name, so a person who cannot read the page finds theirs. */}
+              <Show when={COMPLETE.length > 1}>
+                <label class="date-format-row">
+                  {t("language.label")}
+                  <select
+                    data-testid="language-select"
+                    value={storedLanguage()}
+                    onChange={(e) => syncedSetLanguage(e.currentTarget.value)}
+                  >
+                    <option value="auto">{t("language.auto")}</option>
+                    <For each={COMPLETE}>
+                      {(code) => (
+                        <option value={code} lang={code}>
+                          {new Intl.DisplayNames([code], { type: "language" }).of(code)}
+                        </option>
+                      )}
+                    </For>
+                  </select>
+                </label>
+                <p class="settings-section-blurb">{t("language.reloads")}</p>
+              </Show>
 
               {/* #1766 — ONE fieldset for the three checkboxes (vjt: "andiamo
                 ad accorpare in un unico fieldset i checkbox esistenti e quello
