@@ -808,3 +808,104 @@ for (const { tag, width } of [
     },
   );
 }
+
+// The errors and the banners. The messages of the errors that a browser cannot
+// cause are in the unit tests.
+const SEND = /\/channels\/[^/]+\/messages(\?|$)/;
+const JOIN = /\/networks\/[^/]+\/channels(\?|$)/;
+
+for (const { tag, width } of [
+  { tag: "", width: 1280 },
+  { tag: "", width: 393 },
+  { tag: "", width: 320 },
+  { tag: "@webkit ", width: 393 },
+  { tag: "@webkit ", width: 320 },
+]) {
+  subjectTest.describe(`${tag}issue 362 — the pseudo-language in the errors, ${width} px`, () => {
+    // Without a service worker its own banner shows for real, and no first
+    // activation reloads the page under the others.
+    subjectTest.use({
+      viewport: { width, height: 660 },
+      hasTouch: width < 1000,
+      serviceWorkers: "block",
+    });
+    subjectTest.setTimeout(120_000);
+
+    const banner = (page: Page, source: string) =>
+      page.locator(`.error-banner[data-source="${source}"]`);
+
+    subjectTest("the banners, and a join that the server refuses", async ({ page }) => {
+      const channel = `#i362-${rand()}`;
+      const peer = await IrcPeer.connect({ nick: `p-${rand()}` });
+      try {
+        await answerFetchInPage(page, { url: JOIN, method: "POST" }, () =>
+          json(404, { error: "not_found" }),
+        );
+        await openShell(page, { windowBar: true });
+        await eventually(banner(page, "sw-registration")).toBeVisible();
+        await peer.join(channel);
+        peer.rawInvite(specNick(), channel);
+        await eventually(inviteBanner(page, NETWORK_SLUG, channel)).toBeVisible();
+
+        await page.waitForFunction(
+          () =>
+            window.__cic_socketHealth?.state().state === "open" &&
+            window.__cic_bundleHash?.serverHash() != null,
+        );
+        // The browser's words for the worker, and the two versions of the app.
+        const words = await page.evaluate(() => {
+          window.__cic_bundleHash?.setServerHash("1234567");
+          for (let i = 0; i < 5; i++) window.__cic_socketHealth?.recordError();
+          const { name, message } = window.__cic_swRegistration?.state().error ?? {};
+          const hash = window.__cic_bundleHash?.bootHash()?.slice(0, 7);
+          return [name, message, hash].filter((word) => word !== undefined);
+        });
+        const expectBanners = () =>
+          expectPseudoUnder(page, ".error-banners", {
+            names: NO_NAMES,
+            values: [...known(), channel, peer.nick, ...words],
+          });
+        await expect(banner(page, "bundle-refresh")).toBeVisible();
+        await expect(banner(page, "ws")).toBeVisible();
+        await expectBanners();
+        await page.evaluate(() =>
+          window.__cic_socketHealth?.recordClose({ code: 1011, reason: "1 2 3" }),
+        );
+        await expect(banner(page, "ws")).toContainText("1 2 3");
+        await expectBanners();
+        await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+        await expect(banner(page, "connectivity")).toBeVisible();
+        await expectBanners();
+        await page.evaluate(() => window.dispatchEvent(new Event("online")));
+        await expect(banner(page, "connectivity")).toHaveCount(0);
+
+        await inviteBannerJoin(page, NETWORK_SLUG, channel).click();
+        await expect(page.locator(".toast-error")).toBeVisible();
+        await expectPseudoUnder(page, ".toast-stack", {
+          names: NO_NAMES,
+          values: [...known(), channel],
+        });
+      } finally {
+        await peer.disconnect("0").catch(() => {});
+      }
+    });
+
+    subjectTest("a message that the server refuses", async ({ page }) => {
+      let refusal = json(429, { error: "rate_limited" });
+      await answerFetchInPage(page, { url: SEND, method: "POST" }, () => refusal);
+      await openShell(page, { windowBar: true });
+      // On a wide screen the banner lies over the list of the windows.
+      await banner(page, "sw-registration").locator(".error-banner-dismiss").click();
+      await selectChannel(page, NETWORK_SLUG, CHANNEL, { ownNick: specNick() });
+      const error = page.locator(".compose-box-error");
+      await say(page, "1");
+      await expect(error).toBeVisible();
+      await expectShellPseudo(page, ".compose-box-error", NO_NAMES);
+      const before = await error.innerText();
+      refusal = json(413, { error: "too_large" });
+      await say(page, "2");
+      await expect(error).not.toHaveText(before);
+      await expectShellPseudo(page, ".compose-box-error", NO_NAMES);
+    });
+  });
+}
