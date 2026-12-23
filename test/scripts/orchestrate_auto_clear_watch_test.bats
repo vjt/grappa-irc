@@ -27,8 +27,8 @@
 # so a regression back to reading titles is visible.
 #
 # The suite never uses the real "grappa-orch" role: PIDFILE/LOGFILE are
-# derived from it under /tmp, and a case that used it would clobber the
-# operator's live watchdog state.
+# derived from it, and HOME is the case's own directory, so no case can clobber
+# the operator's live watchdog state.
 
 load ../bats_helpers
 
@@ -37,9 +37,10 @@ setup() {
 
     ROLE="bats-role-${BATS_SUITE_TEST_NUMBER}"
     SLUG="$(printf '%s' "$ROLE" | tr -c 'a-zA-Z0-9' '-')"
-    PIDFILE="/tmp/orchestrate-autoclear-${SLUG}.pid"
-    LOGFILE="/tmp/orchestrate-autoclear-${SLUG}.log"
-    rm -f "/tmp/orchestrate-autoclear-${SLUG}."*
+    export HOME="$BATS_TEST_TMPDIR/home"
+    PIDFILE="$HOME/.local/state/orchestrate/autoclear-${SLUG}.pid"
+    LOGFILE="$HOME/.local/state/orchestrate/autoclear-${SLUG}.log"
+    mkdir -p "$HOME"
 
     STATE="$BATS_TEST_TMPDIR/state"
     mkdir -p "$STATE"

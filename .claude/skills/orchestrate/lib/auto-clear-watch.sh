@@ -98,8 +98,10 @@ RESUME_IDLE="${AUTOCLEAR_RESUME_IDLE:-900}"        # secs of unbroken idle below
 RESUME_COOLDOWN="${AUTOCLEAR_RESUME_COOLDOWN:-900}" # pause after a nudge (0 disables the branch entirely)
 
 SLUG="$(printf '%s' "$ROLE" | tr -c 'a-zA-Z0-9' '-')"
-PIDFILE="/tmp/orchestrate-autoclear-${SLUG}.pid"
-LOGFILE="/tmp/orchestrate-autoclear-${SLUG}.log"
+# shellcheck source=control-files.sh
+. "$(cd "$(dirname "$0")" && pwd)/control-files.sh"
+PIDFILE="$CONTROL_DIR/autoclear-${SLUG}.pid"
+LOGFILE="$CONTROL_DIR/autoclear-${SLUG}.log"
 
 log() { printf '[%s] %s\n' "$(date '+%H:%M:%S')" "$*" >> "$LOGFILE"; }
 
@@ -269,7 +271,7 @@ run() {
 
 case "$CMD" in
 start)
-  if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE" 2>/dev/null)" 2>/dev/null; then
+  if live_pid "$PIDFILE" "auto-clear-watch.sh _run $ROLE" >/dev/null; then
     echo "already running pid=$(cat "$PIDFILE")"
     exit 0
   fi
@@ -290,14 +292,14 @@ _run)
   run
   ;;
 stop)
-  if [ -f "$PIDFILE" ]; then
-    kill "$(cat "$PIDFILE")" 2>/dev/null
+  if pid=$(live_pid "$PIDFILE" "auto-clear-watch.sh _run $ROLE"); then
+    kill "$pid"
     rm -f "$PIDFILE"
     echo "stopped"
   else echo "not running"; fi
   ;;
 status)
-  if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE" 2>/dev/null)" 2>/dev/null; then
+  if live_pid "$PIDFILE" "auto-clear-watch.sh _run $ROLE" >/dev/null; then
     # DERIVED, not remembered: the loop's own observation, run right now.
     observe
     if [ -n "$OBS_REASON" ]; then

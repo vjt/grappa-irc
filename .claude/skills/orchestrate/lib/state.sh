@@ -21,17 +21,18 @@ set -u
 pane="${1:?usage: state.sh <SIBLING_PANE_ID>}"
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 daemon="$script_dir/daemon.sh"
+# shellcheck source=control-files.sh
+. "$script_dir/control-files.sh"
 slug="${pane#%}"
-state_file="/tmp/orchestrate-state-${slug}.json"
-pid_file="/tmp/orchestrate-daemon-${slug}.pid"
+state_file="$CONTROL_DIR/state-${slug}.json"
+pid_file="$CONTROL_DIR/daemon-${slug}.pid"
 
 now=$(date +%s)
 
 # Daemon status.
 daemon_status="missing"
 if [ -f "$pid_file" ]; then
-  pid=$(cat "$pid_file" 2>/dev/null)
-  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+  if live_pid "$pid_file" "daemon.sh _run $pane" >/dev/null; then
     daemon_status="running"
   else
     daemon_status="stopped"
@@ -50,8 +51,8 @@ last_emit=""
 last_state_change=""
 while IFS='=' read -r k v; do
   case "$k" in
-    last_emit)         last_emit="$v" ;;
-    last_state_change) last_state_change="$v" ;;
+    last_emit)         last_emit=$(digits "$v") ;;
+    last_state_change) last_state_change=$(digits "$v") ;;
   esac
   echo "${k}=${v}"
 done < "$state_file"

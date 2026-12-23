@@ -56,6 +56,9 @@ fi
 # happening" backstop, so a wedged-busy worker still eventually surfaces.
 FILTER='IDLE|PROMPT|PICKER|USER-TYPED|CTX-|PANE-MISSING|BOOT|HEARTBEAT|STALL state=idle'
 
+# shellcheck source=control-files.sh
+. "$(cd "$(dirname "$0")" && pwd)/control-files.sh"
+
 pids=()
 
 cleanup() {
@@ -67,7 +70,7 @@ trap cleanup EXIT INT TERM
 
 for pane in "$@"; do
   id="${pane#%}"
-  log="/tmp/orchestrate-events-${id}.log"
+  log="$CONTROL_DIR/events-${id}.log"
 
   label=$(tmux display-message -p -t "$pane" '#{pane_title}' 2>/dev/null)
   [ -z "$label" ] && label="$pane"

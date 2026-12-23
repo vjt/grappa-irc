@@ -3,7 +3,7 @@
 # daemon's append-only log, then exit. Stdout = the event line.
 #
 # Cursor-tracking: persists last-read byte offset in
-# /tmp/orchestrate-cursor-<pane>. Each invocation resumes from where
+# cursor-<pane> (control-files.sh). Each invocation resumes from where
 # the previous one stopped, so events emitted while no waiter was
 # armed (orchestrator forgot to re-arm, was clearing, etc.) are NOT
 # lost — they're queued in the log and consumed on the next call.
@@ -21,9 +21,11 @@ set -u
 pane="${1:?usage: wait-for-event.sh <SIBLING_PANE_ID>}"
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 daemon="$script_dir/daemon.sh"
+# shellcheck source=control-files.sh
+. "$script_dir/control-files.sh"
 slug="${pane#%}"
-log_file="/tmp/orchestrate-events-${slug}.log"
-cursor_file="/tmp/orchestrate-cursor-${slug}"
+log_file="$CONTROL_DIR/events-${slug}.log"
+cursor_file="$CONTROL_DIR/cursor-${slug}"
 
 # Ensure daemon is running.
 if ! "$daemon" status "$pane" >/dev/null 2>&1; then
@@ -34,9 +36,8 @@ fi
 touch "$log_file"
 
 # Read cursor (byte offset in log).
-cursor=0
-[ -f "$cursor_file" ] && cursor=$(cat "$cursor_file" 2>/dev/null || echo 0)
-[ -z "$cursor" ] && cursor=0
+cursor=$(digits "$(cat "$cursor_file" 2>/dev/null)")
+cursor=${cursor:-0}
 
 # Wait for log size > cursor. Poll every 2s for snappy event delivery.
 # (Daemon ticks every 20s, but multiple events may already be queued

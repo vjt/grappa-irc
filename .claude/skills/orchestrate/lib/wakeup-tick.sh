@@ -21,7 +21,7 @@
 #   SAME state=<...> ctx=NN%    (no transition; daemon swallows, debug shows)
 #   PANE-MISSING                (and exits)
 #
-# State file at /tmp/orchestrate-state-<pane>.json (key=value lines):
+# State file state-<pane>.json (control-files.sh), key=value lines:
 #   state                 — idle|busy|prompt|picker
 #   ctx                   — NN or TBD
 #   bucket                — NN (10s)
@@ -49,7 +49,10 @@
 
 set -u
 pane="${1:?usage: wakeup-tick.sh <SIBLING_PANE_ID>}"
-state_file="/tmp/orchestrate-state-${pane#%}.json"
+script_dir="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=control-files.sh
+. "$script_dir/control-files.sh"
+state_file="$CONTROL_DIR/state-${pane#%}.json"
 now=$(date +%s)
 
 # ASK TMUX FOR MORE LINES THAN THE PANE SHOWS (vjt, 2026-08-02).
@@ -125,10 +128,12 @@ if [ -f "$state_file" ]; then
       prompt_active)        prev_prompt="$v" ;;
       picker_active)        prev_picker="$v" ;;
       last_user_typed_hash) prev_user_hash="$v" ;;
-      last_emit)            last_emit="$v" ;;
-      last_state_change)    last_state_change="$v" ;;
+      last_emit)            last_emit=$(digits "$v") ;;
+      last_state_change)    last_state_change=$(digits "$v") ;;
     esac
   done < "$state_file"
+  last_emit=${last_emit:-$now}
+  last_state_change=${last_state_change:-$now}
 fi
 
 # --- Is that spinner ALIVE, or just sitting in scrollback? ---
@@ -180,7 +185,7 @@ hash_line() {
 # worktree went dirty→clean. The freeze guard below therefore read a LIVE turn
 # as scrollback and demoted it to idle — and because the next tick saw a
 # different frozen value it flipped back, producing the perfect BUSY/IDLE
-# alternation in `/tmp/orchestrate-events-16.log`: ~20 pairs, ctx climbing
+# alternation in the event log: ~20 pairs, ctx climbing
 # monotonically through every one of them, plus `STALL state=idle` at 306s.
 # The orchestrator burned one hand probe per event and nearly learned to
 # ignore the pane, which is how a REAL idle gets missed.

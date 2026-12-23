@@ -8,8 +8,8 @@
 # the daemon keeps ticking and queues events. When orchestrator next
 # calls wait-for-event.sh, it picks up where it left off via cursor file.
 #
-# Single-instance per pane: pid file at /tmp/orchestrate-daemon-<pane>.pid.
-# Stale pid is detected (kill -0) and replaced.
+# Single-instance per pane: pid file daemon-<pane>.pid (control-files.sh).
+# Stale pid is detected (live_pid) and replaced.
 #
 # Tick cadence: 5s (was 20s, was 60s) — aggressive on-change detection.
 #
@@ -27,16 +27,14 @@ pane="${2:?usage: daemon.sh <start|stop|status|log> <PANE>}"
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 self="$script_dir/$(basename "$0")"
 tick="$script_dir/wakeup-tick.sh"
+# shellcheck source=control-files.sh
+. "$script_dir/control-files.sh"
 slug="${pane#%}"
-pid_file="/tmp/orchestrate-daemon-${slug}.pid"
-log_file="/tmp/orchestrate-events-${slug}.log"
+pid_file="$CONTROL_DIR/daemon-${slug}.pid"
+log_file="$CONTROL_DIR/events-${slug}.log"
 
 is_running() {
-  [ -f "$pid_file" ] || return 1
-  local pid
-  pid=$(cat "$pid_file" 2>/dev/null)
-  [ -n "$pid" ] || return 1
-  kill -0 "$pid" 2>/dev/null
+  live_pid "$pid_file" "daemon.sh _run $pane" >/dev/null
 }
 
 pane_alive() {
