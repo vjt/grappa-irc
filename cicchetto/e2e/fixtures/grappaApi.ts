@@ -527,6 +527,36 @@ export async function findUserIdByName(adminToken: string, userName: string): Pr
   return user.id;
 }
 
+// An account that a spec makes for itself, to delete it: never a seeded one.
+export async function createThrowawayUser(
+  adminToken: string,
+  name: string,
+  password: string,
+): Promise<string> {
+  const res = await fetch(`${GRAPPA_BASE_URL}/admin/users`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${adminToken}`, "content-type": "application/json" },
+    body: JSON.stringify({ name, password }),
+  });
+  if (!res.ok) {
+    throw new Error(`createThrowawayUser: ${name} → ${res.status} ${await res.text()}`);
+  }
+  const body = (await res.json()) as { id: string };
+  return body.id;
+}
+
+export async function deleteUserBestEffort(adminToken: string, id: string): Promise<void> {
+  try {
+    await fetch(`${GRAPPA_BASE_URL}/admin/users/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+  } catch {
+    // best-effort cleanup — the test under assertion may already have
+    // deleted the row (the success path), in which case this 404s.
+  }
+}
+
 // The admin-chrome specs drive `is_admin` from BOTH sides — they revoke to
 // assert the affordance disappears, then restore it — so the flag is a
 // fixture verb, not an assertion. The id is a PARAMETER for the same reason

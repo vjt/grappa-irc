@@ -33,40 +33,18 @@ import {
   openRailMenu,
   openSettingsDrawer,
 } from "../fixtures/cicchettoPage";
-import { GRAPPA_BASE_URL, login, mintVisitor, reapVisitors } from "../fixtures/grappaApi";
+import {
+  createThrowawayUser,
+  deleteUserBestEffort,
+  GRAPPA_BASE_URL,
+  login,
+  mintVisitor,
+  reapVisitors,
+} from "../fixtures/grappaApi";
 import { getSeededAdmin } from "../fixtures/seedData";
 import { expect, test } from "../fixtures/test";
 
 const PASSWORD = "test-password-not-secret";
-
-async function createThrowawayUser(
-  adminToken: string,
-  name: string,
-  password: string,
-): Promise<string> {
-  const res = await fetch(`${GRAPPA_BASE_URL}/admin/users`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${adminToken}`, "content-type": "application/json" },
-    body: JSON.stringify({ name, password }),
-  });
-  if (!res.ok) {
-    throw new Error(`createThrowawayUser: ${name} → ${res.status} ${await res.text()}`);
-  }
-  const body = (await res.json()) as { id: string };
-  return body.id;
-}
-
-async function deleteUserBestEffort(adminToken: string, id: string): Promise<void> {
-  try {
-    await fetch(`${GRAPPA_BASE_URL}/admin/users/${encodeURIComponent(id)}`, {
-      method: "DELETE",
-      headers: { authorization: `Bearer ${adminToken}` },
-    });
-  } catch {
-    // best-effort cleanup — the test under assertion may already have
-    // deleted the row (the success path), in which case this 404s.
-  }
-}
 
 async function loginRejected(identifier: string, password: string): Promise<boolean> {
   const res = await fetch(`${GRAPPA_BASE_URL}/auth/login`, {
