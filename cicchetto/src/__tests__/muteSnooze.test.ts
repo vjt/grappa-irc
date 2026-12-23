@@ -52,9 +52,11 @@ describe("MUTE_SNOOZE_OPTIONS — #950", () => {
   });
 
   it("labels every offer for a human, never with the raw token", () => {
-    for (const option of MUTE_SNOOZE_OPTIONS) {
-      expect(option.label).not.toBe(option.value);
-      expect(option.label.length).toBeGreaterThan(2);
-    }
+    expect(MUTE_SNOOZE_OPTIONS.map((o) => o.label)).toEqual([
+      "for 1 hour",
+      "for 8 hours",
+      "until tomorrow",
+      "until I unmute",
+    ]);
   });
 });

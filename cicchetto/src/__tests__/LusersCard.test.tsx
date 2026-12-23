@@ -96,6 +96,21 @@ describe("LusersCard", () => {
     expect(card.textContent).not.toContain("operators");
   });
 
+  it.each([
+    [1234, 12, "1,234 clients, 12 servers"],
+    [0, 2, "0 clients, 2 servers"],
+    [100, null, "100 clients"],
+    [null, 3, "— clients, 3 servers"],
+  ])(
+    "writes %j clients and %j servers of this server as %j",
+    (local_clients, local_servers, text) => {
+      const slug = `net-this-${local_clients}-${local_servers}`;
+      seed(slug, { ...FULL_SNAPSHOT, local_clients, local_servers });
+      render(() => <LusersCard networkSlug={slug} />);
+      expect(screen.getByTestId("lusers-card-this-server").textContent).toBe(text);
+    },
+  );
+
   it("does not render for a different network", () => {
     seed("net-x", FULL_SNAPSHOT);
     const { container } = render(() => <LusersCard networkSlug="net-other" />);

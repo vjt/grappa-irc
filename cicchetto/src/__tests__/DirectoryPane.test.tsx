@@ -273,6 +273,12 @@ describe("DirectoryPane", () => {
       expect(screen.getByText(/3 channels/i)).toBeInTheDocument();
     });
 
+    it("writes a large total with no separator", () => {
+      directoryPageMock.mockReturnValue({ ...FRESH_PAGE, total: 12345 });
+      const { container } = render(() => <DirectoryPane networkSlug={SLUG} />);
+      expect(container.querySelector(".directory-total")?.textContent).toBe("12345 channels");
+    });
+
     it("renders nothing when directoryPage is undefined (no rows)", () => {
       directoryPageMock.mockReturnValue(undefined);
       const { container } = render(() => <DirectoryPane networkSlug={SLUG} />);
