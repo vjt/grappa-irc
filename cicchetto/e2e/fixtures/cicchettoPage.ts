@@ -1385,6 +1385,21 @@ export async function openAdminSessionDetail(page: Page, key: string): Promise<L
   return detail;
 }
 
+/** One fact's value, addressed by its label. The panel renders `upstream`
+ * — an address too — so asserting over the whole card's text could not
+ * tell the two apart, and telling them apart is the point: `upstream` is
+ * the IRC server the bouncer dialled OUT to, not where the client is. */
+export async function adminFactValue(panel: Locator, label: string): Promise<string | null> {
+  return panel.evaluate((el, wanted) => {
+    for (const pair of Array.from(el.querySelectorAll(".adm-fact"))) {
+      if (pair.querySelector("dt")?.textContent?.trim() === wanted) {
+        return pair.querySelector("dd")?.textContent?.trim() ?? null;
+      }
+    }
+    return null;
+  }, label);
+}
+
 // Close the settings drawer from ANY page — the exit counterpart to
 // openSettingsSection. #460 moved the "done" footer button onto the main index
 // only, so a spec sitting on a sub-page (where openSettingsSection leaves it)
