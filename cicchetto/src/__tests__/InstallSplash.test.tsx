@@ -100,10 +100,28 @@ const marked = (el: Element): string =>
     .map((node) => {
       if (!(node instanceof Element)) return node.textContent;
       if (node.tagName === "STRONG") return `**${node.textContent}**`;
-      return node.tagName === "SMALL" ? ` ${marked(node)}` : "";
+      return node.tagName === "SMALL" ? ` ${marked(node)}` : node.textContent;
     })
     .join("");
 const lines = (list: string) => items(list).map(marked);
+
+// The page has its title, its blurb, the one thing that the browser needs, and
+// the last button. An arrow or a "tap here" beside them, written or drawn, is
+// one thing more. In CSS alone it is for the browser specs.
+const expectNothingElse = (shown: string, drawings: number) => {
+  const outline = (el: Element | null) =>
+    [...(el?.children ?? [])].map((child) => child.className || child.tagName);
+  const dialog = screen.getByRole("dialog");
+  const card = dialog.querySelector(".install-splash-card");
+  expect(outline(dialog.parentElement)).toEqual(["install-splash"]);
+  expect(outline(document.body)).toEqual(["DIV"]);
+  expect(outline(dialog)).toEqual(["install-splash-card"]);
+  expect(outline(card)).toEqual(["H1", "install-splash-blurb", shown, "install-splash-secondary"]);
+  expect(document.body.textContent).toBe(
+    [...(card?.children ?? [])].map((child) => child.textContent).join(""),
+  );
+  expect(document.body.querySelectorAll("svg")).toHaveLength(drawings);
+};
 
 describe("shouldShowInstallSplash", () => {
   it("returns true when not standalone and no choice stored", () => {
@@ -159,6 +177,7 @@ describe("InstallSplash", () => {
     render(() => <InstallSplash onDismiss={() => {}} />);
     expect(screen.queryByRole("button", { name: /Install app/i })).toBeNull();
     expect(screen.getByText(/use your browser menu/i)).toBeInTheDocument();
+    expectNothingElse("install-splash-hint", 0);
   });
 
   it("'Install app' becomes enabled when window.__cicInstallPrompt is pre-set", () => {
@@ -233,6 +252,7 @@ describe("InstallSplash", () => {
     stubMaxTouchPoints(5);
     render(() => <InstallSplash onDismiss={() => {}} />);
     expect(lines("install-ios-steps")).toEqual(TEXTS.en.ios);
+    expectNothingElse("install-splash-steps", 3);
     expect(screen.queryByTestId("install-android-lines")).toBeNull();
     expect(screen.queryByText(/use your browser menu/i)).toBeNull();
   });
@@ -271,6 +291,7 @@ describe("InstallSplash", () => {
 
   const expectAndroidLines = () => {
     expect(lines("install-android-lines")).toEqual(TEXTS.en.android);
+    expectNothingElse("install-splash-steps", 0);
     expect(screen.queryByRole("button", { name: /Install app/i })).toBeNull();
     expect(screen.queryByText(/use your browser menu/i)).toBeNull();
   };
@@ -291,6 +312,7 @@ describe("InstallSplash", () => {
     const install = screen.getByRole("button", { name: /Install app/i });
     expect(install).not.toBeDisabled();
     expect(screen.queryByTestId("install-android-lines")).toBeNull();
+    expectNothingElse("install-splash-primary", 0);
     install.click();
     await screen.findByTestId("install-android-lines");
     expectAndroidLines();

@@ -11,6 +11,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import {
   ANDROID_UA,
+  expectNothingElse,
   IPHONE_UA,
   MAC_UA,
   openInstallPage,
@@ -27,6 +28,11 @@ const expectOnly = async (page: Page, shown: string): Promise<void> => {
   for (const other of [STEPS, LINES, HINT, BUTTON].filter((name) => name !== shown)) {
     await expect(page.locator(other)).toHaveCount(0);
   }
+  await expectNothingElse(page, [
+    "install-splash-steps",
+    "install-splash-hint",
+    "install-splash-primary",
+  ]);
 };
 
 const BROWSERS = [
