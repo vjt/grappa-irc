@@ -157,6 +157,8 @@ export default {
   "composePlaceholder.encryptedMessage": "encrypted message to {nick}",
   "composePlaceholder.sendCommand": "send a command…",
   "composePlaceholder.message2": "message {channel}",
+  // a private conversation with a person, not a channel
+  "composePlaceholder.messageNick": "message {nick}",
 
   "windowClose.leaveChannel": "Leave channel",
   "windowClose.doWantLeave": "Do you want to leave {channel}?",

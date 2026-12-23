@@ -1155,11 +1155,13 @@ msgctxt "toasts.watchListFullSee"
 msgid "Watch list full — not watching: (see server window)"
 msgstr "Lista de nicks seguidos llena, alguno se queda fuera (mira la ventana del servidor)"
 
+#: src/Toasts.tsx
 #, python-brace-format
 msgctxt "toasts.online"
 msgid "{nick} is online"
 msgstr "{nick} está en línea"
 
+#: src/Toasts.tsx
 #, python-brace-format
 msgctxt "toasts.wentOffline"
 msgid "{nick} went offline"
@@ -1220,6 +1222,13 @@ msgstr "envía un comando…"
 msgctxt "composePlaceholder.message2"
 msgid "message {channel}"
 msgstr "escribe en {channel}"
+
+#. a private conversation with a person, not a channel
+#: src/lib/composePlaceholder.ts
+#, python-brace-format
+msgctxt "composePlaceholder.messageNick"
+msgid "message {nick}"
+msgstr ""
 
 #: src/lib/windowClose.ts
 msgctxt "windowClose.leaveChannel"
