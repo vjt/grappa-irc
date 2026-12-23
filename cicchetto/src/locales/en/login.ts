@@ -57,7 +57,7 @@ export default {
   "login.recoverAccount": "Recover account",
   "login.connect": "Connect",
   "login.twoFactorAuthentication": "two-factor authentication",
-  // {reason} is a message of its own, in the language of the page. It may have no full stop.
+  // {reason} is a sentence of its own. It may have no full stop.
   "login.passkeySignDidnt":
     "Passkey sign-in didn't complete. {reason} Use your authenticator or a recovery code instead.",
   // The code comes from an authenticator app, or from the list of recovery codes.

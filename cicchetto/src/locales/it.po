@@ -97,7 +97,7 @@ msgstr "Incognito — cancella questa sessione e la sua cronologia quando chiudo
 #: src/Login.tsx
 msgctxt "login.closingBrowserDeletes"
 msgid "Closing the browser deletes this session and its message history. Some things aren't tied to that: files you upload follow their own expiry (1 hour by default here, adjustable up to 72 hours), themes you've published stay in the gallery, your nick stays in the admin audit log, and everyone you talk to keeps their own copy of the conversation."
-msgstr "Alla chiusura del browser questa sessione e la sua cronologia dei messaggi vengono cancellate. Alcune cose non dipendono da questo: i file che carichi hanno una scadenza propria (qui 1 ora, se non la cambi, fino a 72 ore), i temi che hai pubblicato restano nella galleria, il tuo nick resta nel registro degli amministratori e chi parla con te conserva la sua copia della conversazione."
+msgstr "Alla chiusura del browser questa sessione e la sua cronologia dei messaggi vengono cancellate. Alcune cose non dipendono da questo: i file che carichi hanno una scadenza propria (qui 1 ora se non la cambi, e al massimo 72 ore), i temi che hai pubblicato restano nella galleria, il tuo nick resta nel registro di controllo degli amministratori e chi parla con te conserva la sua copia della conversazione."
 
 #: src/Login.tsx
 msgctxt "login.loginFailed"
@@ -202,7 +202,7 @@ msgctxt "login.twoFactorAuthentication"
 msgid "two-factor authentication"
 msgstr "autenticazione a due fattori"
 
-#. {reason} is a message of its own, in the language of the page. It may have no full stop.
+#. {reason} is a sentence of its own. It may have no full stop.
 #: src/Login.tsx
 #, python-brace-format
 msgctxt "login.passkeySignDidnt"
