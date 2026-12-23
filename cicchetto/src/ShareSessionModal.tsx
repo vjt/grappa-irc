@@ -12,7 +12,7 @@ import { token } from "./lib/auth";
 import { t } from "./lib/i18n";
 import { createOverlayLock } from "./lib/overlayScrollLock";
 import { canNativeShare } from "./lib/platform";
-import { qrSvg } from "./lib/qr";
+import { qrSvgWithLabel } from "./lib/qr";
 import { closeShareModal, SHARE_SESSION_LABEL, shareModalOpen } from "./lib/shareModal";
 
 // #392 — session-wide "open on another device" modal. ONE instance mounted
@@ -122,7 +122,7 @@ const ShareSessionModal: Component = () => {
 
   const qrMarkup = createMemo(() => {
     const u = shareUrl();
-    return u === null ? "" : qrSvg(u);
+    return u === null ? "" : qrSvgWithLabel(u, t("shareSession.qrAria"));
   });
 
   const copyToClipboard = async (): Promise<void> => {

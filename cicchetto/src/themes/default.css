@@ -6274,6 +6274,7 @@ html.is-ios27-band .shell {
 
 .compose-box-upload-error {
   color: var(--mode-op);
+  flex-wrap: wrap;
 }
 
 .compose-box-upload-filename {
@@ -6308,8 +6309,10 @@ html.is-ios27-band .shell {
 
 /* Error copy is the payload — let it take the leftover space and wrap;
  * the truncating element in the row is the filename, not the message. */
+/* A basis, so that on a phone the buttons go to a line of their own instead of
+   leaving the message a column narrower than its longest word (issue 362). */
 .compose-box-upload-error-msg {
-  flex: 1;
+  flex: 1 1 12rem;
   min-width: 0;
 }
 

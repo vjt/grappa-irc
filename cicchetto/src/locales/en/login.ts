@@ -177,6 +177,8 @@ export default {
   "shareSession.closeAria": "close",
   "shareSession.generatingLink": "generating link…",
   "shareSession.scanCodeAnother": "scan this code on another device to access your session",
+  // What a screen reader says of the QR code.
+  "shareSession.qrAria": "session QR code",
   "shareSession.alternativelySendYourself": "alternatively, send yourself a link",
   "shareSession.sendLink": "send link…",
   "shareSession.copied": "copied!",

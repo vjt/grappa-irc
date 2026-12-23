@@ -74,7 +74,7 @@
   "src/lib/platform.ts": 2,
   "src/lib/precacheSalt.ts": 2,
   "src/lib/push.ts": 2,
-  "src/lib/qr.ts": 6,
+  "src/lib/qr.ts": 5,
   "src/lib/resumeProbe.ts": 1,
   "src/lib/sidebarWidths.ts": 1,
   "src/lib/swipeRecall.ts": 4,
