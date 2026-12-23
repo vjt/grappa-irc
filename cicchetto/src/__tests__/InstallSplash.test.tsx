@@ -202,4 +202,30 @@ describe("InstallSplash", () => {
     expect(screen.getByRole("button", { name: /Install app/i })).not.toBeDisabled();
     expect(screen.queryByTestId("install-a2hs-arrow")).toBeNull();
   });
+
+  // Chrome can offer the installation again as soon as it is refused.
+  it("keeps the button when a new prompt comes while the refused one resolves", async () => {
+    let refuse = (_choice: { outcome: string; platform: string }) => {};
+    window.__cicInstallPrompt = {
+      prompt: vi.fn().mockResolvedValue(undefined),
+      userChoice: new Promise((resolve) => {
+        refuse = resolve;
+      }),
+    } as unknown as Window["__cicInstallPrompt"];
+    render(() => <InstallSplash onDismiss={() => {}} />);
+    screen.getByRole("button", { name: /Install app/i }).click();
+    const again = vi.fn().mockResolvedValue(undefined);
+    window.dispatchEvent(
+      Object.assign(new Event("beforeinstallprompt"), {
+        prompt: again,
+        userChoice: new Promise(() => {}),
+      }),
+    );
+    refuse({ outcome: "dismissed", platform: "web" });
+    await new Promise((resolve) => setTimeout(resolve));
+    const install = screen.getByRole("button", { name: /Install app/i });
+    expect(install).not.toBeDisabled();
+    install.click();
+    expect(again).toHaveBeenCalledTimes(1);
+  });
 });
