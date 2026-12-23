@@ -165,9 +165,12 @@ export function sanitizeBanners(entries: readonly BannerEntry[]): BannerEntry[] 
 // device being offline, which the connectivity source reports directly).
 function wsMessage(): string {
   const h = socketHealth();
-  const code = h.lastCloseCode ?? "unknown";
-  const reason = h.lastCloseReason !== "" ? `: ${h.lastCloseReason}` : "";
-  return `WebSocket connection failing — close code ${code}${reason} (${h.errorCount} consecutive errors).`;
+  const code = `${h.lastCloseCode ?? t("errorBanners.unknown")}`;
+  const n = `${h.errorCount}` as const;
+  const reason = h.lastCloseReason;
+  return reason === ""
+    ? t("errorBanners.websocketConnectionFailing", { code, n })
+    : t("errorBanners.websocketFailingReason", { code, reason, n });
 }
 
 // Surface the captured SW-registration error detail (name + message) — the same
@@ -176,8 +179,9 @@ function wsMessage(): string {
 // only the SW-dependent capabilities (push, offline shell, badge) are degraded.
 function swRegMessage(): string {
   const { error } = swRegistration();
-  const detail = error !== null ? `${error.name}: ${error.message}` : "unknown error";
-  return `Service worker registration failed — ${detail}. Offline mode and push notifications are unavailable.`;
+  const reason =
+    error !== null ? `${error.name}: ${error.message}` : t("errorBanners.unknownError");
+  return t("errorBanners.serviceWorkerRegistration", { reason });
 }
 
 // Derive the currently-active banner entries from the source signals, in a
@@ -194,7 +198,7 @@ export function activeBanners(): BannerEntry[] {
     entries.push({
       source: "connectivity",
       severity: "error",
-      message: "You appear to be offline — reconnecting automatically when the network returns.",
+      message: t("errorBanners.appearOfflineReconnecting"),
     });
   }
 
@@ -280,7 +284,7 @@ export function activeBanners(): BannerEntry[] {
       source: "share-target",
       severity: "warn",
       message: shareTargetBannerMessage(),
-      dismiss: { label: "Dismiss", onAction: () => clearShareTargetBlock() },
+      dismiss: { label: t("errorBanners.dismiss"), onAction: () => clearShareTargetBlock() },
     });
   }
 
@@ -298,7 +302,10 @@ export function activeBanners(): BannerEntry[] {
       // silence this replaces was the complaint: the page comes back looking
       // identical with the same banner on it, so "it did not work" and "I
       // mis-tapped" are the same picture.
-      actionHint: { label: "Refresh", onAction: () => void requestBundleRefreshNow("user") },
+      actionHint: {
+        label: t("errorBanners.actionHint"),
+        onAction: () => void requestBundleRefreshNow("user"),
+      },
     });
   }
 
@@ -390,9 +397,9 @@ export function activeBanners(): BannerEntry[] {
     entries.push({
       source: "push-optin",
       severity: "info",
-      message: "Enable push notifications?",
-      actionHint: { label: "of course!", onAction: () => void acceptPushOptin() },
-      dismiss: { label: "Decline push notifications", onAction: () => declinePushOptin() },
+      message: t("errorBanners.enablePushNotifications"),
+      actionHint: { label: t("errorBanners.actionHintOf"), onAction: () => void acceptPushOptin() },
+      dismiss: { label: t("errorBanners.dismissDecline"), onAction: () => declinePushOptin() },
     });
   }
 
@@ -414,9 +421,12 @@ function inviteEntry(invite: InvitedWindow): BannerEntry {
     // the locality explicit is the point: an operator who suspects declining
     // notifies the inviter will ignore the banner instead, which is the
     // behaviour the issue was filed about.
-    message: `${invite.inviter} is inviting you to ${invite.channelName}. × declines it quietly — nothing is sent to the IRC server.`,
+    message: t("errorBanners.invitingDeclinesQuietly", {
+      nick: invite.inviter,
+      channel: invite.channelName,
+    }),
     actionHint: {
-      label: "Join",
+      label: t("errorBanners.actionHintJoin"),
       // The SAME verb the invite row's [Join] CTA in scrollback calls.
       onAction: () => acceptInvite(invite.networkSlug, invite.channelName),
     },
@@ -424,7 +434,7 @@ function inviteEntry(invite: InvitedWindow): BannerEntry {
     // such: a screen reader announcing "dismiss notification" would describe
     // a control that no longer does that.
     dismiss: {
-      label: `Decline the invite to ${invite.channelName} — nothing is sent to the IRC server`,
+      label: t("errorBanners.dismissDeclineThe", { channel: invite.channelName }),
       onAction: () => declineInvite(invite.networkSlug, invite.channelName),
     },
   };
@@ -467,9 +477,13 @@ function dccOfferEntry(offer: DccOffer): BannerEntry {
     source: "dcc-offer",
     id: `dcc-offer:${offer.network}:${offer.offer_id}`,
     severity: "info",
-    message: `${offer.from} is offering you a file: ${offer.filename} (${formatBytes(offer.size)}, the sender's claim). Accepting downloads it to grappa, not to this device; when the transfer finishes, a link to it arrives in your scrollback.`,
+    message: t("errorBanners.offeringFileSenders", {
+      nick: offer.from,
+      file: offer.filename,
+      size: formatBytes(offer.size),
+    }),
     actionHint: {
-      label: "Accept",
+      label: t("errorBanners.actionHintAccept"),
       onAction: () => acceptDccOffer(offer.network, offer.offer_id),
     },
     // The × is the REFUSAL, as on the invite — not the episode-scoped hide.
@@ -477,7 +491,7 @@ function dccOfferEntry(offer: DccOffer): BannerEntry {
     // screen reader announcing "dismiss notification" would not say which
     // one is about to be thrown away.
     dismiss: {
-      label: `Refuse the file ${offer.filename} from ${offer.from}`,
+      label: t("errorBanners.dismissRefuse", { file: offer.filename, nick: offer.from }),
       onAction: () => refuseDccOffer(offer.network, offer.offer_id),
     },
   };
@@ -495,15 +509,15 @@ function pairingOfferEntry(offer: PairingOffer): BannerEntry {
     source: "pairing-offer",
     id,
     severity: "info",
-    message: "Another of your devices is adding a browser to your encrypted chats.",
+    message: t("errorBanners.anotherDevicesAdding"),
     actionHint: {
-      label: "Pair this browser",
+      label: t("errorBanners.actionHintPair"),
       onAction: () => {
         acceptPairingOffer(offer);
         loadDocument("/pair");
       },
     },
-    dismiss: { label: "Not now", onAction: () => dismissBanner(id) },
+    dismiss: { label: t("errorBanners.dismissNot"), onAction: () => dismissBanner(id) },
   };
 }
 

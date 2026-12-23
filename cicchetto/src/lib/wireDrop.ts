@@ -1,4 +1,5 @@
 import { type Accessor, createSignal } from "solid-js";
+import { t } from "./i18n";
 
 // #1393d — the latch behind the "cic is discarding data" banner.
 //
@@ -77,5 +78,5 @@ export function shouldShowWireDropBanner(): boolean {
 }
 
 export function wireDropMessage(): string {
-  return `This client could not read a "${droppedKind()}" update from the server and discarded it — some panes may be out of date.`;
+  return t("wireDrop.clientCouldNot", { kind: `${droppedKind()}` });
 }

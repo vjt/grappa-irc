@@ -1,3 +1,5 @@
+import { t } from "./i18n";
+
 // issue 2738 — the transport half of a request: how long it waits for the
 // server, and what it ends with when the SERVER never said yes or no.
 //
@@ -34,7 +36,7 @@ export class NoReply extends Error {
   readonly deadlineMs: number;
 
   constructor(deadlineMs: number) {
-    super(`no reply within ${deadlineMs} ms`);
+    super(t("transportFailure.noReplyWithin", { ms: `${deadlineMs}` }));
     this.name = "NoReply";
     this.deadlineMs = deadlineMs;
   }
@@ -46,7 +48,7 @@ export class NoReply extends Error {
 // will not send it later.
 export class NotConnected extends Error {
   constructor() {
-    super("not connected");
+    super(t("transportFailure.notConnected"));
     this.name = "NotConnected";
   }
 }

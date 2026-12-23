@@ -112,6 +112,10 @@ const plural = new Intl.PluralRules(language);
 const englishPlural = new Intl.PluralRules("en");
 const grouped = new Intl.NumberFormat(language);
 const plain = new Intl.NumberFormat(language, { useGrouping: false });
+const tenths = new Intl.NumberFormat(language, {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
 // Our English has no comma before the "and", which is the British rule.
 const list = new Intl.ListFormat(language === "en" ? "en-GB" : language);
 
@@ -120,6 +124,9 @@ export const formatNumber = (n: number): string => grouped.format(n);
 
 /** A number without separators, for sizes: "1023", "2.7". */
 export const formatPlain = (n: number): string => plain.format(n);
+
+/** A number with one decimal, also when it is a zero: "2.0". */
+export const formatTenths = (n: number): string => tenths.format(n);
 
 /** Things in a row: "a, b and c". */
 export const formatList = (items: readonly string[]): string => list.format(items);

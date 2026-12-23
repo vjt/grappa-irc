@@ -6,6 +6,7 @@ import type {
   WireChannelEvent,
 } from "./api";
 import type { ModesEntry, TopicEntry } from "./channelTopic";
+import { t } from "./i18n";
 import type { MemberEntry, MemberGender } from "./memberTypes";
 // #429 — the generated RUNTIME schemas. `S_*` consts are the same typespecs
 // `wireTypes.ts` mirrors at compile time, emitted as data so the boundary can
@@ -811,9 +812,7 @@ export class WireShapeError extends Error {
   readonly mismatch: WireMismatch;
 
   constructor(shape: string, mismatch: WireMismatch) {
-    super(
-      `the server sent a ${shape} this version of the app cannot read — ${describeMismatch(mismatch)}`,
-    );
+    super(t("wireNarrow.serverSentVersion", { kind: shape, reason: describeMismatch(mismatch) }));
     this.name = "WireShapeError";
     this.shape = shape;
     this.mismatch = mismatch;

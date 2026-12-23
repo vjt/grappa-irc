@@ -1,4 +1,5 @@
 import { type Accessor, createSignal } from "solid-js";
+import { t } from "./i18n";
 
 // CP23 S4 B5 — cic bundle refresh banner.
 //
@@ -148,7 +149,7 @@ export function versionLabel(version: string | null, hash: string | null): strin
   if (version !== null && sh !== null) return `${version} (${sh})`;
   if (version !== null) return version;
   if (sh !== null) return sh;
-  return "unknown";
+  return t("bundleHash.unknown");
 }
 
 // Pure formatter for the refresh-bar message. When both semvers are known
@@ -163,11 +164,14 @@ export function formatRefreshBanner(
   availableHash: string | null,
 ): string {
   if (currentVersion !== null && availableVersion !== null && currentVersion !== availableVersion) {
-    return `New version available — current ${currentVersion} → available ${availableVersion}.`;
+    return t("bundleHash.newVersionAvailable", {
+      current: currentVersion,
+      available: availableVersion,
+    });
   }
   const current = versionLabel(currentVersion, currentHash);
   const available = versionLabel(availableVersion, availableHash);
-  return `New version available — current ${current} → available ${available}.`;
+  return t("bundleHash.newVersionAvailable", { current, available });
 }
 
 // Signal-reading wrapper — the message the error-banner registry renders.

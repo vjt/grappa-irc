@@ -2,6 +2,7 @@ import { type Accessor, createSignal } from "solid-js";
 import { ApiError, patchNetwork } from "./api";
 import { token } from "./auth";
 import { friendlyApiError } from "./friendlyApiError";
+import { t } from "./i18n";
 
 // #1331 — the unpark verb, shared by every surface that offers it.
 //
@@ -42,17 +43,21 @@ export function createNetworkReconnect(
   const [pending, setPending] = createSignal(false);
 
   const reconnect = async (networkSlug: string): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     onError(null);
     setPending(true);
     try {
-      await patchNetwork(t, networkSlug, { connection_state: "connected" });
+      await patchNetwork(bearer, networkSlug, { connection_state: "connected" });
       // No success state to set: the server emits connection_state_changed,
       // userTopic patches the networks store in place, and every surface
       // reading that store re-renders itself out of the parked shape.
     } catch (err) {
-      onError(err instanceof ApiError ? friendlyApiError(err) : "reconnect failed (unknown error)");
+      onError(
+        err instanceof ApiError
+          ? friendlyApiError(err)
+          : t("networkReconnect.reconnectFailedUnknown"),
+      );
     } finally {
       setPending(false);
     }

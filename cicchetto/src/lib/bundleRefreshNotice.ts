@@ -1,4 +1,5 @@
 import { bootBundleHashAccessor, performRefresh, versionLabel } from "./bundleHash";
+import { t } from "./i18n";
 import { createToastQueue } from "./toasts";
 
 // #775 — announcing an auto-refresh (#674) that actually landed.
@@ -233,7 +234,7 @@ export function consumeBundleRefreshNotice(
  * that most often triggers this.
  */
 export function formatBundleRefreshToast(version: string | null, hash: string | null): string {
-  return `Updated to ${versionLabel(version, hash)}`;
+  return t("bundleRefreshNotice.updated", { version: versionLabel(version, hash) });
 }
 
 /**
@@ -248,7 +249,7 @@ export function formatBundleRefreshToast(version: string | null, hash: string | 
  * reappears only in the failed case, it separates them without guessing.
  */
 export function formatBundleUnchangedToast(version: string | null, hash: string | null): string {
-  return `Still on ${versionLabel(version, hash)}`;
+  return t("bundleRefreshNotice.still", { version: versionLabel(version, hash) });
 }
 
 /**
