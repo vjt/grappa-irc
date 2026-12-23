@@ -12,11 +12,11 @@
 //      not be lexed — NO verdict is printed, because a counter that cannot
 //      answer a question with a known answer cannot be believed when it
 //      answers one without.
+import { productionSources } from "./ratchet-core";
 import {
   countReads,
   EXCLUSIONS,
   PIN,
-  productionSources,
   runSelfTest,
   verdict,
 } from "./rest-reads-core";
