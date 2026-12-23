@@ -2,7 +2,8 @@
 //
 //   1. The login brings it: the page starts once more, in that language, and
 //      then stays. A browser that keeps nothing gets no second start at all.
-//   2. A language chosen on another device is a notice with a button. The page
+//   2. An invite link opened before that login is still there after it.
+//   3. A language chosen on another device is a notice with a button. The page
 //      does not reload by itself.
 //
 // The starts are counted by an init script, which runs in every new document.
@@ -12,8 +13,14 @@
 // Titles with `@webkit` run on the iPhone project, the others on chromium.
 
 import type { Page } from "@playwright/test";
-import { expectShellReady, loginAs, waitForUserTopicReady } from "../fixtures/cicchettoPage";
+import {
+  confirmModalBody,
+  expectShellReady,
+  loginAs,
+  waitForUserTopicReady,
+} from "../fixtures/cicchettoPage";
 import { setDisplayPref } from "../fixtures/grappaApi";
+import { NETWORK_SLUG } from "../fixtures/seedData";
 import { specUser } from "../fixtures/specSubject";
 import { expect, test } from "../fixtures/test";
 
@@ -23,9 +30,9 @@ const countStarts = (page: Page) =>
   });
 const starts = (page: Page) => page.evaluate(() => Number(sessionStorage.getItem("starts")));
 
-const login = async (page: Page): Promise<void> => {
+const login = async (page: Page, url: string): Promise<void> => {
   await page.addInitScript(() => localStorage.setItem("cic.installChoice", "browser"));
-  await page.goto("/login");
+  await page.goto(url);
   await page.locator("#login-identifier").fill(specUser().identifier);
   await page.locator("#login-password").fill(specUser().password);
   await page.locator(".login-form button[type=submit]").click();
@@ -44,11 +51,20 @@ for (const tag of ["", "@webkit "]) {
 
     test("comes with the login, for one more start of the page", async ({ page }) => {
       const answered = page.waitForResponse("**/me/settings/display-prefs");
-      await login(page);
+      await login(page, "/login");
       await answered;
       await expect(page.locator("html")).toHaveAttribute("lang", "it");
       expect(await starts(page)).toBe(2);
       await expect(page.locator('[data-source="language-changed"]')).toHaveCount(0);
+    });
+
+    test("does not lose an invite link that waited for the login", async ({ page }) => {
+      const channel = `#i362-${crypto.randomUUID().slice(0, 6)}`;
+      await login(page, `/?go=${encodeURIComponent(`${NETWORK_SLUG}/${channel}`)}`);
+      await expect(confirmModalBody(page)).toContainText(channel);
+      await expect(page.locator("html")).toHaveAttribute("lang", "it");
+      expect(await starts(page)).toBe(2);
+      expect(new URL(page.url()).search).toBe("");
     });
 
     test("does not start the page again when the browser does not keep it", async ({ page }) => {
@@ -60,7 +76,7 @@ for (const tag of ["", "@webkit "]) {
         };
       });
       const answered = page.waitForResponse("**/me/settings/display-prefs");
-      await login(page);
+      await login(page, "/login");
       await answered;
       await expect(page.locator("html")).toHaveAttribute("lang", "en");
       expect(await starts(page)).toBe(1);

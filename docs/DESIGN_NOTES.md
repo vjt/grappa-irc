@@ -959,6 +959,12 @@ When the language is not the one of the page, the client writes the token to the
 storage only and loads `/`. So the socket and the shell start once, on the new
 page.
 
+**What the old page held does not cross by itself.** A link that waits for the
+login lived in the memory of the document, so `/login` now keeps the query and
+the load takes it along. And a shared session that replaces somebody's makes them
+leave first: the new page never sees the token change, so nothing would empty
+the drafts that the tab stores for them.
+
 **A reload is decided on the copy, never on the screen.** The page compares the
 language that the copy in the browser leads to now with the one it led to at the
 start, after the write. The language on the screen is the wrong thing to compare
