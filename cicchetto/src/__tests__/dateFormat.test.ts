@@ -265,6 +265,40 @@ describe("formatDayLabel — the reactive door reads the REAL clock", () => {
   });
 });
 
+describe("formatDayLabel — the words are in the language of the page (issue 362)", () => {
+  // The language of a page never changes, so each case is a page of its own.
+  const label = async (page: string, browser: string, key: DateFormatKey) => {
+    localStorage.setItem("cicchetto.language", page);
+    localStorage.setItem("cicchetto.dateFormat", key);
+    vi.stubGlobal("navigator", { languages: [browser], language: browser });
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW_SAME_YEAR });
+    vi.resetModules();
+    return (await import("../lib/dateFormat")).formatDayLabel(INSTANT);
+  };
+
+  it.each([
+    // The same language: the browser also says the region.
+    ["en", "en-GB", "auto", "Monday 21 September"],
+    ["en", "en-US", "auto", "Monday, September 21"],
+    ["en", "en", "auto", "Monday, September 21"],
+    ["it", "it-IT", "auto", "lunedì 21 settembre"],
+    ["fr", "fr-CA", "auto", "lundi 21 septembre"],
+    // An English page in another browser: English words, the browser's order.
+    ["en", "it-IT", "auto", "Monday 21 September"],
+    ["en", "ja-JP", "auto", "Monday, September 21"],
+    // Another page in an English browser: that language has one order.
+    ["it", "en-US", "auto", "lunedì 21 settembre"],
+    ["fr", "en-US", "auto", "lundi 21 septembre"],
+    ["es", "en-US", "auto", "lunes, 21 de septiembre"],
+    ["de", "en-US", "auto", "Montag, 21. September"],
+    // An order that the person chose stays.
+    ["it", "en-US", "mdy", "lunedì, 09/21/2026"],
+    ["en", "it-IT", "dmy", "Monday, 21/09/2026"],
+  ] as const)("a page in %s in a browser in %s, on %s", async (page, browser, key, text) => {
+    expect(await label(page, browser, key)).toBe(text);
+  });
+});
+
 describe("resolveLocale — the chain, and the floor it must never be", () => {
   it("prefers the first entry of navigator.languages", () => {
     vi.stubGlobal("navigator", { languages: ["it-IT", "en"], language: "en-US" });
