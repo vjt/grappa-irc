@@ -902,7 +902,7 @@ msgstr "Nouvelle version disponible : vous avez la {current}, vous pouvez passe
 #: src/lib/bundleHash.ts
 msgctxt "bundleHash.unknown"
 msgid "unknown"
-msgstr ""
+msgstr "une version inconnue"
 
 #: src/lib/bundleRefreshNotice.ts
 #, python-brace-format
@@ -1389,7 +1389,7 @@ msgstr "Ce réseau a encore des utilisateurs connectés. Déconnectez-les avant 
 #, python-brace-format
 msgctxt "apiError.malformedNick"
 msgid "That nickname isn't valid. Use up to 30 letters, digits, or {signs}, and don't start with a digit."
-msgstr ""
+msgstr "Ce pseudo n'est pas valide. Utilisez au plus 30 lettres, chiffres ou {signs}, sans commencer par un chiffre."
 
 #: src/lib/friendlyApiError.ts
 msgctxt "apiError.passwordRequired"
