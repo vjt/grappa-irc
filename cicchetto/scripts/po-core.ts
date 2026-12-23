@@ -209,3 +209,25 @@ export function updatePo(
   });
   return `${[header, ...blocks].join("\n\n")}\n`;
 }
+
+/**
+ * `file` with the texts that it has empty taken from `reviewed`, the same
+ * language translated elsewhere: they go at the end, where `updatePo` finds
+ * them. `left` are the keys that stay empty, because `reviewed` has no finished
+ * translation for the English of today.
+ */
+export function adoptPo(
+  file: string,
+  language: string,
+  reviewed: string,
+  english: English,
+): { readonly file: string; readonly left: string[] } {
+  const left = compile(file, language, english).missing;
+  const empty = new Set(left);
+  const taken = reviewed.split(/\n\s*\n/).filter((block) => {
+    const [entry] = readPo(block);
+    const texts = entry === undefined ? {} : compile(block, language, english).texts;
+    return Object.keys(texts).some((key) => empty.delete(key));
+  });
+  return { file: [file.trimEnd(), ...taken].join("\n\n"), left: [...empty] };
+}

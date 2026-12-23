@@ -259,7 +259,9 @@ not run when the first is red.
 362).** A text that a person reads goes in `cicchetto/src/locales/en/` and is
 shown with `t()` or `rich()` from `lib/i18n.ts`. After any change there, run
 `scripts/bun.sh run update:locales`: it brings `messages.pot` and every `.po` up
-to date, and marks as fuzzy the translations of a text that changed. The counts
+to date, and marks as fuzzy the translations of a text that changed. With a
+directory of translated `.po` files as its argument (inside `cicchetto/`, which
+is all the container sees) it also fills the empty texts from there. The counts
 are exact in both directions, so a file with fewer raw texts needs a lower pin in
 `cicchetto/scripts/raw-texts-pin.json`, in the same commit. A string that no
 person reads goes in `EXCLUSIONS` (`raw-texts-core.ts`), with its reason. A file
