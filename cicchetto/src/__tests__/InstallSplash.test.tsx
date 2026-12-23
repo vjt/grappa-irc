@@ -58,14 +58,14 @@ const TEXTS = {
   },
   fr: {
     ios: [
-      "Touche le menu à côté de l'adresse (☰ ou ⋯), puis **Partager**. Si la barre affiche déjà Partager, touche-le.",
-      "Touche **Sur l'écran d'accueil**. Tu ne vois pas l'option ? Fais défiler vers le bas, ou touche la flèche vers le bas au bout de la rangée. Toujours absente ? Ajoute-la avec **Modifier les actions**, à la fin de la liste.",
-      "Laisse **Ouvrir comme app web** activé et touche **Ajouter**.",
+      "Touchez le menu à côté de l'adresse (☰ ou ⋯), puis **Partager**. Si la barre affiche déjà Partager, touchez-le.",
+      "Touchez **Sur l'écran d'accueil**. Vous ne voyez pas l'option ? Faites défiler vers le bas, ou touchez la flèche vers le bas au bout de la rangée. Toujours absente ? Ajoutez-la avec **Modifier les actions**, à la fin de la liste.",
+      "Laissez **Ouvrir comme app web** activé et touchez **Ajouter**.",
     ],
     android: [
-      "Chrome : touche ⋮, puis **Installer et créer un raccourci**, puis **Installer**.",
-      "Firefox : touche ⋮, puis **Plus**, puis **Ajouter l'application à l'écran d'accueil**.",
-      "Autres navigateurs : ouvre le menu et cherche l'entrée qui parle de l'écran d'accueil.",
+      "Chrome : touchez ⋮, puis **Installer et créer un raccourci**, puis **Installer**.",
+      "Firefox : touchez ⋮, puis **Plus**, puis **Ajouter l'application à l'écran d'accueil**.",
+      "Autres navigateurs : ouvrez le menu et cherchez l'entrée qui parle de l'écran d'accueil.",
     ],
   },
   es: {

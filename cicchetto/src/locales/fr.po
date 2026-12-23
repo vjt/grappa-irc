@@ -51,7 +51,7 @@ msgstr "Installer l'application"
 #, python-brace-format
 msgctxt "install.iosMenu"
 msgid "Tap the menu next to the address (☰ or ⋯), then {share}. If the bar already shows Share, tap that."
-msgstr "Touche le menu à côté de l'adresse (☰ ou ⋯), puis {share}. Si la barre affiche déjà Partager, touche-le."
+msgstr "Touchez le menu à côté de l'adresse (☰ ou ⋯), puis {share}. Si la barre affiche déjà Partager, touchez-le."
 
 #. As Apple writes it in Safari on an iPhone in this language.
 #: src/InstallSplash.tsx
@@ -64,7 +64,7 @@ msgstr "Partager"
 #, python-brace-format
 msgctxt "install.iosAdd"
 msgid "Tap {add}."
-msgstr "Touche {add}."
+msgstr "Touchez {add}."
 
 # the name of the entry on iOS in French: check on a device
 #. As Apple writes it in Safari on an iPhone in this language.
@@ -78,7 +78,7 @@ msgstr "Sur l'écran d'accueil"
 #, python-brace-format
 msgctxt "install.iosMissing"
 msgid "Not in sight? Scroll down, or tap the down arrow at the end of the row. Still missing? Add it with {edit}, at the end of the list."
-msgstr "Tu ne vois pas l'option ? Fais défiler vers le bas, ou touche la flèche vers le bas au bout de la rangée. Toujours absente ? Ajoute-la avec {edit}, à la fin de la liste."
+msgstr "Vous ne voyez pas l'option ? Faites défiler vers le bas, ou touchez la flèche vers le bas au bout de la rangée. Toujours absente ? Ajoutez-la avec {edit}, à la fin de la liste."
 
 #. As Apple writes it at the end of the share sheet of an iPhone in this language.
 #: src/InstallSplash.tsx
@@ -91,7 +91,7 @@ msgstr "Modifier les actions"
 #, python-brace-format
 msgctxt "install.iosConfirm"
 msgid "Leave {webApp} on and tap {confirm}."
-msgstr "Laisse {webApp} activé et touche {confirm}."
+msgstr "Laissez {webApp} activé et touchez {confirm}."
 
 #. As Apple writes it in Safari on an iPhone in this language.
 #: src/InstallSplash.tsx
@@ -110,7 +110,7 @@ msgstr "Ajouter"
 #, python-brace-format
 msgctxt "install.chrome"
 msgid "Chrome: tap ⋮, then {create}, then {install}."
-msgstr "Chrome : touche ⋮, puis {create}, puis {install}."
+msgstr "Chrome : touchez ⋮, puis {create}, puis {install}."
 
 #. As Chrome writes it on Android in this language.
 #: src/InstallSplash.tsx
@@ -129,7 +129,7 @@ msgstr "Installer"
 #, python-brace-format
 msgctxt "install.firefox"
 msgid "Firefox: tap ⋮, then {more}, then {add}."
-msgstr "Firefox : touche ⋮, puis {more}, puis {add}."
+msgstr "Firefox : touchez ⋮, puis {more}, puis {add}."
 
 #. As Firefox writes it on Android in this language.
 #: src/InstallSplash.tsx
@@ -146,7 +146,7 @@ msgstr "Ajouter l'application à l'écran d'accueil"
 #: src/InstallSplash.tsx
 msgctxt "install.otherBrowsers"
 msgid "Other browsers: open the menu and look for the entry about the Home screen."
-msgstr "Autres navigateurs : ouvre le menu et cherche l'entrée qui parle de l'écran d'accueil."
+msgstr "Autres navigateurs : ouvrez le menu et cherchez l'entrée qui parle de l'écran d'accueil."
 
 #: src/InstallSplash.tsx
 msgctxt "install.notInstallableBrowser"
