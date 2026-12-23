@@ -42,7 +42,16 @@ export const EXCLUSIONS: Exclusions & Readonly<Record<string, { readonly why: st
     why: "a line of the diagnostic log, which a developer reads",
   },
   "src/Shell.tsx": { count: 2, why: "the CSS selectors of the two drawers" },
+  "src/lib/api.ts": {
+    count: 2,
+    why: "the Error of a branch that cannot be reached, and the message of a refused push: friendlyChannelError shows it only for a code that this client does not know",
+  },
+  "src/lib/bundleHash.ts": { count: 1, why: "the name of a step in a console.warn" },
   "src/lib/commands/topic.ts": { count: 1, why: "a command with its argument, as it is typed" },
+  "src/lib/wireNarrow.ts": {
+    count: 32,
+    why: "the names of the shapes, which go beside the path of the wrong field for whoever reads the report",
+  },
 };
 
 type Node = { readonly type: string } & Readonly<Record<string, unknown>>;

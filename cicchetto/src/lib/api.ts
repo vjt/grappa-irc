@@ -15,6 +15,7 @@ import { bootFetch } from "./bootFetch";
 import type { ModesEntry, TopicEntry } from "./channelTopic";
 import { getOrCreateClientId } from "./clientId";
 import type { SendVerb } from "./e2e/wire";
+import { t } from "./i18n";
 import type { MemberEntry } from "./memberTypes";
 // #1400 — the REST boundary narrowers. `wireNarrow.ts` is the only module that
 // names a generated `S_*` schema; every door here calls a narrower, so the
@@ -463,7 +464,7 @@ export type MeResponse =
 // which equals `channel:<accountName>`, cic subscribes to the wrong
 // topic and re-keys messages to the wrong window).
 export function displayNick(me: MeResponse): string {
-  return me.kind === "user" ? me.name : "Visitor";
+  return me.kind === "user" ? me.name : t("api.visitor");
 }
 
 // #478 — a visitor's confirmation nick for a SPECIFIC network row. The

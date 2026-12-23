@@ -3,6 +3,7 @@
 // goes to the translators. After a change here: `bun run update:locales`.
 import chat from "./chat";
 import commands from "./commands";
+import errors from "./errors";
 import format from "./format";
 import irc from "./irc";
 import language from "./language";
@@ -13,6 +14,7 @@ import shell from "./shell";
 export default {
   ...chat,
   ...commands,
+  ...errors,
   ...format,
   ...irc,
   ...language,

@@ -3,6 +3,7 @@ import { token } from "./auth";
 import { canonicalChannel, channelKey } from "./channelKey";
 import { requestConfirm } from "./confirmDialog";
 import { errorMessage } from "./friendlyApiError";
+import { t } from "./i18n";
 import { identityMoved } from "./identityMoved";
 import { identityScopedStore } from "./identityScopedStore";
 import { hasNoLiveSession } from "./networkSession";
@@ -75,20 +76,20 @@ export function switchToChannelWindow(networkSlug: string, rawChannel: string): 
 // window (#244). `rawChannels` is a list because `/join #a,#b` is ONE request
 // on the wire (#516); focus lands on the first.
 export async function joinChannel(
-  t: string,
+  bearer: string,
   networkSlug: string,
   rawChannels: readonly string[],
   key: string | null,
 ): Promise<void> {
   if (hasNoLiveSession(networkBySlug(networkSlug))) {
-    await patchNetwork(t, networkSlug, { connection_state: "connected" });
+    await patchNetwork(bearer, networkSlug, { connection_state: "connected" });
     // identityMoved.ts: a continuation that outlived its identity sends not
     // one request more.
-    if (identityMoved(t)) return;
+    if (identityMoved(bearer)) return;
   }
   // RAW on the wire (display spelling); the server casemaps it.
-  await postJoin(t, networkSlug, rawChannels.join(","), key);
-  if (identityMoved(t)) return;
+  await postJoin(bearer, networkSlug, rawChannels.join(","), key);
+  if (identityMoved(bearer)) return;
   const first = rawChannels[0];
   if (first !== undefined) switchToChannelWindow(networkSlug, first);
 }
@@ -129,34 +130,38 @@ export const dismissJoinToast = failures.dismiss;
  * text.
  */
 export function joinToastText(toast: JoinToast): string {
-  return `Couldn't join ${toast.rawChannel} on ${toast.networkSlug}: ${toast.message}`;
+  return t("channelJoin.couldntJoin", {
+    channel: toast.rawChannel,
+    network: toast.networkSlug,
+    reason: toast.message,
+  });
 }
 
 /**
  * THE producer of the join toast: `performJoin` below, and a HomePane
  * featured link whose own reconnect replaced the row it would have printed on
  * (review F1 of PR 2747). One producer, so both doors share one queue, one
- * identity check and one copy. `t` is the token the join was sent with.
+ * identity check and one copy. `bearer` is the token the join was sent with.
  */
 export function raiseJoinFailure(
-  t: string,
+  bearer: string,
   networkSlug: string,
   rawChannel: string,
   err: unknown,
 ): void {
   // An account that did not click is owed nothing, and must not be told
   // about a channel the previous one asked for.
-  if (identityMoved(t)) return;
+  if (identityMoved(bearer)) return;
   failures.queue({ networkSlug, rawChannel, message: errorMessage(err) });
 }
 
 async function performJoin(networkSlug: string, rawChannel: string): Promise<void> {
-  const t = token();
-  if (!t) return; // post-logout race — nothing to join with.
+  const bearer = token();
+  if (!bearer) return; // post-logout race — nothing to join with.
   try {
-    await joinChannel(t, networkSlug, [rawChannel], null);
+    await joinChannel(bearer, networkSlug, [rawChannel], null);
   } catch (err) {
-    raiseJoinFailure(t, networkSlug, rawChannel, err);
+    raiseJoinFailure(bearer, networkSlug, rawChannel, err);
   }
 }
 
@@ -205,11 +210,11 @@ export function acceptInvite(networkSlug: string, rawChannel: string): void {
 // `window_invite_declined` broadcast is what clears the banner, here and on
 // every other device (CLAUDE.md: cic NEVER originates state).
 export function declineInvite(networkSlug: string, rawChannel: string): void {
-  const t = token();
-  if (!t) return; // post-logout race — nothing to decline with.
+  const bearer = token();
+  if (!bearer) return; // post-logout race — nothing to decline with.
   // RAW on the wire, as with the JOIN (#510/#516/#525): only the server
   // knows this network's CASEMAPPING, and it folds the window key itself.
-  void deleteInvite(t, networkSlug, rawChannel).catch((err: unknown) => {
+  void deleteInvite(bearer, networkSlug, rawChannel).catch((err: unknown) => {
     // Fire-and-forget, no error surface, and deliberately not performJoin's
     // toast: a `not_invited` here means the window already left `:invited`
     // (joined, or declined on another device) — the banner is about to
@@ -237,11 +242,11 @@ export function confirmJoinChannel(networkSlug: string, rawChannel: string): voi
   }
   const reconnect = hasNoLiveSession(networkBySlug(networkSlug));
   requestConfirm({
-    title: "Join channel",
+    title: t("channelJoin.joinChannel"),
     body: reconnect
-      ? `${networkSlug} is disconnected. Reconnect it and join ${rawChannel}?`
-      : `Join ${rawChannel}?`,
-    confirmLabel: reconnect ? "Reconnect and join" : "Join",
+      ? t("channelJoin.disconnectedReconnectJoin", { network: networkSlug, channel: rawChannel })
+      : t("channelJoin.join", { channel: rawChannel }),
+    confirmLabel: reconnect ? t("channelJoin.reconnectJoin") : t("channelJoin.join2"),
     onConfirm: () => void performJoin(networkSlug, rawChannel),
     alternative: null,
     attachments: null,

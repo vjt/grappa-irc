@@ -877,6 +877,983 @@ msgctxt "command.unknownCommand"
 msgid "unknown command: /{command}"
 msgstr "commande inconnue : /{command}"
 
+#: src/BannerSlot.tsx
+msgctxt "bannerSlot.dismissNotificationAria"
+msgid "Dismiss notification"
+msgstr "Fermer l'avis"
+
+#: src/ErrorBanners.tsx
+msgctxt "errorBanners.connectionAppStatusAria"
+msgid "Connection and app status"
+msgstr "État de la connexion et de l'application"
+
+#: src/lib/api.ts
+msgctxt "api.visitor"
+msgid "Visitor"
+msgstr "Invité"
+
+#: src/lib/bundleHash.ts
+#, python-brace-format
+msgctxt "bundleHash.newVersionAvailable"
+msgid "New version available — current {current} → available {available}."
+msgstr "Nouvelle version disponible : vous avez la {current}, vous pouvez passer à la {available}."
+
+#. in the place of {version}, when the app does not know its own
+#: src/lib/bundleHash.ts
+msgctxt "bundleHash.unknown"
+msgid "unknown"
+msgstr ""
+
+#: src/lib/bundleRefreshNotice.ts
+#, python-brace-format
+msgctxt "bundleRefreshNotice.updated"
+msgid "Updated to {version}"
+msgstr "Mis à jour vers {version}"
+
+#: src/lib/bundleRefreshNotice.ts
+#, python-brace-format
+msgctxt "bundleRefreshNotice.still"
+msgid "Still on {version}"
+msgstr "Toujours en {version}"
+
+#. {reason} is a sentence of its own, with its full stop
+#: src/lib/channelJoin.ts
+#, python-brace-format
+msgctxt "channelJoin.couldntJoin"
+msgid "Couldn't join {channel} on {network}: {reason}"
+msgstr "Impossible de rejoindre {channel} sur {network} : {reason}"
+
+#: src/lib/channelJoin.ts
+msgctxt "channelJoin.joinChannel"
+msgid "Join channel"
+msgstr "Rejoindre un canal"
+
+#: src/lib/channelJoin.ts
+#, python-brace-format
+msgctxt "channelJoin.disconnectedReconnectJoin"
+msgid "{network} is disconnected. Reconnect it and join {channel}?"
+msgstr "{network} est déconnecté. Le reconnecter et rejoindre {channel} ?"
+
+#: src/lib/channelJoin.ts
+#, python-brace-format
+msgctxt "channelJoin.join"
+msgid "Join {channel}?"
+msgstr "Rejoindre {channel} ?"
+
+#: src/lib/channelJoin.ts
+msgctxt "channelJoin.reconnectJoin"
+msgid "Reconnect and join"
+msgstr "Reconnecter et rejoindre"
+
+#: src/lib/channelJoin.ts
+msgctxt "channelJoin.join2"
+msgid "Join"
+msgstr "Rejoindre"
+
+#: src/lib/clipboard.ts
+msgctxt "clipboard.browserOnlyAllows"
+msgid "This browser only allows copying over a secure (HTTPS) connection. Select the text and copy it by hand."
+msgstr "Ce navigateur ne permet la copie qu'avec une connexion sécurisée (HTTPS). Sélectionnez le texte et copiez-le à la main."
+
+#. in the place of the close code, when there is none
+#: src/lib/errorBanners.ts
+msgctxt "errorBanners.unknown"
+msgid "unknown"
+msgstr "inconnu"
+
+#: src/lib/errorBanners.ts
+#, python-brace-format
+msgctxt "errorBanners.websocketConnectionFailing"
+msgid "WebSocket connection failing — close code {code} ({n} consecutive error)."
+msgid_plural "WebSocket connection failing — close code {code} ({n} consecutive errors)."
+msgstr[0] "Échec de la connexion WebSocket : code de fermeture {code} ({n} erreur de suite)."
+msgstr[1] "Échec de la connexion WebSocket : code de fermeture {code} ({n} erreurs de suite)."
+
+#: src/lib/errorBanners.ts
+#, python-brace-format
+msgctxt "errorBanners.websocketFailingReason"
+msgid "WebSocket connection failing — close code {code}: {reason} ({n} consecutive error)."
+msgid_plural "WebSocket connection failing — close code {code}: {reason} ({n} consecutive errors)."
+msgstr[0] "Échec de la connexion WebSocket : code de fermeture {code} : {reason} ({n} erreur de suite)."
+msgstr[1] "Échec de la connexion WebSocket : code de fermeture {code} : {reason} ({n} erreurs de suite)."
+
+#. in the place of {reason} in the next text
+#: src/lib/errorBanners.ts
+msgctxt "errorBanners.unknownError"
+msgid "unknown error"
+msgstr "erreur inconnue"
+
+#: src/lib/errorBanners.ts
+#, python-brace-format
+msgctxt "errorBanners.serviceWorkerRegistration"
+msgid "Service worker registration failed — {reason}. Offline mode and push notifications are unavailable."
+msgstr "Échec de l'enregistrement du service worker : {reason}. Pas de mode hors ligne ni de notifications push."
+
+#: src/lib/errorBanners.ts
+msgctxt "errorBanners.appearOfflineReconnecting"
+msgid "You appear to be offline — reconnecting automatically when the network returns."
+msgstr "Vous semblez hors ligne : reconnexion automatique dès le retour du réseau."
+
+#: src/lib/errorBanners.ts
+msgctxt "errorBanners.dismiss"
+msgid "Dismiss"
+msgstr "Fermer"
+
+#: src/lib/errorBanners.ts
+msgctxt "errorBanners.actionHint"
+msgid "Refresh"
+msgstr "Actualiser"
+
+#: src/lib/errorBanners.ts
+msgctxt "errorBanners.enablePushNotifications"
+msgid "Enable push notifications?"
+msgstr "Activer les notifications push ?"
+
+#: src/lib/errorBanners.ts
+msgctxt "errorBanners.actionHintOf"
+msgid "of course!"
+msgstr "bien sûr !"
+
+#: src/lib/errorBanners.ts
+msgctxt "errorBanners.dismissDecline"
+msgid "Decline push notifications"
+msgstr "Refuser les notifications push"
+
+#: src/lib/errorBanners.ts
+#, python-brace-format
+msgctxt "errorBanners.invitingDeclinesQuietly"
+msgid "{nick} is inviting you to {channel}. × declines it quietly — nothing is sent to the IRC server."
+msgstr "{nick} vous invite dans {channel}. × refuse sans le dire : rien n'est envoyé au serveur IRC."
+
+#: src/lib/errorBanners.ts
+msgctxt "errorBanners.actionHintJoin"
+msgid "Join"
+msgstr "Rejoindre"
+
+#: src/lib/errorBanners.ts
+#, python-brace-format
+msgctxt "errorBanners.dismissDeclineThe"
+msgid "Decline the invite to {channel} — nothing is sent to the IRC server"
+msgstr "Refuser l'invitation dans {channel} : rien n'est envoyé au serveur IRC"
+
+#: src/lib/errorBanners.ts
+#, python-brace-format
+msgctxt "errorBanners.offeringFileSenders"
+msgid "{nick} is offering you a file: {file} ({size}, the sender's claim). Accepting downloads it to grappa, not to this device; when the transfer finishes, a link to it arrives in your scrollback."
+msgstr "{nick} vous propose un fichier : {file} ({size}, selon l'expéditeur). Si vous acceptez, il arrive sur grappa et non sur cet appareil ; à la fin du transfert, vous trouverez son lien dans l'historique."
+
+#: src/lib/errorBanners.ts
+msgctxt "errorBanners.actionHintAccept"
+msgid "Accept"
+msgstr "Accepter"
+
+#: src/lib/errorBanners.ts
+#, python-brace-format
+msgctxt "errorBanners.dismissRefuse"
+msgid "Refuse the file {file} from {nick}"
+msgstr "Refuser le fichier {file} de {nick}"
+
+#: src/lib/errorBanners.ts
+msgctxt "errorBanners.anotherDevicesAdding"
+msgid "Another of your devices is adding a browser to your encrypted chats."
+msgstr "Un autre de vos appareils ajoute un navigateur à vos discussions chiffrées."
+
+#: src/lib/errorBanners.ts
+msgctxt "errorBanners.actionHintPair"
+msgid "Pair this browser"
+msgstr "Appairer ce navigateur"
+
+#: src/lib/errorBanners.ts
+msgctxt "errorBanners.dismissNot"
+msgid "Not now"
+msgstr "Pas maintenant"
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.invalidCredentials"
+msgid "Invalid name or password."
+msgstr "Nom ou mot de passe incorrect."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.invalidTwoFactor"
+msgid "Invalid or already-used authenticator/recovery code."
+msgstr "Code de l'application ou de récupération incorrect ou déjà utilisé."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.twoFactorChallengeExpired"
+msgid "Two-factor challenge expired. Enter your password again."
+msgstr "Le délai du deuxième facteur a expiré. Saisissez de nouveau le mot de passe."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.alreadyEnabled"
+msgid "Two-factor authentication is already enabled."
+msgstr "L'authentification à deux facteurs est déjà activée."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.passkeyRequired"
+msgid "That's your only passkey. Add another, or turn off passkey sign-in first."
+msgstr "C'est votre seule clé d'accès. Ajoutez-en une autre, ou désactivez d'abord la connexion par clé d'accès."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.passkeyNotConfigured"
+msgid "You don't have a passkey yet. Add one before changing how you sign in."
+msgstr "Vous n'avez pas encore de clé d'accès. Ajoutez-en une avant de changer votre façon de vous connecter."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.tooManySessions"
+msgid "You're already at the session limit for this network from this device. Disconnect first or open from a different device."
+msgstr "Vous avez atteint la limite de sessions pour ce réseau depuis cet appareil. Déconnectez-en une ou utilisez un autre appareil."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.networkBusy"
+msgid "This network is at capacity. Try again in a few minutes."
+msgstr "Ce réseau est complet. Réessayez dans quelques minutes."
+
+#: src/lib/friendlyApiError.ts
+#, python-brace-format
+msgctxt "apiError.networkUnreachable"
+msgid "We can't reach the network right now. Retry in {n} second."
+msgid_plural "We can't reach the network right now. Retry in {n} seconds."
+msgstr[0] "Le réseau est injoignable pour le moment. Réessayez dans {n} seconde."
+msgstr[1] "Le réseau est injoignable pour le moment. Réessayez dans {n} secondes."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.networkUnreachableWe"
+msgid "We can't reach the network right now."
+msgstr "Le réseau est injoignable pour le moment."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.connectTimeout"
+msgid "Couldn't reach the network — handshake didn't complete. Retry in a few seconds."
+msgstr "Impossible de joindre le réseau : la connexion n'a pas abouti. Réessayez dans quelques secondes."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.welcomeTimeout"
+msgid "The network is responding slowly. Wait a minute and try again."
+msgstr "Le réseau répond lentement. Attendez une minute et réessayez."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.probeTimeout"
+msgid "Login service had an internal timeout. Please try again — if it persists, contact your operator."
+msgstr "Le service de connexion a mis trop de temps à répondre. Réessayez ; si cela continue, prévenez l'administrateur."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.serviceDegraded"
+msgid "Login service temporarily unavailable. Please try again."
+msgstr "Le service de connexion est momentanément indisponible. Réessayez."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.dbUnavailable"
+msgid "The service is momentarily busy. Please try again."
+msgstr "Le service est occupé en ce moment. Réessayez."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.captchaFailed"
+msgid "Captcha challenge failed. Please try again."
+msgstr "Le captcha a échoué. Réessayez."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.captchaRequired"
+msgid "Verification temporarily unavailable."
+msgstr "La vérification est momentanément indisponible."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.malformedIdent"
+msgid "Ident must be 1–10 characters: letters, digits, dot, dash, or underscore."
+msgstr "L'ident doit avoir de 1 à 10 caractères : lettres, chiffres, point, tiret ou tiret bas."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.notConnected"
+msgid "That network isn't in a state to connect or disconnect right now."
+msgstr "Ce réseau ne peut être ni connecté ni déconnecté en ce moment."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.notRegistered"
+msgid "Still connecting to this network — try again in a moment."
+msgstr "La connexion à ce réseau n'est pas encore prête : réessayez dans un instant."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.upstreamUnreachable"
+msgid "Couldn't reach the upstream IRC server. Check the network is up."
+msgstr "Impossible de joindre le serveur IRC. Vérifiez que le réseau fonctionne."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.nickInUse"
+msgid "That nickname isn't available on this network. Pick another one."
+msgstr "Ce pseudo n'est pas disponible sur ce réseau. Choisissez-en un autre."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.forbidden"
+msgid "Your account isn't allowed to perform that action."
+msgstr "Votre compte n'a pas le droit de faire cela."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.notFound"
+msgid "That network or resource doesn't exist."
+msgstr "Ce réseau ou cette ressource n'existe pas."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.badRequest"
+msgid "The request was malformed."
+msgstr "La requête était mal formée."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.internal"
+msgid "The server hit an internal error. Please try again."
+msgstr "Le serveur a rencontré une erreur interne. Réessayez."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.unauthorized"
+msgid "Your session expired. Please log in again."
+msgstr "Votre session a expiré. Reconnectez-vous à votre compte."
+
+#. {fields} comes from the server, in English: "name: is too short; password: is required"
+#: src/lib/friendlyApiError.ts
+#, python-brace-format
+msgctxt "apiError.validationFailed"
+msgid "Please fix: {fields}."
+msgstr "À corriger : {fields}."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.validationFailedThe"
+msgid "The request was invalid. Please check your input."
+msgstr "La requête n'était pas valide. Vérifiez votre saisie."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.cannotDisconnectSelf"
+msgid "You can't disconnect or terminate your own session."
+msgstr "Vous ne pouvez pas déconnecter ou terminer votre propre session."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.rateLimited"
+msgid "You've hit today's theme limit. Try again tomorrow."
+msgstr "Vous avez atteint la limite de thèmes pour aujourd'hui. Réessayez demain."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.notRaster"
+msgid "That file isn't a supported image. Use a PNG, JPEG, GIF, or WebP."
+msgstr "Ce fichier n'est pas une image prise en charge. Utilisez PNG, JPEG, GIF ou WebP."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.tooLarge"
+msgid "That image is too large. Pick a smaller file."
+msgstr "Cette image est trop lourde. Choisissez un fichier plus petit."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.ssrfBlocked"
+msgid "That URL isn't allowed. Use a public image URL, or upload a file instead."
+msgstr "Cette URL n'est pas autorisée. Utilisez l'URL d'une image publique, ou envoyez un fichier."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.fetchFailed"
+msgid "Couldn't fetch that image URL. Check the link, or upload a file instead."
+msgstr "Impossible de récupérer l'image à cette URL. Vérifiez le lien, ou envoyez un fichier."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.imageReencodeFailed"
+msgid "That image couldn't be processed. Try a different file."
+msgstr "Impossible de traiter cette image. Essayez un autre fichier."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.tooManyAttempts"
+msgid "Too many login attempts. Wait a few minutes and try again."
+msgstr "Trop de tentatives de connexion. Attendez quelques minutes et réessayez."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.listFull"
+msgid "Your watch list for this network is full. Remove an entry first."
+msgstr "Votre liste de pseudos suivis sur ce réseau est pleine. Retirez-en d'abord un."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.tooLate"
+msgid "Too late to confirm that order. Give the order again."
+msgstr "Trop tard pour confirmer cet ordre. Donnez-le de nouveau."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.invalidMask"
+msgid "That ignore mask is not valid. Use a nick or nick!user@host."
+msgstr "Ce masque à ignorer n'est pas valide. Utilisez un pseudo ou nick!user@host."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.invalidPattern"
+msgid "That ignore text pattern is not valid. Use * and ? as wildcards."
+msgstr "Ce texte à ignorer n'est pas valide. Utilisez * et ? comme jokers."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.sessionTimeout"
+msgid "The network is taking too long to respond. Try again in a few seconds."
+msgstr "Le réseau met trop de temps à répondre. Réessayez dans quelques secondes."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.invalid"
+msgid "Couldn't update your read position — that message isn't in this conversation."
+msgstr "Impossible de marquer où vous en êtes : ce message n'est pas dans cette conversation."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.noQueryWindow"
+msgid "Couldn't update your read position — that conversation is closed."
+msgstr "Impossible de marquer où vous en êtes : cette conversation est fermée."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.alreadyAttached"
+msgid "You're already connected to that network."
+msgstr "Vous êtes déjà connecté à ce réseau."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.themeCapReached"
+msgid "You've reached your theme limit. Delete a theme to make room."
+msgstr "Vous avez atteint votre limite de thèmes. Supprimez-en un pour faire de la place."
+
+#: src/lib/friendlyApiError.ts
+#, python-brace-format
+msgctxt "apiError.fileTooLarge"
+msgid "That file is too large. The most you can upload is {size}. Choose a smaller one."
+msgstr "Fichier trop volumineux. Vous pouvez envoyer au plus {size}. Choisissez-en un plus petit."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.fileTooLargeThat"
+msgid "That file is too large. Choose a smaller one."
+msgstr "Fichier trop volumineux. Choisissez-en un plus petit."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.metadataStripFailed"
+msgid "We couldn't strip that file's metadata, so it wasn't uploaded. Try a different file."
+msgstr "Impossible de retirer les métadonnées de ce fichier, donc il n'a pas été envoyé. Essayez-en un autre."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.insufficientStorage"
+msgid "Storage is full right now. Ask your operator to free up space."
+msgstr "L'espace de stockage est plein. Demandez à l'administrateur d'en libérer."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.unsupportedMediaType"
+msgid "That file type isn't supported."
+msgstr "Ce type de fichier n'est pas pris en charge."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.invalidSetting"
+msgid "That setting value isn't valid. Check it and try again."
+msgstr "Cette valeur n'est pas valide pour ce paramètre. Vérifiez-la et réessayez."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.addressingUnusable"
+msgid "Set a static-mapping prefix before switching to mode 2 (static mapping)."
+msgstr "Définissez un préfixe avant de passer au mode 2 (correspondance statique)."
+
+#. {reason} is a code of the server, as it is
+#: src/lib/friendlyApiError.ts
+#, python-brace-format
+msgctxt "apiError.addressingUnusableMode"
+msgid "Mode 2 (static mapping) can't be enabled on this server: {reason}."
+msgstr "Le mode 2 (correspondance statique) ne peut pas être activé sur ce serveur : {reason}."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.addressingUnusableMode2"
+msgid "Mode 2 (static mapping) can't be enabled on this server."
+msgstr "Le mode 2 (correspondance statique) ne peut pas être activé sur ce serveur."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.forbiddenVhost"
+msgid "That vhost isn't available to your account."
+msgstr "Votre compte ne peut pas utiliser ce vhost."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.sourceNotLocal"
+msgid "That isn't an address this server can send from."
+msgstr "Ce serveur ne peut pas sortir avec cette adresse."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.alreadyExists"
+msgid "That already exists."
+msgstr "Cela existe déjà."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.lastAdmin"
+msgid "You can't remove the last admin."
+msgstr "Vous ne pouvez pas retirer le dernier administrateur."
+
+#: src/lib/friendlyApiError.ts
+#, python-brace-format
+msgctxt "apiError.credentialsPresent"
+msgid "This network still has {n} connected user. Disconnect them before deleting it."
+msgid_plural "This network still has {n} connected users. Disconnect them before deleting it."
+msgstr[0] "Ce réseau a encore {n} utilisateur connecté. Déconnectez-le avant de supprimer le réseau."
+msgstr[1] "Ce réseau a encore {n} utilisateurs connectés. Déconnectez-les avant de supprimer le réseau."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.credentialsPresentThis"
+msgid "This network still has connected users. Disconnect them before deleting it."
+msgstr "Ce réseau a encore des utilisateurs connectés. Déconnectez-les avant de supprimer le réseau."
+
+#. {signs} is the row of signs that a nick can have: - _ [ ] and so on
+#: src/lib/friendlyApiError.ts
+#, python-brace-format
+msgctxt "apiError.malformedNick"
+msgid "That nickname isn't valid. Use up to 30 letters, digits, or {signs}, and don't start with a digit."
+msgstr ""
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.passwordRequired"
+msgid "This network requires a password."
+msgstr "Ce réseau demande un mot de passe."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.passwordMismatch"
+msgid "That password is incorrect."
+msgstr "Ce mot de passe est incorrect."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.networkNotVisitorEnabled"
+msgid "This network isn't open to guests."
+msgstr "Ce réseau n'accepte pas les invités."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.networkAmbiguous"
+msgid "Please choose which network to connect to."
+msgstr "Choisissez à quel réseau vous connecter."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.networkUnconfigured"
+msgid "Visitor access is disabled on this server."
+msgstr "Les invités ne sont pas admis sur ce serveur."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.sessionPlanResolveFailed"
+msgid "This network isn't fully set up. Ask your operator to check its server settings."
+msgstr "Ce réseau n'est pas entièrement configuré. Demandez à l'administrateur d'en vérifier les serveurs."
+
+#: src/lib/friendlyApiError.ts
+#, python-brace-format
+msgctxt "apiError.anonCollision"
+msgid "That name is taken right now. Try again in {n} second."
+msgid_plural "That name is taken right now. Try again in {n} seconds."
+msgstr[0] "Ce nom est pris pour le moment. Réessayez dans {n} seconde."
+msgstr[1] "Ce nom est pris pour le moment. Réessayez dans {n} secondes."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.anonCollisionThat"
+msgid "That name is taken right now. Try again shortly."
+msgstr "Ce nom est pris pour le moment. Réessayez bientôt."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.shareTokenExpired"
+msgid "This share link has expired."
+msgstr "Ce lien de partage a expiré."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.shareTokenConsumed"
+msgid "This share link has already been used."
+msgstr "Ce lien de partage a déjà été utilisé."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.tooManyDevices"
+msgid "This account already has three devices for this network. Remove one first."
+msgstr "Ce compte a déjà trois appareils sur ce réseau. Révoquez-en d'abord un."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.masterMismatch"
+msgid "Another device started an encryption identity for this network first."
+msgstr "Un autre appareil a créé avant vous l'identité de chiffrement sur ce réseau."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.staleList"
+msgid "Your device list is out of date. Reload it and try again."
+msgstr "La liste de vos appareils n'est plus à jour. Rechargez-la et réessayez."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.listedDevice"
+msgid "That device is still on your device list. Remove it from the list first."
+msgstr "Cet appareil est encore dans la liste : commencez par l'en retirer."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.unknownDevice"
+msgid "That device list names a device that is not registered on this network."
+msgstr "Cette liste contient un appareil qui n'est pas enregistré sur ce réseau."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.sameDevice"
+msgid "That is this device. Pick another of your devices."
+msgstr "C'est l'appareil que vous utilisez. Choisissez-en un autre."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.keylessDevice"
+msgid "That device has no keys left. It can be reached once it comes back online."
+msgstr "Cet appareil n'a plus de clés. Il sera joignable quand il reviendra en ligne."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.taken"
+msgid "That device's key was taken just now. Try again."
+msgstr "La clé de cet appareil vient d'être utilisée. Réessayez."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.removedDevice"
+msgid "That device was just removed from your account."
+msgstr "Cet appareil vient d'être retiré de votre compte."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.inboxFull"
+msgid "That device's encrypted inbox is full."
+msgstr "La boîte chiffrée de cet appareil est pleine."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.request"
+msgid "That encrypted chat request has changed meanwhile."
+msgstr "Cette demande de discussion chiffrée a changé entre-temps."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.requestsFull"
+msgid "Too many encrypted chat requests are open on this network. Dismiss one first."
+msgstr "Trop de demandes de discussion chiffrée sont ouvertes sur ce réseau. Fermez-en d'abord une."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.pairingAlreadyJoined"
+msgid "Another browser has already accepted this pairing. Start a new one on your other device."
+msgstr "Un autre navigateur a déjà accepté cet appairage. Lancez-en un nouveau sur l'autre appareil."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.pairingOwnRendezvous"
+msgid "Accept this pairing on your other device, not on this one."
+msgstr "Acceptez cet appairage sur l'autre appareil, pas sur celui-ci."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.pairingNotJoined"
+msgid "No device has accepted this pairing yet."
+msgstr "Aucun appareil n'a encore accepté cet appairage."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.pairingNotAParty"
+msgid "This pairing is between two other devices of your account."
+msgstr "Cet appairage se fait entre deux autres appareils de votre compte."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.pairingFull"
+msgid "This pairing exchanged more than it may. Start it again."
+msgstr "Cet appairage a échangé plus de données que permis. Recommencez."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.nickservPassRetired"
+msgid "Your app is out of date — reload, then set the password in Settings → General."
+msgstr "Votre application n'est plus à jour : rechargez-la, puis définissez le mot de passe dans Paramètres → Général."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.notInvited"
+msgid "That invite is already gone."
+msgstr "Cette invitation n'existe plus."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.invalidLine"
+msgid "That contains characters that aren't allowed."
+msgstr "Il y a des caractères qui ne sont pas autorisés."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.tooLargeThat"
+msgid "That message is too long to send."
+msgstr "Ce message est trop long."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.contractMigrationsPending"
+msgid "The server needs a full restart to apply a database change."
+msgstr "Le serveur doit être complètement redémarré pour appliquer un changement de la base de données."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.duplicateMigrationVersions"
+msgid "Two migration files claim the same version; nothing was applied."
+msgstr "Deux fichiers de migration portent la même version : rien n'a été appliqué."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.staleCodePath"
+msgid "The server needs a full restart to pick up the new code."
+msgstr "Le serveur doit être complètement redémarré pour charger le nouveau code."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.staleToolchain"
+msgid "The server needs a full restart: the new release was built on another Erlang or Elixir."
+msgstr "Le serveur doit être complètement redémarré : la nouvelle version a été compilée avec un autre Erlang ou Elixir."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.clientTokenScope"
+msgid "That can only be done from a browser session, not with a client token."
+msgstr "Cela n'est possible que depuis une session du navigateur, pas avec un jeton de client."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.clientTokenCapReached"
+msgid "You already have the maximum number of client tokens. Revoke one first."
+msgstr "Vous avez déjà le nombre maximum de jetons de client. Révoquez-en d'abord un."
+
+#: src/lib/friendlyApiError.ts
+msgctxt "apiError.notHeld"
+msgid "That file offer is already gone."
+msgstr "Ce fichier n'est plus proposé."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.youreSendingToo"
+msgid "You're sending too fast — the server is throttling you. Slow down and try again in a moment."
+msgstr "Vous envoyez trop vite et le serveur vous ralentit. Allez moins vite et réessayez dans un instant."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.noSession"
+msgid "You're not connected to that network right now."
+msgstr "Vous n'êtes pas connecté à ce réseau en ce moment."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.notExplicit"
+msgid "You're not marked away."
+msgstr "Vous n'êtes pas marqué absent."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.networkNotFound"
+msgid "That network doesn't exist."
+msgstr "Ce réseau n'existe pas."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.userNotFound"
+msgid "Your account couldn't be found. Try logging in again."
+msgstr "Votre compte est introuvable. Essayez de vous reconnecter."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.invalidReason"
+msgid "That away message contains characters that aren't allowed."
+msgstr "Ce message d'absence contient des caractères qui ne sont pas autorisés."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.invalidChannel"
+msgid "That channel name isn't valid."
+msgstr "Ce nom de canal n'est pas valide."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.invalidNick"
+msgid "That nickname isn't valid."
+msgstr "Ce pseudo n'est pas valide."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.invalidMask"
+msgid "That ban mask isn't valid."
+msgstr "Ce masque de ban n'est pas valide."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.invalidLine"
+msgid "That contains characters that aren't allowed."
+msgstr "Il y a des caractères qui ne sont pas autorisés."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.notRegistered"
+msgid "Still connecting to this network — try again in a moment."
+msgstr "La connexion à ce réseau n'est pas encore prête : réessayez dans un instant."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.upstreamUnavailable"
+msgid "The server didn't accept that — the connection may be down."
+msgstr "Le serveur n'a pas accepté la commande : la connexion est peut-être coupée."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.tooLarge"
+msgid "That's too long to send."
+msgstr "C'est trop long à envoyer."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.notFound"
+msgid "That pattern isn't in your highlight list."
+msgstr "Ce mot n'est pas dans votre liste de mots à surligner."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.saveFailed"
+msgid "Couldn't save your highlight list — try again."
+msgstr "Impossible d'enregistrer vos mots à surligner : réessayez."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.linksInFlight"
+msgid "A network map request is already loading — try again in a moment."
+msgstr "La carte du réseau est déjà en cours de chargement : réessayez dans un instant."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.unsupportedListMode"
+msgid "This network doesn't have that channel list."
+msgstr "Cette liste de canal n'existe pas sur ce réseau."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.forbidden"
+msgid "You're not allowed to do that."
+msgstr "Vous n'avez pas le droit de faire cela."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.invalidPayload"
+msgid "That request was malformed. Please try again."
+msgstr "Cette requête était mal formée. Réessayez."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.lookupFailed"
+msgid "Couldn't look that up right now. Try again."
+msgstr "Recherche impossible pour le moment. Réessayez."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.notCached"
+msgid "We don't have that user's details yet — run /whois on them first."
+msgstr "Nous n'avons pas encore les données de cet utilisateur : faites d'abord /whois."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.openFailed"
+msgid "Couldn't open that conversation. Try again."
+msgstr "Impossible d'ouvrir cette conversation. Réessayez."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.persistFailed"
+msgid "Couldn't save that change. Try again."
+msgstr "Impossible d'enregistrer la modification. Réessayez."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.unknownEvent"
+msgid "That action isn't supported by the server."
+msgstr "Le serveur ne sait pas faire cela."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.unknownTopic"
+msgid "That view isn't available."
+msgstr "Cette vue n'est pas disponible."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.closeFailed"
+msgid "Couldn't close that conversation. Try again."
+msgstr "Impossible de fermer cette conversation. Réessayez."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.nothingToRecover"
+msgid "There's nothing to recover — no saved identity on this network."
+msgstr "Rien à récupérer : aucune identité enregistrée sur ce réseau."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.alreadyIdentified"
+msgid "You're already identified on this network."
+msgstr "Vous êtes déjà identifié sur ce réseau."
+
+#: src/lib/friendlyChannelError.ts
+msgctxt "channelError.recoveryInProgress"
+msgid "Identity recovery is already in progress."
+msgstr "La récupération de l'identité est déjà en cours."
+
+#: src/lib/friendlyError.ts
+msgctxt "friendlyError.noAnswerServer"
+msgid "No answer from the server — it may still have gone through."
+msgstr "Le serveur n'a pas répondu : la commande est peut-être passée quand même."
+
+#: src/lib/friendlyError.ts
+msgctxt "friendlyError.notConnectedNothing"
+msgid "Not connected, so nothing was sent — try again once the connection is up."
+msgstr "Pas de connexion, donc rien n'a été envoyé. Réessayez quand elle sera rétablie."
+
+#: src/lib/friendlyError.ts
+msgctxt "friendlyError.sendFailed"
+msgid "send failed"
+msgstr "échec de l'envoi"
+
+#: src/lib/networkReconnect.ts
+msgctxt "networkReconnect.reconnectFailedUnknown"
+msgid "reconnect failed (unknown error)"
+msgstr "échec de la reconnexion (erreur inconnue)"
+
+#: src/lib/serverProtocol.ts
+#, python-brace-format
+msgctxt "serverProtocol.serverSpeaksWire"
+msgid "Server speaks wire protocol {server}, this client needs {client} — some features are unavailable until the server is updated."
+msgstr "Le serveur parle la version {server} du protocole, ce client demande la {client} : certaines fonctions manqueront tant que le serveur ne sera pas mis à jour."
+
+#: src/lib/transportFailure.ts
+#, python-brace-format
+msgctxt "transportFailure.noReplyWithin"
+msgid "no reply within {ms} ms"
+msgstr "pas de réponse en {ms} ms"
+
+#: src/lib/transportFailure.ts
+msgctxt "transportFailure.notConnected"
+msgid "not connected"
+msgstr "pas de connexion"
+
+#: src/lib/uploadFailureMessage.ts
+msgctxt "uploadFailureMessage.notSignedUpload"
+msgid "Not signed in, so the upload was refused."
+msgstr "Vous n'êtes pas connecté à votre compte, donc l'envoi a été refusé."
+
+#: src/lib/uploadFailureMessage.ts
+msgctxt "uploadFailureMessage.insufficientStorage"
+msgid "The upload store is full. Ask your server admin to free space, then try again."
+msgstr "L'espace pour les fichiers est plein. Demandez à l'administrateur d'en libérer, puis réessayez."
+
+#: src/lib/uploadFailureMessage.ts
+#, python-brace-format
+msgctxt "uploadFailureMessage.fileTooLarge"
+msgid "File is too large (max {size})."
+msgstr "Fichier trop volumineux (maximum {size})."
+
+#: src/lib/uploadFailureMessage.ts
+msgctxt "uploadFailureMessage.fileTooLargeFile"
+msgid "File is too large."
+msgstr "Fichier trop volumineux."
+
+#: src/lib/uploadFailureMessage.ts
+msgctxt "uploadFailureMessage.metadataStripFailed"
+msgid "Couldn't remove metadata from that file, so it wasn't uploaded."
+msgstr "Impossible de retirer les métadonnées de ce fichier, donc il n'a pas été envoyé."
+
+#: src/lib/uploadFailureMessage.ts
+msgctxt "uploadFailureMessage.unsupportedMediaType"
+msgid "That file type isn't supported."
+msgstr "Ce type de fichier n'est pas pris en charge."
+
+#: src/lib/uploadFailureMessage.ts
+#, python-brace-format
+msgctxt "uploadFailureMessage.uploadRejectedTry"
+msgid "Upload rejected ({code}) — try a different file."
+msgstr "Fichier refusé ({code}) : essayez-en un autre."
+
+#: src/lib/uploadFailureMessage.ts
+#, python-brace-format
+msgctxt "uploadFailureMessage.uploadServiceUnavailable"
+msgid "Upload service unavailable ({code}). Retry?"
+msgstr "Service d'envoi indisponible ({code}). Réessayer ?"
+
+#: src/lib/uploadFailureMessage.ts
+msgctxt "uploadFailureMessage.network"
+msgid "Upload failed — network error. Retry?"
+msgstr "Échec de l'envoi : erreur réseau. Réessayer ?"
+
+#: src/lib/uploadFailureMessage.ts
+msgctxt "uploadFailureMessage.networkUpload"
+msgid "Upload failed — no bytes were sent (network or server unreachable). Retry?"
+msgstr "Échec de l'envoi : rien n'est parti (réseau ou serveur injoignable). Réessayer ?"
+
+#: src/lib/uploadFailureMessage.ts
+#, python-brace-format
+msgctxt "uploadFailureMessage.networkOf"
+msgid "Upload failed — connection dropped ({sent} of {total} MB sent). Retry?"
+msgstr "Échec de l'envoi : connexion coupée ({sent} Mo envoyés sur {total}). Réessayer ?"
+
+#: src/lib/uploadFailureMessage.ts
+#, python-brace-format
+msgctxt "uploadFailureMessage.networkUploadFailed"
+msgid "Upload failed — connection dropped ({sent} MB sent). Retry?"
+msgstr "Échec de l'envoi : connexion coupée ({sent} Mo envoyés). Réessayer ?"
+
+#: src/lib/uploadFailureMessage.ts
+msgctxt "uploadFailureMessage.abort"
+msgid "Upload cancelled."
+msgstr "Envoi annulé."
+
+#: src/lib/uploadFailureMessage.ts
+msgctxt "uploadFailureMessage.invalidResponse"
+msgid "Upload completed but the server returned an invalid response."
+msgstr "Fichier envoyé, mais le serveur a donné une réponse non valide."
+
+#: src/lib/wireDrop.ts
+#, python-brace-format
+msgctxt "wireDrop.clientCouldNot"
+msgid "This client could not read a \"{kind}\" update from the server and discarded it — some panes may be out of date."
+msgstr "Ce client n'a pas compris une mise à jour du serveur (« {kind} ») et l'a écartée : certaines fenêtres ne sont peut-être pas à jour."
+
+#. {kind} and {reason} are for whoever reads the report, in English: "subject profile", "user.id: expected string, got null"
+#: src/lib/wireNarrow.ts
+#, python-brace-format
+msgctxt "wireNarrow.serverSentVersion"
+msgid "the server sent a {kind} this version of the app cannot read — {reason}"
+msgstr "le serveur a envoyé une donnée ({kind}) que cette version de l'application ne sait pas lire : {reason}"
+
 #: src/lib/duration.ts
 #, python-brace-format
 msgctxt "duration.ms"

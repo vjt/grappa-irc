@@ -5,6 +5,7 @@
 // drifted: the encrypted one had no `lastProgress` reasoning at all. Same
 // failure, same words, one implementation (CLAUDE.md: implement once).
 import { formatBytes } from "./formatBytes";
+import { formatPlain, formatTenths, t } from "./i18n";
 import type { UploadError, UploadProgress } from "./uploadHost";
 
 // Fixed MB spelling for the "X of Y MB sent" upload-PROGRESS line only. A
@@ -16,9 +17,9 @@ import type { UploadError, UploadProgress } from "./uploadHost";
 // with `friendlyApiError` — this is NOT that formatter.
 function mbLabel(bytes: number): string {
   const mb = bytes / (1024 * 1024);
-  if (mb < 0.1) return "<0.1";
-  if (mb >= 10 || Number.isInteger(mb)) return Math.round(mb).toString();
-  return mb.toFixed(1);
+  if (mb < 0.1) return `<${formatTenths(0.1)}`;
+  if (mb >= 10 || Number.isInteger(mb)) return formatPlain(Math.round(mb));
+  return formatTenths(mb);
 }
 
 // #364 bucket H (cross-surface S4) — the embedded upload host
@@ -47,42 +48,42 @@ function httpUploadMessage(status: number, body: string): string {
   // 401 — the session is gone, and neither door can fix that by picking a
   // different file. The encrypted door said so in its own copy before the two
   // were merged here; the shared sentence now serves both.
-  if (status === 401) return "Not signed in, so the upload was refused.";
+  if (status === 401) return t("uploadFailureMessage.notSignedUpload");
   const token = parseUploadErrorToken(body);
   switch (token?.error) {
     case "insufficient_storage": {
       // 507 — the store is at capacity. Mirrors network_busy's admin
       // affordance (friendlyApiError): the recourse is the operator, NOT a
       // retry that can't free disk.
-      return "The upload store is full. Ask your server admin to free space, then try again.";
+      return t("uploadFailureMessage.insufficientStorage");
     }
     case "file_too_large": {
       // 413 — server per-file cap. Render the max_bytes the server threads
       // "so cic can render the actionable threshold" (same `formatBytes`
       // spelling as the client-side pre-check and friendlyApiError, #411);
       // fall back to a capless message if the field is absent.
-      const cap =
-        typeof token?.max_bytes === "number" ? ` (max ${formatBytes(token.max_bytes)})` : "";
-      return `File is too large${cap}.`;
+      return typeof token.max_bytes === "number"
+        ? t("uploadFailureMessage.fileTooLarge", { size: formatBytes(token.max_bytes) })
+        : t("uploadFailureMessage.fileTooLargeFile");
     }
     case "metadata_strip_failed": {
       // 422 — EXIF/QuickTime strip failed and the boundary fails CLOSED. A
       // different file of the SAME kind fails identically, so the generic
       // "try a different file" is wrong advice.
-      return "Couldn't remove metadata from that file, so it wasn't uploaded.";
+      return t("uploadFailureMessage.metadataStripFailed");
     }
     case "unsupported_media_type": {
       // 415 — belt-and-braces vs dispatchUpload's client-side accept gate;
       // a cap/host drift or proxy path can still surface it.
-      return "That file type isn't supported.";
+      return t("uploadFailureMessage.unsupportedMediaType");
     }
     default: {
       // Token-less body (litterbox plain text, empty, or an unknown token)
       // → status-based generic. Loud, never silent.
       if (status >= 400 && status < 500) {
-        return `Upload rejected (${status}) — try a different file.`;
+        return t("uploadFailureMessage.uploadRejectedTry", { code: `${status}` });
       }
-      return `Upload service unavailable (${status}). Retry?`;
+      return t("uploadFailureMessage.uploadServiceUnavailable", { code: `${status}` });
     }
   }
 }
@@ -100,23 +101,24 @@ export function friendlyErrorMessage(
       // (server never took a byte), observed nonzero (the stream was
       // cut — e.g. the 2026-06-10 host-nginx 4m body cap).
       if (lastProgress === null) {
-        return "Upload failed — network error. Retry?";
+        return t("uploadFailureMessage.network");
       }
       if (lastProgress.loaded === 0) {
-        return "Upload failed — no bytes were sent (network or server unreachable). Retry?";
+        return t("uploadFailureMessage.networkUpload");
       }
       const sent = mbLabel(lastProgress.loaded);
-      const of = lastProgress.total > 0 ? ` of ${mbLabel(lastProgress.total)}` : "";
-      return `Upload failed — connection dropped (${sent}${of} MB sent). Retry?`;
+      return lastProgress.total > 0
+        ? t("uploadFailureMessage.networkOf", { sent, total: mbLabel(lastProgress.total) })
+        : t("uploadFailureMessage.networkUploadFailed", { sent });
     }
     case "abort":
       // Caller short-circuits this path (silent state clear) — included
       // for exhaustiveness only.
-      return "Upload cancelled.";
+      return t("uploadFailureMessage.abort");
     case "http":
       return httpUploadMessage(err.status, err.body);
     case "invalid_response":
-      return "Upload completed but the server returned an invalid response.";
+      return t("uploadFailureMessage.invalidResponse");
     case "provider":
       return err.message;
   }

@@ -8,6 +8,7 @@ import {
   sanitizeBanners,
   visibleBanners,
 } from "./lib/errorBanners";
+import { t } from "./lib/i18n";
 
 // #119 — unified stacked error-banner owner.
 //
@@ -44,7 +45,7 @@ const ErrorBanners: Component = () => {
     <Show when={banners().length > 0}>
       {/* <section> with an accessible name is a region landmark — the
           semantic form of role="region" (biome a11y/useSemanticElements). */}
-      <section class="error-banners" aria-label="Connection and app status">
+      <section class="error-banners" aria-label={t("errorBanners.connectionAppStatusAria")}>
         <For each={banners()}>
           {(entry) => (
             <BannerSlot

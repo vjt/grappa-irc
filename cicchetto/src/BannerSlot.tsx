@@ -1,5 +1,6 @@
 import { type Component, Show } from "solid-js";
 import { type BannerEntry, type BannerSeverity, entryId } from "./lib/errorBanners";
+import { t } from "./lib/i18n";
 
 // #119 — one slot in the unified stacked error region. Pure presentational:
 // takes a single typed `BannerEntry` and renders it. The owner (ErrorBanners)
@@ -57,7 +58,7 @@ const BannerSlot: Component<{ entry: BannerEntry; onDismiss?: () => void }> = (p
             // "dismiss notification" would describe a control that no longer
             // exists. The slot stays pure — it reads the label, it does not
             // know which source supplied it.
-            aria-label={props.entry.dismiss?.label ?? "Dismiss notification"}
+            aria-label={props.entry.dismiss?.label ?? t("bannerSlot.dismissNotificationAria")}
             onClick={() => onDismiss()()}
           >
             {"×"}

@@ -1,4 +1,5 @@
 import { type Accessor, createSignal } from "solid-js";
+import { t } from "./i18n";
 
 // #1393d — the client-side SERVER floor: the oldest wire protocol this
 // bundle can still talk to.
@@ -122,5 +123,8 @@ export function shouldShowServerOutdatedBanner(): boolean {
 // whose whole point is that a reload does fix it.
 export function serverOutdatedMessage(): string {
   const server = serverProtocol();
-  return `Server speaks wire protocol ${server ?? "?"}, this client needs ${MIN_SERVER_PROTOCOL_VERSION} — some features are unavailable until the server is updated.`;
+  return t("serverProtocol.serverSpeaksWire", {
+    server: `${server ?? "?"}`,
+    client: `${MIN_SERVER_PROTOCOL_VERSION}`,
+  });
 }

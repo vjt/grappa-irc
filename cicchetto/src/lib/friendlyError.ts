@@ -1,6 +1,7 @@
 import { ApiError, ChannelPushError } from "./api";
 import { friendlyApiError } from "./friendlyApiError";
 import { friendlyChannelError, SEND_THROTTLED_COPY } from "./friendlyChannelError";
+import { t } from "./i18n";
 import { NoReply, NotConnected } from "./transportFailure";
 
 // #74 — the single dispatcher that turns a thrown error from EITHER send
@@ -49,9 +50,9 @@ export function friendlyError(e: unknown): string {
   // issue 2738 — NoReply is an UNKNOWN outcome, so the copy must not call it
   // a failure: the line may have gone out, and the composer hands it back
   // (vjt's D2) for the operator to judge, after any echo has had its chance.
-  if (e instanceof NoReply) return "No answer from the server — it may still have gone through.";
+  if (e instanceof NoReply) return t("friendlyError.noAnswerServer");
   if (e instanceof NotConnected) {
-    return "Not connected, so nothing was sent — try again once the connection is up.";
+    return t("friendlyError.notConnectedNothing");
   }
-  return "send failed";
+  return t("friendlyError.sendFailed");
 }
