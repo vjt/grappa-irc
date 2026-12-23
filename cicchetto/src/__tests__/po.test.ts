@@ -171,6 +171,36 @@ describe("updatePo", () => {
     );
   });
 
+  it.each([
+    ["gains", "{n} messages", { one: "{n} message", other: "{n} messages" }, 2],
+    ["loses", { one: "{n} message", other: "{n} messages" }, "{n} messages", 1],
+  ])("keeps the translation, as fuzzy, of a text that %s its plural", (_, before, after, count) => {
+    const forms =
+      typeof before === "string"
+        ? ['msgid "{n} messages"', 'msgstr "{n} messaggi"']
+        : [
+            'msgid "{n} message"',
+            'msgid_plural "{n} messages"',
+            'msgstr[0] "{n} messaggio"',
+            'msgstr[1] "{n} messaggi"',
+          ];
+    const text = update(entry('msgctxt "x"', ...forms), { x: after });
+    expect(compile(text, "it", { x: after }).fuzzy).toEqual(["x"]);
+    const [kept] = readPo(text);
+    expect(kept?.forms).toHaveLength(count);
+    expect(kept?.forms.at(-1)).toBe("{n} messaggi");
+  });
+
+  it.each([
+    ["", "n != 1"],
+    ["it", "n != 1"],
+    ["fr", "n > 1"],
+    ["hi", "n > 1"],
+  ])('writes in a new "%s" file the plural rule that the client uses', (language, rule) => {
+    const text = updatePo("", language, { english: ENGLISH, notes: new Map(), places: new Map() });
+    expect(text).toContain(`plural=${rule};`);
+  });
+
   it("drops a text that English no longer has", () => {
     const gone = entry('msgctxt "gone"', 'msgid "Gone"', 'msgstr "Andato"');
     expect(update(file(COMPLETE.trimEnd(), gone))).not.toContain("Andato");
