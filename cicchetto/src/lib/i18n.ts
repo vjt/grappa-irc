@@ -1,0 +1,91 @@
+import type { JSX } from "solid-js";
+import en from "../locales/en";
+
+// Issue 362 — the texts of the client in the language of the page.
+//
+// English is the source (`src/locales/en/`): its keys and the holes in its
+// texts are the types of `t` and `rich`. The other languages are `.po` files,
+// which `scripts/po-plugin.ts` compiles; each one is a chunk of its own.
+
+/** A text, or one text for each plural form, chosen by the hole `{n}`. */
+export type Text =
+  | string
+  | ({ readonly [form in Intl.LDMLPluralRule]?: string } & { readonly other: string });
+type Texts = Readonly<Record<string, Text>>;
+
+type Catalogue = typeof en;
+export type Key = keyof Catalogue;
+type Holes<S> = S extends `${string}{${infer Hole}}${infer Rest}` ? Hole | Holes<Rest> : never;
+type HolesOf<K extends Key> = Catalogue[K] extends string
+  ? Holes<Catalogue[K]>
+  : Holes<Catalogue[K][keyof Catalogue[K]]>;
+type Args<K extends Key, V> = [HolesOf<K>] extends [never]
+  ? []
+  : [{ readonly [H in HolesOf<K>]: H extends "n" ? number : V }];
+
+const files = import.meta.glob<Texts>("../locales/*.po", { import: "default" });
+const fileOf = (code: string) => files[`../locales/${code}.po`];
+
+/**
+ * The languages that a browser gets without asking. A language enters here when
+ * its catalogue is complete: before that, every browser in that language would
+ * get a half-translated page.
+ */
+const COMPLETE: readonly string[] = ["en"];
+
+const STORAGE_KEY = "cicchetto.language";
+
+// Reading the storage throws when the browser blocks it. This module runs
+// before everything else, so an exception here would be a white page.
+function storedLanguage(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch (_) {
+    return null;
+  }
+}
+
+/** The stored language if we have it, or else the first of the browser's that is complete. */
+function wantedLanguage(): string {
+  const stored = storedLanguage();
+  if (stored !== null && (stored === "en" || fileOf(stored) !== undefined)) return stored;
+  const codes = navigator.languages.map((tag) => tag.split("-")[0] ?? "");
+  return codes.find((code) => COMPLETE.includes(code)) ?? "en";
+}
+
+// Awaited here, at the top: a module that imports `t` runs after its language
+// is loaded, so a constant can hold a text. English is in the main chunk and
+// waits for nothing. The language of a page never changes: another language is
+// another start of the page.
+let language = wantedLanguage();
+let translated: Texts = {};
+try {
+  translated = (await fileOf(language)?.()) ?? {};
+} catch (error) {
+  console.warn(`[i18n] the "${language}" texts did not load, the page is in English:`, error);
+  language = "en";
+}
+document.documentElement.lang = language;
+
+const texts: Texts = { ...en, ...translated };
+const plural = new Intl.PluralRules(language);
+const number = new Intl.NumberFormat(language);
+
+function pieces(key: Key, args: Readonly<Record<string, unknown>> | undefined): unknown[] {
+  const text = texts[key] ?? key;
+  const chosen =
+    typeof text === "string" ? text : (text[plural.select(Number(args?.n))] ?? text.other);
+  return chosen.split(/\{(\w+)\}/).map((piece, i) => {
+    if (i % 2 === 0) return piece;
+    const value = args?.[piece];
+    return typeof value === "number" ? number.format(value) : value;
+  });
+}
+
+/** The text of `key`, with its holes filled. Numbers are written as the language writes them. */
+export const t = <K extends Key>(key: K, ...[args]: Args<K, string | number>): string =>
+  pieces(key, args).join("");
+
+/** The same with components in the holes: the translator can move them in the sentence. */
+export const rich = <K extends Key>(key: K, ...[args]: Args<K, JSX.Element>): JSX.Element =>
+  pieces(key, args) as JSX.Element;
