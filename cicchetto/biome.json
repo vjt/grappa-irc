@@ -121,7 +121,6 @@
         "src/PasskeySettings.tsx",
         "src/PerformSettings.tsx",
         "src/PrivacyModal.tsx",
-        "src/SettingsDrawer.tsx",
         "src/StartEncryptedChat.tsx",
         "src/SubjectAutocomplete.tsx",
         "src/ThemeEditor.tsx",

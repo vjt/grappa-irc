@@ -4591,7 +4591,7 @@ msgstr "Quelltext kopiert"
 #: src/MediaViewerModal.tsx
 msgctxt "mediaViewer.closeMediaViewerAria"
 msgid "Close media viewer backdrop"
-msgstr "Medienansicht schließen"
+msgstr "Medienansicht über den Hintergrund schließen"
 
 #: src/MediaViewerModal.tsx
 msgctxt "mediaViewer.mediaViewerAria"
@@ -4621,7 +4621,7 @@ msgstr "Medienansicht schließen"
 #: src/lib/mediaShare.ts
 msgctxt "mediaShare.fileCouldNot"
 msgid "this file could not be shared — share again to send the link"
-msgstr "die Datei ließ sich nicht teilen: Tipp noch mal auf „teilen“, um den Link zu senden"
+msgstr "die Datei ließ sich nicht teilen: teil sie noch mal, um den Link zu senden"
 
 #: src/lib/pasteRoute.ts
 msgctxt "pasteRoute.uploadTxt"
@@ -4921,6 +4921,816 @@ msgstr "bis morgen"
 msgctxt "muteSnooze.untilIUnmute"
 msgid "until I unmute"
 msgstr "bis ich es aufhebe"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.auto"
+msgid "auto"
+msgstr "automatisch"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.dmy"
+msgid "day first"
+msgstr "Tag zuerst"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.mdy"
+msgid "month first"
+msgstr "Monat zuerst"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.ymd"
+msgid "year first"
+msgstr "Jahr zuerst"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.host"
+msgid "*!*@host — anyone on their host (default)"
+msgstr "*!*@host: alle von diesem Host (Vorgabe)"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.nick"
+msgid "nick!*@* — their nick, on any host"
+msgstr "nick!*@*: dieser Nick, von jedem Host"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.userHost"
+msgid "*!user@host — their ident on their host"
+msgstr "*!user@host: sein Ident auf seinem Host"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.couldntSaveProfile"
+msgid "Couldn't save profile. Try again."
+msgstr "Profil ließ sich nicht speichern. Versuch es noch mal."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.couldntUploadAvatar"
+msgid "Couldn't upload avatar. Try again."
+msgstr "Avatar ließ sich nicht hochladen. Versuch es noch mal."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.couldntRemoveAvatar"
+msgid "Couldn't remove avatar. Try again."
+msgstr "Avatar ließ sich nicht entfernen. Versuch es noch mal."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.couldntSavePassword"
+msgid "Couldn't save the password. Try again."
+msgstr "Passwort ließ sich nicht speichern. Versuch es noch mal."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.couldntApplyIdentity"
+msgid "Couldn't apply identity. Try again."
+msgstr "Identität ließ sich nicht übernehmen. Versuch es noch mal."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.browserNotificationsBlocked"
+msgid "Browser notifications are blocked. Open your browser site settings, allow notifications for this site, then try again."
+msgstr "Benachrichtigungen sind blockiert. Öffne die Website-Einstellungen des Browsers, erlaube sie für diese Seite und versuch es noch mal."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.permissionPromptDismissed"
+msgid "Permission prompt dismissed. Toggle again to re-prompt."
+msgstr "Du hast die Frage nach der Erlaubnis geschlossen. Schalte die Option neu ein, um sie wieder zu sehen."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.pushNotificationsNot"
+msgid "Push notifications are not supported in this browser. Install Cicchetto to your home screen for the best experience."
+msgstr "Dieser Browser unterstützt keine Push-Benachrichtigungen. Leg Cicchetto auf den Home-Bildschirm, um alles zu nutzen."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.enterWholeNumber"
+msgid "enter a whole number of seconds"
+msgstr "gib eine ganze Zahl in Sekunden ein"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.loadFailed"
+msgid "load_failed"
+msgstr "Laden fehlgeschlagen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.reconnectFailedUnknown"
+msgid "reconnect failed (unknown error)"
+msgstr "Wiederverbinden fehlgeschlagen (unbekannter Fehler)"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.uploadRetention"
+msgid "upload retention"
+msgstr "Aufbewahrung der Uploads"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.perNetworkIdentity"
+msgid "per-network identity"
+msgstr "Identität je Netzwerk"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.backSettingsAria"
+msgid "back to settings"
+msgstr "zurück zu den Einstellungen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.back"
+msgid "‹ back"
+msgstr "‹ zurück"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.network"
+msgid "Network"
+msgstr "Netzwerk"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.settingsAria"
+msgid "settings"
+msgstr "Einstellungen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.settings"
+msgid "settings"
+msgstr "Einstellungen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.closeSettingsAria"
+msgid "close settings"
+msgstr "Einstellungen schließen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.general"
+msgid "general"
+msgstr "Allgemein"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.security"
+msgid "security"
+msgstr "Sicherheit"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.passwordTwoFactor"
+msgid "password and two-factor authentication"
+msgstr "Passwort und Zwei-Faktor-Authentifizierung"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.display"
+msgid "display"
+msgstr "Darstellung"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.textSizeTimestamps"
+msgid "text size, timestamps, colored nicklist"
+msgstr "Textgröße, Uhrzeiten, farbige Nicks"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.themes"
+msgid "themes"
+msgstr "Designs"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.browseApplyColor"
+msgid "browse and apply color themes"
+msgstr "Farben auswählen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.notifications"
+msgid "notifications"
+msgstr "Benachrichtigungen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.pushPermissionPer"
+msgid "push permission and per-trigger alerts"
+msgstr "Erlaubnis für Push und Hinweise je Ereignis"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.watchLists"
+msgid "watch lists"
+msgstr "beobachtete Nicks und Wörter"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.presenceNotifyKeyword"
+msgid "presence notify and keyword highlight"
+msgstr "Anwesenheitshinweise und hervorgehobene Wörter"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.ignoreList"
+msgid "ignore list"
+msgstr "Ignorierliste"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.masksWhoseMessages"
+msgid "masks whose messages are dropped"
+msgstr "Masken, deren Nachrichten verworfen werden"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.aliases"
+msgid "aliases"
+msgstr "Aliase"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.ownSlashCommand"
+msgid "your own slash-command shortcuts"
+msgstr "deine eigenen Kurzbefehle"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.connectCommands"
+msgid "on-connect commands"
+msgstr "Befehle beim Verbinden"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.rawIrcCommands"
+msgid "raw IRC commands run on connect"
+msgstr "rohe IRC-Befehle, die beim Verbinden laufen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.sourceAddressVhost"
+msgid "source address (vhost)"
+msgstr "Ausgangsadresse (Vhost)"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.addressConnect"
+msgid "the address you connect from"
+msgstr "die Adresse, von der aus du dich verbindest"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.scanQrCode"
+msgid "scan a QR code, or send yourself a single-use link"
+msgstr "QR-Code scannen oder dir einen Einmal-Link schicken"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.deleteAccount"
+msgid "delete account"
+msgstr "Konto löschen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.whoBuiltOut"
+msgid "who built this, and out of what"
+msgstr "wer das gebaut hat, und woraus"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.done"
+msgid "done"
+msgstr "fertig"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.perNetwork"
+msgid "per-network"
+msgstr "je Netzwerk"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.identity"
+msgid "identity"
+msgstr "Identität"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.nick2"
+msgid "Nick"
+msgstr "Nick"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.realName"
+msgid "Real name"
+msgstr "Realname"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.ident"
+msgid "Ident"
+msgstr "Ident"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.nickservPassword"
+msgid "NickServ password"
+msgstr "NickServ-Passwort"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.leaveBlankKeepPlaceholder"
+msgid "leave blank to keep"
+msgstr "leer = bleibt"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.blankPasswordKeeps"
+msgid "A blank password keeps the stored one, and applying reconnects your session."
+msgstr "Bleibt das Passwort leer, gilt weiter das gespeicherte. Beim Übernehmen wird deine Sitzung neu verbunden."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.applying"
+msgid "applying…"
+msgstr "übernehme…"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.apply"
+msgid "apply"
+msgstr "übernehmen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.applyReconnects"
+msgid "apply — this reconnects"
+msgstr "übernehmen (verbindet neu)"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.applied"
+msgid "Applied."
+msgstr "Übernommen."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.noChangesApply"
+msgid "No changes to apply."
+msgstr "Nichts zu ändern."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.profile"
+msgid "profile"
+msgstr "Profil"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.ctcpUserinfoFields"
+msgid "your CTCP USERINFO fields and avatar, and whether to ask other people for theirs"
+msgstr "deine CTCP-USERINFO-Felder und dein Avatar, und ob andere nach ihren gefragt werden"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.uploadDurationAria"
+msgid "upload duration"
+msgstr "Aufbewahrungsdauer der Uploads"
+
+#: src/SettingsDrawer.tsx
+#, python-brace-format
+msgctxt "settings.useSiteDefault"
+msgid "use site default ({time})"
+msgstr "Vorgabe des Servers ({time})"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.preferenceOverSite"
+msgid "Your preference over the site default: the host deletes each new upload when its time is up, and files you have already uploaded keep the duration they were sent with."
+msgstr "Deine Wahl statt der Vorgabe des Servers: Jede neue Datei wird gelöscht, wenn ihre Zeit um ist. Bereits hochgeladene behalten die Dauer, mit der sie gesendet wurden."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.askBeforeSending"
+msgid "Ask before sending a file"
+msgstr "Vor dem Senden einer Datei fragen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.offDefaultWhen"
+msgid "Off by default; when on, every file you pick, drop, paste or share to Grappa waits for you to confirm before it is uploaded and its link posted."
+msgstr "Standardmäßig aus. Ist die Option an, wartet jede Datei, die du auswählst, ablegst, einfügst oder mit Grappa teilst, auf deine Bestätigung, bevor sie hochgeladen und ihr Link gepostet wird."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.videoProcessing"
+msgid "video processing"
+msgstr "Videoverarbeitung"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.deviceOnlyGrappa"
+msgid "On this device only: Grappa shrinks a clip to fit the upload limit before sending it, iPhones already re-encode on export, and with this off an over-limit clip is refused instead of shrunk while the length limit still applies."
+msgstr "Nur auf diesem Gerät: Grappa verkleinert ein Video vor dem Senden, damit es ins Limit passt; iPhones kodieren schon beim Export um. Ist die Option aus, wird ein zu großes Video abgelehnt statt verkleinert; die Längengrenze gilt trotzdem."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.autoAway"
+msgid "auto-away"
+msgstr "Auto-Away"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.autoAwayDelayAria"
+msgid "auto-away delay"
+msgstr "Wartezeit bis Auto-Away"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.neverStayOnline"
+msgid "never — stay online"
+msgstr "nie: online bleiben"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.custom"
+msgid "custom…"
+msgstr "andere…"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.seconds"
+msgid "seconds:"
+msgstr "Sekunden:"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.save"
+msgid "save"
+msgstr "speichern"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.howLongAfter"
+msgid "How long after your last device closes before the bouncer tells the network you are away — it stays connected either way, and \"never\" keeps the flag off entirely."
+msgstr "Wie lange der Bouncer wartet, bis er dich im Netzwerk als abwesend meldet, nachdem du die App auf deinem letzten Gerät geschlossen hast. Verbunden bleibt er in jedem Fall; mit „nie“ giltst du nie als abwesend."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.reason"
+msgid "reason:"
+msgstr "Grund:"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.leaveEmptyDefaultPlaceholder"
+msgid "leave empty for the default"
+msgstr "leer = Vorgabe"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.nickSuffix"
+msgid "nick suffix:"
+msgstr "Nick-Zusatz:"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.leaveEmptyKeepPlaceholder"
+msgid "leave empty to keep your nick"
+msgstr "leer = Nick bleibt"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.leaveMessage"
+msgid "leave message"
+msgstr "Abschiedsnachricht"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.leaveEmptyNonePlaceholder"
+msgid "leave empty for none"
+msgstr "leer = keine"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.quitPartMessageAria"
+msgid "quit and part message"
+msgstr "Nachricht bei Quit und Part"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.sentWhenLeave"
+msgid "Sent when you leave a channel or disconnect without typing your own message — one typed on the spot still wins, and an empty box sends none."
+msgstr "Wird gesendet, wenn du einen Channel verlässt oder ein Netzwerk trennst, ohne selbst etwas zu schreiben. Was du im Moment tippst, geht vor; bei leerem Feld wird nichts gesendet."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.banType"
+msgid "ban type"
+msgstr "Art des Bans"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.banTypeKbAria"
+msgid "ban type for /kb and Kickban"
+msgstr "Art des Bans für /kb und Kickban"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.usedKbKickban"
+msgid "Used by /kb and the Kickban menu entry, while Ban nick and Ban host keep their own mask — a ban whose part is unknown is not sent, and the kick still is."
+msgstr "Gilt für /kb und den Menüeintrag Kickban; „Nick bannen“ und „Host bannen“ haben ihre eigene Maske. Fehlt ein Teil der Maske, geht der Ban nicht raus, der Kick schon."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.age"
+msgid "Age"
+msgstr "Alter"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.gender"
+msgid "Gender"
+msgstr "Geschlecht"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.unset"
+msgid "unset"
+msgstr "keine Angabe"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.male"
+msgid "male"
+msgstr "männlich"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.female"
+msgid "female"
+msgstr "weiblich"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.nonBinary"
+msgid "non-binary"
+msgstr "nichtbinär"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.location"
+msgid "Location"
+msgstr "Ort"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.languages"
+msgid "Languages"
+msgstr "Sprachen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.custom2"
+msgid "Custom"
+msgstr "Sonstiges"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.answeredCtcpUserinfo"
+msgid "Answered to a CTCP USERINFO query, and a blank field clears it."
+msgstr "Antwort auf eine CTCP-USERINFO-Anfrage. Ein leeres Feld löscht den Eintrag."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.saving"
+msgid "saving…"
+msgstr "speichere…"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.saveProfile"
+msgid "save profile"
+msgstr "Profil speichern"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.profileSaved"
+msgid "Profile saved."
+msgstr "Profil gespeichert."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.avatar"
+msgid "avatar"
+msgstr "Avatar"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.currentAvatarAlt"
+msgid "Current avatar"
+msgstr "Aktueller Avatar"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.answeredCtcpAvatar"
+msgid "Answered to a CTCP AVATAR query."
+msgstr "Antwort auf eine CTCP-AVATAR-Anfrage."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.removeAvatar"
+msgid "remove avatar"
+msgstr "Avatar entfernen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.uploading"
+msgid "uploading…"
+msgstr "lade hoch…"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.peerProfiles"
+msgid "peer profiles"
+msgstr "Profile der anderen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.showOtherPeoples"
+msgid "show other people's profile info (gender badge)"
+msgstr "Profilangaben der anderen zeigen (Symbol für das Geschlecht)"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.offDefaultWhenGrappa"
+msgid "Off by default; when on, grappa asks each new person's client for their public profile and shows a gender badge when they answer."
+msgstr "Standardmäßig aus. Ist die Option an, fragt Grappa den Client jeder neuen Person nach ihrem öffentlichen Profil und zeigt bei einer Antwort ein Symbol für das Geschlecht."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.displayOptions"
+msgid "display options"
+msgstr "Darstellungsoptionen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.textSize"
+msgid "text size"
+msgstr "Textgröße"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.px"
+msgid "px:"
+msgstr "px:"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.customTextSizeAria"
+msgid "custom text size in pixels"
+msgstr "Textgröße in Pixeln"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.timestampFormat"
+msgid "timestamp format"
+msgstr "Uhrzeitformat"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.secondsHhMm"
+msgid "with seconds (HH:MM:SS)"
+msgstr "mit Sekunden (HH:MM:SS)"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.noSecondsHh"
+msgid "no seconds (HH:MM)"
+msgstr "ohne Sekunden (HH:MM)"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.dateFormat"
+msgid "date format:"
+msgstr "Datumsformat:"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.options"
+msgid "options"
+msgstr "Optionen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.showColoredNicklist"
+msgid "show colored nicklist"
+msgstr "Nicks in der Benutzerliste farbig zeigen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.stripColoursFormatting"
+msgid "strip colours and formatting from messages"
+msgstr "Farben und Formatierung aus Nachrichten entfernen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.boldRowsMention"
+msgid "bold the rows that mention your nick"
+msgstr "Zeilen mit deinem Nick fett zeigen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.countJoinsParts"
+msgid "count joins, parts and other events in the sidebar badge"
+msgstr "Joins, Parts und andere Ereignisse im Zähler der Seitenleiste mitzählen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.showWindowBar"
+msgid "show the window bar on mobile"
+msgstr "Fensterleiste auf dem Handy zeigen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.hideJumpNext"
+msgid "hide the jump-to-next-active button"
+msgstr "Knopf zum nächsten aktiven Fenster ausblenden"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.offerCommandsWhen"
+msgid "offer commands when a line starts with /"
+msgstr "Befehle vorschlagen, wenn eine Zeile mit / anfängt"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.commandsOffered"
+msgid "commands offered"
+msgstr "vorgeschlagene Befehle"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.showServerReplies"
+msgid "show $server replies to a command over the window, on a phone"
+msgstr "auf dem Handy Antworten des Servers auf einen Befehl über dem Fenster zeigen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.jumpButtonCommand"
+msgid "The jump button, the command menu and the $server replies card are remembered on this device alone — the rest follow your account onto every device you use."
+msgstr "Der Knopf zum nächsten Fenster, das Befehlsmenü und die Karte mit den Antworten des Servers gelten nur für dieses Gerät. Alles andere folgt deinem Konto auf jedes Gerät."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.enableBrowserNotifications"
+msgid "enable browser notifications"
+msgstr "Browser-Benachrichtigungen einschalten"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.pushNotificationsArent"
+msgid "Push notifications aren't available in this browser. On iOS, install Cicchetto to your home screen first."
+msgstr "In diesem Browser gibt es keine Push-Benachrichtigungen. Leg Cicchetto auf iOS zuerst auf den Home-Bildschirm."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.sound"
+msgid "sound"
+msgstr "Ton"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.playedAppWhen"
+msgid "Played in the app when a conversation you are not looking at notifies you. Silent by default — the browser notification is a separate switch above."
+msgstr "Wird in der App abgespielt, wenn ein Gespräch dich benachrichtigt, das du gerade nicht ansiehst. Standardmäßig kein Ton. Die Benachrichtigungen des Browsers haben oben einen eigenen Schalter."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.notificationSound"
+msgid "notification sound:"
+msgstr "Benachrichtigungston:"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.preview"
+msgid "preview"
+msgstr "anhören"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.channels"
+msgid "channels"
+msgstr "Channels"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.allChannelMessages"
+msgid "all channel messages"
+msgstr "alle Channel-Nachrichten"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.onlyChannels"
+msgid "only in channels:"
+msgstr "nur in Channels:"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.sbiffoGrappaPlaceholder"
+msgid "#sbiffo, #grappa"
+msgstr "#sbiffo, #grappa"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.channelMentions"
+msgid "channel mentions"
+msgstr "Erwähnungen in Channels"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.privateMessages"
+msgid "private messages"
+msgstr "private Nachrichten"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.allPrivateMessages"
+msgid "all private messages"
+msgstr "alle privaten Nachrichten"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.onlyNicks"
+msgid "only from nicks:"
+msgstr "nur von Nicks:"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.aliceBobPlaceholder"
+msgid "alice, bob"
+msgstr "alice, bob"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.watchedNicks"
+msgid "watched nicks"
+msgstr "beobachtete Nicks"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.pushWhenWatched"
+msgid "push when a watched nick comes online"
+msgstr "Push, wenn ein beobachteter Nick online kommt"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.pushWhenWatchedNick"
+msgid "push when a watched nick goes offline"
+msgstr "Push, wenn ein beobachteter Nick offline geht"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.mutedConversations"
+msgid "muted conversations"
+msgstr "stumme Gespräche"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.mutedConversationNever"
+msgid "A muted conversation never notifies — not even when someone says your nick. A mute belongs to one network: the same channel elsewhere stays audible."
+msgstr "Ein stummes Gespräch benachrichtigt nie, auch nicht, wenn jemand deinen Nick schreibt. Das gilt nur für ein Netzwerk: Derselbe Channel anderswo meldet sich weiter."
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.mute"
+msgid "mute:"
+msgstr "stummschalten:"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.pickConversation"
+msgid "pick a conversation…"
+msgstr "Gespräch auswählen…"
+
+#. {time} is a duration such as 4h 12m
+#: src/SettingsDrawer.tsx
+#, python-brace-format
+msgctxt "settings.left"
+msgid "{time} left"
+msgstr "noch {time}"
+
+#: src/SettingsDrawer.tsx
+#, python-brace-format
+msgctxt "settings.unmuteAria"
+msgid "Unmute {name}"
+msgstr "{name} nicht mehr stummschalten"
+
+#: src/SettingsDrawer.tsx
+#, python-brace-format
+msgctxt "settings.unmuteOnAria"
+msgid "Unmute {name} on {network}"
+msgstr "{name} in {network} nicht mehr stummschalten"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.devices"
+msgid "devices"
+msgstr "Geräte"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.unknownBrowserTitle"
+msgid "(unknown browser)"
+msgstr "(unbekannter Browser)"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.device"
+msgid "● this device"
+msgstr "● dieses Gerät"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.rename"
+msgid "rename"
+msgstr "umbenennen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.remove"
+msgid "remove"
+msgstr "entfernen"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.deviceNameAria"
+msgid "device name"
+msgstr "Name des Geräts"
+
+#: src/SettingsDrawer.tsx
+msgctxt "settings.cancel"
+msgid "cancel"
+msgstr "abbrechen"
 
 #: src/BottomBar.tsx
 #, python-brace-format
