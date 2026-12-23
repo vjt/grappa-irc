@@ -8,6 +8,16 @@ describe("formatAutoAwaySeconds", () => {
     expect(formatAutoAwaySeconds(0)).toBe("off");
   });
 
+  it("names the ladder", () => {
+    expect(AUTO_AWAY_PRESETS.map((p) => p.label)).toEqual([
+      "1 minute",
+      "5 minutes",
+      "10 minutes",
+      "30 minutes",
+      "1 hour",
+    ]);
+  });
+
   it("reads every ladder rung as its preset label", () => {
     for (const preset of AUTO_AWAY_PRESETS) {
       expect(formatAutoAwaySeconds(preset.seconds)).toBe(preset.label);
@@ -22,6 +32,7 @@ describe("formatAutoAwaySeconds", () => {
     expect(formatAutoAwaySeconds(120)).toBe("2 minutes");
     expect(formatAutoAwaySeconds(7200)).toBe("2 hours");
     expect(formatAutoAwaySeconds(3660)).toBe("61 minutes");
+    expect(formatAutoAwaySeconds(1234)).toBe("1234 seconds");
   });
 });
 

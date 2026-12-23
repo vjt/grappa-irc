@@ -879,6 +879,19 @@ describe("video transcode branch", () => {
     );
   });
 
+  it.each([
+    [1, "1 second"],
+    [90, "90 seconds"],
+    // An hour is not a unit here.
+    [3600, "60 minutes"],
+  ])("a ceiling of %i s reads %j", async (seconds, text) => {
+    settingsWithVideoDuration(seconds);
+    triggerUploadConfirmed(key, slug, channel, videoClip());
+    await awaitTranscodeStart(1);
+    vt.transcodes[0]?.resolve({ error: { kind: "too_long", durationSeconds: 9000 } });
+    await vi.waitFor(() => expect(uploadState(key)?.error).toBe(`Video too long (max ${text}).`));
+  });
+
   it("#201: a whole-minute ceiling still reads in minutes", async () => {
     settingsWithVideoDuration(60);
     triggerUploadConfirmed(key, slug, channel, videoClip());

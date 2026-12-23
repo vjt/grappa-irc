@@ -114,6 +114,28 @@ describe("AdminSessionLogTab — per-kind rendering", () => {
     expect(row.textContent?.toLowerCase()).toContain("unclean");
   });
 
+  it.each([
+    [0, "up 0ms"],
+    [999, "up 999ms"],
+    [1000, "up 1s"],
+    [59_499, "up 59s"],
+    // Rounded to the second, unlike the other durations.
+    [59_500, "up 1m"],
+    [90_000, "up 1m 30s"],
+    [3_600_000, "up 1h"],
+    [3_900_000, "up 1h 5m"],
+    // Hours all the way: this log has no days.
+    [1234 * 3_600_000, "up 1234h"],
+  ])("a session of %i ms reads %j", async (duration_ms, text) => {
+    const api = await import("../lib/api");
+    vi.mocked(api.adminListSessionLog).mockResolvedValue([
+      entry({ event: "disconnected", duration_ms }),
+    ]);
+    const { container } = render(() => <AdminSessionLogTab />);
+    await screen.findByTestId("session-log-row-disconnected");
+    expect(container.querySelector(".adm-log-detail")?.textContent).toBe(text);
+  });
+
   it("backoff row shows the delay + attempt count", async () => {
     const api = await import("../lib/api");
     vi.mocked(api.adminListSessionLog).mockResolvedValue([
@@ -123,8 +145,7 @@ describe("AdminSessionLogTab — per-kind rendering", () => {
     render(() => <AdminSessionLogTab />);
 
     const row = await screen.findByTestId("session-log-row-backoff");
-    expect(row.textContent).toContain("8000");
-    expect(row.textContent).toContain("4");
+    expect(row.textContent).toContain("retry in 8000ms (attempt 4)");
   });
 
   // #618 — the row has to carry BOTH nicks. `nick` is who the session

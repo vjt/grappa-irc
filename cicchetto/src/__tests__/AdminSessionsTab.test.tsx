@@ -774,3 +774,54 @@ describe("AdminSessionsTab — sorting (#1308)", () => {
     expect(joined.textContent).toContain("▲");
   });
 });
+
+describe("AdminSessionsTab — ages, durations and sizes", () => {
+  const MINUTE = 60_000;
+  const HOUR = 60 * MINUTE;
+  const DAY = 24 * HOUR;
+
+  it.each([
+    [5_000, "5s"],
+    [5 * MINUTE, "5m"],
+    [3 * HOUR + 59 * MINUTE, "3h"],
+    [1234 * DAY, "1234d"],
+    [-MINUTE, "now"],
+  ])("last seen %i ms ago reads %j", async (age, text) => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-23T12:00:00Z"));
+    try {
+      const last_seen_at = new Date(Date.now() - age).toISOString();
+      await mountWith({ visitors: [parkedVisitor({ last_seen_at })] });
+      const cell = await screen.findByTestId(`admin-session-last-seen-${VISITOR_KEY}`);
+      expect(cell.textContent).toBe(text);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it.each([
+    [59_999, "lasted 59s"],
+    [59 * MINUTE, "lasted 59m"],
+    // No space, unlike the other durations.
+    [HOUR, "lasted 1h0m"],
+    [2 * DAY + 3 * HOUR, "lasted 2d3h"],
+  ])("a session of %i ms reads %j", async (duration_ms, text) => {
+    const last = logEntry({ session_id: USER_KEY, subject_kind: "user", duration_ms });
+    await mountWith({ credentials: [userCredential()], logSessions: [last] });
+    fireEvent.click(await screen.findByTestId(`admin-session-details-${USER_KEY}`));
+    const panel = screen.getByTestId(`admin-session-detail-${USER_KEY}`);
+    const values = [...panel.querySelectorAll("dd")].map((dd) => dd.textContent);
+    expect(values).toContain(`:tcp_closed (unclean), ${text}`);
+  });
+
+  it("writes the memory of a session in whole KB, and what is left to a guest in days", async () => {
+    const expires_at = new Date(Date.now() + 2.5 * DAY).toISOString();
+    await mountWith({
+      credentials: [userCredential({ live_state: { ...LIVE, memory_bytes: 12_345_678 } })],
+      visitors: [parkedVisitor({ expires_at })],
+    });
+    fireEvent.click(await screen.findByTestId(`admin-session-details-${USER_KEY}`));
+    expect(screen.getByTestId(`admin-session-detail-${USER_KEY}`)).toHaveTextContent("12056 KB");
+    fireEvent.click(screen.getByTestId(`admin-session-details-${VISITOR_KEY}`));
+    expect(screen.getByTestId(`admin-session-detail-${VISITOR_KEY}`)).toHaveTextContent("in 3d");
+  });
+});
