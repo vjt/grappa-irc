@@ -4,6 +4,7 @@ import { setQuery } from "../channelDirectory";
 import { joinChannel } from "../channelJoin";
 import { isChannelName } from "../chantypes";
 import { openEncryptedWindow } from "../encryptedWindow";
+import { t } from "../i18n";
 import { networkBySlug, networkIdBySlug, user } from "../networks";
 import { nickEquals } from "../nickEquals";
 import { canonicalQueryNick, openQueryWindowState } from "../queryWindows";
@@ -114,7 +115,7 @@ export const joinCommand: CommandHandler<"join"> = async (cmd, ctx) => {
 export const cycleCommand: CommandHandler<"cycle"> = async (cmd, ctx) => {
   const target = cmd.channel ?? ctx.submittedFrom;
   if (!isChannelName(target, ctx.sigils())) {
-    return { error: `/cycle: ${target} is not a channel — use /cycle <#channel> [message]` };
+    return { error: t("cmdWindow.cycleNotChannel", { target }) };
   }
   const parted = await partCommand({ kind: "part", channel: target, reason: cmd.reason }, ctx);
   if ("error" in parted) return parted;
@@ -167,19 +168,19 @@ export const queryCommand: CommandHandler<"query"> = async (cmd, ctx) => {
       // colon — so forcing it through would change operator-visible copy to buy
       // uniformity, which is the wrong trade in a refactor.
       const selNetId = networkIdBySlug(sel.networkSlug);
-      if (selNetId === undefined) return { error: "/query: selected window's network not found" };
+      if (selNetId === undefined) return { error: t("cmdWindow.querySelectedWindows") };
       closeQueryWindow(selNetId, sel.channelName);
       return { ok: true };
     }
     return {
-      error: "/query <nick> required (bare /query closes the current query window only)",
+      error: t("cmdWindow.queryNickRequired"),
     };
   }
   const networkId = ctx.requireNetworkId(ctx.networkSlug, "query");
   if (typeof networkId !== "number") return networkId;
   if (isServicesSender(cmd.target)) {
     return {
-      error: `/query: ${cmd.target} is a services nick; responses land in the server window — use /msg ${cmd.target} <command>`,
+      error: t("cmdWindow.queryServicesNick", { nick: cmd.target }),
     };
   }
   // canonicalQueryNick: resolve user-input casing to the existing window's
@@ -199,19 +200,19 @@ export const queryCommand: CommandHandler<"query"> = async (cmd, ctx) => {
  * query.
  */
 export const equeryCommand: CommandHandler<"equery"> = async (cmd, ctx) => {
-  if (cmd.target === null) return { error: "/equery <nick> required" };
+  if (cmd.target === null) return { error: t("cmdWindow.equeryNickRequired") };
   const networkId = ctx.requireNetworkId(ctx.networkSlug, "equery");
   if (typeof networkId !== "number") return networkId;
   if (isChannelName(cmd.target, ctx.sigils())) {
-    return { error: `/equery: ${cmd.target} is a channel; an encrypted query is with one nick` };
+    return { error: t("cmdWindow.equeryChannelEncrypted", { channel: cmd.target }) };
   }
   if (isServicesSender(cmd.target)) {
-    return { error: `/equery: ${cmd.target} is a services nick` };
+    return { error: t("cmdWindow.equeryServicesNick", { nick: cmd.target }) };
   }
   const net = networkBySlug(ctx.networkSlug);
   const own = net ? ownNickForNetwork(net, user()) : null;
   if (own && nickEquals(cmd.target, own, casemappingForSlug(ctx.networkSlug))) {
-    return { error: "/equery: that is your own nick" };
+    return { error: t("cmdWindow.equeryOwnNick") };
   }
   await openEncryptedWindow(ctx.networkSlug, cmd.target);
   return { ok: true };

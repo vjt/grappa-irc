@@ -2,6 +2,7 @@ import { ownNickForNetwork } from "../api";
 import { openBanlistModal } from "../banlistModal";
 import { casemappingForSlug } from "../casemapping";
 import { isChannelName } from "../chantypes";
+import { t } from "../i18n";
 import { type IsupportEntry, isupportForNetwork } from "../isupport";
 import { openModeModal } from "../modeModal";
 import { networkBySlug, user } from "../networks";
@@ -81,10 +82,12 @@ const listModeIntent = (
 const noListMessage = (verb: string, letter: string, isupport: IsupportEntry): string => {
   const offered = isupport.listModesQueryable;
   const available =
-    offered.length > 0 ? `it offers ${offered.map((m) => `+${m}`).join(" ")}` : "it offers none";
+    offered.length > 0
+      ? t("cmdMode.offers", { modes: offered.map((m) => `+${m}`).join(" ") })
+      : t("cmdMode.offersNone");
   const cause = isupport.chanmodes.a.includes(letter)
-    ? `grappa can't read this network's +${letter} list`
-    : `this network has no +${letter} list`;
+    ? t("cmdMode.grappaCantRead", { letter })
+    : t("cmdMode.networkNoList", { letter });
   return `/${verb}: ${cause} (${available})`;
 };
 
@@ -152,7 +155,7 @@ export const umodeTargetViewCommand: CommandHandler<"umode-target-view"> = async
     return { ok: true };
   }
   return {
-    error: `/mode ${cmd.target}: viewing another user's modes isn't supported — use /mode <#channel> for a channel, or /mode ${own ?? "<yournick>"} for your own user modes`,
+    error: t("cmdMode.modeViewingAnother", { nick: cmd.target, own: own ?? t("cmdMode.yournick") }),
   };
 };
 
@@ -199,7 +202,7 @@ export const modeCommand: CommandHandler<"mode"> = async (cmd, ctx) => {
  */
 export const modeViewCommand: CommandHandler<"mode-view"> = async (cmd, ctx) => {
   const ch = cmd.channel ?? ctx.getActiveChannel();
-  if (!ch) return { error: "/mode requires a channel — switch to one or use /mode #chan" };
+  if (!ch) return { error: t("cmdMode.modeRequiresChannel") };
   openModeModal(ctx.networkSlug, ch);
   return { ok: true };
 };

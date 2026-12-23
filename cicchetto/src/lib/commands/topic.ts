@@ -1,6 +1,7 @@
 import { postTopic } from "../api";
 import { channelKey } from "../channelKey";
 import { topicByChannel } from "../channelTopic";
+import { t } from "../i18n";
 import { pushChannelTopicClear } from "../socket";
 import { appendTopicShow } from "../topicShow";
 import type { CommandHandler } from "./context";
@@ -28,9 +29,9 @@ import type { CommandHandler } from "./context";
  */
 export const topicShowCommand: CommandHandler<"topic-show"> = async (cmd, ctx) => {
   const ch = cmd.channel ?? ctx.getActiveChannel();
-  if (!ch) return { error: "/topic requires a channel — switch to one or use /topic #chan" };
+  if (!ch) return { error: t("cmdTopic.topicRequiresChannel") };
   const entry = topicByChannel()[channelKey(ctx.networkSlug, ch)];
-  if (!entry) return { error: `/topic ${ch} — no topic known; join ${ch} first` };
+  if (!entry) return { error: t("cmdTopic.topicNoTopic", { channel: ch }) };
   appendTopicShow(ctx.key, ch, entry);
   return { ok: true };
 };
@@ -43,7 +44,7 @@ export const topicSetCommand: CommandHandler<"topic-set"> = async (cmd, ctx) => 
   const ch = cmd.channel ?? ctx.getActiveChannel();
   if (!ch)
     return {
-      error: "/topic requires a channel — switch to one or use /topic #chan <text>",
+      error: t("cmdTopic.topicRequiresChannelSwitch"),
     };
   await postTopic(ctx.token, ctx.networkSlug, ch, cmd.text);
   return { ok: true };
@@ -54,7 +55,7 @@ export const topicClearCommand: CommandHandler<"topic-clear"> = async (cmd, ctx)
   const ch = cmd.channel ?? ctx.getActiveChannel();
   if (!ch)
     return {
-      error: "/topic -delete requires a channel — switch to one or use /topic #chan -delete",
+      error: t("cmdTopic.topicDeleteRequires"),
     };
   const networkId = ctx.requireNetworkId(ctx.networkSlug, "topic -delete");
   if (typeof networkId !== "number") return networkId;

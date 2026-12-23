@@ -81,6 +81,7 @@ import { documentTeardownEpoch, documentTornDownSince } from "./documentTeardown
 import { encryptedChatDeleted, sendEncrypted } from "./encryptedChats";
 import { type FramePreview, framePreview } from "./frameBudget";
 import { friendlyError } from "./friendlyError";
+import { t } from "./i18n";
 import { identityScopedStore } from "./identityScopedStore";
 import { sigilRankForNetwork } from "./isupport";
 import { splitMessageLines } from "./messageLines";
@@ -675,7 +676,8 @@ const exports_ = identityScopedStore((onIdentityChange) => {
         // remainder back to the window they submitted from, so that case says
         // where it went whether or not the body was multi-line.
         const reason = friendlyError(e);
-        const sentOf = totalCount > 1 ? ` — sent ${sentCount} of ${totalCount} lines` : "";
+        const many = totalCount > 1;
+        const counts = { reason, sent: `${sentCount}`, total: `${totalCount}` };
         // #904 — a single line has no residue to relocate: the pump hands the
         // ORIGINAL text back to the window it was typed in, which needs no
         // re-addressing because it still carries its own `/me ` / `/msg <peer> `.
@@ -685,12 +687,14 @@ const exports_ = identityScopedStore((onIdentityChange) => {
         if (relocated) {
           // "The rest" presumes something went out; on a single-line body
           // nothing did, so name the whole message instead.
-          const what = totalCount > 1 ? "the rest are" : "your message is";
-          const error = `${reason}${sentOf}; ${what} in the window you sent from`;
+          const error = many ? t("command.windowSent", counts) : t("command.message", { reason });
           return multi ? { error, keptBuffer: true } : { error };
         }
         if (!multi) return { error: reason };
-        return { error: `${reason}${sentOf}; the rest are in the box`, keptBuffer: true };
+        return {
+          error: many ? t("command.sentLines", counts) : t("command.restBox", { reason }),
+          keptBuffer: true,
+        };
       }
     } finally {
       // Everything ever claimed, including the case `prepare` itself threw:
@@ -770,11 +774,11 @@ const exports_ = identityScopedStore((onIdentityChange) => {
     // but a question about the window's KIND. It is a `windowKinds` constant
     // it compares against, not a channel.
     if (submittedFrom === SERVER_WINDOW_NAME && cmd.kind === "privmsg") {
-      return { error: "Server window accepts only slash-commands. Try /raw <line>" };
+      return { error: t("command.serverWindowAccepts") };
     }
 
-    const t = token();
-    if (!t) return { error: "no session" };
+    const bearer = token();
+    if (!bearer) return { error: t("command.noSession") };
 
     // Active-channel context helper. Returns the channel name for the
     // current active window, or null if not in a channel window (which
@@ -809,7 +813,7 @@ const exports_ = identityScopedStore((onIdentityChange) => {
     // Require a channel window; emit inline error if not in one.
     const requireChannel = (verb: string): string | { error: string } => {
       const ch = getActiveChannel();
-      if (!ch) return { error: `/${verb} requires an active channel window` };
+      if (!ch) return { error: t("command.requiresActiveChannel", { command: verb }) };
       return ch;
     };
 
@@ -837,7 +841,7 @@ const exports_ = identityScopedStore((onIdentityChange) => {
     // `subject` opens the message and is the bare verb at every site it serves.
     const requireNetworkId = (slug: string, subject: string): number | { error: string } => {
       const id = networkIdBySlug(slug);
-      if (id === undefined) return { error: `/${subject}: network not found` };
+      if (id === undefined) return { error: t("command.networkNotFound", { command: subject }) };
       return id;
     };
 
@@ -867,7 +871,7 @@ const exports_ = identityScopedStore((onIdentityChange) => {
       // `!own` (not `=== null`): an empty string is a server-contract
       // violation we still must not forward as a malformed bare WHOIS.
       if (!own) {
-        return { error: `/${verb}: own nick for this network is unknown` };
+        return { error: t("command.ownNickNetwork", { command: verb }) };
       }
       return own;
     };
@@ -890,7 +894,7 @@ const exports_ = identityScopedStore((onIdentityChange) => {
       // issue 2536 — the plain query, for a command typed in an encrypted one.
       submittedFrom: commandWindow,
       text,
-      token: t,
+      token: bearer,
       getActiveChannel,
       sigils: () => chantypesForSlug(networkSlug),
       requireChannel,
@@ -1360,7 +1364,7 @@ const exports_ = identityScopedStore((onIdentityChange) => {
         default: {
           const _exhaustive: never = cmd;
           void _exhaustive;
-          return { error: "unhandled" };
+          return { error: t("command.unhandled") };
         }
       }
     } catch (e) {
@@ -1424,11 +1428,11 @@ const exports_ = identityScopedStore((onIdentityChange) => {
     // it unmounts whenever the operator visits home / mentions / $list or the
     // desktop↔mobile layouts swap — after which Enter (keydown still fires on
     // a readOnly textarea) started a fresh drain.
-    if (isDraining(key)) return { error: "still sending the previous paste" };
+    if (isDraining(key)) return { error: t("command.stillSendingPrevious") };
 
     if (isSending(key)) {
       if (isQueueFull(key)) {
-        return { error: "one message is already waiting — hold on until it goes out" };
+        return { error: t("command.oneMessageAlready") };
       }
       // A blank Enter is the same no-op it is anywhere else; it must not
       // burn the slot and lock the composer for nothing.

@@ -2,6 +2,7 @@
 // language. One file for each area. A `//` comment on the line above a text
 // goes to the translators. After a change here: `bun run update:locales`.
 import chat from "./chat";
+import commands from "./commands";
 import format from "./format";
 import irc from "./irc";
 import language from "./language";
@@ -11,6 +12,7 @@ import shell from "./shell";
 
 export default {
   ...chat,
+  ...commands,
   ...format,
   ...irc,
   ...language,
