@@ -120,7 +120,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { assertNever } from "../src/lib/api";
+import { assertNever } from "../src/lib/assertNever";
 // The PRODUCTION parser, not a copy. #1835 — `nowPlayingFeeds.ts` is pure
 // precisely so this script can import it: pulling `nowPlaying.ts` instead would
 // eagerly open the store's reactive root in a process with no DOM.

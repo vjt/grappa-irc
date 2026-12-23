@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../lib/api";
+import { assertNever } from "../lib/assertNever";
 import { WireShapeError } from "../lib/wireNarrow";
 
 // `api.ts` boundary: REST shape + 401 dead-token detect. The 401
@@ -269,7 +270,7 @@ describe("WireChannelEvent canonical union (H3)", () => {
           expect(event.kind).toBe(expectedKind);
           break;
         default:
-          api.assertNever(event);
+          assertNever(event);
       }
     }
   });

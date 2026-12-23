@@ -1,4 +1,4 @@
-import { assertNever } from "./api";
+import { assertNever } from "./assertNever";
 import type { NowPlayingSource } from "./radioStations";
 
 // #1835 — ONE READER PER VENDOR, and nothing reactive.

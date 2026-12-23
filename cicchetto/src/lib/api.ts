@@ -1606,20 +1606,6 @@ export type WireAdminEvent = AdminEventsWireEvent;
 
 export type AdminSnapshotPayload = { events: WireAdminEvent[] };
 
-// Exhaustiveness assertion for discriminated-union switches. If the
-// switch handles every arm, the parameter type narrows to `never` at
-// the default branch and `tsc` accepts the call. If a new arm is
-// added without a handler, the parameter type widens away from
-// `never` and `tsc` rejects — the build fails before the unhandled
-// kind silently drops at runtime.
-//
-// Used by `userTopic.ts` for `WireUserEvent` and by `subscribe.ts`
-// (cic M2) for `WireEvent`. Same pattern as `ScrollbackPane`'s
-// exhaustive `MessageKind` switch (CP10 C3).
-export function assertNever(x: never): never {
-  throw new Error(`unreachable discriminated-union variant: ${JSON.stringify(x)}`);
-}
-
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;

@@ -1,12 +1,7 @@
 import type { Channel } from "phoenix";
 import { createEffect, on, untrack } from "solid-js";
-import {
-  assertNever,
-  type ChannelEvent,
-  listMembers,
-  type MessageKind,
-  ownNickForNetwork,
-} from "./api";
+import { type ChannelEvent, listMembers, type MessageKind, ownNickForNetwork } from "./api";
+import { assertNever } from "./assertNever";
 import { socketUserName, token } from "./auth";
 import { incrementBadge, setBadge } from "./badge";
 import { playBeep } from "./beep";
