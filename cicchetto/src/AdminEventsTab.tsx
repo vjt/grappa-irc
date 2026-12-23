@@ -4,7 +4,8 @@ import AdminCard from "./admin/AdminCard";
 import { AdminEmpty } from "./admin/AdminStatus";
 import { formatLogInstant } from "./admin/formatInstant";
 import { adminEvents } from "./lib/adminEvents";
-import { assertNever, type WireAdminEvent } from "./lib/api";
+import type { WireAdminEvent } from "./lib/api";
+import { assertNever } from "./lib/assertNever";
 import type {
   AdminEventsWireLoginThrottleDoor,
   AdminEventsWireLoginThrottleScope,

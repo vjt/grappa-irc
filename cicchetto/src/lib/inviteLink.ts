@@ -1,5 +1,6 @@
 import { createEffect, createRoot, untrack } from "solid-js";
-import { ApiError, assertNever } from "./api";
+import { ApiError } from "./api";
+import { assertNever } from "./assertNever";
 import { token } from "./auth";
 import { confirmJoinChannel, switchToChannelWindow } from "./channelJoin";
 import { canonicalChannel } from "./channelKey";

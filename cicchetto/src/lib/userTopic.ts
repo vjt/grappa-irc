@@ -1,8 +1,9 @@
 import type { Channel } from "phoenix";
 import { createEffect, untrack } from "solid-js";
 import { refreshAliases } from "./aliasList";
-import { assertNever, type QueryWindowEntry, type WhoisExtraLine, type WireUserEvent } from "./api";
+import type { QueryWindowEntry, WhoisExtraLine, WireUserEvent } from "./api";
 import { loadArchive } from "./archive";
+import { assertNever } from "./assertNever";
 import { clearLocalAuth, socketUserName, token } from "./auth";
 import { applyAutoAwayDebounceFromWire, applyAwayNickSuffixFromWire } from "./autoAway";
 import { setAwayState } from "./awayStatus";

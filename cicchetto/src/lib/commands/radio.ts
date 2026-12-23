@@ -1,4 +1,4 @@
-import { assertNever } from "../api";
+import { assertNever } from "../assertNever";
 import { t } from "../i18n";
 import { NOW_PLAYING_STALE_MS, nowPlaying, nowPlayingLine } from "../nowPlaying";
 import type { CommandHandler } from "./context";

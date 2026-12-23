@@ -47,9 +47,10 @@ export const EXCLUSIONS: Exclusions & Readonly<Record<string, { readonly why: st
   },
   "src/Shell.tsx": { count: 2, why: "the CSS selectors of the two drawers" },
   "src/lib/api.ts": {
-    count: 2,
-    why: "the Error of a branch that cannot be reached, and the message of a refused push: friendlyChannelError shows it only for a code that this client does not know",
+    count: 1,
+    why: "the message of a refused push: friendlyChannelError shows it only for a code that this client does not know",
   },
+  "src/lib/assertNever.ts": { count: 1, why: "the Error of a branch that cannot be reached" },
   "src/lib/bundleHash.ts": { count: 1, why: "the name of a step in a console.warn" },
   "src/lib/commands/topic.ts": { count: 1, why: "a command with its argument, as it is typed" },
   "src/lib/creditsBlock.ts": { count: 16, why: "the cow and the thanks: the prose of the credits stays English" },

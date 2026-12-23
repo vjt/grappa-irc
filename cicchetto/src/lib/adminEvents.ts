@@ -1,7 +1,8 @@
 import type { Channel } from "phoenix";
 import { createSignal } from "solid-js";
 import { installAdminOverview, resetAdminOverview } from "./adminOverview";
-import { assertNever, type WireAdminEvent } from "./api";
+import type { WireAdminEvent } from "./api";
+import { assertNever } from "./assertNever";
 import { installSessionLog, resetSessionLog } from "./sessionLog";
 import { joinAdminEvents } from "./socket";
 import { narrowAdminEvent, narrowAdminSnapshot } from "./wireNarrow";
