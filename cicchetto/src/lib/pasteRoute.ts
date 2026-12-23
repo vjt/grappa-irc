@@ -216,8 +216,8 @@ function routeGuardedText(
   // compose by hand. `classifyPaste` owns the three-way decision; this switch
   // owns what each one looks like. Both dialogs reuse the store-driven
   // confirm (lib/confirmDialog) — Cancel is the safe default in both.
-  // Always the real count in both guarded arms, and ≥ 2 by construction, so
-  // the plural is unconditional and needs no branch.
+  // Always the real count in both guarded arms, and ≥ 2 by construction: the
+  // singular of the catalogue never shows.
   const messages = pastedMessageCount(text);
   // issue 2512 — what an encrypted query says goes as ONE message, so a block
   // pasted to be said there is no burst to guard; and the guard's way out, the
