@@ -1,11 +1,11 @@
 ---
 name: orchestrate
-description: Babysit a sibling Claude Code session in another tmux pane through a long-running plan. On every idle, ask the session if /clear is useful; if yes, sibling Writes its self-contained next-prompt body to /tmp/orchestrate-next.txt, orchestrator runs /clear and tells sibling to Read+execute that file (no paste-buffer). Halt on design questions or unexpected deviations. On every /orchestrate invocation it FIRST reads the handoff doc /srv/grappa/.orchestrate/orchestrator-resume.md (the persistent brain) then reconciles against the per-pane daemon state — so /orchestrate alone resumes with zero extra instruction; user can /clear freely to save tokens.
+description: Babysit a sibling Claude Code session in another tmux pane through a long-running plan. On every idle, ask the session if /clear is useful; if yes, sibling Writes its self-contained next-prompt body to ~/.local/state/orchestrate/next.txt, orchestrator runs /clear and tells sibling to Read+execute that file (no paste-buffer). Halt on design questions or unexpected deviations. On every /orchestrate invocation it FIRST reads the handoff doc /srv/grappa/.orchestrate/orchestrator-resume.md (the persistent brain) then reconciles against the per-pane daemon state — so /orchestrate alone resumes with zero extra instruction; user can /clear freely to save tokens.
 ---
 
 # Orchestrate
 
-Drive a sibling Claude Code session in another tmux pane through a long-running plan with hands-off context refresh. The user `/clear`s the orchestrator freely to save tokens; the per-pane state file on `/tmp` survives `/clear` so orchestration resumes automatically.
+Drive a sibling Claude Code session in another tmux pane through a long-running plan with hands-off context refresh. The user `/clear`s the orchestrator freely to save tokens; the per-pane state file in `~/.local/state/orchestrate` survives `/clear` so orchestration resumes automatically.
 
 ## Why /clear, not /compact
 
@@ -35,11 +35,11 @@ v3 separates concerns:
 
 - **`lib/monitor-stream.sh <PANE> [<PANE>...]`** — the event feed. `tail -n0 -F` on each pane's daemon log, filtered to the actionable events, each line prefixed with the pane's tmux title. Never exits. **Arm it ONCE via the `Monitor` tool with `persistent: true`**; every subsequent event arrives as its own notification with no action from you. Handles N panes in ONE monitor — one stream, not one per worker. It only tails what the daemon writes, so a dead daemon is still silent: check `daemon.sh status` on resume.
 
-- **`lib/daemon.sh start|stop|status|log <PANE>`** — long-running detached ticker (forked via `nohup … &` + `disown`; macOS has no `setsid`). Calls `wakeup-tick.sh` every **5s** (was 20s, was 60s) and appends events to `/tmp/orchestrate-events-<pane>.log`. Single-instance per pane via pid file at `/tmp/orchestrate-daemon-<pane>.pid`. Survives orchestrator `/clear`, `/exit`, harness restarts. **The orchestrator can't break the chain by forgetting to re-arm anything.**
+- **`lib/daemon.sh start|stop|status|log <PANE>`** — long-running detached ticker (forked via `nohup … &` + `disown`; macOS has no `setsid`). Calls `wakeup-tick.sh` every **5s** (was 20s, was 60s) and appends events to `~/.local/state/orchestrate/events-<pane>.log`. Single-instance per pane via pid file at `~/.local/state/orchestrate/daemon-<pane>.pid`. Survives orchestrator `/clear`, `/exit`, harness restarts. **The orchestrator can't break the chain by forgetting to re-arm anything.**
 
-- **`lib/wakeup-tick.sh <PANE>`** — the one-shot pane sample. Reads pane via `tmux capture-pane`, classifies state, emits zero-or-more event lines. State persisted at `/tmp/orchestrate-state-<pane>.json` for transition diffs across ticks.
+- **`lib/wakeup-tick.sh <PANE>`** — the one-shot pane sample. Reads pane via `tmux capture-pane`, classifies state, emits zero-or-more event lines. State persisted at `~/.local/state/orchestrate/state-<pane>.json` for transition diffs across ticks.
 
-- **`lib/wait-for-event.sh <PANE>`** — ⚠️ **LEGACY (v2), superseded by the Monitor above. Do not use it as the primary listener.** Cursor-tracking one-shot log tailer: reads the byte offset from `/tmp/orchestrate-cursor-<pane>`, waits until the log grows past it, dumps the new events, advances the cursor, exits. Still useful for a **deliberate one-off drain** ("show me what I missed") — but as a steady-state listener it is exactly the re-arm treadmill that blinded the orchestrator on 2026-08-02. 🔴 **Never arm it in the same assistant message as another background command: the harness reaps both and you are left with no listener and no error.**
+- **`lib/wait-for-event.sh <PANE>`** — ⚠️ **LEGACY (v2), superseded by the Monitor above. Do not use it as the primary listener.** Cursor-tracking one-shot log tailer: reads the byte offset from `~/.local/state/orchestrate/cursor-<pane>`, waits until the log grows past it, dumps the new events, advances the cursor, exits. Still useful for a **deliberate one-off drain** ("show me what I missed") — but as a steady-state listener it is exactly the re-arm treadmill that blinded the orchestrator on 2026-08-02. 🔴 **Never arm it in the same assistant message as another background command: the harness reaps both and you are left with no listener and no error.**
 
 - **`lib/state.sh <PANE>`** — query current state without consuming events. Use when orchestrator wakes via user message and needs ground truth.
 
@@ -67,7 +67,7 @@ v3 separates concerns:
 
 ### State file fields
 
-`/tmp/orchestrate-state-<pane>.json` (key=value, not real JSON):
+`~/.local/state/orchestrate/state-<pane>.json` (key=value, not real JSON):
 
 - `state` — `idle | busy | prompt | picker`
 - `ctx` — `NN` or `TBD`
@@ -80,13 +80,13 @@ v3 separates concerns:
 
 ## ⚠️ One handoff file PER WORKER — never the shared path
 
-This skill was written for ONE sibling, so it says `/tmp/orchestrate-next.txt` throughout. **With two or more
+This skill was written for ONE sibling, so it says `~/.local/state/orchestrate/next.txt` throughout. **With two or more
 workers on the same host that single path is a silent clobber**: w2 stages its body, w1 stages its own minutes
 later, and whichever clears second reads the other's prompt — resuming the wrong branch with total confidence.
 Caught 2026-07-29 with both grappa workers live on voyager (w2's 00:47 file still sitting there while w1 was
 being asked to stage its own).
 
-**Use `/tmp/orchestrate-next-<worker>.txt`** (`-w1`, `-w2`, …) whenever more than one worker exists, and say the
+**Use `~/.local/state/orchestrate/next-<worker>.txt`** (`-w1`, `-w2`, …) whenever more than one worker exists, and say the
 exact path in BOTH the clear-ask and the post-clear directive. Read every path in this document as that
 per-worker form. **Check the file's mtime before dispatching it** — a stale file from an earlier run looks
 identical to a fresh one, and re-dispatching yesterday's prompt is worse than not clearing at all.
@@ -117,8 +117,8 @@ On EVERY `/orchestrate` invocation the FIRST action — before `tmux`, before re
 Read /srv/grappa/.orchestrate/orchestrator-resume.md
 ```
 
-(DURABLE path — survives host reboot, unlike `/tmp`. The per-pane daemon state files
-stay in `/tmp` — they're regenerable per-run; only the handoff brain must be durable.)
+(The per-pane daemon files live in `~/.local/state/orchestrate`, written once in
+`lib/control-files.sh`: private to vjt, regenerable per run. No control file goes to `/tmp`, on any host.)
 
 🔴 **AND MARK YOUR OWN PANE — the auto-clearer finds you by this and by nothing else:**
 ```
@@ -449,7 +449,7 @@ is DELETE-then-write, never append-only:
   does NOT diagnose it: the pattern matches the probing command itself.
   🔴 **ON THE PI IT IS RUN BY SYSTEMD SINCE 2026-11-07 (vjt's order): user unit
   `grappa-orch-autoclear.service`, `Type=forking`, `ExecStart=… start grappa-orch`, `ExecStop=…
-  stop grappa-orch`, `PIDFile=/tmp/orchestrate-autoclear-grappa-orch.pid`, `Restart=on-failure`,
+  stop grappa-orch`, `PIDFile=%h/.local/state/orchestrate/autoclear-grappa-orch.pid`, `Restart=on-failure`,
   `RestartSec=60`.** **Never `start`/`stop` it by hand there**: `start` answers *already running*,
   and a manual stop+start takes the loop out of systemd's control. Restart or rebind =
   **`systemctl --user restart grappa-orch-autoclear`**. On resume check BOTH
@@ -539,7 +539,7 @@ If `STALE` or `FRESH`, fall through to Step 2.
 
 2. Read the active plan: invoke `/start` to get the workflow context, then read the relevant GitHub issue(s) for the task (`gh issue view <n>`) — plus the feature's ephemeral plan file under `docs/plans/` if one exists this session — so you know the sub-task order. Read `docs/checkpoints/*.md` with `status: active` for current state. **`gh issue view <n>` plain is BROKEN by the classic-projects deprecation — always pass `--json`: `gh issue view <n> --json number,state,title,body,labels -q ...`. Same for closing: `gh issue close <n> -c "<note>"`.**
 
-3. If `STALE`, wipe stale files: `rm -f /tmp/orchestrate-state-<id>.json /tmp/orchestrate-cursor-<id> /tmp/orchestrate-events-<id>.log /tmp/orchestrate-daemon-<id>.pid`. (The leading `%` from the pane id is stripped in the filenames.)
+3. If `STALE`, wipe stale files: `rm -f ~/.local/state/orchestrate/state-<id>.json ~/.local/state/orchestrate/cursor-<id> ~/.local/state/orchestrate/events-<id>.log ~/.local/state/orchestrate/daemon-<id>.pid`. (The leading `%` from the pane id is stripped in the filenames.)
 
 4. Start the daemon — it ticks every 5s and emits a `BOOT` event on first tick:
    ```bash
@@ -656,7 +656,7 @@ A `wait-for-event.sh` exit may emit MULTIPLE event lines (events queued during a
 | `CTX-BUMP NN%` at ≥30% | Proactively suggest clear-cycle (don't wait for IDLE). At ≥30% the next chunk of work likely won't fit before auto-compact. |
 | `CTX-CRITICAL NN%` at ≥80% | **Aggressive clear posture** — ask sibling to flush + clear at next safe checkpoint, even mid-bucket if needed. Auto-compact lurks. |
 | `STALL state=busy duration=Ns` | Long-running busy state. Capture pane to confirm legit progress (long doc-write, large compile, multi-step subagent). If pane shows real progress → re-arm, false alarm. If genuinely stuck → halt + ping. |
-| `STALL state=idle duration=Ns` | **Orchestrator is the bottleneck**, not sibling. Sibling has been waiting on you. Capture pane: (a) if sibling self-issued `CLEAR` and staged `/tmp/orchestrate-next.txt` → auto-dispatch immediately (do NOT ping vjt — autopilot mandate), (b) if sibling left a free-form question or design choice → ping vjt with the question, (c) if sibling looks done with nothing pending → ping vjt to ask "next?". Don't just re-arm and wait — STALL idle MEANS act now. |
+| `STALL state=idle duration=Ns` | **Orchestrator is the bottleneck**, not sibling. Sibling has been waiting on you. Capture pane: (a) if sibling self-issued `CLEAR` and staged `~/.local/state/orchestrate/next.txt` → auto-dispatch immediately (do NOT ping vjt — autopilot mandate), (b) if sibling left a free-form question or design choice → ping vjt with the question, (c) if sibling looks done with nothing pending → ping vjt to ask "next?". Don't just re-arm and wait — STALL idle MEANS act now. |
 | `HEARTBEAT state=<...>` | Long quiet period (≥600s no event). Capture pane to confirm legit progress vs invisible deadlock; re-arm |
 | `PANE-MISSING` | Halt + ping user. Daemon has exited — manual restart needed. |
 
@@ -668,7 +668,7 @@ On IDLE event:
    | Pane state | Action |
    |------------|--------|
    | Step landed cleanly + offers next step from plan order | Ask clear |
-   | Sibling already self-issued `CLEAR` + staged `/tmp/orchestrate-next.txt` | Skip the ask, go straight to clear-and-dispatch |
+   | Sibling already self-issued `CLEAR` + staged `~/.local/state/orchestrate/next.txt` | Skip the ask, go straight to clear-and-dispatch |
    | Session asks design question (X vs Y, which approach?) | **Halt + ping user** (note: should have been caught by `PICKER` event; if a free-form ask shows up post-IDLE the picker detector missed it — investigate) |
    | Plan deviation (sub-task skipped or reordered without OK) | **Halt + ping user** |
    | Codebase review gate fires (per CLAUDE.md threshold) | **Halt + ping user** |
@@ -679,14 +679,14 @@ On IDLE event:
 
 3. **Ask clear** path: send to pane:
    ```
-   orchestrator: same drill before <next step>. /clear or no? if yes WRITE the full prompt body (fully self-contained for /clear, no auto-summary safety net — explicit file paths + commit SHAs + first action) to /tmp/orchestrate-next.txt and reply with literally "CLEAR". if no reply with literally "NO CLEAR". do NOT print the body inline in chat.
+   orchestrator: same drill before <next step>. /clear or no? if yes WRITE the full prompt body (fully self-contained for /clear, no auto-summary safety net — explicit file paths + commit SHAs + first action) to ~/.local/state/orchestrate/next.txt and reply with literally "CLEAR". if no reply with literally "NO CLEAR". do NOT print the body inline in chat.
    ```
 
    **Why file handoff, not pane scrape:** the prompt body is large + can be many KB. Going through tmux scrollback (sibling prints body → orchestrator captures → reconstructs from line-wrap → loads into paste-buffer → pastes back) is fragile (line-wrap concat ambiguity, ANSI artifacts, `<system-reminder>` bleed) and bloats both sessions' context. File handoff: sibling Writes once, orchestrator instructs sibling to Read it post-clear. Zero paste-buffer, zero scraping.
 
 4. On reply:
    - Reply contains literal `NO CLEAR` → send `go on with <next step> per plan.`
-   - Reply contains literal `CLEAR` → run `/clear`, then send a short directive: `read /tmp/orchestrate-next.txt and execute it.` Sibling Reads + acts. No paste-buffer.
+   - Reply contains literal `CLEAR` → run `/clear`, then send a short directive: `read ~/.local/state/orchestrate/next.txt and execute it.` Sibling Reads + acts. No paste-buffer.
 
    The 5s tick (was 20s, was 60s in v1) catches fast NO-CLEAR / CLEAR replies near-instantly — you'll get the IDLE event within ~10s of the sibling answering.
 
@@ -718,7 +718,7 @@ messages` never appearing) means it did not — re-send step 3.
 
 `/clear` is a slash command — the `/` MUST be TYPED, not pasted. `/clear` takes no argument: it wipes the conversation, then the next sent message is the new turn-1 user prompt.
 
-After sibling has Written the body to `/tmp/orchestrate-next.txt` (and replied `CLEAR`), the orchestrator's job is just three short sends — no paste-buffer, no scraping:
+After sibling has Written the body to `~/.local/state/orchestrate/next.txt` (and replied `CLEAR`), the orchestrator's job is just three short sends — no paste-buffer, no scraping:
 
 ```bash
 # 1. Clear any leftover input
@@ -735,7 +735,7 @@ sleep 3
 tmux capture-pane -t <PANE_ID> -p -S -25 | grep -E "🧠 TBD|🧠 [0-9]+%" | tail -2
 
 # 4. One short directive — sibling reads the file and executes. Text, THEN Enter.
-tmux send-keys -t <PANE_ID> -l 'read /tmp/orchestrate-next.txt and execute it.'
+tmux send-keys -t <PANE_ID> -l 'read ~/.local/state/orchestrate/next.txt and execute it.'
 sleep 1
 tmux send-keys -t <PANE_ID> Enter
 sleep 1
@@ -765,7 +765,7 @@ After user direction:
 
 ## Resume after /clear (orchestrator side)
 
-The daemon at `/tmp/orchestrate-daemon-<pane>.pid` runs independently of the orchestrator's Claude session. State + cursor + event log persist in `/tmp`. The user clears the orchestrator session freely to save tokens. On `/orchestrate` invocation post-`/clear`:
+The daemon at `~/.local/state/orchestrate/daemon-<pane>.pid` runs independently of the orchestrator's Claude session. State + cursor + event log persist beside it. The user clears the orchestrator session freely to save tokens. On `/orchestrate` invocation post-`/clear`:
 
 1. Run `lib/resume-check.sh <PANE_ID>`. Branch on output:
    - `RESUMING daemon=running` → daemon kept ticking. Skip to step 4.
@@ -781,7 +781,7 @@ The daemon at `/tmp/orchestrate-daemon-<pane>.pid` runs independently of the orc
 
    🔴 **`TaskList` does NOT enumerate Monitors** — it returns "No tasks found" even with two of them live. So the **only** handle on an orphan is its task id, which means: **record every monitor's task id in the handoff at arming time, and `TaskStop` the recorded ones before arming new.** An id you failed to write down is an orphan you cannot kill.
 
-   Whether it survived or not, re-arm: `tail -n0` starts from *now*, so anything the daemons wrote while you were away is not replayed — **step 4's captures are what recover that window**, which is why they are not optional. For a precise diff, `lib/wait-for-event.sh <PANE>` as a deliberate one-off drain still works (cursor-tracked), or read the tail of `/tmp/orchestrate-events-<id>.log`.
+   Whether it survived or not, re-arm: `tail -n0` starts from *now*, so anything the daemons wrote while you were away is not replayed — **step 4's captures are what recover that window**, which is why they are not optional. For a precise diff, `lib/wait-for-event.sh <PANE>` as a deliberate one-off drain still works (cursor-tracked), or read the tail of `~/.local/state/orchestrate/events-<id>.log`.
 
 The daemon-survives-clear design means the *record* is never lost. The **listener** is what you must re-establish — and note the two failure modes are mirrors: **a dead listener is silence, a duplicated one is echo, and neither announces itself.** Re-arming (and killing the old id) is step 5 of every resume, not an optional flourish.
 
@@ -795,8 +795,8 @@ The daemon-survives-clear design means the *record* is never lost. The **listene
 - **`/clear` confirmed by `🧠 TBD` in status line** (fresh conversation, no tokens). After the sibling Reads the prompt file and starts working, ctx jumps to a small % (e.g. 5–10%), confirming turn 1 landed in a clean session. If you still see the pre-clear ctx %, `/clear` didn't fire — re-run the sequence.
 - **Background agents leave the spinner gone but work continues.** If pane shows `N local agents` or task list with `◻`/`◼` items, it's a false idle even if no spinner is up. Don't propose clear, wait. With the v2 busy detector this is mostly handled (no spurious BUSY) but the IDLE event after the agents finish IS the right signal — just don't act if you see active agent rows.
 - **Halt at human-required steps** even on autopilot. iPhone/device tests, explicit user-tagged tasks (`◼ HALT for ...`), real-credential operations the user hasn't pre-authorized.
-- **Self-contained prompt files only.** With `/compact` an auto-summary covers gaps. With `/clear`, the prompt body in `/tmp/orchestrate-next.txt` is the ENTIRE context the sibling has after wipe. Sibling MUST bake in: every sub-task SHA so far, file paths, exact first action, all carried-forward state from any "deferred to next sub-task" notes. Tell sibling that explicitly when asking for the file.
-- **Daemon survives orchestrator restarts but NOT host reboots.** State + log + pid file in `/tmp` — fine across `/clear` + `/exit` + harness restart. If the box reboots, `/tmp` may be wiped (depends on OS); resume-check returns FRESH and you start over. Not a bug, just a constraint.
+- **Self-contained prompt files only.** With `/compact` an auto-summary covers gaps. With `/clear`, the prompt body in `~/.local/state/orchestrate/next.txt` is the ENTIRE context the sibling has after wipe. Sibling MUST bake in: every sub-task SHA so far, file paths, exact first action, all carried-forward state from any "deferred to next sub-task" notes. Tell sibling that explicitly when asking for the file.
+- **Daemon survives orchestrator restarts but NOT host reboots.** State + log + pid file in `~/.local/state/orchestrate` — fine across `/clear` + `/exit` + harness restart. After a reboot the files are still there and the daemon is not: resume-check returns STALE, and you wipe them and start over.
 - **Sibling can stash YOUR working-tree changes during its own deploy.** Visitor-parity V9 cluster: orchestrator was rewriting `lib/orchestrate/*` while sibling was prepping V9 deploy from a clean tree; sibling correctly stashed orchestrator's changes as `orchestrator-infra-pre-v9-deploy`. Untracked new files were lost (default `git stash` skips untracked — use `-u` if you care). Fix: stage + commit infra changes onto a separate branch BEFORE letting sibling deploy, OR pause infra work during sibling's deploy windows.
   🔴🔴 **E NON È SOLO IL SIBLING: UN `git reset --hard` DI *VJT* NEL CHECKOUT CONDIVISO FA LO STESSO,
   E NON LASCIA NIENTE DA RECUPERARE (06-09, misurato sul reflog).** Ha committato un bump `VERSION`
@@ -832,7 +832,7 @@ The daemon-survives-clear design means the *record* is never lost. The **listene
   conferma in un comando: verificalo e vai avanti, senza farne un caso.*
 - **Stale task IDs surface back as notifications.** The harness sometimes re-fires completion events for old `task-id`s. Don't treat them as new events — verify the cursor advanced before processing. v2 cursor-tracking makes this safe (re-reading the same byte range yields nothing).
 - **Recurring same-triplet flake = real regression**, not flake (per `feedback_recurring_e2e_not_flake`). The visitor-parity cluster failed CI on the SAME 2 specs (network-circuit-ets-leak + push-server-fires-30s) for 6+ buckets in a row. Each bucket "documented as pre-existing flake and proceeded" — this is exactly the retry-mask pattern the rule warns against. Halt + investigate after the SECOND consecutive recurrence, not the sixth.
-- **`STALL state=idle` means YOU forgot to dispatch.** Don't ping vjt with "sibling stalled" — sibling is waiting on you. If the pane shows sibling's `CLEAR` + a staged `/tmp/orchestrate-next.txt`, auto-dispatch immediately under the autopilot mandate. Origin: visitor-parity cluster CLOSE → Images dispatch — orchestrator pinged vjt twice asking "Images dispatch a/b/c?" while sibling sat idle for 600+ seconds. The autopilot rule from cluster open already covered "dispatch staged next-cluster prompts without asking" — STALL idle is the signal that you missed the cue.
+- **`STALL state=idle` means YOU forgot to dispatch.** Don't ping vjt with "sibling stalled" — sibling is waiting on you. If the pane shows sibling's `CLEAR` + a staged `~/.local/state/orchestrate/next.txt`, auto-dispatch immediately under the autopilot mandate. Origin: visitor-parity cluster CLOSE → Images dispatch — orchestrator pinged vjt twice asking "Images dispatch a/b/c?" while sibling sat idle for 600+ seconds. The autopilot rule from cluster open already covered "dispatch staged next-cluster prompts without asking" — STALL idle is the signal that you missed the cue.
 
 ## Project standing rules — grappa (moved out of the handoff 2026-07-29)
 
@@ -952,7 +952,7 @@ clearing on unverified edits leaves the next session unable to tell whether they
   ⚠️ **It also truncates MID-STRING, not just whole-message** (2026-08-04): a chunk vanished from the middle
   of an order, eating both the WHAT and a key constraint while the head and tail arrived intact — so the
   order read as complete and plausible. **Re-read your own order in the `❯` block after sending.** For
-  anything with more than ~2 constraints, **write it to the worker's host `/tmp` and send a six-word
+  anything with more than ~2 constraints, **write it to `~/.local/state/orchestrate/` on the worker's host and send a six-word
   "leggi <path> ed eseguilo"** — immune by construction, and it survives the worker's `/clear`.
 - 🔴🔴 **IL CAMPIONE DI COSTO SI PRENDE CON `tail -1` E UN PATTERN STRETTO, MAI `head -1` SUL PANE
   INTERO (orch, 2026-09-18, misurato).** Uso da mesi
@@ -1093,7 +1093,7 @@ that has paid off most.
 
 ## 🔁 RECURRING WORKER-BRIEF CORRECTIONS (say these in EVERY dispatch)
 Workers regress to these every time, and a worker's OWN staged resume file is written from its memory, not from
-these rules — **read a worker's `/tmp/orchestrate-next-<w>.txt` for wrong rules before you dispatch it** (w2's
+these rules — **read a worker's `~/.local/state/orchestrate/next-<w>.txt` for wrong rules before you dispatch it** (w2's
 said "ask vjt for the STACK lane", which is flatly wrong: lanes are MINE).
 - **STACK (docker/e2e/`integration.sh`) and COMPILE (`mix`/`check.sh`, shared `_build`) are EXCLUSIVE and I
   allocate them. Ask ME, never vjt, never self-serve.** Cic-only gates (`bun.sh run check|test`) need NEITHER.

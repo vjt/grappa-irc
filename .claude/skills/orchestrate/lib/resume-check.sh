@@ -17,9 +17,12 @@
 
 set -u
 pane="${1:?usage: resume-check.sh <SIBLING_PANE_ID>}"
+script_dir="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=control-files.sh
+. "$script_dir/control-files.sh"
 slug="${pane#%}"
-state_file="/tmp/orchestrate-state-${slug}.json"
-pid_file="/tmp/orchestrate-daemon-${slug}.pid"
+state_file="$CONTROL_DIR/state-${slug}.json"
+pid_file="$CONTROL_DIR/daemon-${slug}.pid"
 
 if [ ! -f "$state_file" ]; then
   echo "FRESH"
@@ -28,7 +31,7 @@ fi
 
 last_emit=""
 while IFS='=' read -r k v; do
-  [ "$k" = "last_emit" ] && last_emit="$v"
+  [ "$k" = "last_emit" ] && last_emit=$(digits "$v")
 done < "$state_file"
 
 if [ -z "$last_emit" ]; then
@@ -48,11 +51,8 @@ fi
 
 # Daemon liveness check.
 daemon_status="stopped"
-if [ -f "$pid_file" ]; then
-  pid=$(cat "$pid_file" 2>/dev/null)
-  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
-    daemon_status="running"
-  fi
+if live_pid "$pid_file" "daemon.sh _run $pane" >/dev/null; then
+  daemon_status="running"
 fi
 
 echo "RESUMING age=${age}s daemon=${daemon_status}"
