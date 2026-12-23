@@ -417,7 +417,9 @@ if (!root) throw new Error("#root not found in index.html");
 const RequireAuth: Component<{ children: JSX.Element }> = (props) => {
   const navigate = useNavigate();
   createEffect(() => {
-    if (!isAuthenticated()) navigate("/login", { replace: true });
+    // With its query: a link that waits for the login lives there too, for a
+    // login that starts the page again (`installSession`).
+    if (!isAuthenticated()) navigate(`/login${window.location.search}`, { replace: true });
   });
   return <>{props.children}</>;
 };

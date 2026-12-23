@@ -20,6 +20,7 @@ type Server = {
 };
 let server: Server;
 let loads: number;
+let loaded: string | undefined;
 
 const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body)));
 
@@ -65,8 +66,9 @@ let dispose = (): void => {};
 async function start() {
   dispose();
   vi.resetModules();
-  const load = () => {
+  const load = (url?: string) => {
     loads += 1;
+    loaded = url;
   };
   vi.doMock("../lib/documentNavigation", () => ({
     loadDocument: load,
@@ -134,6 +136,7 @@ const languageWrites = (fate: "dropped" | "refused") => {
 beforeEach(() => {
   localStorage.clear();
   loads = 0;
+  loaded = undefined;
   server = {
     language: "auto",
     persisted: true,
@@ -232,6 +235,43 @@ describe("the login", () => {
     expect(page.auth.token()).toBeNull();
     expect(localStorage.getItem("grappa-token")).toBe("bearer");
   });
+
+  it("takes the query along, where a link that waits for the login is", async () => {
+    server.language = "it";
+    const page = await start();
+    window.history.replaceState({}, "", "/login?go=azzurra%2F%23grappa");
+    try {
+      await login(page);
+      expect(loaded).toBe("/?go=azzurra%2F%23grappa");
+    } finally {
+      window.history.replaceState({}, "", "/");
+    }
+  });
+
+  it.each(["it", "auto"])(
+    "leaves nothing of the person before when a shared session replaces theirs (%s)",
+    async (theirs) => {
+      signedIn();
+      const page = await start();
+      const { setDraft } = await import("../lib/compose");
+      const { channelKey } = await import("../lib/channelKey");
+      setDraft(channelKey("azzurra", "#grappa"), "a private line");
+      expect(sessionStorage.getItem("cicchetto.composeDrafts")).toContain("a private line");
+
+      server.language = theirs;
+      void page.auth.installSession({
+        token: "other",
+        subject: { kind: "user", id: "u2", name: "bob" },
+        language: theirs,
+      });
+      await flush();
+      expect(loads).toBe(theirs === "it" ? 1 : 0);
+      expect(sessionStorage.getItem("cicchetto.composeDrafts")).toBeNull();
+      expect(localStorage.getItem("grappa-token")).toBe("other");
+      expect(localStorage.getItem("grappa-subject")).toContain("bob");
+      expect(localStorage.getItem(KEY)).toBe(theirs);
+    },
+  );
 });
 
 describe("a language changed on another device", () => {

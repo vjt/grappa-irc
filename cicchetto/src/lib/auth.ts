@@ -166,8 +166,14 @@ export async function login(
 // shell starts twice. The promise then never settles, because the callers go to
 // "/" when it does, and with no token in the signal `RequireAuth` would send them
 // back to the login while the new page loads.
+//
+// The query goes along: a link that waits for the login (an invite, a push,
+// shared files) is held by this document and by its URL, and only the URL lasts.
 export function installSession(response: api.AuthenticatedLoginResponse): Promise<void> {
   const { token: t, subject, language } = response;
+  // `/share` can replace somebody's session. They leave first: a new page never
+  // sees the token change, so it would keep what this tab stored for them.
+  if (tokenSignal() !== null) setToken(null);
   localStorage.setItem(SUBJECT_KEY, JSON.stringify(subject));
   if (language !== undefined) storeLanguage(language);
   if (!languageChanged()) {
@@ -175,7 +181,7 @@ export function installSession(response: api.AuthenticatedLoginResponse): Promis
     return Promise.resolve();
   }
   localStorage.setItem(STORAGE_KEY, t);
-  replaceDocument("/");
+  replaceDocument(`/${window.location.search}`);
   return new Promise(() => {});
 }
 
