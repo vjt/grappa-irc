@@ -1,3 +1,4 @@
+import { formatList } from "./i18n";
 import type { IsupportEntry } from "./isupport";
 
 // #216 — static channel-mode description table + the ISUPPORT→display
@@ -231,11 +232,6 @@ export function membershipLevelName(sigil: string, prefix: Record<string, string
   return MEMBERSHIP_MODE_NAMES[letter] ?? `mode +${letter}`;
 }
 
-function joinAnd(parts: string[]): string {
-  if (parts.length <= 1) return parts.join("");
-  return `${parts.slice(0, -1).join(", ")} and ${parts.at(-1) ?? ""}`;
-}
-
 /**
  * The out-of-sight description for a STATUSMSG badge (#1302): what the row's
  * visible sigils MEAN on this network. The visible row shows the sigils
@@ -251,7 +247,7 @@ function joinAnd(parts: string[]): string {
  */
 export function statusmsgDescription(run: string, prefix: Record<string, string>): string {
   const names = [...run].map((sigil) => membershipLevelName(sigil, prefix));
-  return `delivered to ${joinAnd(names)} only`;
+  return `delivered to ${formatList(names)} only`;
 }
 
 /**
