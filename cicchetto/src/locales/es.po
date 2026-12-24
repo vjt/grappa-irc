@@ -9401,7 +9401,7 @@ msgstr "motivo:"
 #: src/SettingsDrawer.tsx
 msgctxt "settings.leaveEmptyDefaultPlaceholder"
 msgid "leave empty for the default"
-msgstr "vacío = motivo predeterminado"
+msgstr "vacío = el predeterminado"
 
 #: src/SettingsDrawer.tsx
 msgctxt "settings.nickSuffix"
@@ -9410,7 +9410,7 @@ msgstr "sufijo del nick:"
 
 #: src/SettingsDrawer.tsx
 msgctxt "settings.leaveEmptyKeepPlaceholder"
-msgid "leave empty to keep your nick"
+msgid "leave empty: nick stays"
 msgstr "vacío = el nick no cambia"
 
 #: src/SettingsDrawer.tsx
@@ -9869,8 +9869,13 @@ msgstr "Editar el nombre del alias {name}"
 
 #: src/AliasSettings.tsx
 msgctxt "aliasSettings.expansionEGPlaceholder"
-msgid "expansion (e.g. whois $1 $1)"
-msgstr "expansión (p. ej. whois $1 $1)"
+msgid "e.g. whois $1 $1"
+msgstr "p. ej. whois $1 $1"
+
+#: src/AliasSettings.tsx
+msgctxt "aliasSettings.newAliasExpansionAria"
+msgid "expansion of the new alias"
+msgstr "expansión del alias nuevo"
 
 #: src/AliasSettings.tsx
 #, python-brace-format
@@ -9959,12 +9964,12 @@ msgstr "Dejar de ignorar {entry} en {network}"
 #: src/IgnoresSettings.tsx
 msgctxt "ignoresSettings.addNickNickPlaceholder"
 msgid "add a nick or nick!user@host"
-msgstr "añade un nick o nick!user@host"
+msgstr "nick o nick!user@host"
 
 #: src/IgnoresSettings.tsx
 msgctxt "ignoresSettings.textPatternOptionalPlaceholder"
-msgid "text pattern (optional)"
-msgstr "texto que buscar (opcional)"
+msgid "text (optional)"
+msgstr "texto (opcional)"
 
 #: src/IgnoresSettings.tsx
 msgctxt "ignoresSettings.add"
@@ -10126,8 +10131,13 @@ msgstr ""
 
 #: src/PerformSettings.tsx
 msgctxt "performSettings.newOperPasswordPlaceholder"
-msgid "new oper password (leave blank to keep)"
-msgstr "nueva contraseña de oper (vacío = no cambia)"
+msgid "leave blank to keep"
+msgstr "vacío = no cambia"
+
+#: src/PerformSettings.tsx
+msgctxt "performSettings.newOperPasswordAria"
+msgid "new oper password"
+msgstr "nueva contraseña de oper"
 
 #: src/PerformSettings.tsx
 msgctxt "performSettings.operPassSet"
@@ -10241,7 +10251,7 @@ msgstr "borrar el destinatario del vhost {vhost}"
 #: src/SubjectAutocomplete.tsx
 msgctxt "subjectAutocomplete.searchUserVisitorPlaceholder"
 msgid "search user or visitor…"
-msgstr "busca un usuario o un invitado…"
+msgstr "busca usuario o invitado…"
 
 #: src/SubjectAutocomplete.tsx
 #, python-brace-format
@@ -10660,7 +10670,7 @@ msgstr "Dejar de seguir a {nick} en {network}"
 #: src/WatchlistsSettings.tsx
 msgctxt "watchlistsSettings.addNickWatchPlaceholder"
 msgid "add a nick to watch"
-msgstr "añade un nick para seguir"
+msgstr "nick que seguir"
 
 #: src/WatchlistsSettings.tsx
 msgctxt "watchlistsSettings.add"
@@ -10716,7 +10726,7 @@ msgstr "Quitar la palabra {pattern}"
 #: src/WatchlistsSettings.tsx
 msgctxt "watchlistsSettings.addHighlightWordPlaceholder"
 msgid "add a highlight word"
-msgstr "añade una palabra para resaltar"
+msgstr "palabra que resaltar"
 
 #: src/lib/notificationSound.ts
 msgctxt "notificationSound.none"

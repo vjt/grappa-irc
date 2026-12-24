@@ -9409,7 +9409,7 @@ msgstr "Nick-Zusatz:"
 
 #: src/SettingsDrawer.tsx
 msgctxt "settings.leaveEmptyKeepPlaceholder"
-msgid "leave empty to keep your nick"
+msgid "leave empty: nick stays"
 msgstr "leer = Nick bleibt"
 
 #: src/SettingsDrawer.tsx
@@ -9868,8 +9868,13 @@ msgstr "Namen des Alias {name} bearbeiten"
 
 #: src/AliasSettings.tsx
 msgctxt "aliasSettings.expansionEGPlaceholder"
-msgid "expansion (e.g. whois $1 $1)"
-msgstr "Ersetzung (z. B. whois $1 $1)"
+msgid "e.g. whois $1 $1"
+msgstr "z. B. whois $1 $1"
+
+#: src/AliasSettings.tsx
+msgctxt "aliasSettings.newAliasExpansionAria"
+msgid "expansion of the new alias"
+msgstr "Ersetzung des neuen Alias"
 
 #: src/AliasSettings.tsx
 #, python-brace-format
@@ -9958,11 +9963,11 @@ msgstr "{entry} in {network} nicht mehr ignorieren"
 #: src/IgnoresSettings.tsx
 msgctxt "ignoresSettings.addNickNickPlaceholder"
 msgid "add a nick or nick!user@host"
-msgstr "Nick oder nick!user@host hinzufügen"
+msgstr "Nick oder nick!user@host"
 
 #: src/IgnoresSettings.tsx
 msgctxt "ignoresSettings.textPatternOptionalPlaceholder"
-msgid "text pattern (optional)"
+msgid "text (optional)"
 msgstr "Textmuster (optional)"
 
 #: src/IgnoresSettings.tsx
@@ -10125,8 +10130,13 @@ msgstr ""
 
 #: src/PerformSettings.tsx
 msgctxt "performSettings.newOperPasswordPlaceholder"
-msgid "new oper password (leave blank to keep)"
-msgstr "neues Oper-Passwort (leer = bleibt)"
+msgid "leave blank to keep"
+msgstr "leer = bleibt"
+
+#: src/PerformSettings.tsx
+msgctxt "performSettings.newOperPasswordAria"
+msgid "new oper password"
+msgstr "neues Oper-Passwort"
 
 #: src/PerformSettings.tsx
 msgctxt "performSettings.operPassSet"
@@ -10659,7 +10669,7 @@ msgstr "{nick} in {network} nicht mehr beobachten"
 #: src/WatchlistsSettings.tsx
 msgctxt "watchlistsSettings.addNickWatchPlaceholder"
 msgid "add a nick to watch"
-msgstr "Nick zum Beobachten hinzufügen"
+msgstr "Nick zum Beobachten"
 
 #: src/WatchlistsSettings.tsx
 msgctxt "watchlistsSettings.add"
@@ -10715,7 +10725,7 @@ msgstr "Wort {pattern} entfernen"
 #: src/WatchlistsSettings.tsx
 msgctxt "watchlistsSettings.addHighlightWordPlaceholder"
 msgid "add a highlight word"
-msgstr "Wort zum Hervorheben hinzufügen"
+msgstr "Wort zum Hervorheben"
 
 #: src/lib/notificationSound.ts
 msgctxt "notificationSound.none"

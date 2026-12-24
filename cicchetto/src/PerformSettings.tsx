@@ -99,6 +99,7 @@ const PerformNetworkBlock: Component<{ net: Network }> = (props) => {
             autocorrect="off"
             spellcheck={false}
             placeholder={t("performSettings.newOperPasswordPlaceholder")}
+            aria-label={t("performSettings.newOperPasswordAria")}
             value={operDraft()}
             data-testid={`perform-oper-${props.net.slug}`}
             onInput={(e) => {
