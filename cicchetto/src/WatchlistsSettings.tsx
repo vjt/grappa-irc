@@ -8,6 +8,7 @@ import {
   highlightPatterns,
   refreshHighlights,
 } from "./lib/highlightList";
+import { t } from "./lib/i18n";
 import { networks } from "./lib/networks";
 import { presenceFor, watchByNetwork } from "./lib/notifyWatch";
 import NickText from "./NickText";
@@ -42,13 +43,13 @@ const PresenceNetworkBlock: Component<{ net: Network }> = (props) => {
 
   const onAdd = async (e: Event) => {
     e.preventDefault();
-    const t = token();
+    const bearer = token();
     const nick = draft().trim();
-    if (!t || nick === "" || busy()) return;
+    if (!bearer || nick === "" || busy()) return;
     setError(null);
     setBusy(true);
     try {
-      await postNotifyAdd(t, props.net.slug, [nick]);
+      await postNotifyAdd(bearer, props.net.slug, [nick]);
       setDraft("");
     } catch (err) {
       setError(friendlyError(err));
@@ -58,11 +59,11 @@ const PresenceNetworkBlock: Component<{ net: Network }> = (props) => {
   };
 
   const onRemove = async (nick: string) => {
-    const t = token();
-    if (!t) return;
+    const bearer = token();
+    if (!bearer) return;
     setError(null);
     try {
-      await deleteNotifyNick(t, props.net.slug, nick);
+      await deleteNotifyNick(bearer, props.net.slug, nick);
     } catch (err) {
       setError(friendlyError(err));
     }
@@ -84,7 +85,10 @@ const PresenceNetworkBlock: Component<{ net: Network }> = (props) => {
                 <button
                   type="button"
                   class="watchlists-remove"
-                  aria-label={`Stop watching ${entry.nick} on ${props.net.slug}`}
+                  aria-label={t("watchlistsSettings.stopWatchingAria", {
+                    nick: entry.nick,
+                    network: props.net.slug,
+                  })}
                   onClick={() => void onRemove(entry.nick)}
                 >
                   ×
@@ -100,13 +104,13 @@ const PresenceNetworkBlock: Component<{ net: Network }> = (props) => {
           autocapitalize="none"
           autocorrect="off"
           spellcheck={false}
-          placeholder="add a nick to watch"
+          placeholder={t("watchlistsSettings.addNickWatchPlaceholder")}
           value={draft()}
           data-testid={`watchlists-notify-add-${props.net.slug}`}
           onInput={(e) => setDraft(e.currentTarget.value)}
         />
         <button type="submit" class="watchlists-add-btn" disabled={busy()}>
-          add
+          {t("watchlistsSettings.add")}
         </button>
       </form>
       <Show when={error()}>{(msg) => <p class="watchlists-error">{msg()}</p>}</Show>
@@ -157,23 +161,21 @@ const WatchlistsSettings: Component<{ onBack: () => void }> = (props) => {
           type="button"
           class="settings-back"
           data-testid="watchlists-back"
-          aria-label="back to settings"
+          aria-label={t("watchlistsSettings.backSettingsAria")}
           onClick={props.onBack}
         >
-          ‹ back
+          {t("watchlistsSettings.back")}
         </button>
-        <h3>watch lists</h3>
+        <h3>{t("watchlistsSettings.watchLists")}</h3>
       </header>
 
       {/* Presence / notify — per network. */}
       <div class="settings-section" data-testid="watchlists-section-notify">
-        <h4 class="settings-section-heading">presence (notify)</h4>
-        <p class="settings-section-blurb">
-          watch nicks for online/offline — a dot lights up when they join.
-        </p>
+        <h4 class="settings-section-heading">{t("watchlistsSettings.presenceNotify")}</h4>
+        <p class="settings-section-blurb">{t("watchlistsSettings.watchNicksOnline")}</p>
         <Show
           when={(networks() ?? []).length > 0}
-          fallback={<p class="watchlists-empty">no networks yet.</p>}
+          fallback={<p class="watchlists-empty">{t("watchlistsSettings.noNetworksYet")}</p>}
         >
           <For each={networks() ?? []}>{(net) => <PresenceNetworkBlock net={net} />}</For>
         </Show>
@@ -181,10 +183,8 @@ const WatchlistsSettings: Component<{ onBack: () => void }> = (props) => {
 
       {/* Keyword / highlight — one user-wide list. */}
       <div class="settings-section" data-testid="watchlists-section-highlight">
-        <h4 class="settings-section-heading">highlight keywords</h4>
-        <p class="settings-section-blurb">
-          get notified when a message contains one of these words.
-        </p>
+        <h4 class="settings-section-heading">{t("watchlistsSettings.highlightKeywords")}</h4>
+        <p class="settings-section-blurb">{t("watchlistsSettings.getNotifiedWhen")}</p>
         <ul class="watchlists-list" data-testid="watchlists-highlight-list">
           <For each={highlightPatterns()}>
             {(pattern) => (
@@ -193,7 +193,7 @@ const WatchlistsSettings: Component<{ onBack: () => void }> = (props) => {
                 <button
                   type="button"
                   class="watchlists-remove"
-                  aria-label={`Remove highlight ${pattern}`}
+                  aria-label={t("watchlistsSettings.removeHighlightAria", { pattern })}
                   onClick={() => void onRemoveKeyword(pattern)}
                 >
                   ×
@@ -208,13 +208,13 @@ const WatchlistsSettings: Component<{ onBack: () => void }> = (props) => {
             autocapitalize="none"
             autocorrect="off"
             spellcheck={false}
-            placeholder="add a highlight word"
+            placeholder={t("watchlistsSettings.addHighlightWordPlaceholder")}
             value={kwDraft()}
             data-testid="watchlists-highlight-add"
             onInput={(e) => setKwDraft(e.currentTarget.value)}
           />
           <button type="submit" class="watchlists-add-btn" disabled={kwBusy()}>
-            add
+            {t("watchlistsSettings.add")}
           </button>
         </form>
         <Show when={kwError()}>{(msg) => <p class="watchlists-error">{msg()}</p>}</Show>

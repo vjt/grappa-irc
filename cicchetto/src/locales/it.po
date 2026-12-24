@@ -5007,6 +5007,11 @@ msgid "load_failed"
 msgstr "caricamento non riuscito"
 
 #: src/SettingsDrawer.tsx
+msgctxt "settings.saveFailed"
+msgid "save_failed"
+msgstr "salvataggio non riuscito"
+
+#: src/SettingsDrawer.tsx
 msgctxt "settings.reconnectFailedUnknown"
 msgid "reconnect failed (unknown error)"
 msgstr "riconnessione non riuscita (errore sconosciuto)"
@@ -5730,6 +5735,1010 @@ msgstr "nome del dispositivo"
 msgctxt "settings.cancel"
 msgid "cancel"
 msgstr "annulla"
+
+#: src/AliasSettings.tsx
+msgctxt "aliasSettings.backSettingsAria"
+msgid "back to settings"
+msgstr "torna alle impostazioni"
+
+#: src/AliasSettings.tsx
+msgctxt "aliasSettings.back"
+msgid "‹ back"
+msgstr "‹ indietro"
+
+#: src/AliasSettings.tsx
+msgctxt "aliasSettings.aliases"
+msgid "aliases"
+msgstr "alias"
+
+#. the holes are code: $1, $9, $2-, $* and two whole commands
+#: src/AliasSettings.tsx
+#, python-brace-format
+msgctxt "aliasSettings.defineOwnSlash"
+msgid "define your own slash-commands. use {first}..{last} for arguments, {from} for an argument and everything after it, and {all} for all of them; with no placeholder the rest is appended (e.g. {example}, {example2})."
+msgstr "crea i tuoi comandi. usa {first}..{last} per gli argomenti, {from} per un argomento e tutto quello che lo segue, {all} per tutti; se non metti niente, il resto va in fondo (per esempio {example}, {example2})."
+
+#: src/AliasSettings.tsx
+msgctxt "aliasSettings.noAliasesYet"
+msgid "no aliases yet."
+msgstr "ancora nessun alias."
+
+#: src/AliasSettings.tsx
+#, python-brace-format
+msgctxt "aliasSettings.editAliasAria"
+msgid "Edit alias {name}"
+msgstr "Modifica l'alias {name}"
+
+#: src/AliasSettings.tsx
+msgctxt "aliasSettings.edit"
+msgid "edit"
+msgstr "modifica"
+
+#: src/AliasSettings.tsx
+#, python-brace-format
+msgctxt "aliasSettings.removeAliasAria"
+msgid "Remove alias {name}"
+msgstr "Togli l'alias {name}"
+
+#: src/AliasSettings.tsx
+msgctxt "aliasSettings.namePlaceholder"
+msgid "name"
+msgstr "nome"
+
+#: src/AliasSettings.tsx
+#, python-brace-format
+msgctxt "aliasSettings.editAliasNameAria"
+msgid "Edit alias {name} name"
+msgstr "Modifica il nome dell'alias {name}"
+
+#: src/AliasSettings.tsx
+msgctxt "aliasSettings.expansionEGPlaceholder"
+msgid "expansion (e.g. whois $1 $1)"
+msgstr "espansione (es. whois $1 $1)"
+
+#: src/AliasSettings.tsx
+#, python-brace-format
+msgctxt "aliasSettings.editAliasExpansionAria"
+msgid "Edit alias {name} expansion"
+msgstr "Modifica l'espansione dell'alias {name}"
+
+#: src/AliasSettings.tsx
+msgctxt "aliasSettings.save"
+msgid "save"
+msgstr "salva"
+
+#: src/AliasSettings.tsx
+msgctxt "aliasSettings.cancel"
+msgid "cancel"
+msgstr "annulla"
+
+#: src/AliasSettings.tsx
+msgctxt "aliasSettings.add"
+msgid "add"
+msgstr "aggiungi"
+
+#: src/BundleReadout.tsx
+msgctxt "bundleReadout.unknown"
+msgid "unknown"
+msgstr "sconosciuta"
+
+#: src/BundleReadout.tsx
+msgctxt "bundleReadout.aligned"
+msgid "up to date — this tab is running the deployed build"
+msgstr "aggiornata: questa scheda usa la build pubblicata"
+
+#: src/BundleReadout.tsx
+msgctxt "bundleReadout.skewed"
+msgid "out of date — this tab is still running an older build"
+msgstr "vecchia: questa scheda usa ancora una build precedente"
+
+#: src/BundleReadout.tsx
+msgctxt "bundleReadout.unknownNot"
+msgid "not compared — the server has not announced a build yet"
+msgstr "nessun confronto: il server non ha ancora annunciato una build"
+
+#: src/BundleReadout.tsx
+msgctxt "bundleReadout.build"
+msgid "build"
+msgstr "build"
+
+#: src/BundleReadout.tsx
+msgctxt "bundleReadout.running"
+msgid "running"
+msgstr "in uso"
+
+#: src/BundleReadout.tsx
+msgctxt "bundleReadout.deployed"
+msgid "deployed"
+msgstr "pubblicata"
+
+#: src/BundleReadout.tsx
+msgctxt "bundleReadout.version"
+msgid "version"
+msgstr "versione"
+
+#: src/BundleReadout.tsx
+msgctxt "bundleReadout.buildHash"
+msgid "build hash"
+msgstr "hash della build"
+
+#: src/IgnoresSettings.tsx
+#, python-brace-format
+msgctxt "ignoresSettings.matching"
+msgid "{mask} matching {pattern}"
+msgstr "{mask} con il testo {pattern}"
+
+#: src/IgnoresSettings.tsx
+#, python-brace-format
+msgctxt "ignoresSettings.nothingIgnored"
+msgid "nothing ignored on {network}."
+msgstr "su {network} non ignori nessuno."
+
+#: src/IgnoresSettings.tsx
+#, python-brace-format
+msgctxt "ignoresSettings.stopIgnoringAria"
+msgid "Stop ignoring {entry} on {network}"
+msgstr "Smetti di ignorare {entry} su {network}"
+
+#: src/IgnoresSettings.tsx
+msgctxt "ignoresSettings.addNickNickPlaceholder"
+msgid "add a nick or nick!user@host"
+msgstr "aggiungi un nick o nick!user@host"
+
+#: src/IgnoresSettings.tsx
+msgctxt "ignoresSettings.textPatternOptionalPlaceholder"
+msgid "text pattern (optional)"
+msgstr "testo della riga (facoltativo)"
+
+#: src/IgnoresSettings.tsx
+msgctxt "ignoresSettings.add"
+msgid "add"
+msgstr "aggiungi"
+
+#: src/IgnoresSettings.tsx
+msgctxt "ignoresSettings.backSettingsAria"
+msgid "back to settings"
+msgstr "torna alle impostazioni"
+
+#: src/IgnoresSettings.tsx
+msgctxt "ignoresSettings.back"
+msgid "‹ back"
+msgstr "‹ indietro"
+
+#: src/IgnoresSettings.tsx
+msgctxt "ignoresSettings.ignoreList"
+msgid "ignore list"
+msgstr "utenti ignorati"
+
+#: src/IgnoresSettings.tsx
+msgctxt "ignoresSettings.ignoredMasks"
+msgid "ignored masks"
+msgstr "maschere ignorate"
+
+#: src/IgnoresSettings.tsx
+#, python-brace-format
+msgctxt "ignoresSettings.messagesTheseDropped"
+msgid "messages from these are dropped before they reach you — no scrollback, no badge, no push. a bare nick means {mask}; {star} and {question} are wildcards. per network, same list as {command}. add an optional text pattern to drop only the lines whose body matches it — that is how one person behind a relay bot gets ignored without silencing the whole bridge ({example}). the pattern matches the WHOLE line, so wrap it in {star} to match anywhere."
+msgstr "i messaggi di chi sta qui vengono scartati prima di arrivarti: niente cronologia, niente contatore, niente push. un nick da solo vuol dire {mask}; {star} e {question} sono caratteri jolly. la lista è una per rete, la stessa di {command}. se aggiungi un testo, scarti solo le righe che gli corrispondono: così ignori una persona sola dietro un bot che fa da ponte, senza zittire tutto il ponte ({example}). il testo si confronta con la riga INTERA: mettilo tra {star} per trovarlo ovunque."
+
+#: src/IgnoresSettings.tsx
+msgctxt "ignoresSettings.noNetworksYet"
+msgid "no networks yet."
+msgstr "ancora nessuna rete."
+
+#: src/PasskeySettings.tsx
+msgctxt "passkeySettings.passkeys"
+msgid "passkeys"
+msgstr "passkey"
+
+#: src/PasskeySettings.tsx
+msgctxt "passkeySettings.passkeysBelongInstance"
+msgid "Passkeys belong to this instance domain and cannot be used on another Grappa instance."
+msgstr "Le passkey valgono per il dominio di questo server: non si possono usare su un altro Grappa."
+
+#: src/PasskeySettings.tsx
+#, python-brace-format
+msgctxt "passkeySettings.mode"
+msgid "Mode: {mode}"
+msgstr "Modalità: {mode}"
+
+#. passkeys are not used to sign in
+msgctxt "passkeySettings.currentMode.disabled"
+msgid "disabled"
+msgstr "spenta"
+
+#. a passkey after the password
+msgctxt "passkeySettings.currentMode.second_factor"
+msgid "second_factor"
+msgstr "secondo fattore"
+
+msgctxt "passkeySettings.currentMode.passwordless"
+msgid "passwordless"
+msgstr "senza password"
+
+#: src/PasskeySettings.tsx
+msgctxt "passkeySettings.accountPassword"
+msgid "Account password"
+msgstr "Password dell'account"
+
+#: src/PasskeySettings.tsx
+msgctxt "passkeySettings.everyChangeBelow"
+msgid "Every change below needs your account password. It is cleared after each one."
+msgstr "Ogni modifica qui sotto richiede la password del tuo account. Dopo ogni modifica il campo si svuota."
+
+#: src/PasskeySettings.tsx
+#, python-brace-format
+msgctxt "passkeySettings.canStillRemove"
+msgid "{reason} You can still remove passkeys you already registered."
+msgstr "{reason} Le passkey che hai già registrato si possono comunque togliere."
+
+#: src/PasskeySettings.tsx
+#, python-brace-format
+msgctxt "passkeySettings.remove"
+msgid "remove {name}"
+msgstr "togli {name}"
+
+#: src/PasskeySettings.tsx
+#, python-brace-format
+msgctxt "passkeySettings.confirmRemoving"
+msgid "confirm removing {name}"
+msgstr "conferma: tolgo {name}"
+
+#: src/PasskeySettings.tsx
+msgctxt "passkeySettings.passkeyName"
+msgid "Passkey name"
+msgstr "Nome della passkey"
+
+#: src/PasskeySettings.tsx
+msgctxt "passkeySettings.addPasskey"
+msgid "add passkey"
+msgstr "aggiungi una passkey"
+
+#: src/PasskeySettings.tsx
+msgctxt "passkeySettings.requirePasswordPasskey"
+msgid "require password + passkey"
+msgstr "chiedi password + passkey"
+
+#: src/PasskeySettings.tsx
+msgctxt "passkeySettings.usePasskeyPrimary"
+msgid "use passkey as primary login"
+msgstr "usa la passkey per accedere"
+
+#: src/PasskeySettings.tsx
+msgctxt "passkeySettings.passwordlessModeDisables"
+msgid "Passwordless mode disables password and TOTP login. Losing the passkey requires a recovery code; without either, only the instance administrator can restore the account. Shottino cannot log in."
+msgstr "Senza password non si accede più né con la password né con il TOTP. Se perdi la passkey serve un codice di recupero; senza nemmeno quello, solo l'amministratore può ridarti l'account. Con il client Shottino non si può più accedere."
+
+#: src/PasskeySettings.tsx
+msgctxt "passkeySettings.returnPasswordLogin"
+msgid "return to password login"
+msgstr "torna alla password"
+
+#: src/PasskeySettings.tsx
+msgctxt "passkeySettings.requiresAccountPassword"
+msgid "Requires your account password and current passkey. Passwordless recovery codes are removed."
+msgstr "Servono la password del tuo account e la passkey attuale. I codici di recupero dell'accesso senza password vengono cancellati."
+
+#: src/PasskeySettings.tsx
+msgctxt "passkeySettings.saveTheseMandatory"
+msgid "Save these mandatory recovery codes now. They are shown once."
+msgstr "Salva adesso questi codici di recupero: sono obbligatori e li vedi una volta sola."
+
+#: src/PasskeySettings.tsx
+msgctxt "passkeySettings.copyAllRecovery"
+msgid "Copy all recovery codes"
+msgstr "Copia tutti i codici di recupero"
+
+#: src/PasskeySettings.tsx
+msgctxt "passkeySettings.iSavedThese"
+msgid "I saved these codes, activate passwordless"
+msgstr "Ho salvato i codici, attiva l'accesso senza password"
+
+#: src/PasskeySettings.tsx
+msgctxt "passkeySettings.untilConfirmationSucceeds"
+msgid "Until this confirmation succeeds, login mode remains unchanged."
+msgstr "Finché questa conferma non riesce, si accede come prima."
+
+#: src/PerformSettings.tsx
+msgctxt "performSettings.rawIrcLinesPlaceholder"
+msgid ""
+"# raw IRC lines, one per line\n"
+"PRIVMSG NickServ :IDENTIFY $nickserv_pass"
+msgstr ""
+"# righe IRC grezze, una per riga\n"
+"PRIVMSG NickServ :IDENTIFY $nickserv_pass"
+
+#: src/PerformSettings.tsx
+msgctxt "performSettings.newOperPasswordPlaceholder"
+msgid "new oper password (leave blank to keep)"
+msgstr "nuova password da oper (vuoto = resta quella di prima)"
+
+#: src/PerformSettings.tsx
+msgctxt "performSettings.operPassSet"
+msgid "oper pass: set"
+msgstr "password da oper: impostata"
+
+#: src/PerformSettings.tsx
+msgctxt "performSettings.operPassNot"
+msgid "oper pass: not set"
+msgstr "password da oper: non impostata"
+
+#: src/PerformSettings.tsx
+msgctxt "performSettings.save"
+msgid "save"
+msgstr "salva"
+
+#: src/PerformSettings.tsx
+msgctxt "performSettings.saved"
+msgid "saved"
+msgstr "salvato"
+
+#: src/PerformSettings.tsx
+msgctxt "performSettings.backSettingsAria"
+msgid "back to settings"
+msgstr "torna alle impostazioni"
+
+#: src/PerformSettings.tsx
+msgctxt "performSettings.back"
+msgid "‹ back"
+msgstr "‹ indietro"
+
+#: src/PerformSettings.tsx
+msgctxt "performSettings.connectCommands"
+msgid "on-connect commands"
+msgstr "comandi alla connessione"
+
+#. the holes are code, except {rawLine}, {not}, {networkPassword} and {configured}: these are the four texts below, in bold
+#: src/PerformSettings.tsx
+#, python-brace-format
+msgctxt "performSettings.commandsRunAutomatically"
+msgid "Commands run automatically each time you connect, one {rawLine} per line, BEFORE channels are joined. These are {not} slash-commands or aliases — {msg}, {join} and {alias} expansions do NOT work here. Write the wire command itself: {identify}, {oper}, {mode}. Use {nickservPass} and {operPass} so passwords stay out of the text. {operPass} expands from the write-only field below (leave blank to keep the stored value); {nickservPass} expands from your {networkPassword} in Settings → General — one field, one stored password. {nick} expands to your {configured} nick — not the one you happen to be wearing — so {nsIdentify} still names your account after a nick collision parked you on an alt nick. Lines starting with {hash} are comments."
+msgstr "Comandi eseguiti da soli ogni volta che ti connetti, una {rawLine} per riga, PRIMA di entrare nei canali. {not} sono comandi con la barra né alias: {msg}, {join} e le espansioni di {alias} qui NON funzionano. Scrivi il comando come va al server: {identify}, {oper}, {mode}. Usa {nickservPass} e {operPass} per tenere le password fuori dal testo. {operPass} prende il valore dal campo qui sotto, che si può solo scrivere (vuoto = resta quello salvato); {nickservPass} prende la {networkPassword} in Impostazioni → Generali: un campo solo, una password sola. {nick} diventa il tuo nick {configured}, non quello che hai in questo momento: così {nsIdentify} vale per il tuo account anche se al momento hai un nick di riserva. Le righe che iniziano con {hash} sono commenti."
+
+#. bold, inside performSettings.commandsRunAutomatically
+#: src/PerformSettings.tsx
+msgctxt "performSettings.rawLine"
+msgid "raw IRC line"
+msgstr "riga IRC grezza"
+
+#. bold, inside performSettings.commandsRunAutomatically
+#: src/PerformSettings.tsx
+msgctxt "performSettings.not"
+msgid "not"
+msgstr "Non"
+
+#. bold, inside performSettings.commandsRunAutomatically
+#: src/PerformSettings.tsx
+msgctxt "performSettings.networkPassword"
+msgid "per-network password"
+msgstr "password di NickServ"
+
+#. bold, inside performSettings.commandsRunAutomatically
+#: src/PerformSettings.tsx
+msgctxt "performSettings.configured"
+msgid "configured"
+msgstr "configurato"
+
+#: src/PerformSettings.tsx
+msgctxt "performSettings.noNetworksYet"
+msgid "no networks yet."
+msgstr "ancora nessuna rete."
+
+#: src/PrivacyModal.tsx
+#, python-brace-format
+msgctxt "privacy.upload"
+msgid "Upload to {host}"
+msgstr "Carica su {host}"
+
+#: src/PrivacyModal.tsx
+#, python-brace-format
+msgctxt "privacy.filesUploadHere"
+msgid "Files you upload here go to {host} — {statement} Don't upload anything you wouldn't want a stranger to see."
+msgstr "I file che carichi qui vanno su {host}: {statement} Non caricare niente che non faresti vedere a uno sconosciuto."
+
+#: src/PrivacyModal.tsx
+msgctxt "privacy.dontShowAgain"
+msgid "Don't show this again"
+msgstr "Non mostrarlo più"
+
+#: src/PrivacyModal.tsx
+msgctxt "privacy.cancel"
+msgid "Cancel"
+msgstr "Annulla"
+
+#: src/PrivacyModal.tsx
+msgctxt "privacy.continue"
+msgid "Continue"
+msgstr "Continua"
+
+#: src/SubjectAutocomplete.tsx
+msgctxt "subjectAutocomplete.account"
+msgid "account"
+msgstr "account"
+
+#: src/SubjectAutocomplete.tsx
+#, python-brace-format
+msgctxt "subjectAutocomplete.clearGrantSubjectAria"
+msgid "clear grant subject for vhost {vhost}"
+msgstr "svuota la scelta di chi può usare il vhost {vhost}"
+
+#: src/SubjectAutocomplete.tsx
+msgctxt "subjectAutocomplete.searchUserVisitorPlaceholder"
+msgid "search user or visitor…"
+msgstr "cerca un utente o un ospite…"
+
+#: src/SubjectAutocomplete.tsx
+#, python-brace-format
+msgctxt "subjectAutocomplete.grantSubjectSearchAria"
+msgid "grant subject search for vhost {vhost}"
+msgstr "cerca chi può usare il vhost {vhost}"
+
+msgctxt "subjectAutocomplete.rType.user"
+msgid "user"
+msgstr "utente"
+
+msgctxt "subjectAutocomplete.rType.visitor"
+msgid "visitor"
+msgstr "ospite"
+
+#: src/SubjectAutocomplete.tsx
+msgctxt "subjectAutocomplete.noMatches"
+msgid "no matches"
+msgstr "nessun risultato"
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.somethingWentWrong"
+msgid "something went wrong"
+msgstr "qualcosa è andato storto"
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.alreadyOwnTheme"
+msgid "You already own a theme with this name — pick another."
+msgstr "Hai già un tema con questo nome: scegline un altro."
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.giveThemeName"
+msgid "Give the theme a name."
+msgstr "Dai un nome al tema."
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.editTheme"
+msgid "edit theme"
+msgstr "modifica il tema"
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.newTheme"
+msgid "new theme"
+msgstr "nuovo tema"
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.closeEditorAria"
+msgid "close editor"
+msgstr "chiudi l'editor"
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.name"
+msgid "name"
+msgstr "nome"
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.myThemePlaceholder"
+msgid "my theme"
+msgstr "il mio tema"
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.base"
+msgid "base"
+msgstr "base"
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.modes"
+msgid "modes"
+msgstr "colori dei modi"
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.nickPalette"
+msgid "nick palette"
+msgstr "colori dei nick"
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.font"
+msgid "font"
+msgstr "font"
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.background"
+msgid "background"
+msgstr "sfondo"
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.builtBackgrounds"
+msgid "built-in backgrounds"
+msgstr "sfondi già pronti"
+
+#: src/ThemeEditor.tsx
+#, python-brace-format
+msgctxt "themeEditor.selectBackgroundAria"
+msgid "select {name} background"
+msgstr "scegli lo sfondo {name}"
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.uploadImage"
+msgid "upload image"
+msgstr "carica un'immagine"
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.imageUrl"
+msgid "or image URL"
+msgstr "o l'URL di un'immagine"
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.httpsPlaceholder"
+msgid "https://…"
+msgstr "https://…"
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.fetch"
+msgid "fetch"
+msgstr "usa"
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.removeBackground"
+msgid "remove background"
+msgstr "togli lo sfondo"
+
+#: src/ThemeEditor.tsx
+#, python-brace-format
+msgctxt "themeEditor.opacity"
+msgid "opacity {value}"
+msgstr "opacità {value}"
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.cancel"
+msgid "cancel"
+msgstr "annulla"
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.saving"
+msgid "saving…"
+msgstr "salvo…"
+
+#: src/ThemeEditor.tsx
+msgctxt "themeEditor.save"
+msgid "save"
+msgstr "salva"
+
+#: src/ThemeGallery.tsx
+msgctxt "themeGallery.somethingWentWrong"
+msgid "something went wrong"
+msgstr "qualcosa è andato storto"
+
+#: src/ThemeGallery.tsx
+msgctxt "themeGallery.deleteTheme"
+msgid "Delete theme"
+msgstr "Cancella il tema"
+
+#: src/ThemeGallery.tsx
+#, python-brace-format
+msgctxt "themeGallery.deleteCantUndone"
+msgid "Delete \"{name}\"? This can't be undone."
+msgstr "Vuoi cancellare \"{name}\"? Non si torna indietro."
+
+#: src/ThemeGallery.tsx
+msgctxt "themeGallery.delete"
+msgid "Delete"
+msgstr "Cancella"
+
+#: src/ThemeGallery.tsx
+#, python-brace-format
+msgctxt "themeGallery.applyThemeAria"
+msgid "apply theme {name}"
+msgstr "applica il tema {name}"
+
+#: src/ThemeGallery.tsx
+#, python-brace-format
+msgctxt "themeGallery.by"
+msgid "by {author}"
+msgstr "di {author}"
+
+#. how many people use the theme
+#: src/ThemeGallery.tsx
+#, python-brace-format
+msgctxt "themeGallery.use"
+msgid "{n} in use"
+msgid_plural "{n} in use"
+msgstr[0] "usato da {n}"
+msgstr[1] "usato da {n}"
+
+#: src/ThemeGallery.tsx
+msgctxt "themeGallery.day"
+msgid "day"
+msgstr "giorno"
+
+#: src/ThemeGallery.tsx
+msgctxt "themeGallery.active"
+msgid "active"
+msgstr "in uso"
+
+#: src/ThemeGallery.tsx
+msgctxt "themeGallery.night"
+msgid "night"
+msgstr "notte"
+
+#: src/ThemeGallery.tsx
+msgctxt "themeGallery.copy"
+msgid "copy"
+msgstr "copia"
+
+#: src/ThemeGallery.tsx
+msgctxt "themeGallery.edit"
+msgid "edit"
+msgstr "modifica"
+
+#: src/ThemeGallery.tsx
+msgctxt "themeGallery.unpublish"
+msgid "unpublish"
+msgstr "ritira"
+
+#: src/ThemeGallery.tsx
+msgctxt "themeGallery.publish"
+msgid "publish"
+msgstr "pubblica"
+
+#: src/ThemeGallery.tsx
+msgctxt "themeGallery.delete2"
+msgid "delete"
+msgstr "cancella"
+
+#: src/ThemeGallery.tsx
+msgctxt "themeGallery.backSettingsAria"
+msgid "back to settings"
+msgstr "torna alle impostazioni"
+
+#: src/ThemeGallery.tsx
+msgctxt "themeGallery.back"
+msgid "‹ back"
+msgstr "‹ indietro"
+
+#: src/ThemeGallery.tsx
+msgctxt "themeGallery.themes"
+msgid "themes"
+msgstr "temi"
+
+#: src/ThemeGallery.tsx
+msgctxt "themeGallery.newTheme"
+msgid "new theme"
+msgstr "nuovo tema"
+
+#: src/ThemeGallery.tsx
+msgctxt "themeGallery.useDifferentTheme"
+msgid "use a different theme at night"
+msgstr "di notte usa un altro tema"
+
+#: src/ThemeGallery.tsx
+msgctxt "themeGallery.day2"
+msgid "☀ day"
+msgstr "☀ giorno"
+
+#: src/ThemeGallery.tsx
+msgctxt "themeGallery.night2"
+msgid "☾ night"
+msgstr "☾ notte"
+
+#: src/ThemeGallery.tsx
+msgctxt "themeGallery.loading"
+msgid "loading…"
+msgstr "carico…"
+
+#: src/ThemeGallery.tsx
+msgctxt "themeGallery.themes2"
+msgid "your themes"
+msgstr "i tuoi temi"
+
+#: src/ThemeGallery.tsx
+msgctxt "themeGallery.gallery"
+msgid "gallery"
+msgstr "galleria"
+
+#: src/TotpSettings.tsx
+msgctxt "totpSettings.back"
+msgid "‹ back"
+msgstr "‹ indietro"
+
+#: src/TotpSettings.tsx
+msgctxt "totpSettings.security"
+msgid "security"
+msgstr "sicurezza"
+
+#: src/TotpSettings.tsx
+msgctxt "totpSettings.twoFactorAuthentication"
+msgid "two-factor authentication"
+msgstr "autenticazione a due fattori"
+
+#: src/TotpSettings.tsx
+msgctxt "totpSettings.protectAccountLogin"
+msgid "Protect account login with codes from an authenticator app."
+msgstr "Proteggi l'accesso all'account con i codici di un'app di autenticazione."
+
+#: src/TotpSettings.tsx
+msgctxt "totpSettings.accountPassword"
+msgid "Account password"
+msgstr "Password dell'account"
+
+#: src/TotpSettings.tsx
+msgctxt "totpSettings.enableTotp"
+msgid "enable TOTP"
+msgstr "attiva il TOTP"
+
+#: src/TotpSettings.tsx
+msgctxt "totpSettings.scanQrCode"
+msgid "Scan this QR code, or enter the key manually. Then confirm one code."
+msgstr "Inquadra questo codice QR, oppure scrivi la chiave a mano. Poi conferma con un codice."
+
+#: src/TotpSettings.tsx
+msgctxt "totpSettings.totpEnrollmentQr"
+msgid "TOTP enrollment QR code"
+msgstr "Codice QR per attivare il TOTP"
+
+#: src/TotpSettings.tsx
+msgctxt "totpSettings.manualKey"
+msgid "Manual key"
+msgstr "Chiave manuale"
+
+#: src/TotpSettings.tsx
+msgctxt "totpSettings.authenticatorCode"
+msgid "Authenticator code"
+msgstr "Codice dell'app di autenticazione"
+
+#: src/TotpSettings.tsx
+msgctxt "totpSettings.confirmEnable"
+msgid "confirm and enable"
+msgstr "conferma e attiva"
+
+#: src/TotpSettings.tsx
+msgctxt "totpSettings.saveTheseRecovery"
+msgid "Save these recovery codes now. Each works once; they will not be shown again."
+msgstr "Salva adesso questi codici di recupero. Ognuno vale una volta sola e non li rivedrai più."
+
+#: src/TotpSettings.tsx
+msgctxt "totpSettings.copyRecoveryCodes"
+msgid "copy recovery codes"
+msgstr "copia i codici di recupero"
+
+#: src/TotpSettings.tsx
+msgctxt "totpSettings.totpEnabled"
+msgid "TOTP is enabled."
+msgstr "Il TOTP è attivo."
+
+#: src/TotpSettings.tsx
+msgctxt "totpSettings.disableTotp"
+msgid "disable TOTP"
+msgstr "disattiva il TOTP"
+
+#: src/VhostSettingsPage.tsx
+msgctxt "vhostSettings.backSettingsAria"
+msgid "back to settings"
+msgstr "torna alle impostazioni"
+
+#: src/VhostSettingsPage.tsx
+msgctxt "vhostSettings.back"
+msgid "‹ back"
+msgstr "‹ indietro"
+
+#: src/VhostSettingsPage.tsx
+msgctxt "vhostSettings.sourceAddressVhost"
+msgid "source address (vhost)"
+msgstr "indirizzo di uscita (vhost)"
+
+#: src/VhostSettingsPage.tsx
+msgctxt "vhostSettings.customizeVhost"
+msgid "customize your vhost"
+msgstr "scegli il tuo vhost"
+
+#: src/VhostSettingsPage.tsx
+msgctxt "vhostSettings.vhostChosenRandomly"
+msgid "your vhost is chosen randomly on connection from this pool"
+msgstr "a ogni connessione il vhost viene scelto a caso tra questi"
+
+#: src/VhostSettingsPage.tsx
+msgctxt "vhostSettings.exclusive"
+msgid "exclusive to you"
+msgstr "solo tuo"
+
+#: src/VhostSettingsPage.tsx
+msgctxt "vhostSettings.pool"
+msgid "in pool"
+msgstr "incluso"
+
+#: src/VhostSettingsPage.tsx
+msgctxt "vhostSettings.outPool"
+msgid "out of pool"
+msgstr "escluso"
+
+#: src/VhostSettingsPage.tsx
+msgctxt "vhostSettings.reconnecting"
+msgid "Reconnecting…"
+msgstr "Riconnessione…"
+
+#: src/VhostSettingsPage.tsx
+msgctxt "vhostSettings.reconnectApply"
+msgid "Reconnect to apply"
+msgstr "Riconnetti per applicare"
+
+#: src/VhostSettingsPage.tsx
+msgctxt "vhostSettings.reconnectNowDrops"
+msgid "reconnect now (drops + rejoins)"
+msgstr "riconnetti ora (esci e rientri)"
+
+#: src/VhostSettingsPage.tsx
+msgctxt "vhostSettings.sourceAddressTakes"
+msgid "your source address takes effect on reconnect — you'll briefly drop and rejoin your channels"
+msgstr "l'indirizzo di uscita vale dalla prossima connessione: esci un momento e rientri nei tuoi canali"
+
+#: src/WatchlistsSettings.tsx
+#, python-brace-format
+msgctxt "watchlistsSettings.stopWatchingAria"
+msgid "Stop watching {nick} on {network}"
+msgstr "Smetti di seguire {nick} su {network}"
+
+#: src/WatchlistsSettings.tsx
+msgctxt "watchlistsSettings.addNickWatchPlaceholder"
+msgid "add a nick to watch"
+msgstr "aggiungi un nick da seguire"
+
+#: src/WatchlistsSettings.tsx
+msgctxt "watchlistsSettings.add"
+msgid "add"
+msgstr "aggiungi"
+
+#: src/WatchlistsSettings.tsx
+msgctxt "watchlistsSettings.backSettingsAria"
+msgid "back to settings"
+msgstr "torna alle impostazioni"
+
+#: src/WatchlistsSettings.tsx
+msgctxt "watchlistsSettings.back"
+msgid "‹ back"
+msgstr "‹ indietro"
+
+#: src/WatchlistsSettings.tsx
+msgctxt "watchlistsSettings.watchLists"
+msgid "watch lists"
+msgstr "nick e parole da seguire"
+
+#: src/WatchlistsSettings.tsx
+msgctxt "watchlistsSettings.presenceNotify"
+msgid "presence (notify)"
+msgstr "presenza (notify)"
+
+#: src/WatchlistsSettings.tsx
+msgctxt "watchlistsSettings.watchNicksOnline"
+msgid "watch nicks for online/offline — a dot lights up when they join."
+msgstr "segui i nick che vanno online e offline: quando arrivano si accende un pallino."
+
+#: src/WatchlistsSettings.tsx
+msgctxt "watchlistsSettings.noNetworksYet"
+msgid "no networks yet."
+msgstr "ancora nessuna rete."
+
+#: src/WatchlistsSettings.tsx
+msgctxt "watchlistsSettings.highlightKeywords"
+msgid "highlight keywords"
+msgstr "parole da evidenziare"
+
+#: src/WatchlistsSettings.tsx
+msgctxt "watchlistsSettings.getNotifiedWhen"
+msgid "get notified when a message contains one of these words."
+msgstr "ricevi un avviso quando un messaggio contiene una di queste parole."
+
+#: src/WatchlistsSettings.tsx
+#, python-brace-format
+msgctxt "watchlistsSettings.removeHighlightAria"
+msgid "Remove highlight {pattern}"
+msgstr "Togli la parola {pattern}"
+
+#: src/WatchlistsSettings.tsx
+msgctxt "watchlistsSettings.addHighlightWordPlaceholder"
+msgid "add a highlight word"
+msgstr "aggiungi una parola da evidenziare"
+
+#: src/lib/notificationSound.ts
+msgctxt "notificationSound.none"
+msgid "silent (default)"
+msgstr "nessuno (predefinito)"
+
+#: src/lib/notificationSound.ts
+msgctxt "notificationSound.tone"
+msgid "tone (440 Hz)"
+msgstr "tono (440 Hz)"
+
+#: src/lib/notificationSound.ts
+msgctxt "notificationSound.chime"
+msgid "chime"
+msgstr "campanella"
+
+#: src/lib/notificationSound.ts
+msgctxt "notificationSound.blip"
+msgid "blip"
+msgstr "blip"
+
+#: src/lib/notificationSound.ts
+msgctxt "notificationSound.pop"
+msgid "pop"
+msgstr "pop"
+
+#: src/lib/notificationSound.ts
+msgctxt "notificationSound.icq"
+msgid "ICQ \"uh-oh\""
+msgstr "\"uh-oh\" di ICQ"
+
+#: src/lib/notificationSound.ts
+msgctxt "notificationSound.xpNotify"
+msgid "Windows XP notify"
+msgstr "notifica di Windows XP"
+
+#: src/lib/notificationSound.ts
+msgctxt "notificationSound.xpDing"
+msgid "Windows XP ding"
+msgstr "ding di Windows XP"
+
+#: src/lib/notificationSound.ts
+msgctxt "notificationSound.xpBalloon"
+msgid "Windows XP balloon"
+msgstr "fumetto di Windows XP"
+
+#: src/lib/notificationSound.ts
+msgctxt "notificationSound.xpExclamation"
+msgid "Windows XP exclamation"
+msgstr "esclamazione di Windows XP"
+
+#. {time} is a duration such as 4h 12m
+#: src/lib/push.ts
+#, python-brace-format
+msgctxt "push.lastUsedAgo"
+msgid "last used {time} ago"
+msgstr "usato {time} fa"
+
+#: src/lib/push.ts
+#, python-brace-format
+msgctxt "push.addedAgo"
+msgid "added {time} ago"
+msgstr "aggiunto {time} fa"
+
+#: src/lib/uploadHost.ts
+msgctxt "uploadHost.retentionStatement"
+msgid "a public temporary host. Anyone with the URL can view files there for the next 24 hours."
+msgstr "un host pubblico temporaneo. Per 24 ore chiunque abbia l'indirizzo può vedere i file."
+
+#: src/lib/uploadHost.ts
+msgctxt "uploadHost.ttlOptions"
+msgid "1 hour"
+msgstr "1 ora"
+
+#: src/lib/uploadHost.ts
+msgctxt "uploadHost.ttlOptions12"
+msgid "12 hours"
+msgstr "12 ore"
+
+#: src/lib/uploadHost.ts
+msgctxt "uploadHost.ttlOptions24"
+msgid "24 hours"
+msgstr "24 ore"
+
+#: src/lib/uploadHost.ts
+msgctxt "uploadHost.ttlOptions72"
+msgid "72 hours"
+msgstr "72 ore"
+
+#: src/lib/uploadHost.ts
+msgctxt "uploadHost.displayName"
+msgid "this grappa server"
+msgstr "questo server grappa"
+
+#: src/lib/uploadHost.ts
+msgctxt "uploadHost.retentionStatementThis"
+msgid "this grappa server. The URL is public — anyone with it can view the file for the chosen lifetime."
+msgstr "l'indirizzo è pubblico, e chi ce l'ha può vedere il file per tutta la durata scelta."
 
 #: src/BottomBar.tsx
 #, python-brace-format

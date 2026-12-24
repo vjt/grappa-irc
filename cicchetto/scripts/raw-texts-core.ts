@@ -26,6 +26,7 @@ import PIN from "./raw-texts-pin.json";
 export { PIN };
 
 export const EXCLUSIONS: Exclusions & Readonly<Record<string, { readonly why: string }>> = {
+  "src/AliasSettings.tsx": { count: 2, why: "two commands with their arguments, as they are typed" },
   "src/BanlistModal.tsx": { count: 1, why: "a command with its arguments, as it is typed" },
   "src/ContextMenu.tsx": {
     count: 2,
@@ -34,6 +35,7 @@ export const EXCLUSIONS: Exclusions & Readonly<Record<string, { readonly why: st
   "src/CreditsModal.tsx": { count: 2, why: "the name of the brand, and a CSS selector" },
   "src/CrtSplash.tsx": { count: 2, why: "the banner of the old terminal: a drawing, hidden from a screen reader" },
   "src/HomePane.tsx": { count: 1, why: "a command to type in a shell" },
+  "src/IgnoresSettings.tsx": { count: 1, why: "a command with its arguments, as it is typed" },
   "src/LinksModal.tsx": { count: 2, why: "two attributes of the drawing, SVG syntax" },
   "src/Login.tsx": {
     count: 3,
@@ -41,11 +43,14 @@ export const EXCLUSIONS: Exclusions & Readonly<Record<string, { readonly why: st
   },
   "src/MatrixRain.tsx": { count: 2, why: "a media query, and the font of a canvas" },
   "src/MediaViewerModal.tsx": { count: 2, why: "a CSS transform, and the rel of a link" },
+  "src/PasskeySettings.tsx": { count: 1, why: "the Error of a call without a session: the settings do not open without one" },
+  "src/PerformSettings.tsx": { count: 4, why: "four IRC lines, as they are typed" },
   "src/ScrollbackPane.tsx": {
     count: 1,
     why: "a line of the diagnostic log, which a developer reads",
   },
   "src/Shell.tsx": { count: 2, why: "the CSS selectors of the two drawers" },
+  "src/TotpSettings.tsx": { count: 1, why: "the Error of a call without a session: the settings do not open without one" },
   "src/lib/api.ts": {
     count: 1,
     why: "the message of a refused push: friendlyChannelError shows it only for a code that this client does not know",

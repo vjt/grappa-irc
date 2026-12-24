@@ -10,6 +10,7 @@ import {
 import { token } from "./lib/auth";
 import { copyText } from "./lib/clipboard";
 import { errorMessage } from "./lib/friendlyApiError";
+import { t } from "./lib/i18n";
 import { qrSvgWithLabel } from "./lib/qr";
 import PasskeySettings from "./PasskeySettings";
 
@@ -102,23 +103,23 @@ const TotpSettings: Component<Props> = (props) => {
           data-testid="security-back"
           onClick={props.onBack}
         >
-          ‹ back
+          {t("totpSettings.back")}
         </button>
-        <h3>security</h3>
+        <h3>{t("totpSettings.security")}</h3>
       </header>
 
       <div class="settings-section settings-section-card" data-testid="totp-settings">
-        <h4 class="settings-section-heading">two-factor authentication</h4>
+        <h4 class="settings-section-heading">{t("totpSettings.twoFactorAuthentication")}</h4>
 
         <Show when={enabled() === false && enrollment() === null && recoveryCodes().length === 0}>
-          <p>Protect account login with codes from an authenticator app.</p>
+          <p>{t("totpSettings.protectAccountLogin")}</p>
           {/* #1283 — no `required` on the field: the gate in
               `withAccountPassword` is the ONE mechanism that refuses an empty
               password across this pane, and a native constraint here would
               make its arm unreachable in a browser while leaving it live in
               the passkey section. */}
           <form onSubmit={beginEnrollment} data-testid="totp-enable-form">
-            <label for="totp-enable-password">Account password</label>
+            <label for="totp-enable-password">{t("totpSettings.accountPassword")}</label>
             <input
               id="totp-enable-password"
               type="password"
@@ -127,7 +128,7 @@ const TotpSettings: Component<Props> = (props) => {
               onInput={(event) => setPassword(event.currentTarget.value)}
             />
             <button type="submit" disabled={busy()}>
-              enable TOTP
+              {t("totpSettings.enableTotp")}
             </button>
           </form>
         </Show>
@@ -135,14 +136,17 @@ const TotpSettings: Component<Props> = (props) => {
         <Show when={enrollment()} keyed>
           {(pending) => (
             <form onSubmit={confirmEnrollment} data-testid="totp-enrollment-form">
-              <p>Scan this QR code, or enter the key manually. Then confirm one code.</p>
+              <p>{t("totpSettings.scanQrCode")}</p>
               <div
                 class="qr-frame"
-                innerHTML={qrSvgWithLabel(pending.provisioning_uri, "TOTP enrollment QR code")}
+                innerHTML={qrSvgWithLabel(
+                  pending.provisioning_uri,
+                  t("totpSettings.totpEnrollmentQr"),
+                )}
               />
-              <label for="totp-manual-key">Manual key</label>
+              <label for="totp-manual-key">{t("totpSettings.manualKey")}</label>
               <input id="totp-manual-key" type="text" readonly value={pending.secret} />
-              <label for="totp-confirm-code">Authenticator code</label>
+              <label for="totp-confirm-code">{t("totpSettings.authenticatorCode")}</label>
               <input
                 id="totp-confirm-code"
                 type="text"
@@ -153,7 +157,7 @@ const TotpSettings: Component<Props> = (props) => {
                 required
               />
               <button type="submit" disabled={busy()}>
-                confirm and enable
+                {t("totpSettings.confirmEnable")}
               </button>
             </form>
           )}
@@ -161,7 +165,7 @@ const TotpSettings: Component<Props> = (props) => {
 
         <Show when={recoveryCodes().length > 0}>
           <div role="status" data-testid="totp-recovery-codes">
-            <p>Save these recovery codes now. Each works once; they will not be shown again.</p>
+            <p>{t("totpSettings.saveTheseRecovery")}</p>
             <ul>
               <For each={recoveryCodes()}>
                 {(recoveryCode) => (
@@ -172,15 +176,15 @@ const TotpSettings: Component<Props> = (props) => {
               </For>
             </ul>
             <button type="button" onClick={() => void copyRecoveryCodes()}>
-              copy recovery codes
+              {t("totpSettings.copyRecoveryCodes")}
             </button>
           </div>
         </Show>
 
         <Show when={enabled() === true && recoveryCodes().length === 0}>
-          <p>TOTP is enabled.</p>
+          <p>{t("totpSettings.totpEnabled")}</p>
           <form onSubmit={disable} data-testid="totp-disable-form">
-            <label for="totp-disable-password">Account password</label>
+            <label for="totp-disable-password">{t("totpSettings.accountPassword")}</label>
             <input
               id="totp-disable-password"
               type="password"
@@ -189,7 +193,7 @@ const TotpSettings: Component<Props> = (props) => {
               onInput={(event) => setPassword(event.currentTarget.value)}
             />
             <button type="submit" disabled={busy()}>
-              disable TOTP
+              {t("totpSettings.disableTotp")}
             </button>
           </form>
         </Show>

@@ -15,6 +15,7 @@ import {
 import { token } from "./lib/auth";
 import { copyText } from "./lib/clipboard";
 import { errorMessage } from "./lib/friendlyApiError";
+import { t } from "./lib/i18n";
 import { createPasskey, getPasskey, PASSKEYS_UNAVAILABLE, passkeysAvailable } from "./lib/passkeys";
 
 const PasskeySettings: Component = () => {
@@ -130,18 +131,22 @@ const PasskeySettings: Component = () => {
 
   return (
     <div class="settings-section settings-section-card" data-testid="passkey-settings">
-      <h4 class="settings-section-heading">passkeys</h4>
-      <p>Passkeys belong to this instance domain and cannot be used on another Grappa instance.</p>
+      <h4 class="settings-section-heading">{t("passkeySettings.passkeys")}</h4>
+      <p>{t("passkeySettings.passkeysBelongInstance")}</p>
       <Show when={status()} keyed>
         {(current) => (
           <>
-            <p>Mode: {current.mode}</p>
+            <p>
+              {t("passkeySettings.mode", {
+                mode: t(`passkeySettings.currentMode.${current.mode}`),
+              })}
+            </p>
             {/* #729 — ONE explicitly-labelled re-auth field, above every
                 control that consumes it, instead of a field nested in the
                 add-passkey form that four sibling buttons read behind the
                 user's back. It is cleared after each action (see
                 `withPassword`), so each one re-confirms. */}
-            <label for="passkey-password">Account password</label>
+            <label for="passkey-password">{t("passkeySettings.accountPassword")}</label>
             <input
               id="passkey-password"
               type="password"
@@ -149,12 +154,10 @@ const PasskeySettings: Component = () => {
               value={password()}
               onInput={(e) => setPassword(e.currentTarget.value)}
             />
-            <p role="note">
-              Every change below needs your account password. It is cleared after each one.
-            </p>
+            <p role="note">{t("passkeySettings.everyChangeBelow")}</p>
             <Show when={!webauthn}>
               <p role="note" data-testid="passkeys-unavailable">
-                {PASSKEYS_UNAVAILABLE} You can still remove passkeys you already registered.
+                {t("passkeySettings.canStillRemove", { reason: PASSKEYS_UNAVAILABLE })}
               </p>
             </Show>
             <ul>
@@ -163,8 +166,8 @@ const PasskeySettings: Component = () => {
                   <li>
                     {passkey.name}{" "}
                     <InlineConfirmButton
-                      idleLabel={`remove ${passkey.name}`}
-                      confirmLabel={`confirm removing ${passkey.name}`}
+                      idleLabel={t("passkeySettings.remove", { name: passkey.name })}
+                      confirmLabel={t("passkeySettings.confirmRemoving", { name: passkey.name })}
                       testId={`passkey-remove-${passkey.id}`}
                       disabled={busy()}
                       armed={armedRemoval() === passkey.id}
@@ -177,7 +180,7 @@ const PasskeySettings: Component = () => {
             </ul>
             <Show when={webauthn}>
               <form onSubmit={register}>
-                <label for="passkey-name">Passkey name</label>
+                <label for="passkey-name">{t("passkeySettings.passkeyName")}</label>
                 <input
                   id="passkey-name"
                   autocomplete="off"
@@ -190,42 +193,35 @@ const PasskeySettings: Component = () => {
                   required
                 />
                 <button type="submit" disabled={busy()}>
-                  add passkey
+                  {t("passkeySettings.addPasskey")}
                 </button>
               </form>
             </Show>
             <Show when={webauthn && current.passkeys.length > 0}>
               <button type="button" disabled={busy()} onClick={() => void enableSecondFactor()}>
-                require password + passkey
+                {t("passkeySettings.requirePasswordPasskey")}
               </button>
               <button
                 type="button"
                 disabled={busy()}
                 onClick={() => void preparePasswordlessMode()}
               >
-                use passkey as primary login
+                {t("passkeySettings.usePasskeyPrimary")}
               </button>
-              <p role="note">
-                Passwordless mode disables password and TOTP login. Losing the passkey requires a
-                recovery code; without either, only the instance administrator can restore the
-                account. Shottino cannot log in.
-              </p>
+              <p role="note">{t("passkeySettings.passwordlessModeDisables")}</p>
             </Show>
             <Show when={webauthn && current.mode !== "disabled"}>
               <button type="button" disabled={busy()} onClick={() => void disablePasskeyLogin()}>
-                return to password login
+                {t("passkeySettings.returnPasswordLogin")}
               </button>
-              <p role="note">
-                Requires your account password and current passkey. Passwordless recovery codes are
-                removed.
-              </p>
+              <p role="note">{t("passkeySettings.requiresAccountPassword")}</p>
             </Show>
           </>
         )}
       </Show>
       <Show when={codes().length > 0}>
         <div role="status">
-          <p>Save these mandatory recovery codes now. They are shown once.</p>
+          <p>{t("passkeySettings.saveTheseMandatory")}</p>
           <ul>
             <For each={codes()}>
               {(code) => (
@@ -236,13 +232,13 @@ const PasskeySettings: Component = () => {
             </For>
           </ul>
           <button type="button" onClick={() => void copyRecoveryCodes()}>
-            Copy all recovery codes
+            {t("passkeySettings.copyAllRecovery")}
           </button>
           <Show when={recoveryToken() !== null}>
             <button type="button" disabled={busy()} onClick={() => void activatePasswordless()}>
-              I saved these codes, activate passwordless
+              {t("passkeySettings.iSavedThese")}
             </button>
-            <p>Until this confirmation succeeds, login mode remains unchanged.</p>
+            <p>{t("passkeySettings.untilConfirmationSucceeds")}</p>
           </Show>
         </div>
       </Show>

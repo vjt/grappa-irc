@@ -908,7 +908,7 @@ const SettingsDrawer: Component<Props> = (props) => {
       // come back folded, which is the form the predicate compares against.
       mirrorNotificationPrefs(saved);
     } catch (err) {
-      const code = err instanceof Error ? err.message : "save_failed";
+      const code = err instanceof Error ? err.message : t("settings.saveFailed");
       setPrefsError(code);
     } finally {
       setSavingPrefs(false);
@@ -1127,7 +1127,7 @@ const SettingsDrawer: Component<Props> = (props) => {
     try {
       await saveAutoAwayDebounce(bearer, seconds);
     } catch (err) {
-      setAutoAwaySavingError(err instanceof Error ? err.message : "save_failed");
+      setAutoAwaySavingError(err instanceof Error ? err.message : t("settings.saveFailed"));
     }
   };
 
@@ -1142,7 +1142,7 @@ const SettingsDrawer: Component<Props> = (props) => {
     try {
       await saveShowPeerProfiles(bearer, enabled);
     } catch (err) {
-      setShowPeerProfilesSavingError(err instanceof Error ? err.message : "save_failed");
+      setShowPeerProfilesSavingError(err instanceof Error ? err.message : t("settings.saveFailed"));
     }
   };
 
@@ -1190,7 +1190,7 @@ const SettingsDrawer: Component<Props> = (props) => {
       await saveQuitPartReason(bearer, quitPartReasonText());
       setQuitPartReasonDraft(null);
     } catch (err) {
-      setQuitPartReasonSavingError(err instanceof Error ? err.message : "save_failed");
+      setQuitPartReasonSavingError(err instanceof Error ? err.message : t("settings.saveFailed"));
     }
   };
 
@@ -1202,7 +1202,7 @@ const SettingsDrawer: Component<Props> = (props) => {
       await saveAutoAwayReason(bearer, autoAwayReasonText());
       setAutoAwayReasonDraft(null);
     } catch (err) {
-      setAutoAwayReasonSavingError(err instanceof Error ? err.message : "save_failed");
+      setAutoAwayReasonSavingError(err instanceof Error ? err.message : t("settings.saveFailed"));
     }
   };
 
@@ -1242,7 +1242,7 @@ const SettingsDrawer: Component<Props> = (props) => {
       await saveAwayNickSuffix(bearer, awayNickSuffixText());
       setAwayNickSuffixDraft(null);
     } catch (err) {
-      setAwayNickSuffixSavingError(err instanceof Error ? err.message : "save_failed");
+      setAwayNickSuffixSavingError(err instanceof Error ? err.message : t("settings.saveFailed"));
     }
   };
 
@@ -1280,7 +1280,7 @@ const SettingsDrawer: Component<Props> = (props) => {
     try {
       await saveUploadTtlSeconds(bearer, next);
     } catch (err) {
-      const code = err instanceof Error ? err.message : "save_failed";
+      const code = err instanceof Error ? err.message : t("settings.saveFailed");
       setUploadTtlSavingError(code);
     }
   };
@@ -1296,7 +1296,7 @@ const SettingsDrawer: Component<Props> = (props) => {
     try {
       await saveUploadConfirmEnabled(bearer, next);
     } catch (err) {
-      const code = err instanceof Error ? err.message : "save_failed";
+      const code = err instanceof Error ? err.message : t("settings.saveFailed");
       setUploadConfirmSavingError(code);
     }
   };
@@ -1316,7 +1316,7 @@ const SettingsDrawer: Component<Props> = (props) => {
       await saveBanMaskForm(bearer, next);
     } catch (err) {
       el.value = banMaskFormValue();
-      const code = err instanceof Error ? err.message : "save_failed";
+      const code = err instanceof Error ? err.message : t("settings.saveFailed");
       setBanMaskFormSavingError(code);
     }
   };
@@ -1368,7 +1368,7 @@ const SettingsDrawer: Component<Props> = (props) => {
       const view = await putVhostSelection(bearer, addresses);
       setVhostView(view);
     } catch (err) {
-      const code = err instanceof ApiError ? err.code : "save_failed";
+      const code = err instanceof ApiError ? err.code : t("settings.saveFailed");
       setVhostError(code);
     }
   };

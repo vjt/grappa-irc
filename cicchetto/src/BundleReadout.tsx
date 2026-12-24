@@ -7,6 +7,7 @@ import {
   serverBundleHash,
   serverBundleVersion,
 } from "./lib/bundleHash";
+import { t } from "./lib/i18n";
 
 // Issue 1974 — "which bundle am I running, and which one does the server say
 // is deployed?", answered in one place.
@@ -40,7 +41,7 @@ import {
 // for the same verb, live in the same state, three lines apart.
 
 /** Every cell degrades to a word rather than to a blank. */
-const UNKNOWN_CELL = "unknown";
+const UNKNOWN_CELL = t("bundleReadout.unknown");
 
 /**
  * The verdict line, one per member of the closed set.
@@ -49,9 +50,9 @@ const UNKNOWN_CELL = "unknown";
  * member is a compile error here rather than a silently empty line.
  */
 const SKEW_COPY: Record<BundleSkew, string> = {
-  aligned: "up to date — this tab is running the deployed build",
-  skewed: "out of date — this tab is still running an older build",
-  unknown: "not compared — the server has not announced a build yet",
+  aligned: t("bundleReadout.aligned"),
+  skewed: t("bundleReadout.skewed"),
+  unknown: t("bundleReadout.unknownNot"),
 };
 
 const cell = (value: string | null): string => value ?? UNKNOWN_CELL;
@@ -68,7 +69,7 @@ const BundleReadout: Component = () => {
       data-testid="settings-build"
       data-skew={skew()}
     >
-      <h4 class="settings-section-heading">build</h4>
+      <h4 class="settings-section-heading">{t("bundleReadout.build")}</h4>
       {/* A real table, not a stack of lines: the reader's question is a
           COMPARISON down a column, and the trivial-rebuild case #292 names —
           same semver, different hash — is only legible when the two hashes sit
@@ -80,20 +81,20 @@ const BundleReadout: Component = () => {
         <thead>
           <tr>
             <td class="settings-build-corner" />
-            <th scope="col">running</th>
-            <th scope="col">deployed</th>
+            <th scope="col">{t("bundleReadout.running")}</th>
+            <th scope="col">{t("bundleReadout.deployed")}</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <th scope="row">version</th>
+            <th scope="row">{t("bundleReadout.version")}</th>
             <td data-testid="settings-build-running-version">
               {cell(bootBundleVersionAccessor())}
             </td>
             <td data-testid="settings-build-deployed-version">{cell(serverBundleVersion())}</td>
           </tr>
           <tr>
-            <th scope="row">build hash</th>
+            <th scope="row">{t("bundleReadout.buildHash")}</th>
             <td data-testid="settings-build-running-hash">{cell(bootBundleHashAccessor())}</td>
             <td data-testid="settings-build-deployed-hash">{cell(serverBundleHash())}</td>
           </tr>

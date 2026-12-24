@@ -1,3 +1,5 @@
+import { t } from "./i18n";
+
 // #1480 — the notification-sound preset pack: the vocabulary and the recipes.
 //
 // ## Why this is not inside `beep.ts`
@@ -145,7 +147,7 @@ export function isNotificationSound(value: unknown): value is NotificationSound 
 const SAMPLE_GAIN = 0.6;
 
 export const NOTIFICATION_SOUND_PRESETS: Readonly<Record<NotificationSound, SoundPreset>> = {
-  none: { kind: "silent", label: "silent (default)" },
+  none: { kind: "silent", label: t("notificationSound.none") },
 
   // The pre-#1480 sound: a bare 440 Hz sine for 80 ms at gain 0.1. Kept
   // exactly because it is what `/beep on` promises and what an existing user
@@ -160,7 +162,7 @@ export const NOTIFICATION_SOUND_PRESETS: Readonly<Record<NotificationSound, Soun
   // cutting, which is the click the envelope exists to avoid.
   tone: {
     kind: "synth",
-    label: "tone (440 Hz)",
+    label: t("notificationSound.tone"),
     voices: [
       { wave: "sine", fromHz: 440, toHz: 440, atMs: 0, durationMs: 80, gain: 0.1, sustainMs: 65 },
     ],
@@ -172,7 +174,7 @@ export const NOTIFICATION_SOUND_PRESETS: Readonly<Record<NotificationSound, Soun
   // rather than sine so it carries over a noisy room without being harsh.
   chime: {
     kind: "synth",
-    label: "chime",
+    label: t("notificationSound.chime"),
     voices: [
       {
         wave: "triangle",
@@ -199,7 +201,7 @@ export const NOTIFICATION_SOUND_PRESETS: Readonly<Record<NotificationSound, Soun
   // markedly lower number — same perceived level, not a quieter preset.
   blip: {
     kind: "synth",
-    label: "blip",
+    label: t("notificationSound.blip"),
     voices: [
       {
         wave: "square",
@@ -217,35 +219,40 @@ export const NOTIFICATION_SOUND_PRESETS: Readonly<Record<NotificationSound, Soun
   // the four for someone who wants to know without being addressed.
   pop: {
     kind: "synth",
-    label: "pop",
+    label: t("notificationSound.pop"),
     voices: [
       { wave: "sine", fromHz: 1200, toHz: 300, atMs: 0, durationMs: 70, gain: 0.12, sustainMs: 0 },
     ],
   },
 
-  icq: { kind: "sample", label: 'ICQ "uh-oh"', url: "/sounds/icq-uh-oh.mp3", gain: SAMPLE_GAIN },
+  icq: {
+    kind: "sample",
+    label: t("notificationSound.icq"),
+    url: "/sounds/icq-uh-oh.mp3",
+    gain: SAMPLE_GAIN,
+  },
 
   xp_notify: {
     kind: "sample",
-    label: "Windows XP notify",
+    label: t("notificationSound.xpNotify"),
     url: "/sounds/xp-notify.mp3",
     gain: SAMPLE_GAIN,
   },
   xp_ding: {
     kind: "sample",
-    label: "Windows XP ding",
+    label: t("notificationSound.xpDing"),
     url: "/sounds/xp-ding.mp3",
     gain: SAMPLE_GAIN,
   },
   xp_balloon: {
     kind: "sample",
-    label: "Windows XP balloon",
+    label: t("notificationSound.xpBalloon"),
     url: "/sounds/xp-balloon.mp3",
     gain: SAMPLE_GAIN,
   },
   xp_exclamation: {
     kind: "sample",
-    label: "Windows XP exclamation",
+    label: t("notificationSound.xpExclamation"),
     url: "/sounds/xp-exclamation.mp3",
     gain: SAMPLE_GAIN,
   },
