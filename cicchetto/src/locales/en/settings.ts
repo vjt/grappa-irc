@@ -426,4 +426,9 @@ export default {
   "uploadHost.displayName": "this grappa server",
   "uploadHost.retentionStatementThis":
     "this grappa server. The URL is public — anyone with it can view the file for the chosen lifetime.",
+
+  /* src/lib/userAgent.ts */
+  // every user sees these two, in Settings, in the list of the devices that get notifications
+  "userAgent.unknownBrowser": "Unknown browser",
+  "userAgent.on": "{browser} on {os}",
 } as const;

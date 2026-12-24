@@ -45,6 +45,7 @@ import {
 import { token } from "./lib/auth";
 import { formatAge } from "./lib/duration";
 import { formatKilobytes } from "./lib/formatBytes";
+import { type Key, t } from "./lib/i18n";
 import { isAdminNarrow } from "./lib/theme";
 
 // #1157 — the unified admin Sessions view. The Visitors tab is gone;
@@ -103,10 +104,22 @@ const ACTION_FN: Record<ActionKind, (token: string, id: string) => Promise<void>
 };
 
 const ACTION_LABEL: Record<ActionKind, string> = {
-  disconnect: "Disconnect",
-  reconnect: "Reconnect",
-  terminate: "Terminate",
+  disconnect: t("adminSessions.disconnect"),
+  reconnect: t("adminSessions.reconnect"),
+  terminate: t("adminSessions.terminate"),
 };
+
+const CONFIRM_LABEL: Record<ActionKind, string> = {
+  disconnect: t("adminSessions.confirmDisconnect"),
+  reconnect: t("adminSessions.confirmReconnect"),
+  terminate: t("adminSessions.confirmTerminate"),
+};
+
+const ACTION_FAILED = {
+  disconnect: "adminSessions.disconnectFailed",
+  reconnect: "adminSessions.reconnectFailed",
+  terminate: "adminSessions.terminateFailed",
+} as const satisfies Record<ActionKind, Key>;
 
 function confirmKey(key: string, kind: ActionKind | "delete"): string {
   return `${key}:${kind}`;
@@ -205,8 +218,8 @@ const AdminSessionsTab: Component = () => {
     isAdminNarrow() && rowActions(row).length > 1;
 
   const refresh = async (): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setLoading(true);
     setError(null);
     setConfirmingKey(null);
@@ -225,11 +238,11 @@ const AdminSessionsTab: Component = () => {
       // operator came for, and leave a table that looks complete.
       const [nextVisitors, nextCredentials, nextSessions, nextNetworks, nextLogSessions] =
         await Promise.all([
-          adminListVisitors(t),
-          adminListCredentials(t),
-          adminListSessions(t),
-          adminListNetworks(t),
-          adminListSessionLogSessions(t),
+          adminListVisitors(bearer),
+          adminListCredentials(bearer),
+          adminListSessions(bearer),
+          adminListNetworks(bearer),
+          adminListSessionLogSessions(bearer),
         ]);
       setVisitors(nextVisitors);
       setCredentials(nextCredentials);
@@ -250,11 +263,11 @@ const AdminSessionsTab: Component = () => {
   };
 
   const runAction = async (row: AdminSubjectRow, kind: ActionKind): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setError(null);
     try {
-      await ACTION_FN[kind](t, row.key);
+      await ACTION_FN[kind](bearer, row.key);
       setConfirmingKey(null);
       // Re-fetch rather than splice: every one of these verbs moves
       // live BEAM state (and disconnect on a user subject also moves
@@ -266,18 +279,18 @@ const AdminSessionsTab: Component = () => {
       // Prefix with the verb: three actions share this cell and a bare
       // `cannot_disconnect_self` would not say which one earned it.
       const code = e instanceof ApiError ? e.code : "request_failed";
-      setError(`${kind}: ${code}`);
+      setError(t(ACTION_FAILED[kind], { code }));
       setConfirmingKey(null);
     }
   };
 
   const runDelete = async (row: AdminSubjectRow): Promise<void> => {
-    const t = token();
+    const bearer = token();
     const id = row.visitor?.visitor_id;
-    if (t === null || id === undefined) return;
+    if (bearer === null || id === undefined) return;
     setError(null);
     try {
-      await adminDeleteVisitor(t, id);
+      await adminDeleteVisitor(bearer, id);
       setConfirmingKey(null);
       setDetailKey(null);
       // Refetch, NOT splice: the verb is identity-wide, so it can take
@@ -287,7 +300,7 @@ const AdminSessionsTab: Component = () => {
       await refresh();
     } catch (e) {
       const code = e instanceof ApiError ? e.code : "delete_failed";
-      setError(`delete: ${code}`);
+      setError(t("adminSessions.delete", { code }));
       setConfirmingKey(null);
     }
   };
@@ -297,7 +310,7 @@ const AdminSessionsTab: Component = () => {
       void refresh();
     },
     busy: loading,
-    label: "refresh sessions list",
+    label: t("adminSessions.refreshSessionsList"),
     testId: "admin-sessions-refresh",
   });
 
@@ -319,17 +332,17 @@ const AdminSessionsTab: Component = () => {
 
           <Show when={networks() !== null && (networks() ?? []).length > 0}>
             <AdminCard
-              title="Capacity per network"
-              subtitle="live_counts from the Registry — the same projection the admission policy uses"
+              title={t("adminSessions.capacityPerNetwork")}
+              subtitle={t("adminSessions.liveCountsRegistry")}
               data-testid="admin-sessions-network-summary"
             >
               <AdminTable data-testid="admin-sessions-summary-table">
                 <thead>
                   <tr>
-                    <th>network</th>
-                    <th>visitors</th>
-                    <th>users</th>
-                    <th>per-IP cap</th>
+                    <th>{t("adminSessions.network")}</th>
+                    <th>{t("adminSessions.visitors")}</th>
+                    <th>{t("adminSessions.users")}</th>
+                    <th>{t("adminSessions.perIpCap")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -341,20 +354,20 @@ const AdminSessionsTab: Component = () => {
                       >
                         <td class="adm-cell-title">{net.slug}</td>
                         <td
-                          data-label="visitors"
+                          data-label={t("adminSessions.visitors")}
                           data-testid={`admin-sessions-summary-visitors-${net.slug}`}
                         >
                           {net.live_counts.visitors}/
                           {renderCap(net.max_concurrent_visitor_sessions)}
                         </td>
                         <td
-                          data-label="users"
+                          data-label={t("adminSessions.users")}
                           data-testid={`admin-sessions-summary-users-${net.slug}`}
                         >
                           {net.live_counts.users}/{renderCap(net.max_concurrent_user_sessions)}
                         </td>
                         <td
-                          data-label="per-ip"
+                          data-label={t("adminSessions.perIp")}
                           data-testid={`admin-sessions-summary-per-ip-${net.slug}`}
                         >
                           {renderCap(net.max_per_ip)}
@@ -368,7 +381,7 @@ const AdminSessionsTab: Component = () => {
           </Show>
 
           <Show when={!loaded() && error() === null}>
-            <AdminEmpty message="loading…" />
+            <AdminEmpty message={t("adminSessions.loading")} />
           </Show>
 
           {/* #1224 — the card renders whenever the data loaded, empty list
@@ -380,8 +393,8 @@ const AdminSessionsTab: Component = () => {
           <Show when={loaded()}>
             <AdminCard
               hostsRefresh
-              title="Sessions"
-              subtitle="row-backed and strictly live — parked and failed subjects are listed too, with live state joined on"
+              title={t("adminSessions.sessions")}
+              subtitle={t("adminSessions.rowBackedStrictly")}
               actions={
                 <button
                   type="button"
@@ -389,7 +402,7 @@ const AdminSessionsTab: Component = () => {
                   onClick={() => setEndedOpen(true)}
                   data-testid="admin-sessions-ended-open"
                 >
-                  Ended sessions ({ended().length})
+                  {t("adminSessions.endedSessions", { n: `${ended().length}` })}
                 </button>
               }
               data-testid="admin-sessions-table-card"
@@ -399,7 +412,10 @@ const AdminSessionsTab: Component = () => {
                 fallback={
                   // "live", not "no sessions": the log may well remember
                   // sessions that ended, and they are one tap away.
-                  <AdminEmpty message="no live sessions" testId="admin-sessions-empty" />
+                  <AdminEmpty
+                    message={t("adminSessions.noLiveSessions")}
+                    testId="admin-sessions-empty"
+                  />
                 }
               >
                 {/* #1308 — the sort control. It lives above the table
@@ -413,9 +429,13 @@ const AdminSessionsTab: Component = () => {
                   Inside the `live().length > 0` branch on purpose: an
                   empty list has nothing to order, and a live control over
                   no rows reads as broken. */}
-                <div class="admin-sessions-sort" role="toolbar" aria-label="sort sessions">
+                <div
+                  class="admin-sessions-sort"
+                  role="toolbar"
+                  aria-label={t("adminSessions.sortSessionsAria")}
+                >
                   <span class="admin-sessions-sort-label" aria-hidden="true">
-                    sort
+                    {t("adminSessions.sort")}
                   </span>
                   <For each={SESSION_SORT_KEYS}>
                     {(key) => (
@@ -438,7 +458,9 @@ const AdminSessionsTab: Component = () => {
                             {sort().direction === "asc" ? "▲" : "▼"}
                           </span>
                           <span class="sr-only">
-                            {sort().direction === "asc" ? ", ascending" : ", descending"}
+                            {sort().direction === "asc"
+                              ? t("adminSessions.ascending")
+                              : t("adminSessions.descending")}
                           </span>
                         </Show>
                       </button>
@@ -448,10 +470,10 @@ const AdminSessionsTab: Component = () => {
                 <AdminTable class="admin-sessions-table" data-testid="admin-sessions-table">
                   <thead>
                     <tr>
-                      <th class="adm-table-grow">who</th>
-                      <th>last seen</th>
-                      <th>channels</th>
-                      <th class="adm-table-sticky-actions">actions</th>
+                      <th class="adm-table-grow">{t("adminSessions.who")}</th>
+                      <th>{t("adminSessions.lastSeen")}</th>
+                      <th>{t("adminSessions.channels")}</th>
+                      <th class="adm-table-sticky-actions">{t("adminSessions.actions")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -469,7 +491,7 @@ const AdminSessionsTab: Component = () => {
                                 onToggle={() =>
                                   setDetailKey(detailKey() === row.key ? null : row.key)
                                 }
-                                label={`details for ${renderWho(row)}`}
+                                label={t("adminSessions.details", { who: renderWho(row) })}
                                 testId={`admin-session-details-${row.key}`}
                               >
                                 {/* The two dictated lines are ONE block beside the
@@ -516,41 +538,45 @@ const AdminSessionsTab: Component = () => {
                                     account we failed to fetch. */}
                                     <Show when={row.user_name}>
                                       {(name) => (
-                                        <span class="admin-session-account" title="account">
+                                        <span
+                                          class="admin-session-account"
+                                          title={t("adminSessions.accountTitle")}
+                                        >
                                           {name()}
                                         </span>
                                       )}
                                     </Show>
                                   </span>
                                   <span class="admin-session-network">
-                                    {row.network_slug ?? `network ${row.network_id}`}
+                                    {row.network_slug ??
+                                      t("adminSessions.network2", { id: `${row.network_id}` })}
                                   </span>
                                 </span>
                               </AdminRowName>
                             </td>
                             <td
                               class="admin-session-last-seen"
-                              data-label="last seen"
+                              data-label={t("adminSessions.lastSeen")}
                               data-testid={`admin-session-last-seen-${row.key}`}
-                              title={row.last_seen_at ?? "no browser session on record"}
+                              title={row.last_seen_at ?? t("adminSessions.noBrowserSessionTitle")}
                             >
                               {renderLastSeen(row.last_seen_at)}
                             </td>
                             <td
-                              data-label="channels"
+                              data-label={t("adminSessions.channels")}
                               data-testid={`admin-session-channels-${row.key}`}
                             >
                               {renderChannels(row)}
                             </td>
                             <td
                               class="admin-sessions-actions adm-table-sticky-actions"
-                              data-label="actions"
+                              data-label={t("adminSessions.actions")}
                             >
                               <For each={cellActions(row, isAdminNarrow(), armedKind(row))}>
                                 {(kind) => (
                                   <InlineConfirmButton
                                     idleLabel={ACTION_LABEL[kind]}
-                                    confirmLabel={`Confirm ${kind}`}
+                                    confirmLabel={CONFIRM_LABEL[kind]}
                                     armed={confirmingKey() === confirmKey(row.key, kind)}
                                     onArm={() => setConfirmingKey(confirmKey(row.key, kind))}
                                     onConfirm={() => runAction(row, kind)}
@@ -564,7 +590,9 @@ const AdminSessionsTab: Component = () => {
                                   type="button"
                                   class="adm-btn"
                                   aria-haspopup="menu"
-                                  aria-label={`actions for ${renderWho(row)}`}
+                                  aria-label={t("adminSessions.actionsAria", {
+                                    who: renderWho(row),
+                                  })}
                                   onClick={(e) => {
                                     const box = e.currentTarget.getBoundingClientRect();
                                     setActionsMenu({
@@ -575,7 +603,7 @@ const AdminSessionsTab: Component = () => {
                                   }}
                                   data-testid={`admin-session-actions-menu-${row.key}`}
                                 >
-                                  Actions ▾
+                                  {t("adminSessions.actions2")}
                                 </button>
                               </Show>
                               {/* The way back out of an armed verb. On desktop
@@ -590,7 +618,7 @@ const AdminSessionsTab: Component = () => {
                                   onClick={() => setConfirmingKey(null)}
                                   data-testid={`admin-session-actions-cancel-${row.key}`}
                                 >
-                                  Cancel
+                                  {t("adminSessions.cancel")}
                                 </button>
                               </Show>
                               {/* An empty cell reads as a rendering bug. The
@@ -601,9 +629,9 @@ const AdminSessionsTab: Component = () => {
                           <Show when={detailKey() === row.key}>
                             <AdminDetailPanel
                               title={renderWho(row)}
-                              subtitle="the rest of the record"
+                              subtitle={t("adminSessions.restRecord")}
                               onClose={() => setDetailKey(null)}
-                              closeLabel="close session details"
+                              closeLabel={t("adminSessions.closeSessionDetailsAria")}
                               columns={SESSION_COLUMNS}
                               data-testid={`admin-session-detail-${row.key}`}
                             >
@@ -615,11 +643,11 @@ const AdminSessionsTab: Component = () => {
                                   and every one of its network rows, not
                                   the row this panel hangs off. */}
                                   <span class="adm-danger-note">
-                                    deletes the whole visitor identity, on every network
+                                    {t("adminSessions.deletesWholeVisitor")}
                                   </span>
                                   <InlineConfirmButton
-                                    idleLabel="Delete visitor"
-                                    confirmLabel="Confirm delete visitor"
+                                    idleLabel={t("adminSessions.deleteVisitor")}
+                                    confirmLabel={t("adminSessions.confirmDeleteVisitor")}
                                     armed={confirmingKey() === confirmKey(row.key, "delete")}
                                     onArm={() => setConfirmingKey(confirmKey(row.key, "delete"))}
                                     onConfirm={() => runDelete(row)}
@@ -677,7 +705,7 @@ function renderLabel(row: AdminSubjectRow): string {
   // entry can predate the session having a nick, is on the sub-page and
   // has its own renderer for the same reason.) Say which rather than
   // rendering a blank: it is the divergence, not a missing value.
-  return `${row.subject_id.slice(0, 8)} (no DB row)`;
+  return t("adminSessions.noDbRow", { id: row.subject_id.slice(0, 8) });
 }
 
 function renderWho(row: AdminSubjectRow): string {
@@ -700,7 +728,7 @@ function renderLastSeen(iso: string | null): string {
   const then = Date.parse(iso);
   if (Number.isNaN(then)) return "?";
   const deltaMs = Date.now() - then;
-  if (deltaMs < 0) return "now";
+  if (deltaMs < 0) return t("adminSessions.now");
   return formatAge(Math.floor(deltaMs / 1000));
 }
 
@@ -714,12 +742,14 @@ function renderUpstream(row: AdminSubjectRow): string {
 function renderExpires(row: AdminSubjectRow): string {
   const v = row.visitor;
   if (v === null) return "—";
-  if (v.identified) return "indefinite (NickServ)";
-  if (v.expires_at === null) return "indefinite (legacy)";
+  if (v.identified) return t("adminSessions.indefiniteNickserv");
+  if (v.expires_at === null) return t("adminSessions.indefiniteLegacy");
   const at = Date.parse(v.expires_at);
   if (Number.isNaN(at)) return "?";
   const days = Math.ceil((at - Date.now()) / 86_400_000);
-  return days <= 0 ? "expired" : `in ${formatAge(days * 86_400)}`;
+  return days <= 0
+    ? t("adminSessions.expired")
+    : t("adminSessions.expiresIn", { time: formatAge(days * 86_400) });
 }
 
 // The last thing the lifecycle log saw this session do. `null` is NOT
@@ -727,7 +757,7 @@ function renderExpires(row: AdminSubjectRow): string {
 // from an async cast, so it forgets, and saying so is the honest render.
 function renderLastEvent(row: AdminSubjectRow): string {
   const e = row.last_event;
-  if (e === null) return "nothing logged (bounded ring — not proof it never ran)";
+  if (e === null) return t("adminSessions.nothingLoggedBounded");
   return `${e.event} · ${e.at}`;
 }
 
@@ -737,8 +767,11 @@ function detailFacts(row: AdminSubjectRow): { label: string; value: string }[] {
     // render — `live: BEAM has no pid` against `connection: connected`
     // IS the U-0 divergence signal, and computing one from the other
     // would erase it.
-    { label: "connection", value: row.connection_state ?? "no DB row" },
-    { label: "live", value: renderLive(row) },
+    {
+      label: t("adminSessions.connection"),
+      value: row.connection_state ?? t("adminSessions.noDbRow2"),
+    },
+    { label: t("adminSessions.live"), value: renderLive(row) },
     // #1308 — the source address, and the reason it sits directly above
     // `upstream`: the two are the opposite ends of one session and the
     // pair is only readable together. This one is where the BROWSER came
@@ -748,7 +781,7 @@ function detailFacts(row: AdminSubjectRow): { label: string; value: string }[] {
     // lived inside the visitor-only block, so a user row showed no
     // address anywhere, and per-session is exactly the grain a user row
     // can answer (vjt, 2026-08-14).
-    { label: "ip", value: row.session_ip ?? "—" },
+    { label: t("adminSessions.ip"), value: row.session_ip ?? "—" },
     // NO `network` fact. #1223 item 1 reported the panel repeating it,
     // and unlike the Users/Credentials repeats this one is not the
     // `.adm-col-detail` specificity defect: Sessions drops no column at
@@ -757,14 +790,14 @@ function detailFacts(row: AdminSubjectRow): { label: string; value: string }[] {
     // selector would not have touched this one, and the second line of
     // the identity block is dictated (vjt, 2026-08-09), so the panel is
     // the copy that goes.
-    { label: "upstream", value: renderUpstream(row) },
+    { label: t("adminSessions.upstream"), value: renderUpstream(row) },
     // #1158 item 4 — the third source, and the only one that says
     // anything at all about a session that is over.
-    { label: "last event", value: renderLastEvent(row) },
+    { label: t("adminSessions.lastEvent"), value: renderLastEvent(row) },
   ];
 
   if (row.last_event?.event === "disconnected") {
-    facts.push({ label: "ended", value: renderEnded(row.last_event) });
+    facts.push({ label: t("adminSessions.ended"), value: renderEnded(row.last_event) });
   }
 
   // No `record: session log only` fact any more (#1224): the panel that
@@ -774,12 +807,12 @@ function detailFacts(row: AdminSubjectRow): { label: string; value: string }[] {
 
   if (row.live !== null) {
     facts.push(
-      { label: "mailbox", value: String(row.live.mailbox_len) },
-      { label: "memory", value: formatKilobytes(row.live.memory_bytes) },
+      { label: t("adminSessions.mailbox"), value: String(row.live.mailbox_len) },
+      { label: t("adminSessions.memory"), value: formatKilobytes(row.live.memory_bytes) },
     );
     if (row.live.introspection_degraded.length > 0) {
       facts.push({
-        label: "degraded",
+        label: t("adminSessions.degraded"),
         value: `⚠ ${row.live.introspection_degraded.join(", ")}`,
       });
     }
@@ -787,8 +820,8 @@ function detailFacts(row: AdminSubjectRow): { label: string; value: string }[] {
 
   if (row.visitor !== null) {
     facts.push(
-      { label: "expires", value: renderExpires(row) },
-      { label: "joined", value: row.visitor.inserted_at },
+      { label: t("adminSessions.expires"), value: renderExpires(row) },
+      { label: t("adminSessions.joined"), value: row.visitor.inserted_at },
     );
   }
 
@@ -796,8 +829,8 @@ function detailFacts(row: AdminSubjectRow): { label: string; value: string }[] {
 }
 
 function renderLive(row: AdminSubjectRow): string {
-  if (row.live === null) return "BEAM has no pid";
-  return row.live.alive ? "alive" : "pid registered but dead";
+  if (row.live === null) return t("adminSessions.beamNoPid");
+  return row.live.alive ? t("adminSessions.alive") : t("adminSessions.pidRegisteredBut");
 }
 
 export default AdminSessionsTab;

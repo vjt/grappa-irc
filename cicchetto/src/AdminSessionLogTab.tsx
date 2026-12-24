@@ -8,6 +8,7 @@ import { ApiError, adminListSessionLog } from "./lib/api";
 import { assertNever } from "./lib/assertNever";
 import { token } from "./lib/auth";
 import { formatDurationExact, formatMilliseconds } from "./lib/duration";
+import { t } from "./lib/i18n";
 import { sessionLogEvents } from "./lib/sessionLog";
 import type { SessionLogEvent, SessionLogWireT } from "./lib/wireTypes";
 
@@ -43,12 +44,12 @@ const AdminSessionLogTab: Component = () => {
   const [loading, setLoading] = createSignal(false);
 
   const refresh = async (): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setLoading(true);
     setError(null);
     try {
-      setSnapshot(await adminListSessionLog(t));
+      setSnapshot(await adminListSessionLog(bearer));
     } catch (e) {
       setSnapshot(null);
       setError(e instanceof ApiError ? e.code : "fetch_failed");
@@ -77,7 +78,7 @@ const AdminSessionLogTab: Component = () => {
       void refresh();
     },
     busy: loading,
-    label: "refresh session log",
+    label: t("adminSessionLog.refreshSessionLog"),
     testId: "admin-session-log-refresh",
   });
 
@@ -99,8 +100,8 @@ const AdminSessionLogTab: Component = () => {
         <Show when={error() === null}>
           <AdminCard
             hostsRefresh
-            title="Session lifecycle"
-            subtitle="REST snapshot merged with the live channel feed"
+            title={t("adminSessionLog.sessionLifecycle")}
+            subtitle={t("adminSessionLog.restSnapshotMerged")}
           >
             <ul class="adm-log">
               <For
@@ -109,7 +110,7 @@ const AdminSessionLogTab: Component = () => {
                   <Show when={snapshot() !== null}>
                     <li>
                       <AdminEmpty
-                        message="no session log entries yet"
+                        message={t("adminSessionLog.noSessionLog")}
                         testId="admin-session-log-empty"
                       />
                     </li>
@@ -128,7 +129,10 @@ const AdminSessionLogTab: Component = () => {
                         a style hook: issue215-session-log.spec.ts locates the
                         cell by it. Kept verbatim alongside the shared
                         `.adm-log-id` shape rather than renamed. */}
-                    <span class="adm-log-id session-log-session-id" title="session id">
+                    <span
+                      class="adm-log-id session-log-session-id"
+                      title={t("adminSessionLog.sessionIdTitle")}
+                    >
                       {ev.session_id}
                     </span>
                   </li>
@@ -173,19 +177,19 @@ const EVENT_TONE: Tone = "info";
 function eventLabel(event: SessionLogEvent): string {
   switch (event) {
     case "connected":
-      return "connected";
+      return t("adminSessionLog.connected");
     case "registered":
-      return "registered";
+      return t("adminSessionLog.registered");
     case "identified":
-      return "identified";
+      return t("adminSessionLog.identified");
     case "deidentified":
-      return "de-identified";
+      return t("adminSessionLog.deidentified");
     case "disconnected":
-      return "disconnected";
+      return t("adminSessionLog.disconnected");
     case "backoff":
-      return "reconnect backoff";
+      return t("adminSessionLog.backoff");
     case "nick_changed":
-      return "nick changed";
+      return t("adminSessionLog.nickChanged");
     default:
       return assertNever(event);
   }
@@ -210,21 +214,35 @@ function renderDetail(ev: SessionLogWireT): string {
       return "NickServ";
     case "disconnected": {
       const parts: string[] = [];
-      if (ev.clean !== null) parts.push(ev.clean ? "clean" : "unclean");
+      if (ev.clean !== null) {
+        parts.push(
+          t(ev.clean ? "adminSessionLog.disconnectedClean" : "adminSessionLog.disconnectedUnclean"),
+        );
+      }
       if (ev.reason !== null) parts.push(ev.reason);
-      if (ev.duration_ms !== null) parts.push(`up ${formatDurationExact(ev.duration_ms)}`);
+      if (ev.duration_ms !== null) {
+        const time = formatDurationExact(ev.duration_ms);
+        parts.push(t("adminSessionLog.disconnectedUp", { time }));
+      }
       return parts.join(" — ");
     }
     case "backoff": {
-      const delay =
-        ev.delay_ms !== null ? `retry in ${formatMilliseconds(ev.delay_ms)}` : "retry scheduled";
-      return ev.attempt !== null ? `${delay} (attempt ${ev.attempt})` : delay;
+      const n = ev.attempt === null ? null : (`${ev.attempt}` as const);
+      if (ev.delay_ms === null) {
+        return n === null
+          ? t("adminSessionLog.backoffRetryScheduled")
+          : t("adminSessionLog.backoffRetryScheduledAttempt", { n });
+      }
+      const time = formatMilliseconds(ev.delay_ms);
+      return n === null
+        ? t("adminSessionLog.backoffRetry", { time })
+        : t("adminSessionLog.backoffRetryAttempt", { time, n });
     }
     // #618 — subjectLabel already renders the nick the session answers to
     // NOW, so the detail carries the one thing the row would otherwise
     // lose: what it moved away from.
     case "nick_changed":
-      return ev.old_nick !== null ? `was ${ev.old_nick}` : "";
+      return ev.old_nick !== null ? t("adminSessionLog.nickChangedWas", { nick: ev.old_nick }) : "";
     default:
       return assertNever(ev.event);
   }

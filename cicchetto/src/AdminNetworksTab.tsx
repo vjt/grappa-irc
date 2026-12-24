@@ -32,7 +32,8 @@ import {
   adminUpdateServer,
 } from "./lib/api";
 import { token } from "./lib/auth";
-import { formatNumber } from "./lib/i18n";
+import { formatDurationExact } from "./lib/duration";
+import { type Key, t } from "./lib/i18n";
 import { isAdminNarrow } from "./lib/theme";
 import {
   NETWORKS_NETWORK_SERVICES_FLAVOR,
@@ -121,14 +122,14 @@ type ParseResult = { ok: true; value: number | null } | { ok: false };
 // (HIGH-2 of M-10 review).
 const MAX_CAP = 2 ** 31 - 1;
 
-// `field` → human label. Mirrors the table `<th>` text so screen-
-// reader users get the same wording sighted users see (MED-8 of
+// `field` → spoken label, with the network. Mirrors the table `<th>` text so
+// screen-reader users get the same wording sighted users see (MED-8 of
 // M-10 review).
-const FIELD_LABELS: Record<CapField, string> = {
-  max_concurrent_visitor_sessions: "max visitor sessions",
-  max_concurrent_user_sessions: "max user sessions",
-  max_per_ip: "max per ip",
-};
+const FIELD_ARIA = {
+  max_concurrent_visitor_sessions: "adminNetworks.maxVisitorSessionsAria",
+  max_concurrent_user_sessions: "adminNetworks.maxUserSessionsAria",
+  max_per_ip: "adminNetworks.maxPerIpAria",
+} as const satisfies Record<CapField, Key>;
 
 const FIELD_TEST_ID_SLUG: Record<CapField, string> = {
   max_concurrent_visitor_sessions: "max-visitor-sessions",
@@ -136,10 +137,10 @@ const FIELD_TEST_ID_SLUG: Record<CapField, string> = {
   max_per_ip: "max-per-ip",
 };
 
-const TOGGLE_LABELS: Record<ToggleField, string> = {
-  visitor_enabled: "visitors allowed",
-  visitor_autoconnect: "autoconnect visitors",
-};
+const TOGGLE_ARIA = {
+  visitor_enabled: "adminNetworks.visitorsAllowedAria",
+  visitor_autoconnect: "adminNetworks.autoconnectVisitorsAria",
+} as const satisfies Record<ToggleField, Key>;
 
 const TOGGLE_TEST_ID_SLUG: Record<ToggleField, string> = {
   visitor_enabled: "visitor-enabled",
@@ -149,8 +150,7 @@ const TOGGLE_TEST_ID_SLUG: Record<ToggleField, string> = {
 // Why autoconnect is inert while visitors are not allowed, in the words
 // an operator needs — the server drops the pair silently, so the UI is
 // the only place that can say so (`Networks.list_visitor_autoconnect/0`).
-const AUTOCONNECT_LOCKED_HINT =
-  "a network that does not accept visitors has nobody to autoconnect — allow visitors first";
+const AUTOCONNECT_LOCKED_HINT = t("adminNetworks.networkDoesNot");
 
 // slug + the nine secondary columns + actions. Feeds the detail row's
 // `colspan` at desktop width; on a phone only slug + actions survive.
@@ -312,9 +312,12 @@ const AdminNetworksTab: Component = () => {
     return (
       <span
         data-testid={`admin-network-live-${kind}-${net.slug}`}
-        title={`${effectiveLive(net)[kind]} live ${
-          kind === "visitors" ? "visitor" : "user"
-        } sessions of ${renderCap(cap())} cap`}
+        title={t(
+          kind === "visitors"
+            ? "adminNetworks.liveVisitorSessionsCapTitle"
+            : "adminNetworks.liveUserSessionsCapTitle",
+          { live: `${effectiveLive(net)[kind]}`, cap: renderCap(cap()) },
+        )}
       >
         {effectiveLive(net)[kind]}/{renderCap(cap())}
       </span>
@@ -322,13 +325,13 @@ const AdminNetworksTab: Component = () => {
   };
 
   const refresh = async (): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setLoading(true);
     setError(null);
     setConfirmingKey(null);
     try {
-      const next = await adminListNetworks(t);
+      const next = await adminListNetworks(bearer);
       setNetworks(next);
       seedEditsFromServer(next);
     } catch (e) {
@@ -381,8 +384,8 @@ const AdminNetworksTab: Component = () => {
   };
 
   const onSave = async (net: AdminNetwork): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     const edit = edits[net.slug];
     if (edit === undefined) return;
     const patch = buildPatchBody(net, edit);
@@ -391,40 +394,40 @@ const AdminNetworksTab: Component = () => {
       // this branch fires only on a keyboard-bypass race. Don't
       // silently swallow — surface to the operator (HIGH-4 of M-10
       // review).
-      setError(`save: invalid cap value for ${net.slug}`);
+      setError(t("adminNetworks.saveInvalidCap", { network: net.slug }));
       return;
     }
     if (Object.keys(patch).length === 0) return; // pristine bypass — no-op
     setError(null);
     try {
-      await adminPatchNetworkSettings(t, net.slug, patch);
+      await adminPatchNetworkSettings(bearer, net.slug, patch);
       await refresh();
     } catch (e) {
       const code = e instanceof ApiError ? e.code : "request_failed";
-      setError(`save: ${code}`);
+      setError(t("adminNetworks.save", { code }));
     }
   };
 
   const onResetCircuit = async (net: AdminNetwork): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setError(null);
     try {
-      await adminResetCircuit(t, net.id);
+      await adminResetCircuit(bearer, net.id);
       await refresh();
     } catch (e) {
       const code = e instanceof ApiError ? e.code : "request_failed";
-      setError(`reset: ${code}`);
+      setError(t("adminNetworks.reset", { code }));
       setConfirmingKey(null);
     }
   };
 
   const onForceReap = async (): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setError(null);
     try {
-      const result = await adminRunReaper(t);
+      const result = await adminRunReaper(bearer);
       setReapResult({ count: result.swept_count, at: result.swept_at });
       setConfirmingKey(null);
       // Reaper may have deleted visitors but Networks rows are operator
@@ -433,34 +436,34 @@ const AdminNetworksTab: Component = () => {
       // here).
     } catch (e) {
       const code = e instanceof ApiError ? e.code : "request_failed";
-      setError(`reap: ${code}`);
+      setError(t("adminNetworks.reap", { code }));
       setConfirmingKey(null);
     }
   };
 
   const onCreateNetwork = async (e: Event): Promise<void> => {
     e.preventDefault();
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     const slug = createSlug().trim();
     if (slug === "") return;
     setCreating(true);
     setError(null);
     try {
-      await adminCreateNetwork(t, { slug });
+      await adminCreateNetwork(bearer, { slug });
       setCreateSlug("");
       await refresh();
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "create_failed";
-      setError(`create: ${code}`);
+      setError(t("adminNetworks.create", { code }));
     } finally {
       setCreating(false);
     }
   };
 
   const onArmDeleteNetwork = async (net: AdminNetwork): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setError(null);
     setDeleteCounts((prev) => {
       const { [net.slug]: _stale, ...rest } = prev;
@@ -468,28 +471,27 @@ const AdminNetworksTab: Component = () => {
     });
     setConfirmingKey(`delete:${net.slug}`);
     try {
-      const count = await adminNetworkMessageCount(t, net.id);
+      const count = await adminNetworkMessageCount(bearer, net.id);
       setDeleteCounts((prev) => ({ ...prev, [net.slug]: count }));
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "request_failed";
-      setError(`delete (${net.slug}): could not count messages — ${code}`);
+      setError(t("adminNetworks.deleteCouldNot", { network: net.slug, code }));
       setConfirmingKey(null);
     }
   };
 
   const deleteConfirmLabel = (slug: string): string => {
     const count = deleteCounts()[slug];
-    if (count === undefined) return "Counting messages…";
-    const noun = count === 1 ? "message" : "messages";
-    return `Delete network and ${formatNumber(count)} ${noun}`;
+    if (count === undefined) return t("adminNetworks.countingMessages");
+    return t("adminNetworks.deleteNetwork", { n: count });
   };
 
   const onDeleteNetwork = async (net: AdminNetwork): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setError(null);
     try {
-      await adminDeleteNetwork(t, net.id);
+      await adminDeleteNetwork(bearer, net.id);
       await refresh();
       setConfirmingKey(null);
     } catch (err) {
@@ -497,12 +499,12 @@ const AdminNetworksTab: Component = () => {
         const count =
           typeof err.info.credential_count === "number" ? err.info.credential_count : null;
         if (err.code === "credentials_present" && count !== null) {
-          setError(`delete (${net.slug}): ${count} bound credential(s) — unbind first`);
+          setError(t("adminNetworks.deleteBoundCredential", { network: net.slug, n: count }));
         } else {
-          setError(`delete (${net.slug}): ${err.code}`);
+          setError(t("adminNetworks.delete", { network: net.slug, code: err.code }));
         }
       } else {
-        setError(`delete (${net.slug}): request_failed`);
+        setError(t("adminNetworks.delete", { network: net.slug, code: "request_failed" }));
       }
       setConfirmingKey(null);
     }
@@ -528,10 +530,10 @@ const AdminNetworksTab: Component = () => {
     );
     // First-open fetch (cache thereafter).
     if (serversByNetworkId[net.id] === undefined) {
-      const t = token();
-      if (t === null) return;
+      const bearer = token();
+      if (bearer === null) return;
       try {
-        const list = await adminListServers(t, net.id);
+        const list = await adminListServers(bearer, net.id);
         setServersByNetworkId(
           produce((draft) => {
             draft[net.id] = list;
@@ -539,17 +541,17 @@ const AdminNetworksTab: Component = () => {
         );
       } catch (err) {
         const code = err instanceof ApiError ? err.code : "request_failed";
-        setError(`servers (${net.slug}): ${code}`);
+        setError(t("adminNetworks.servers", { network: net.slug, code }));
       }
     }
     if (featuredByNetworkId[net.id] === undefined) await refreshFeatured(net);
   };
 
   const refreshFeatured = async (net: AdminNetwork): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     try {
-      const list = await adminListFeaturedChannels(t, net.id);
+      const list = await adminListFeaturedChannels(bearer, net.id);
       setFeaturedByNetworkId(
         produce((draft) => {
           draft[net.id] = list;
@@ -557,24 +559,24 @@ const AdminNetworksTab: Component = () => {
       );
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "request_failed";
-      setError(`featured (${net.slug}): ${code}`);
+      setError(t("adminNetworks.featured", { network: net.slug, code }));
     }
   };
 
   const onAddFeaturedChannel = async (net: AdminNetwork, e: Event): Promise<void> => {
     e.preventDefault();
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     const f = featuredForm[net.id];
     if (f === undefined || f.name.trim() === "") return;
     const position = Number.parseInt(f.position, 10);
     if (!Number.isFinite(position) || position < 0) {
-      setError(`add featured: invalid position`);
+      setError(t("adminNetworks.addFeaturedInvalid"));
       return;
     }
     setError(null);
     try {
-      await adminAddFeaturedChannel(t, net.id, {
+      await adminAddFeaturedChannel(bearer, net.id, {
         name: f.name.trim(),
         description: f.description.trim() === "" ? null : f.description.trim(),
         position,
@@ -587,7 +589,7 @@ const AdminNetworksTab: Component = () => {
       await refreshFeatured(net);
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "request_failed";
-      setError(`add featured (${net.slug}): ${code}`);
+      setError(t("adminNetworks.addFeatured", { network: net.slug, code }));
     }
   };
 
@@ -595,15 +597,15 @@ const AdminNetworksTab: Component = () => {
     net: AdminNetwork,
     fc: AdminFeaturedChannel,
   ): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setError(null);
     try {
-      await adminUpdateFeaturedChannel(t, net.id, fc.id, { enabled: !fc.enabled });
+      await adminUpdateFeaturedChannel(bearer, net.id, fc.id, { enabled: !fc.enabled });
       await refreshFeatured(net);
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "request_failed";
-      setError(`update featured (${fc.name}): ${code}`);
+      setError(t("adminNetworks.updateFeatured", { channel: fc.name, code }));
     }
   };
 
@@ -611,25 +613,25 @@ const AdminNetworksTab: Component = () => {
     net: AdminNetwork,
     fc: AdminFeaturedChannel,
   ): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setError(null);
     try {
-      await adminDeleteFeaturedChannel(t, net.id, fc.id);
+      await adminDeleteFeaturedChannel(bearer, net.id, fc.id);
       await refreshFeatured(net);
       setFeaturedConfirmKey(null);
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "request_failed";
-      setError(`delete featured (${fc.name}): ${code}`);
+      setError(t("adminNetworks.deleteFeatured", { channel: fc.name, code }));
       setFeaturedConfirmKey(null);
     }
   };
 
   const refreshServers = async (net: AdminNetwork): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     try {
-      const list = await adminListServers(t, net.id);
+      const list = await adminListServers(bearer, net.id);
       setServersByNetworkId(
         produce((draft) => {
           draft[net.id] = list;
@@ -637,19 +639,19 @@ const AdminNetworksTab: Component = () => {
       );
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "request_failed";
-      setError(`servers (${net.slug}): ${code}`);
+      setError(t("adminNetworks.servers", { network: net.slug, code }));
     }
   };
 
   const onAddServer = async (net: AdminNetwork, e: Event): Promise<void> => {
     e.preventDefault();
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     const f = serverForm[net.id];
     if (f === undefined || f.host.trim() === "") return;
     const port = Number.parseInt(f.port, 10);
     if (!Number.isFinite(port) || port < 1 || port > 65535) {
-      setError(`add server: invalid port`);
+      setError(t("adminNetworks.addServerInvalid"));
       return;
     }
     setError(null);
@@ -658,7 +660,7 @@ const AdminNetworksTab: Component = () => {
     // (422 source_not_local) and surface in the shared error banner.
     const source = f.source.trim();
     try {
-      await adminAddServer(t, net.id, {
+      await adminAddServer(bearer, net.id, {
         host: f.host.trim(),
         port,
         tls: f.tls,
@@ -672,20 +674,20 @@ const AdminNetworksTab: Component = () => {
       await refreshServers(net);
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "request_failed";
-      setError(`add server (${net.slug}): ${code}`);
+      setError(t("adminNetworks.addServer", { network: net.slug, code }));
     }
   };
 
   const onToggleServerTls = async (net: AdminNetwork, s: AdminServer): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setError(null);
     try {
-      await adminUpdateServer(t, net.id, s.id, { tls: !s.tls });
+      await adminUpdateServer(bearer, net.id, s.id, { tls: !s.tls });
       await refreshServers(net);
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "request_failed";
-      setError(`update server (${s.host}:${s.port}): ${code}`);
+      setError(t("adminNetworks.updateServer", { server: `${s.host}:${s.port}`, code }));
     }
   };
 
@@ -697,34 +699,34 @@ const AdminNetworksTab: Component = () => {
     s: AdminServer,
     raw: string,
   ): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     const trimmed = raw.trim();
     // No-op if unchanged (empty stays cleared / same literal).
     if (trimmed === (s.source_address ?? "")) return;
     setError(null);
     try {
-      await adminUpdateServer(t, net.id, s.id, {
+      await adminUpdateServer(bearer, net.id, s.id, {
         source_address: trimmed === "" ? null : trimmed,
       });
       await refreshServers(net);
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "request_failed";
-      setError(`set source (${s.host}:${s.port}): ${code}`);
+      setError(t("adminNetworks.setSource", { server: `${s.host}:${s.port}`, code }));
     }
   };
 
   const onDeleteServer = async (net: AdminNetwork, s: AdminServer): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setError(null);
     try {
-      await adminDeleteServer(t, net.id, s.id);
+      await adminDeleteServer(bearer, net.id, s.id);
       await refreshServers(net);
       setServerConfirmKey(null);
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "request_failed";
-      setError(`delete server (${s.host}:${s.port}): ${code}`);
+      setError(t("adminNetworks.deleteServer", { server: `${s.host}:${s.port}`, code }));
       setServerConfirmKey(null);
     }
   };
@@ -736,13 +738,13 @@ const AdminNetworksTab: Component = () => {
   return (
     <div class="admin-networks-tab">
       <AdminToolbar
-        title="Networks"
-        subtitle="caps are DB intent, the live counts beside them come from the Registry — Sweep visitors runs the expired-visitor reaper now"
+        title={t("adminNetworks.networks")}
+        subtitle={t("adminNetworks.capsDbIntent")}
         actions={
           <>
             <InlineConfirmButton
-              idleLabel="Sweep visitors"
-              confirmLabel="Confirm sweep"
+              idleLabel={t("adminNetworks.sweepVisitors")}
+              confirmLabel={t("adminNetworks.confirmSweep")}
               armed={confirmingKey() === reapKey()}
               onArm={() => setConfirmingKey(reapKey())}
               onConfirm={onForceReap}
@@ -759,7 +761,7 @@ const AdminNetworksTab: Component = () => {
                 void refresh();
               }}
               busy={loading()}
-              label="refresh networks list"
+              label={t("adminNetworks.refreshNetworksList")}
               testId="admin-networks-refresh"
             />
           </>
@@ -767,17 +769,19 @@ const AdminNetworksTab: Component = () => {
       />
 
       <div class="adm-scroll">
-        <Show when={reapResult() !== null}>
-          <p class="adm-success" data-testid="admin-networks-reap-result">
-            reaper swept {reapResult()?.count} visitor(s)
-          </p>
+        <Show when={reapResult()}>
+          {(result) => (
+            <p class="adm-success" data-testid="admin-networks-reap-result">
+              {t("adminNetworks.reaperSweptVisitor", { n: result().count })}
+            </p>
+          )}
         </Show>
 
         <Show when={error() !== null}>
           <AdminError message={error() ?? ""} testId="admin-networks-error" />
         </Show>
 
-        <AdminCard title="Create network" subtitle="POST /admin/networks">
+        <AdminCard title={t("adminNetworks.createNetwork")} subtitle="POST /admin/networks">
           <form
             class="admin-networks-create-form adm-form-row"
             onSubmit={(e) => {
@@ -786,8 +790,8 @@ const AdminNetworksTab: Component = () => {
             data-testid="admin-networks-create-form"
           >
             <input
-              placeholder="slug"
-              aria-label="slug"
+              placeholder={t("adminNetworks.slugPlaceholder")}
+              aria-label={t("adminNetworks.slugAria")}
               type="text"
               value={createSlug()}
               onInput={(e) => setCreateSlug((e.currentTarget as HTMLInputElement).value)}
@@ -800,7 +804,7 @@ const AdminNetworksTab: Component = () => {
               disabled={creating() || createSlug().trim() === ""}
               data-testid="admin-networks-create-submit"
             >
-              Create
+              {t("adminNetworks.create2")}
             </button>
           </form>
         </AdminCard>
@@ -810,18 +814,18 @@ const AdminNetworksTab: Component = () => {
         </Show>
 
         <Show when={networks() !== null && (networks() ?? []).length === 0}>
-          <AdminEmpty message="no networks" testId="admin-networks-empty" />
+          <AdminEmpty message={t("adminNetworks.noNetworks")} testId="admin-networks-empty" />
         </Show>
 
         <Show when={networks() !== null && (networks() ?? []).length > 0}>
           <AdminCard
-            title="Networks"
-            subtitle="expand a row for its server pool and featured channels"
+            title={t("adminNetworks.networks")}
+            subtitle={t("adminNetworks.expandRowServer")}
           >
             <AdminTable data-testid="admin-networks-table">
               <thead>
                 <tr>
-                  <th class="adm-table-grow">slug</th>
+                  <th class="adm-table-grow">{t("adminNetworks.slug")}</th>
                   {/* #1074 — dropped on a phone and shown in the row's
                       detail instead, like every other tab. A JSX branch
                       rather than the `.adm-col-detail` display:none the
@@ -830,20 +834,20 @@ const AdminNetworksTab: Component = () => {
                       itself, not a copy of its value. Two live controls
                       with one test id is not a layout, it is a bug. */}
                   <Show when={!isAdminNarrow()}>
-                    <th>visitors (live/cap)</th>
-                    <th>max visitor sessions</th>
+                    <th>{t("adminNetworks.visitorsLiveCap")}</th>
+                    <th>{t("adminNetworks.maxVisitorSessions")}</th>
                     {/* #1760 — the visitor axis reads as one block: how
                         many are on, how many may be, whether any may be
                         at all, and whether they arrive unasked. */}
-                    <th>visitors allowed</th>
-                    <th>autoconnect</th>
-                    <th>users (live/cap)</th>
-                    <th>max user sessions</th>
-                    <th>max per ip</th>
-                    <th>services</th>
-                    <th>circuit</th>
+                    <th>{t("adminNetworks.visitorsAllowed")}</th>
+                    <th>{t("adminNetworks.autoconnect")}</th>
+                    <th>{t("adminNetworks.usersLiveCap")}</th>
+                    <th>{t("adminNetworks.maxUserSessions")}</th>
+                    <th>{t("adminNetworks.maxPerIp")}</th>
+                    <th>{t("adminNetworks.services")}</th>
+                    <th>{t("adminNetworks.circuit")}</th>
                   </Show>
-                  <th class="adm-table-sticky-actions">actions</th>
+                  <th class="adm-table-sticky-actions">{t("adminNetworks.actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -865,29 +869,35 @@ const AdminNetworksTab: Component = () => {
                           </button>
                         </td>
                         <Show when={!isAdminNarrow()}>
-                          <td data-label="visitors">{liveCount(net, "visitors")}</td>
-                          <td data-label="max visitors">
+                          <td data-label={t("adminNetworks.visitorsLiveCap")}>
+                            {liveCount(net, "visitors")}
+                          </td>
+                          <td data-label={t("adminNetworks.maxVisitorSessions")}>
                             {capEditor(net, "max_concurrent_visitor_sessions")}
                           </td>
-                          <td data-label="visitors allowed">
+                          <td data-label={t("adminNetworks.visitorsAllowed")}>
                             {visitorToggle(net, "visitor_enabled")}
                           </td>
-                          <td data-label="autoconnect">
+                          <td data-label={t("adminNetworks.autoconnect")}>
                             {visitorToggle(net, "visitor_autoconnect")}
                           </td>
-                          <td data-label="users">{liveCount(net, "users")}</td>
-                          <td data-label="max users">
+                          <td data-label={t("adminNetworks.usersLiveCap")}>
+                            {liveCount(net, "users")}
+                          </td>
+                          <td data-label={t("adminNetworks.maxUserSessions")}>
                             {capEditor(net, "max_concurrent_user_sessions")}
                           </td>
-                          <td data-label="max per ip">{capEditor(net, "max_per_ip")}</td>
-                          <td data-label="services">{flavorSelect(net)}</td>
-                          <td data-label="circuit">
+                          <td data-label={t("adminNetworks.maxPerIp")}>
+                            {capEditor(net, "max_per_ip")}
+                          </td>
+                          <td data-label={t("adminNetworks.services")}>{flavorSelect(net)}</td>
+                          <td data-label={t("adminNetworks.circuit")}>
                             <CircuitBadge net={net} />
                           </td>
                         </Show>
                         <td
                           class="admin-networks-actions adm-table-sticky-actions"
-                          data-label="actions"
+                          data-label={t("adminNetworks.actions")}
                         >
                           <button
                             type="button"
@@ -898,12 +908,12 @@ const AdminNetworksTab: Component = () => {
                             }}
                             data-testid={`admin-network-save-${net.slug}`}
                           >
-                            Save
+                            {t("adminNetworks.save2")}
                           </button>
                           <Show when={net.circuit_state !== null}>
                             <InlineConfirmButton
-                              idleLabel="Reset Circuit"
-                              confirmLabel="Confirm reset circuit"
+                              idleLabel={t("adminNetworks.resetCircuit")}
+                              confirmLabel={t("adminNetworks.confirmResetCircuit")}
                               armed={confirmingKey() === resetKey(net.slug)}
                               onArm={() => setConfirmingKey(resetKey(net.slug))}
                               onConfirm={() => onResetCircuit(net)}
@@ -912,7 +922,7 @@ const AdminNetworksTab: Component = () => {
                             />
                           </Show>
                           <InlineConfirmButton
-                            idleLabel="Delete"
+                            idleLabel={t("adminNetworks.delete2")}
                             confirmLabel={deleteConfirmLabel(net.slug)}
                             armed={confirmingKey() === `delete:${net.slug}`}
                             disabled={
@@ -931,9 +941,9 @@ const AdminNetworksTab: Component = () => {
                       <Show when={expandedNetworkId() === net.id}>
                         <AdminDetailPanel
                           title={net.slug}
-                          subtitle="server pool and featured channels for this network"
+                          subtitle={t("adminNetworks.serverPoolFeatured")}
                           onClose={() => setExpandedNetworkId(null)}
-                          closeLabel={`collapse ${net.slug}`}
+                          closeLabel={t("adminNetworks.collapseAria", { network: net.slug })}
                           columns={networkColumns()}
                           data-testid={`admin-network-servers-${net.slug}`}
                         >
@@ -946,29 +956,38 @@ const AdminNetworksTab: Component = () => {
                             <AdminFacts
                               facts={[
                                 {
-                                  label: "visitors (live/cap)",
+                                  label: t("adminNetworks.visitorsLiveCap"),
                                   value: liveCount(net, "visitors"),
                                 },
                                 {
-                                  label: "max visitor sessions",
+                                  label: t("adminNetworks.maxVisitorSessions"),
                                   value: capEditor(net, "max_concurrent_visitor_sessions"),
                                 },
                                 {
-                                  label: "visitors allowed",
+                                  label: t("adminNetworks.visitorsAllowed"),
                                   value: visitorToggle(net, "visitor_enabled"),
                                 },
                                 {
-                                  label: "autoconnect",
+                                  label: t("adminNetworks.autoconnect"),
                                   value: visitorToggle(net, "visitor_autoconnect"),
                                 },
-                                { label: "users (live/cap)", value: liveCount(net, "users") },
                                 {
-                                  label: "max user sessions",
+                                  label: t("adminNetworks.usersLiveCap"),
+                                  value: liveCount(net, "users"),
+                                },
+                                {
+                                  label: t("adminNetworks.maxUserSessions"),
                                   value: capEditor(net, "max_concurrent_user_sessions"),
                                 },
-                                { label: "max per ip", value: capEditor(net, "max_per_ip") },
-                                { label: "services", value: flavorSelect(net) },
-                                { label: "circuit", value: <CircuitBadge net={net} /> },
+                                {
+                                  label: t("adminNetworks.maxPerIp"),
+                                  value: capEditor(net, "max_per_ip"),
+                                },
+                                { label: t("adminNetworks.services"), value: flavorSelect(net) },
+                                {
+                                  label: t("adminNetworks.circuit"),
+                                  value: <CircuitBadge net={net} />,
+                                },
                               ]}
                             />
                           </Show>
@@ -1069,7 +1088,7 @@ const VisitorToggle: Component<{
       disabled={props.locked}
       onChange={(e) => props.onChange((e.currentTarget as HTMLInputElement).checked)}
       data-testid={testId}
-      aria-label={`${TOGGLE_LABELS[props.field]} for ${props.slug}`}
+      aria-label={t(TOGGLE_ARIA[props.field], { network: props.slug })}
       title={props.locked ? AUTOCONNECT_LOCKED_HINT : undefined}
     />
   );
@@ -1091,9 +1110,9 @@ const FlavorSelect: Component<{
       value={props.value}
       onChange={(e) => props.onChange(toFlavorDraft((e.currentTarget as HTMLSelectElement).value))}
       data-testid={`admin-network-services-flavor-${props.slug}`}
-      aria-label={`services flavor for ${props.slug}`}
+      aria-label={t("adminNetworks.servicesFlavorAria", { network: props.slug })}
     >
-      <option value="">unclassified</option>
+      <option value="">{t("adminNetworks.unclassified")}</option>
       <For each={NETWORKS_NETWORK_SERVICES_FLAVOR}>
         {(flavor) => <option value={flavor}>{flavor}</option>}
       </For>
@@ -1126,10 +1145,10 @@ const CapInput: Component<{
       min="0"
       step="1"
       value={props.value}
-      placeholder="unlimited"
+      placeholder={t("adminNetworks.unlimitedPlaceholder")}
       onInput={(e) => props.onInput((e.currentTarget as HTMLInputElement).value)}
       data-testid={testId}
-      aria-label={`${FIELD_LABELS[props.field]} for ${props.slug}`}
+      aria-label={t(FIELD_ARIA[props.field], { network: props.slug })}
       aria-invalid={invalid()}
     />
   );
@@ -1157,7 +1176,7 @@ const CircuitBadge: Component<{ net: AdminNetwork }> = (props) => {
       tone={c.state === "open" ? "danger" : "ok"}
       testId={`admin-network-circuit-${props.net.slug}`}
     >
-      <span title={`failures=${c.failure_count}`}>
+      <span title={t("adminNetworks.failuresTitle", { n: `${c.failure_count}` })}>
         {renderCircuitLabel(c.state, c.retry_after_seconds)}
       </span>
     </AdminBadge>
@@ -1165,8 +1184,8 @@ const CircuitBadge: Component<{ net: AdminNetwork }> = (props) => {
 };
 
 function renderCircuitLabel(state: "open" | "closed", retryAfterSeconds: number): string {
-  if (state === "open") return `OPEN (retry in ${retryAfterSeconds}s)`;
-  return state;
+  if (state === "closed") return state;
+  return t("adminNetworks.openRetryS", { time: formatDurationExact(retryAfterSeconds * 1000) });
 }
 
 function capToInput(cap: number | null): string {
@@ -1258,15 +1277,15 @@ const ServersDisclosure: Component<{
 }> = (props) => {
   return (
     <div class="admin-network-servers-disclosure adm-subsection">
-      <h4 class="adm-subsection-title">Servers</h4>
+      <h4 class="adm-subsection-title">{t("adminNetworks.servers2")}</h4>
       <form
         class="admin-network-server-add-form adm-form-row"
         onSubmit={props.onAddServer}
         data-testid={`admin-network-add-server-form-${props.net.slug}`}
       >
         <input
-          placeholder="host"
-          aria-label="host"
+          placeholder={t("adminNetworks.hostPlaceholder")}
+          aria-label={t("adminNetworks.hostAria")}
           type="text"
           value={props.form.host}
           onInput={(e) => props.onFormChange({ host: (e.currentTarget as HTMLInputElement).value })}
@@ -1274,8 +1293,8 @@ const ServersDisclosure: Component<{
           required
         />
         <input
-          placeholder="port"
-          aria-label="port"
+          placeholder={t("adminNetworks.portPlaceholder")}
+          aria-label={t("adminNetworks.portAria")}
           type="number"
           min="1"
           max="65535"
@@ -1293,11 +1312,11 @@ const ServersDisclosure: Component<{
             }
             data-testid={`admin-network-add-server-tls-${props.net.slug}`}
           />
-          TLS
+          {t("adminNetworks.tls")}
         </label>
         <input
-          placeholder="source"
-          aria-label="source"
+          placeholder={t("adminNetworks.sourcePlaceholder")}
+          aria-label={t("adminNetworks.sourceAria")}
           type="text"
           value={props.form.source}
           onInput={(e) =>
@@ -1311,11 +1330,14 @@ const ServersDisclosure: Component<{
           disabled={props.form.host.trim() === ""}
           data-testid={`admin-network-add-server-submit-${props.net.slug}`}
         >
-          Add server
+          {t("adminNetworks.addServer2")}
         </button>
       </form>
       <Show when={props.servers.length === 0}>
-        <AdminEmpty message="no servers" testId={`admin-network-servers-empty-${props.net.slug}`} />
+        <AdminEmpty
+          message={t("adminNetworks.noServers")}
+          testId={`admin-network-servers-empty-${props.net.slug}`}
+        />
       </Show>
       <Show when={props.servers.length > 0}>
         <AdminTable
@@ -1329,12 +1351,12 @@ const ServersDisclosure: Component<{
                   nothing. Merged on every viewport. The rest stay real
                   columns: this table STACKS on a phone rather than
                   dropping anything (`adm-table--stack`). */}
-              <th class="adm-table-grow">host:port</th>
-              <th>tls</th>
-              <th>priority</th>
-              <th>enabled</th>
-              <th>source</th>
-              <th>actions</th>
+              <th class="adm-table-grow">{t("adminNetworks.hostPort")}</th>
+              <th>{t("adminNetworks.tls2")}</th>
+              <th>{t("adminNetworks.priority")}</th>
+              <th>{t("adminNetworks.enabled")}</th>
+              <th>{t("adminNetworks.source")}</th>
+              <th>{t("adminNetworks.actions")}</th>
             </tr>
           </thead>
           <tbody>
@@ -1347,20 +1369,24 @@ const ServersDisclosure: Component<{
                 const [sourceDraft, setSourceDraft] = createSignal(s.source_address ?? "");
                 return (
                   <tr data-testid={`admin-network-server-row-${props.net.slug}-${s.id}`}>
-                    <td data-label="host">
-                      {s.host}:{s.port}
+                    <td data-label={t("adminNetworks.host")}>{`${s.host}:${s.port}`}</td>
+                    <td data-label={t("adminNetworks.tls2")}>
+                      {s.tls ? t("adminNetworks.yes") : t("adminNetworks.no")}
                     </td>
-                    <td data-label="tls">{s.tls ? "yes" : "no"}</td>
-                    <td data-label="priority">{s.priority}</td>
-                    <td data-label="enabled">{s.enabled ? "yes" : "no"}</td>
-                    <td data-label="source">
+                    <td data-label={t("adminNetworks.priority")}>{s.priority}</td>
+                    <td data-label={t("adminNetworks.enabled")}>
+                      {s.enabled ? t("adminNetworks.yes") : t("adminNetworks.no")}
+                    </td>
+                    <td data-label={t("adminNetworks.source")}>
                       <input
                         type="text"
-                        placeholder="unset"
+                        placeholder={t("adminNetworks.unsetPlaceholder")}
                         value={sourceDraft()}
                         onInput={(e) => setSourceDraft((e.currentTarget as HTMLInputElement).value)}
                         data-testid={`admin-network-server-source-input-${props.net.slug}-${s.id}`}
-                        aria-label={`outbound source for ${s.host}:${s.port}`}
+                        aria-label={t("adminNetworks.outboundSourceAria", {
+                          server: `${s.host}:${s.port}`,
+                        })}
                       />
                       <button
                         type="button"
@@ -1368,21 +1394,21 @@ const ServersDisclosure: Component<{
                         onClick={() => props.onSaveSource(s, sourceDraft())}
                         data-testid={`admin-network-server-source-save-${props.net.slug}-${s.id}`}
                       >
-                        Save
+                        {t("adminNetworks.save2")}
                       </button>
                     </td>
-                    <td data-label="actions">
+                    <td data-label={t("adminNetworks.actions")}>
                       <button
                         type="button"
                         class={`adm-btn ${s.tls ? "" : "adm-btn--secure"}`.trim()}
                         onClick={() => props.onToggleTls(s)}
                         data-testid={`admin-network-server-toggle-tls-${props.net.slug}-${s.id}`}
                       >
-                        {s.tls ? "Disable TLS" : "Enable TLS"}
+                        {s.tls ? t("adminNetworks.disableTls") : t("adminNetworks.enableTls")}
                       </button>
                       <InlineConfirmButton
-                        idleLabel="Delete"
-                        confirmLabel="Confirm delete"
+                        idleLabel={t("adminNetworks.delete2")}
+                        confirmLabel={t("adminNetworks.confirmDelete")}
                         armed={props.confirmingServerKey === `${props.net.id}:${s.id}`}
                         onArm={() => props.onArmServerDelete(`${props.net.id}:${s.id}`)}
                         onConfirm={() => props.onDeleteServer(s)}
@@ -1417,24 +1443,26 @@ const FeaturedChannelsDisclosure: Component<{
 }> = (props) => {
   return (
     <div class="admin-network-featured-disclosure adm-subsection">
-      <h4 class="admin-network-featured-title adm-subsection-title">Featured channels</h4>
+      <h4 class="admin-network-featured-title adm-subsection-title">
+        {t("adminNetworks.featuredChannels")}
+      </h4>
       <form
         class="admin-network-featured-add-form adm-form-row"
         onSubmit={props.onAddFeatured}
         data-testid={`admin-network-add-featured-form-${props.net.slug}`}
       >
         <input
-          aria-label="channel"
+          aria-label={t("adminNetworks.channelAria")}
           type="text"
-          placeholder="#channel"
+          placeholder={t("adminNetworks.channelPlaceholder")}
           value={props.form.name}
           onInput={(e) => props.onFormChange({ name: (e.currentTarget as HTMLInputElement).value })}
           data-testid={`admin-network-add-featured-name-${props.net.slug}`}
           required
         />
         <input
-          placeholder="description"
-          aria-label="description"
+          placeholder={t("adminNetworks.descriptionPlaceholder")}
+          aria-label={t("adminNetworks.descriptionAria")}
           type="text"
           value={props.form.description}
           onInput={(e) =>
@@ -1443,8 +1471,8 @@ const FeaturedChannelsDisclosure: Component<{
           data-testid={`admin-network-add-featured-description-${props.net.slug}`}
         />
         <input
-          placeholder="position"
-          aria-label="position"
+          placeholder={t("adminNetworks.positionPlaceholder")}
+          aria-label={t("adminNetworks.positionAria")}
           type="number"
           min="0"
           value={props.form.position}
@@ -1459,12 +1487,12 @@ const FeaturedChannelsDisclosure: Component<{
           disabled={props.form.name.trim() === ""}
           data-testid={`admin-network-add-featured-submit-${props.net.slug}`}
         >
-          Add featured
+          {t("adminNetworks.addFeatured2")}
         </button>
       </form>
       <Show when={props.featured.length === 0}>
         <AdminEmpty
-          message="no featured channels"
+          message={t("adminNetworks.noFeaturedChannels")}
           testId={`admin-network-featured-empty-${props.net.slug}`}
         />
       </Show>
@@ -1475,33 +1503,35 @@ const FeaturedChannelsDisclosure: Component<{
         >
           <thead>
             <tr>
-              <th class="adm-table-grow">channel</th>
-              <th>description</th>
-              <th>position</th>
-              <th>enabled</th>
-              <th>actions</th>
+              <th class="adm-table-grow">{t("adminNetworks.channel")}</th>
+              <th>{t("adminNetworks.description")}</th>
+              <th>{t("adminNetworks.position")}</th>
+              <th>{t("adminNetworks.enabled")}</th>
+              <th>{t("adminNetworks.actions")}</th>
             </tr>
           </thead>
           <tbody>
             <For each={props.featured}>
               {(fc) => (
                 <tr data-testid={`admin-network-featured-row-${props.net.slug}-${fc.id}`}>
-                  <td data-label="channel">{fc.name}</td>
-                  <td data-label="description">{fc.description}</td>
-                  <td data-label="position">{fc.position}</td>
-                  <td data-label="enabled">{fc.enabled ? "yes" : "no"}</td>
-                  <td data-label="actions">
+                  <td data-label={t("adminNetworks.channel")}>{fc.name}</td>
+                  <td data-label={t("adminNetworks.description")}>{fc.description}</td>
+                  <td data-label={t("adminNetworks.position")}>{fc.position}</td>
+                  <td data-label={t("adminNetworks.enabled")}>
+                    {fc.enabled ? t("adminNetworks.yes") : t("adminNetworks.no")}
+                  </td>
+                  <td data-label={t("adminNetworks.actions")}>
                     <button
                       type="button"
                       class="adm-btn"
                       onClick={() => props.onToggleEnabled(fc)}
                       data-testid={`admin-network-featured-toggle-${props.net.slug}-${fc.id}`}
                     >
-                      {fc.enabled ? "Disable" : "Enable"}
+                      {fc.enabled ? t("adminNetworks.disable") : t("adminNetworks.enable")}
                     </button>
                     <InlineConfirmButton
-                      idleLabel="Delete"
-                      confirmLabel="Confirm delete"
+                      idleLabel={t("adminNetworks.delete2")}
+                      confirmLabel={t("adminNetworks.confirmDelete")}
                       armed={props.confirmingFeaturedKey === `${props.net.id}:${fc.id}`}
                       onArm={() => props.onArmFeaturedDelete(`${props.net.id}:${fc.id}`)}
                       onConfirm={() => props.onDeleteFeatured(fc)}

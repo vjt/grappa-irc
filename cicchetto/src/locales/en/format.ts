@@ -13,6 +13,9 @@ export default {
   // As "{d}d {h}h", without the space: for a narrow column.
   "duration.dHTight": "{d}d{h}h",
 
+  // what something is, or what went wrong, and then its value or its cause
+  "format.colon": "{what}: {detail}",
+
   "formatBytes.kb": "KB",
   "formatBytes.mb": "MB",
   "formatBytes.gb": "GB",

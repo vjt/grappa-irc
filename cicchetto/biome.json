@@ -98,10 +98,8 @@
       "includes": [
         "src/AdminDebugTab.tsx",
         "src/AdminEndedSessionsPage.tsx",
-        "src/AdminNetworksTab.tsx",
         "src/AdminOverviewStats.tsx",
         "src/AdminPane.tsx",
-        "src/AdminSessionsTab.tsx",
         "src/AdminSettingsTab.tsx",
         "src/AdminUserPage.tsx",
         "src/AdminUsersTab.tsx",
