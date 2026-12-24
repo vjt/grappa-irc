@@ -32,11 +32,14 @@ import {
   inviteBanner,
   inviteBannerJoin,
   loginAs,
+  openAdminConsole,
   openAdminSessionDetail,
   openAdminSessionsTab,
   openMembersDrawer,
   openRailMenu,
   openSettingsDrawer,
+  openSettingsSection,
+  type SettingsSection,
   selectChannel,
 } from "../fixtures/cicchettoPage";
 import { box, meet } from "../fixtures/cornerFloats";
@@ -68,6 +71,7 @@ import {
   expectPseudoUnder,
   speakPseudo,
 } from "../fixtures/pseudo";
+import { stubPushManagerDenied } from "../fixtures/push";
 import {
   AUTOJOIN_CHANNELS,
   getSeededAdmin,
@@ -296,6 +300,54 @@ for (const tag of ["", "@webkit "]) {
 
     const memory = await adminFactValue(await openAdminSessionDetail(page, key), "memory");
     expect(memory).toMatch(/^\d+ \[[^\sa-zA-Z\d]{2}~+\]$/);
+  });
+}
+
+for (const tag of ["", "@webkit "]) {
+  test(`${tag}issue 362 — the pseudo-language in the search of a grant's subject`, async ({
+    page,
+  }) => {
+    const vhost = {
+      id: 1,
+      address: "2001:db8::1",
+      in_pool: false,
+      generally_available: false,
+      inserted_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+    };
+    await answerFetchInPage(page, { url: /\/admin\/vhosts$/, method: "GET" }, () =>
+      json(200, { vhosts: [vhost], grants: [], host_candidates: [] }),
+    );
+    let results: object[] = [];
+    await answerFetchInPage(page, { url: /\/subject_search\?/, method: "GET" }, () =>
+      json(200, { results }),
+    );
+    await speakPseudo(page);
+    await adminLogin(page, getSeededAdmin());
+    await page
+      .locator('.error-banner[data-source="language-changed"] .error-banner-dismiss')
+      .click();
+    await openAdminConsole(page);
+    await page.getByTestId("admin-tab-vhosts").click();
+    const field = page.getByTestId("subject-autocomplete-input-1");
+    await expect(field).toBeVisible();
+    // The page around it is still English (slice 14), and lays the field out.
+    const expectSearch = () =>
+      expectPseudoTexts(page, ".subject-autocomplete", { names: NO_NAMES, values: ["name"] });
+    await expectSearch();
+    await field.fill("12");
+    await expect(page.getByTestId("subject-autocomplete-empty-1")).toBeVisible();
+    await expectSearch();
+    results = [
+      { type: "user", id: "1", network: null, nick: "name" },
+      { type: "visitor", id: "2", network: "name", nick: "name" },
+    ];
+    await field.fill("123");
+    await expect(page.locator(".subject-autocomplete-option")).toHaveCount(2);
+    await expectSearch();
+    await page.locator(".subject-autocomplete-option").first().click();
+    await expect(page.getByTestId("subject-autocomplete-clear-1")).toBeVisible();
+    await expectSearch();
   });
 }
 
@@ -1120,8 +1172,7 @@ for (const { tag, width } of [
       await picker.setInputFiles(preview);
       await expect(page.getByTestId("confirm-modal-attachment")).toHaveCount(preview.length);
       await expect(page.getByTestId("confirm-modal-attachment-source")).toBeVisible();
-      // How long the server keeps a file is a list of slice 5, still in English.
-      await expectPseudoUnder(page, DIALOG, { names: "option", values });
+      await expectPseudoUnder(page, DIALOG, { names: NO_NAMES, values });
       await confirmModalCancel(page);
 
       await picker.setInputFiles({ name: "6.zip", mimeType: "application/zip", buffer: png });
@@ -1250,6 +1301,332 @@ for (const { tag, width } of [
         ].join(", "),
         values: [],
       });
+    });
+  });
+}
+
+// The settings and the themes.
+const DRAWER = ".settings-drawer";
+const SETTINGS_SAME = [
+  "code", // a command, a line for IRC
+  ".settings-build-table td", // versions and hashes
+  'label:has(input[name="font-size"])', // XS, S, M…
+  ".device-ua-name", // "Firefox on Linux": slice 14
+].join(", ");
+const VHOST = /\/me\/settings\/vhost$/;
+const FIREFOX = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0";
+
+// The browser joins a list by itself, with the word of the language it was told: Italian.
+const LIST_AND = "] e [";
+const expectSettings = (page: Page, values: string[]) =>
+  expectPseudoUnder(page, DRAWER, {
+    names: SETTINGS_SAME,
+    values: [...known(), LIST_AND, ...values],
+  });
+
+async function openSettings(page: Page): Promise<void> {
+  await openSettingsDrawer(page);
+  await expect(page.locator(DRAWER)).toBeInViewport({ ratio: 1 }); // its way in is over
+}
+
+/** Opens `section` from the index of the settings, reads it, and leaves it open. */
+async function openSection(page: Page, section: SettingsSection, values: string[]): Promise<void> {
+  await openSettingsSection(page, section);
+  await expectSettings(page, values);
+}
+
+for (const { tag, width } of [
+  { tag: "", width: 1280 },
+  { tag: "", width: 393 },
+  { tag: "", width: 320 },
+  { tag: "@webkit ", width: 393 },
+  { tag: "@webkit ", width: 320 },
+]) {
+  subjectTest.describe(`${tag}issue 362 — the pseudo-language in the settings, ${width} px`, () => {
+    subjectTest.use({ viewport: { width, height: 660 }, hasTouch: width < 1000 });
+    subjectTest.setTimeout(120_000);
+
+    subjectTest("the index, general, the profile and the display", async ({ page }) => {
+      await openShell(page, { windowBar: true });
+      await openSettings(page);
+      await expectSettings(page, []);
+
+      await openSection(page, "general", []);
+      const apply = page.getByTestId("settings-identity-apply");
+      await apply.click();
+      await expectSettings(page, []);
+      await apply.click();
+      await expect(page.getByTestId("settings-identity-ok")).toBeVisible();
+      await page.getByTestId("auto-away-select").selectOption("custom");
+      await expect(page.getByTestId("auto-away-custom-input")).toBeVisible();
+      await expectSettings(page, []);
+
+      await page.getByTestId("profile-settings-entry").click();
+      await expect(page.getByTestId("profile-subpage")).toBeVisible();
+      await expectSettings(page, []);
+      await page.getByTestId("settings-profile-apply").click();
+      await expect(page.getByTestId("settings-profile-ok")).toBeVisible();
+      await page.getByTestId("settings-avatar-file").setInputFiles({
+        name: "1.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(TINY_PNG_HEX, "hex"),
+      });
+      await expect(page.getByTestId("settings-avatar-remove")).toBeVisible();
+      await expectSettings(page, []);
+
+      await page.getByTestId("settings-drawer-close").click();
+      await openSettings(page);
+      await openSection(page, "display", []);
+    });
+
+    subjectTest(
+      "the notifications, their mutes and their devices",
+      async ({ page, context, browserName }) => {
+        // Playwright's WebKit has no notifications: there the page says so.
+        const canPush = browserName === "chromium";
+        if (canPush) await stubPushManagerDenied(context);
+        const at = new Date(Date.now() - 3 * 3_600_000).toISOString();
+        const device = { user_agent: FIREFOX, label: null, created_at: at, last_used_at: at };
+        const subscriptions = [
+          { ...device, id: "1" },
+          { ...device, id: "2", label: "1 2 3" },
+          { ...device, id: "3", user_agent: null, last_used_at: null },
+        ];
+        await answerFetchInPage(page, { url: /\/push\/subscriptions$/, method: "GET" }, () =>
+          json(200, { subscriptions }),
+        );
+        await openShell(page, { windowBar: true });
+        await selectChannel(page, NETWORK_SLUG, CHANNEL, { ownNick: specNick() });
+        await openRailMenu(page);
+        await page.getByTestId("rail-mute-picker").selectOption({ index: 1 });
+        await openSettings(page);
+        const same = [FIREFOX, "Firefox on Linux"];
+        await openSection(page, "push", same);
+        await expect(page.locator('[data-testid^="pref-muted-until-"]')).toBeVisible();
+        await expect(page.getByTestId("devices-list").locator("li")).toHaveCount(3);
+        if (canPush) await page.getByTestId("push-master-toggle").click();
+        await expect(page.getByTestId(canPush ? "push-banner" : "push-unavailable")).toBeVisible();
+        await page.getByTestId("device-rename").first().click();
+        await expect(page.getByTestId("device-name-input")).toBeVisible();
+        await expectSettings(page, same);
+      },
+    );
+
+    subjectTest("the watch lists, the ignores, the aliases and the perform", async ({ page }) => {
+      await openShell(page, { windowBar: true });
+      await openSettings(page);
+      // `_1_` is a nick with no letter in it.
+      await openSection(page, "watchlists", []);
+      const watched = page.getByTestId(`watchlists-notify-add-${NETWORK_SLUG}`);
+      await watched.fill("_1_");
+      await watched.press("Enter");
+      const word = page.getByTestId("watchlists-highlight-add");
+      await word.fill("123");
+      await word.press("Enter");
+      await expect(page.locator(`${DRAWER} .watchlists-remove`)).toHaveCount(2);
+      await expectSettings(page, []);
+      await page.getByTestId("watchlists-back").click();
+
+      await openSection(page, "ignores", []);
+      await page.getByTestId(`ignores-add-pattern-${NETWORK_SLUG}`).fill("123");
+      const ignored = page.getByTestId(`ignores-add-${NETWORK_SLUG}`);
+      await ignored.fill("_1_");
+      await ignored.press("Enter");
+      await expect(page.locator(`${DRAWER} .watchlists-remove`)).toHaveCount(1);
+      await expectSettings(page, []);
+      await page.getByTestId("ignores-back").click();
+
+      await openSection(page, "aliases", []);
+      await page.getByTestId("aliases-name-add").fill("wii");
+      await page.getByTestId("aliases-expansion-add").fill("whois $1 $1");
+      await page.getByTestId("aliases-expansion-add").press("Enter");
+      const alias = ["wii", "whois $1 $1"];
+      await expect(page.getByTestId("aliases-item-wii")).toBeVisible();
+      await expectSettings(page, alias);
+      await page.locator(`${DRAWER} .aliases-edit`).click();
+      await expect(page.getByTestId("aliases-edit-name")).toBeVisible();
+      await expectSettings(page, alias);
+      await page.getByTestId("aliases-back").click();
+
+      await openSection(page, "perform", []);
+      await page.getByTestId(`perform-list-${NETWORK_SLUG}`).fill("MODE $nick +x");
+      await page.getByTestId(`perform-oper-${NETWORK_SLUG}`).fill("12345678");
+      await page.getByTestId(`perform-save-${NETWORK_SLUG}`).click();
+      await expect(page.getByTestId(`perform-saved-${NETWORK_SLUG}`)).toBeVisible();
+      await expectSettings(page, []);
+    });
+
+    subjectTest("the address that a connection comes from", async ({ page }) => {
+      const option = (n: number, in_pool: boolean, granted: boolean) => ({
+        address: `192.0.2.${n}`,
+        name: `192.0.2.${n}`,
+        in_pool,
+        granted,
+      });
+      const available = [option(1, true, false), option(2, false, false), option(3, false, true)];
+      await answerFetchInPage(page, { url: VHOST, method: "GET" }, () =>
+        json(200, { available, selection: [] }),
+      );
+      await answerFetchInPage(page, { url: VHOST, method: "PUT" }, () =>
+        json(422, { error: "forbidden_vhost" }),
+      );
+      await openShell(page, { windowBar: true });
+      await openSettings(page);
+      await openSection(page, "vhost", []);
+      await page.getByTestId("vhost-customize-toggle").click();
+      await expect(page.locator(`${DRAWER} .vhost-option`)).toHaveCount(3);
+      await page.getByTestId("vhost-reconnect").click();
+      await expectSettings(page, []);
+      await page.locator(`${DRAWER} .vhost-option`).first().click();
+      await expect(page.getByTestId("vhost-error")).toBeVisible();
+      // The code of the server, in every language.
+      await expectSettings(page, ["forbidden_vhost"]);
+    });
+
+    subjectTest("the second factor and the passkeys", async ({ page, browserName }) => {
+      const codes = ["1234-5678", "2345-6789"];
+      let enabled = false;
+      const passkeys = [
+        { id: "1", name: "1 2 3", inserted_at: "2026-01-01T00:00:00Z", last_used_at: null },
+      ];
+      let status: object = { mode: "disabled", passkeys: [] };
+      const post = (url: RegExp, body: object) =>
+        answerFetchInPage(page, { url, method: "POST" }, () => json(200, body));
+      await answerFetchInPage(page, { url: /\/me\/totp$/, method: "GET" }, () =>
+        json(200, { enabled }),
+      );
+      await post(/\/me\/totp\/enrollment$/, {
+        provisioning_uri: "otpauth://totp/1?secret=234567",
+        secret: "234567",
+        enrollment_token: "1",
+      });
+      await post(/\/me\/totp\/enrollment\/confirm$/, { recovery_codes: codes });
+      await answerFetchInPage(page, { url: /\/me\/passkeys$/, method: "GET" }, () =>
+        json(200, status),
+      );
+      await post(/\/passwordless\/recovery$/, { recovery_codes: codes, recovery_token: "1" });
+      await openShell(page, { windowBar: true });
+      await openSettings(page);
+      const passkeyPage = page.getByTestId("passkey-settings");
+      const reopen = async () => {
+        await page.getByTestId("security-back").click();
+        await openSettingsSection(page, "security");
+        await expect(page.locator("#passkey-password")).toBeVisible();
+        await expectSettings(page, []);
+      };
+      await openSettingsSection(page, "security");
+      const enable = page.getByTestId("totp-enable-form");
+      await expect(enable).toBeVisible();
+      await expect(page.locator("#passkey-password")).toBeVisible();
+      await expectSettings(page, []);
+      // Without the password: the page says that it wants it.
+      await enable.locator("button").click();
+      await expect(page.getByTestId("totp-settings").getByRole("alert")).toBeVisible();
+      await expectSettings(page, []);
+      await page.locator("#totp-enable-password").fill("12345678");
+      await enable.locator("button").click();
+      await expect(page.getByTestId("totp-enrollment-form")).toBeVisible();
+      await expectSettings(page, []);
+      await page.locator("#totp-confirm-code").fill("123456");
+      await page.getByTestId("totp-enrollment-form").locator("button").click();
+      await expect(page.getByTestId("totp-recovery-codes")).toBeVisible();
+      await expectSettings(page, []);
+
+      enabled = true;
+      status = { mode: "second_factor", passkeys };
+      await reopen();
+      await expect(page.getByTestId("totp-disable-form")).toBeVisible();
+      await page.getByTestId("passkey-remove-1").click();
+      await expectSettings(page, []);
+      // Playwright's WebKit has no passkeys: there the page only removes them.
+      if (browserName === "chromium") {
+        await page.locator("#passkey-password").fill("12345678");
+        await passkeyPage.locator("> button").nth(1).click();
+        await expect(passkeyPage.locator("code")).toHaveCount(codes.length);
+        await expectSettings(page, []);
+      }
+
+      status = { mode: "passwordless", passkeys };
+      await reopen();
+    });
+
+    subjectTest("the passkeys of a browser that has none", async ({ page }) => {
+      await page.addInitScript(() =>
+        Object.defineProperty(navigator, "credentials", { value: undefined }),
+      );
+      await openShell(page, { windowBar: true });
+      await openSettings(page);
+      await openSettingsSection(page, "security");
+      await expect(page.getByTestId("passkeys-unavailable")).toBeVisible();
+      await expectSettings(page, []);
+    });
+
+    subjectTest("the themes and their editor", async ({ page }) => {
+      await openShell(page, { windowBar: true });
+      await openSettings(page);
+      await page.getByTestId("themes-settings-entry").click();
+      const cards = page.locator(`${DRAWER} .theme-card`);
+      await expect(cards.first()).toBeVisible();
+      const expectGallery = async () =>
+        expectPseudoUnder(page, DRAWER, {
+          names: ".theme-card-name",
+          values: [
+            "system", // who made the built-in themes
+            specUser().name,
+            ...(await page.locator(".theme-card-name").allInnerTexts()),
+          ],
+        });
+      await expectGallery();
+      await cards.first().locator(".theme-card-select").click();
+      await page.getByTestId("theme-daynight-toggle").click();
+      await expect(page.getByTestId("theme-slot-night")).toBeVisible();
+      await page.getByTestId("theme-slot-night").click();
+      await cards.last().locator(".theme-card-select").click();
+      await expect(page.locator('[data-testid^="theme-night-"]')).toBeVisible();
+      await page.locator('[data-testid^="theme-copy-"]').first().click();
+      const mine = page.getByTestId("theme-section-personal");
+      await expect(mine.locator(".theme-card")).toHaveCount(1);
+      await expectGallery();
+
+      await mine.locator('[data-testid^="theme-edit-"]').click();
+      const editor = page.getByTestId("theme-editor");
+      const swatches = page.locator(".theme-editor-bg-swatch");
+      await expect(swatches.first()).toBeVisible();
+      const backgrounds = await swatches.evaluateAll((all) =>
+        all.map((el) => el.getAttribute("title") ?? ""),
+      );
+      const expectEditor = () =>
+        expectPseudoUnder(page, ".theme-editor-modal", {
+          // The keys of the colours and the fonts are the same everywhere.
+          names: ".theme-editor-color-label, option",
+          values: backgrounds,
+        });
+      await swatches.first().click();
+      await expect(page.getByTestId("theme-editor-bg-clear")).toBeVisible();
+      await expectEditor();
+      await page.getByTestId("theme-editor-cancel-btn").click();
+      await expect(editor).toHaveCount(0);
+      await page.getByTestId("theme-new").click();
+      await expect(editor).toBeVisible();
+      await expectEditor();
+      await page.getByTestId("theme-editor-cancel-btn").click();
+
+      const name = await mine.locator(".theme-card-name").innerText();
+      await mine.locator('[data-testid^="theme-delete-"]').click();
+      await expect(page.locator(DIALOG)).toBeVisible();
+      await expectPseudoUnder(page, DIALOG, { names: NO_NAMES, values: [name] });
+    });
+
+    subjectTest("what the first upload says of the files", async ({ page }) => {
+      await openShell(page, { windowBar: true });
+      await selectChannel(page, NETWORK_SLUG, CHANNEL, { ownNick: specNick() });
+      await page.locator("input[data-file-picker]").setInputFiles({
+        name: "1.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(TINY_PNG_HEX, "hex"),
+      });
+      await expect(page.locator(".image-upload-modal")).toBeVisible();
+      await expectShellPseudo(page, ".image-upload-modal", NO_NAMES);
     });
   });
 }
