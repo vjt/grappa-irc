@@ -380,8 +380,7 @@ describe("Login — #442 alternate auth (passkey / recovery code)", () => {
 
   it("shows the cancellation reason and keeps the form when the ceremony fails", async () => {
     // A dismissed WebAuthn prompt rejects with a plain Error, not an
-    // ApiError — the non-ApiError arm of handleError must surface its
-    // message instead of the generic "login_failed".
+    // ApiError: its own message must show.
     vi.mocked(auth.loginWithPasskey).mockRejectedValue(
       new Error("Passkey authentication cancelled"),
     );

@@ -11,7 +11,7 @@
 //
 // Asserts (the REAL e2e for #169):
 //   - The WhoModal renders (data-testid="who-modal") — NOT scrollback rows.
-//   - The heading carries the target + a "N user/users" count.
+//   - The heading carries the target + a "N person/people" count.
 //   - The peer renders as a per-user ROW with a PARSED user@host (proof the
 //     352 fields were parsed, not just a nick dumped) — anti-hollow-green.
 //   - The "End of /WHO list" footer is present in the MODAL.
@@ -56,10 +56,10 @@ test("#169 — /who renders the WhoModal with parsed rows; scrollback stays clea
     const modal = page.getByTestId("who-modal");
     await expect(modal).toBeVisible({ timeout: 5_000 });
 
-    // Heading: "#chan — N user/users".
+    // Heading: "#chan — N person/people".
     const heading = modal.locator(".who-modal-header h2");
     await expect(heading).toContainText(CHANNEL);
-    await expect(heading).toContainText(/\d+ users?/);
+    await expect(heading).toContainText(/\d+ (person|people)/);
 
     // The peer renders as a per-user ROW carrying a PARSED user@host — proof
     // the 352 fields were parsed into the typed row, not dumped as text.

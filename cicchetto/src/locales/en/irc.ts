@@ -133,7 +133,7 @@ export default {
   "who.ircop": "ircop",
   "who.invisible": "invisible",
   "who.secure": "secure",
-  "who.users": { one: "{target} — {n} user", other: "{target} — {n} users" },
+  "who.users": { one: "{target} — {n} person", other: "{target} — {n} people" },
   "who.closeWhoAria": "close who",
   "who.hops": { one: "· {n} hop", other: "· {n} hops" },
   "who.endWhoList": "End of /WHO list: {n}",

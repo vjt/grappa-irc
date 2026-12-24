@@ -633,40 +633,40 @@ msgid "session id"
 msgstr ""
 
 #. from here to "nick changed": the names of the events of a session
-#: src/AdminSessionLogTab.tsx
+#: src/admin/sessionLogFormat.ts
 msgctxt "adminSessionLog.connected"
 msgid "connected"
 msgstr ""
 
 #. the IRC server accepted nick and user: the connection is complete
-#: src/AdminSessionLogTab.tsx
+#: src/admin/sessionLogFormat.ts
 msgctxt "adminSessionLog.registered"
 msgid "registered"
 msgstr ""
 
 #. to NickServ
-#: src/AdminSessionLogTab.tsx
+#: src/admin/sessionLogFormat.ts
 msgctxt "adminSessionLog.identified"
 msgid "identified"
 msgstr ""
 
-#: src/AdminSessionLogTab.tsx
+#: src/admin/sessionLogFormat.ts
 msgctxt "adminSessionLog.deidentified"
 msgid "de-identified"
 msgstr ""
 
-#: src/AdminSessionLogTab.tsx
+#: src/admin/sessionLogFormat.ts
 msgctxt "adminSessionLog.disconnected"
 msgid "disconnected"
 msgstr ""
 
 #. the wait before a new try to connect
-#: src/AdminSessionLogTab.tsx
+#: src/admin/sessionLogFormat.ts
 msgctxt "adminSessionLog.backoff"
 msgid "reconnect backoff"
 msgstr ""
 
-#: src/AdminSessionLogTab.tsx
+#: src/admin/sessionLogFormat.ts
 msgctxt "adminSessionLog.nickChanged"
 msgid "nick changed"
 msgstr ""
@@ -6479,8 +6479,8 @@ msgstr ""
 #: src/WhoModal.tsx
 #, python-brace-format
 msgctxt "who.users"
-msgid "{target} — {n} user"
-msgid_plural "{target} — {n} users"
+msgid "{target} — {n} person"
+msgid_plural "{target} — {n} people"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -7727,11 +7727,6 @@ msgid "Closing the browser deletes this session and its message history. Some th
 msgstr ""
 
 #: src/Login.tsx
-msgctxt "login.loginFailed"
-msgid "login_failed"
-msgstr ""
-
-#: src/Login.tsx
 msgctxt "login.captchaUnavailableDisable"
 msgid "Captcha unavailable. Disable ad-blocker or try again."
 msgstr ""
@@ -8141,7 +8136,7 @@ msgstr ""
 #. The link has no code in it.
 #: src/ShareConsume.tsx
 msgctxt "shareConsume.missingToken"
-msgid "missing_token"
+msgid "This link contains no session."
 msgstr ""
 
 #: src/ShareConsume.tsx
@@ -8161,7 +8156,7 @@ msgstr ""
 
 #: src/ShareSessionModal.tsx
 msgctxt "shareSession.notAuthenticated"
-msgid "not_authenticated"
+msgid "Log in first."
 msgstr ""
 
 #. The title and the text that the share sheet of the device passes on with the link.
@@ -10028,7 +10023,7 @@ msgstr ""
 
 #. a passkey after the password
 msgctxt "passkeySettings.currentMode.second_factor"
-msgid "second_factor"
+msgid "second factor"
 msgstr ""
 
 msgctxt "passkeySettings.currentMode.passwordless"
