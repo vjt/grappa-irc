@@ -257,12 +257,14 @@ not run when the first is red.
 
 **The stage "raw texts" is red on an English text written in the code (issue
 362).** A text that a person reads goes in `cicchetto/src/locales/en/` and is
-shown with `t()` or `rich()` from `lib/i18n.ts`. After any change there, run
-`scripts/bun.sh run update:locales`: it brings `messages.pot` and every `.po` up
-to date, and marks as fuzzy the translations of a text that changed. With a
-directory of translated `.po` files as its argument (inside `cicchetto/`, which
-is all the container sees) it also fills the empty texts from there. The counts
-are exact in both directions, so a file with fewer raw texts needs a lower pin in
+shown with `t()` or `rich()` from `lib/i18n.ts` ([`TRANSLATING.md`](TRANSLATING.md)).
+A change there needs no translation: a text without one shows in English, and no
+test is red for it. Before a translation or a release, `scripts/bun.sh run
+update:locales` brings `messages.pot` and every `.po` up to date and marks as fuzzy
+the translations of a text that changed; `missing:locales` lists what is left. With a
+directory of translated `.po` files as its argument (inside `cicchetto/`, which is
+all the container sees), `update:locales` also fills the empty texts from there. The
+counts are exact in both directions, so a file with fewer raw texts needs a lower pin in
 `cicchetto/scripts/raw-texts-pin.json`, in the same commit. A string that no
 person reads goes in `EXCLUSIONS` (`raw-texts-core.ts`), with its reason. A file
 with no text left between two tags must also leave the last override of
@@ -278,6 +280,10 @@ anywhere else: numbers and lists in `lib/i18n.ts`, spans and "ago" in
 `expectAllPseudo`: it is red on any plain letter on the screen, and on a box that
 a text 40 % longer does not fit. It is the only net that sees a single English
 word in code.
+
+**The browser specs run in English, whatever the machine speaks.** The page takes
+its language from the browser, so `playwright.config.ts` says `locale: "en-US"`; a
+spec about another language says its own with `test.use({ locale })`.
 
 **The same scenes can speak a real language.** `E2E_LANGUAGE=de
 scripts/integration.sh --project=chromium tests/issue362-pseudo-language.spec.ts`

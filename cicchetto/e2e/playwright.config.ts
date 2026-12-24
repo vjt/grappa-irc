@@ -71,6 +71,10 @@ export default defineConfig({
   ],
   use: {
     baseURL,
+    // The page takes its language from the browser (issue 362), and the specs
+    // read English. Said here, so that it depends neither on the machine nor on
+    // Playwright's default; a spec about another language says its own.
+    locale: "en-US",
     // Self-signed nginx-test cert — accepted across every spec.
     // Push specs *require* this to be true; non-push specs are
     // unaffected.

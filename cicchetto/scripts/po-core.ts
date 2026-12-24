@@ -27,7 +27,9 @@ export function formsOf(language: string): Intl.LDMLPluralRule[] {
   return (["zero", "one", "two", "few", "many", "other"] as const).filter((form) => used.has(form));
 }
 
-const FIELD = /^(?:(msgctxt|msgid|msgid_plural|msgstr|msgstr\[\d\]) )?(".*")\s*$/;
+// In a text, `"` is written `\"`: a bare one is a mistake.
+const FIELD =
+  /^(?:(msgctxt|msgid|msgid_plural|msgstr|msgstr\[\d\]) )?("(?:[^"\\]|\\["\\nt])*")\s*$/;
 
 /** The entries of a `.po` file, without the header. Throws on a line or an entry that it cannot read. */
 export function readPo(file: string): Entry[] {

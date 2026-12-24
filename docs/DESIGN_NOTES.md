@@ -1217,3 +1217,44 @@ awaits its imports. In a small build, two modules that import each other and
 `i18n.ts` waited for each other without an end: an empty page and no error. The
 client has no such cycle today, and the first one would have cost everybody the
 page. It also added 57 kB of script.
+<!-- entry #362-s17 -->
+
+---
+
+## 2026-12-24 — #362-s17: a browser gets its own language out of five
+
+**`COMPLETE` holds English, German, Spanish, French and Italian.** `auto` follows
+the browser, an unsupported language gets English, and the row in Settings →
+General is always there: the condition that hid it is gone. This ends the epic.
+
+**A release waits for the translations, a pull request never does.** The rule of
+slice 0 stands: a new English text shows in English until it is translated, and no
+test and no CI job is red for it. The first form of this slice had a test that kept
+every language of the menu full, and it was taken out: it turned red every pull
+request that changes a sentence. What is left is a command, `missing:locales`, with
+the reader of the build. A release runs it before its tag. The price is that nothing
+but that line of the runbook stops a release with English sentences in it.
+
+**A broken file is another thing, and stops everybody.** A bare quotation mark in a
+text gave a parser's message without the text, so the reader now names the line: the
+person who meets it works in GitHub's editor and has only the log.
+
+**What stays English, and why:**
+
+- commands, names of IRC and codes of the server: they are what a person types or
+  looks up;
+- what a person, an IRC server or its services wrote: it is not ours;
+- the sentences of the server for other clients, beside their codes (#362-s11), and
+  the reasons that have no code;
+- the prose of the credits, and the diagnostic tools that a developer opens.
+  `EXCLUSIONS` in `raw-texts-core.ts` has each with its reason.
+
+**The mode descriptions in Italian, French and Spanish belong to the services.** They
+are the words of the help files, so a correction starts there.
+
+**Six languages at most, one place free.** Dutch was added from an empty file, to
+try the guide (`docs/TRANSLATING.md`), and not kept. It took the file, one word in
+`COMPLETE` and one line in a test; Polish also needs its header by hand.
+
+**The browser specs name their locale.** They read English, and the page now
+follows the browser, so `playwright.config.ts` says `en-US`.

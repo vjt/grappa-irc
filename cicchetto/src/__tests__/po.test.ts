@@ -57,6 +57,10 @@ describe("readPo", () => {
     expect(() => readPo('msgctxt "a"\nmsgid "A"\nmsgstr "unclosed')).toThrow(/unclosed/);
   });
 
+  it("names the line that has a bare quotation mark in the text", () => {
+    expect(() => readPo('msgctxt "a"\nmsgid "A"\nmsgstr "a "b" c"')).toThrow(/a "b" c/);
+  });
+
   it("refuses two entries with no blank line between them", () => {
     expect(() => readPo(`${submit("Accedi")}\n${join("x")}`)).toThrow(/login\.submit/);
   });
