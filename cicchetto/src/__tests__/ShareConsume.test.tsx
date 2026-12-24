@@ -98,6 +98,21 @@ describe("ShareConsume", () => {
     });
   });
 
+  it.each([
+    [401, "unauthorized"],
+    [404, "not_found"],
+  ])("a damaged link or a deleted account (%i %s) is about the link", async (status, code) => {
+    apiHolder.consumeShareToken.mockRejectedValue(new ApiError(status, code));
+
+    render(() => <ShareConsume />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("share-consume-error").textContent).toBe(
+        t("shareConsume.missingToken"),
+      );
+    });
+  });
+
   it("clicking 'go to login' navigates to /login", async () => {
     apiHolder.consumeShareToken.mockRejectedValue(new ApiError(404, "not_found"));
 

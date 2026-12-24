@@ -1,6 +1,6 @@
 import { useNavigate } from "@solidjs/router";
 import { type Component, createSignal, onMount, Show } from "solid-js";
-import { consumeShareToken } from "./lib/api";
+import { ApiError, consumeShareToken } from "./lib/api";
 import { installSession } from "./lib/auth";
 import { errorMessage } from "./lib/friendlyApiError";
 import { t } from "./lib/i18n";
@@ -12,8 +12,7 @@ import { t } from "./lib/i18n";
 //   2. On 200, installSession(answer) writes the bearer + subject
 //      into localStorage and the existing RequireAuth
 //      createEffect navigates the user into the Shell.
-//   3. On error, render the wire-shape error string so the operator can
-//      tell "expired" / "already used" / "not found" apart.
+//   3. On error, say in words what is wrong with the link.
 //
 // Error wire-shape mapping (server → user):
 //   share_token_expired   → link expired (TTL elapsed)
@@ -58,6 +57,13 @@ const takeTokenFromFragment = (): string => {
   }
 };
 
+// The shared copy of these two codes speaks of the reader's own login and of a
+// network. Here the link is what is wrong.
+const shareError = (err: unknown): string =>
+  err instanceof ApiError && (err.code === "unauthorized" || err.code === "not_found")
+    ? t("shareConsume.missingToken")
+    : errorMessage(err);
+
 const ShareConsume: Component = () => {
   const navigate = useNavigate();
   const [error, setError] = createSignal<string | null>(null);
@@ -83,7 +89,7 @@ const ShareConsume: Component = () => {
       await installSession(await consumeShareToken(shareToken));
       navigate("/", { replace: true });
     } catch (err) {
-      setError(errorMessage(err));
+      setError(shareError(err));
     } finally {
       setBusy(false);
     }
