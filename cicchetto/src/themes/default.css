@@ -6909,6 +6909,12 @@ html.is-ios27-band .shell {
    padding still wins where the mute row wants it. */
 :where(.settings-drawer) select {
   box-sizing: border-box;
+  /* Issue 362 — a select is as wide as its longest option unless told so, and
+     pushed its fieldset out of the drawer. The chosen option wraps: on one line
+     Safari counts its hidden end in the width of the drawer. */
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
   min-height: var(--tap-min);
   padding: 0.4rem 0.7rem;
   background: var(--bg);
@@ -11937,6 +11943,11 @@ html.is-ios27-band .shell {
  * visible text sharing the row, so stretching the select would squeeze it. */
 :where(.upload-ttl-fieldset, .auto-away-fieldset) > label > select {
   width: 100%;
+}
+
+/* Issue 362 — word, number and button on one line only while they fit. */
+.settings-drawer label.auto-away-custom {
+  flex-wrap: wrap;
 }
 
 /* issue 2150 / issue 2181 / issue 2209 — the two leave-reason rows. They used

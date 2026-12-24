@@ -2190,7 +2190,7 @@ const SettingsDrawer: Component<Props> = (props) => {
                 </select>
               </label>
               <Show when={autoAwaySelectValue() === "custom"}>
-                <label>
+                <label class="auto-away-custom">
                   {t("settings.seconds")}
                   <input
                     type="number"
