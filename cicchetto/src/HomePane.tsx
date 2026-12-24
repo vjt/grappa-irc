@@ -104,7 +104,7 @@ const FeaturedLinks: Component<{ slug: string; heading?: string }> = (props) => 
       }
       setError(
         err instanceof ApiError
-          ? `${name}: ${friendlyApiError(err)}`
+          ? t("format.colon", { what: name, detail: friendlyApiError(err) })
           : t("home.joinFailed", { channel: name }),
       );
     }
@@ -218,7 +218,7 @@ const AvailableNetworks: Component<{ available: AvailableNetworkRow[] }> = (prop
     } catch (err) {
       setError(
         err instanceof ApiError
-          ? `${slug}: ${friendlyApiError(err)}`
+          ? t("format.colon", { what: slug, detail: friendlyApiError(err) })
           : t("home.connectFailed", { network: slug }),
       );
     } finally {

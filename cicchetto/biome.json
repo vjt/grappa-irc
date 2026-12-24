@@ -95,18 +95,7 @@
       }
     },
     {
-      "includes": [
-        "src/AdminDebugTab.tsx",
-        "src/AdminEndedSessionsPage.tsx",
-        "src/AdminOverviewStats.tsx",
-        "src/AdminPane.tsx",
-        "src/AdminSettingsTab.tsx",
-        "src/AdminUserPage.tsx",
-        "src/AdminUsersTab.tsx",
-        "src/AdminVhostsTab.tsx",
-        "src/DiagFloat.tsx",
-        "src/admin/AdminStatus.tsx"
-      ],
+      "includes": ["src/AdminDebugTab.tsx", "src/DiagFloat.tsx"],
       "linter": {
         "rules": {
           "style": {

@@ -1,4 +1,4 @@
-import { type Component, createResource, createSignal, For, Show } from "solid-js";
+import { type Component, createResource, createSignal, For, type JSX, Show } from "solid-js";
 import AddDevicePanel from "./AddDevicePanel";
 import E2eCopyButton from "./E2eCopyButton";
 import { atKey, keysOf } from "./lib/byKey";
@@ -25,7 +25,7 @@ import {
   trustOf,
 } from "./lib/encryptedChats";
 import { errorMessage } from "./lib/friendlyApiError";
-import { t } from "./lib/i18n";
+import { rich, t } from "./lib/i18n";
 import { chantypesForNetwork } from "./lib/isupport";
 import { networkBySlug } from "./lib/networks";
 
@@ -110,7 +110,7 @@ export function lastComparison(rows: readonly ChatRow[]): string | null {
       // Another device of ours answered it: nobody stopped it, them least of all.
       if (row.reason === "other-device") return reasonText(row.reason);
       const who = row.by === "you" ? t("encryptedRail.stopped") : t("encryptedRail.stoppedThem");
-      return `${who}: ${reasonText(row.reason)}`;
+      return t("format.colon", { what: who, detail: reasonText(row.reason) });
     }
   }
   return null;
@@ -154,6 +154,14 @@ export function checkPlace(check: IdentityCheck, slug: string): string {
     ? t("encryptedRail.on", { channel: check.channel, network: check.network })
     : t("encryptedRail.privateMessage", { network: check.network });
 }
+
+/** How a check ended, when, and where; the reason of a failed one comes after it. */
+const checkLine = (check: IdentityCheck, slug: string): JSX.Element => (
+  <>
+    <span class={`e2e-check-${checkLook(check)}`}>{CHECK_LOOK[checkLook(check)].label}</span>
+    {`, ${formatDateTime(check.at)}, ${checkPlace(check, slug)}`}
+  </>
+);
 
 /**
  * issue 2544 — verifies `peerKey`, the key the peer's nick is pinned to and
@@ -464,12 +472,13 @@ const EncryptedRail: Component<Props> = (props) => {
                   data-passed={c().passed ? "true" : "false"}
                   data-reason={c().reason ?? ""}
                 >
-                  <span class={`e2e-check-${checkLook(c())}`}>
-                    {CHECK_LOOK[checkLook(c())].label}
-                  </span>
-                  {`, ${formatDateTime(c().at)}, ${checkPlace(c(), props.networkSlug)}`}
-                  <Show when={c().reason}>
-                    {(reason) => <span class="muted">{`: ${CHECK_REASON[reason()]}`}</span>}
+                  <Show when={c().reason} fallback={checkLine(c(), props.networkSlug)}>
+                    {(reason) =>
+                      rich("format.colon", {
+                        what: checkLine(c(), props.networkSlug),
+                        detail: <span class="muted">{CHECK_REASON[reason()]}</span>,
+                      })
+                    }
                   </Show>
                 </dd>
               </>

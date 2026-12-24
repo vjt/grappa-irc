@@ -10,7 +10,7 @@
 //
 // KISS: regex-based parser, no external dep (ua-parser-js is ~100KB
 // minified — overkill for a 9-field device list). Covers the common
-// browsers + platforms; falls back to "Unknown browser" / "Unknown OS"
+// browsers + platforms; falls back to "Unknown browser" and no OS
 // on misses. Misclassification of a niche UA is benign (the icon +
 // name are informational; the unique device id is the row's
 // load-bearing identity).
@@ -27,23 +27,22 @@
 // an allowlist that has to grow once per client is the defect, not the
 // gap in it.
 
+import { t } from "./i18n";
+
 export type DeviceClass = "desktop" | "mobile" | "tablet" | "unknown";
 
 export type ParsedUserAgent = {
   browser: string;
-  os: string;
+  /** The name of the platform, `null` when the string does not say it. */
+  os: string | null;
   deviceClass: DeviceClass;
 };
 
-// One literal each, one owner: `deviceDisplayName` compares against
-// UNKNOWN_OS to decide whether the ` on <os>` suffix is worth printing,
-// and a second spelling of either string would silently break that test.
-const UNKNOWN_BROWSER = "Unknown browser";
-const UNKNOWN_OS = "Unknown OS";
+const UNKNOWN_BROWSER = t("userAgent.unknownBrowser");
 
 const UNKNOWN: ParsedUserAgent = {
   browser: UNKNOWN_BROWSER,
-  os: UNKNOWN_OS,
+  os: null,
   deviceClass: "unknown",
 };
 
@@ -119,14 +118,14 @@ const detectBrowser = (ua: string): string => {
   return detectProductName(ua) ?? UNKNOWN_BROWSER;
 };
 
-const detectOs = (ua: string): string => {
+const detectOs = (ua: string): string | null => {
   if (/iPhone|iPad|iPod/.test(ua)) return "iOS";
   if (/Android/.test(ua)) return "Android";
   if (/Mac OS X|Macintosh/.test(ua)) return "macOS";
   if (/Windows NT/.test(ua)) return "Windows";
   if (/X11.*Linux|Linux x86_64|Linux i686/.test(ua)) return "Linux";
   if (/CrOS/.test(ua)) return "ChromeOS";
-  return UNKNOWN_OS;
+  return null;
 };
 
 const detectDeviceClass = (ua: string): DeviceClass => {
@@ -171,7 +170,9 @@ const detectDeviceClass = (ua: string): DeviceClass => {
  * the user reads, which is the property that whole design rests on.
  */
 export const deviceDisplayName = (parsed: ParsedUserAgent): string =>
-  parsed.os === UNKNOWN_OS ? parsed.browser : `${parsed.browser} on ${parsed.os}`;
+  parsed.os === null
+    ? parsed.browser
+    : t("userAgent.on", { browser: parsed.browser, os: parsed.os });
 
 /**
  * Parses a UA string into `{browser, os, deviceClass}`. Returns

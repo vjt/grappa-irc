@@ -20,7 +20,9 @@ const PairResults: Component<{ results: NetworkResult[] }> = (props) => (
     <ul class="pair-results">
       <For each={props.results}>
         {(r) => (
-          <li data-testid={`pair-result-${r.network}`}>{`${r.network}: ${OUTCOME[r.outcome]}`}</li>
+          <li data-testid={`pair-result-${r.network}`}>
+            {t("format.colon", { what: r.network, detail: OUTCOME[r.outcome] })}
+          </li>
         )}
       </For>
     </ul>

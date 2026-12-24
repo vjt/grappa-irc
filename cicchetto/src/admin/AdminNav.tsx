@@ -1,4 +1,5 @@
 import { type Component, For } from "solid-js";
+import { t } from "../lib/i18n";
 
 // Admin redesign Layer 2/3 — shared navigation rail.
 //
@@ -41,7 +42,7 @@ const AdminNav: Component<Props> = (props) => {
     <div
       class={`adm-nav ${props.class ?? ""}`.trim()}
       role="tablist"
-      aria-label="admin tabs"
+      aria-label={t("adminNav.adminTabsAria")}
       data-testid={props["data-testid"]}
     >
       <For each={props.groups}>

@@ -6,6 +6,7 @@ import AdminTable from "./admin/AdminTable";
 import { formatInstant } from "./admin/formatInstant";
 import { renderDuration, renderReason } from "./admin/sessionLogFormat";
 import type { EndedSessionRow } from "./lib/adminSubjectRows";
+import { t } from "./lib/i18n";
 
 // #1224 — sessions that are over, on their own page, with their own
 // columns.
@@ -56,29 +57,29 @@ const AdminEndedSessionsPage: Component<Props> = (props) => (
           type="button"
           class="adm-btn"
           onClick={props.onBack}
-          aria-label="back to the sessions list"
+          aria-label={t("adminEndedSessions.backSessionsListAria")}
           data-testid="admin-ended-sessions-back"
         >
-          ← Sessions
+          {t("adminEndedSessions.sessions")}
         </button>
-        <h2 class="adm-card-title">Ended sessions</h2>
+        <h2 class="adm-card-title">{t("adminEndedSessions.endedSessions")}</h2>
       </header>
 
       <AdminCard
-        title="From the lifecycle log"
+        title={t("adminEndedSessions.lifecycleLog")}
         // The caveat had to survive the move, and it matters MORE here
         // than it did as a badge on an inline row: a page named after a
         // population implies it holds all of it. It does not — the ring
         // is bounded, pruned on write and fed by an async cast from a
         // path that includes `terminate/2`.
-        subtitle="a bounded, best-effort ring — an absent row is not evidence the session never ran, and a last event that is not a disconnect means the log never saw the end"
+        subtitle={t("adminEndedSessions.boundedBestEffort")}
         data-testid="admin-ended-sessions-card"
       >
         <Show
           when={props.rows.length > 0}
           fallback={
             <AdminEmpty
-              message="the log remembers no session whose subject is gone"
+              message={t("adminEndedSessions.logRemembersNo")}
               testId="admin-ended-sessions-empty"
             />
           }
@@ -86,11 +87,11 @@ const AdminEndedSessionsPage: Component<Props> = (props) => (
           <AdminTable data-testid="admin-ended-sessions-table">
             <thead>
               <tr>
-                <th class="adm-table-grow">who</th>
-                <th>last event</th>
-                <th>at</th>
-                <th>lasted</th>
-                <th>how</th>
+                <th class="adm-table-grow">{t("adminEndedSessions.who")}</th>
+                <th>{t("adminEndedSessions.lastEvent")}</th>
+                <th>{t("adminEndedSessions.at")}</th>
+                <th>{t("adminEndedSessions.lasted")}</th>
+                <th>{t("adminEndedSessions.how")}</th>
               </tr>
             </thead>
             <tbody>
@@ -116,19 +117,22 @@ const AdminEndedSessionsPage: Component<Props> = (props) => (
                           <span class="admin-session-nick">{renderLabel(row)}</span>
                         </span>
                         <span class="admin-session-network">
-                          {row.network_slug ?? `network ${row.network_id}`}
+                          {row.network_slug ??
+                            t("adminEndedSessions.network", { id: `${row.network_id}` })}
                         </span>
                       </span>
                     </td>
                     <td
-                      data-label="last event"
+                      data-label={t("adminEndedSessions.lastEvent")}
                       data-testid={`admin-ended-session-event-${row.key}`}
                     >
                       {row.last_event.event}
                     </td>
-                    <td data-label="at">{formatInstant(row.last_event.at)}</td>
-                    <td data-label="lasted">{renderLasted(row)}</td>
-                    <td data-label="how">{renderHow(row)}</td>
+                    <td data-label={t("adminEndedSessions.at")}>
+                      {formatInstant(row.last_event.at)}
+                    </td>
+                    <td data-label={t("adminEndedSessions.lasted")}>{renderLasted(row)}</td>
+                    <td data-label={t("adminEndedSessions.how")}>{renderHow(row)}</td>
                   </tr>
                 )}
               </For>
@@ -145,7 +149,7 @@ const AdminEndedSessionsPage: Component<Props> = (props) => (
 // the same reading the live list gives an unlabelled row.
 function renderLabel(row: EndedSessionRow): string {
   if (row.label !== null) return row.label;
-  return `${row.subject_id.slice(0, 8)} (no nick logged)`;
+  return t("adminEndedSessions.noNickLogged", { id: row.subject_id.slice(0, 8) });
 }
 
 // Only a disconnect carries a duration. An em-dash here is not the

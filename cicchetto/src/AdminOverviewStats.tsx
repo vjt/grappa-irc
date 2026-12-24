@@ -1,4 +1,5 @@
 import { type Component, Show } from "solid-js";
+import { t } from "./lib/i18n";
 import type { AdminOverviewWireT } from "./lib/wireTypes";
 
 /**
@@ -63,9 +64,8 @@ const loadavgText = (loadavg: number | null): string =>
 
 const loadavgTitle = (loadavg: number | null): string =>
   loadavg === null
-    ? "host load average unavailable — the sampler did not answer"
-    : "host load average, 1 min. This jail shares the host kernel, so it is " +
-      "the HOST's load, not grappa's.";
+    ? t("adminOverviewStats.hostLoadAverage")
+    : t("adminOverviewStats.hostLoadAverage1");
 
 const AdminOverviewStats: Component<Props> = (props) => {
   return (
@@ -75,7 +75,7 @@ const AdminOverviewStats: Component<Props> = (props) => {
           <span
             class="admin-overview-stat"
             data-testid="admin-overview-sessions"
-            title="live IRC sessions (one per registered Session.Server pid)"
+            title={t("adminOverviewStats.liveIrcSessionsTitle")}
           >
             <span class="admin-overview-stat-icon" aria-hidden="true">
               {"⚡"}
@@ -88,7 +88,7 @@ const AdminOverviewStats: Component<Props> = (props) => {
           <span
             class="admin-overview-stat"
             data-testid="admin-overview-visitors"
-            title="visitors: live sessions over total rows in the database"
+            title={t("adminOverviewStats.visitorsLiveSessionsTitle")}
           >
             <span class="admin-overview-stat-icon" aria-hidden="true">
               {"\u{1F464}"}
@@ -101,7 +101,7 @@ const AdminOverviewStats: Component<Props> = (props) => {
           <span
             class="admin-overview-stat admin-overview-stat-host"
             data-testid="admin-overview-hostname"
-            title="the host this grappa runs on"
+            title={t("adminOverviewStats.hostGrappaRunsTitle")}
           >
             {overview().hostname}
           </span>
@@ -110,14 +110,14 @@ const AdminOverviewStats: Component<Props> = (props) => {
             data-testid="admin-overview-loadavg"
             title={loadavgTitle(overview().loadavg)}
           >
-            host {loadavgText(overview().loadavg)}
+            {t("adminOverviewStats.host", { load: loadavgText(overview().loadavg) })}
           </span>
           <span
             class="admin-overview-stat"
             data-testid="admin-overview-version"
-            title="running grappa version"
+            title={t("adminOverviewStats.runningGrappaVersionTitle")}
           >
-            v{overview().version}
+            {`v${overview().version}`}
           </span>
         </div>
       )}

@@ -16,6 +16,7 @@ import { useRefreshSlot } from "./admin/refreshSlot";
 import { type AdminSettingsView, ApiError, adminGetSettings, adminPutSettings } from "./lib/api";
 import { token } from "./lib/auth";
 import { AUTO_AWAY_PRESETS, formatAutoAwaySeconds } from "./lib/autoAwayLadder";
+import { t } from "./lib/i18n";
 
 // UX-6-B2 (2026-05-21) — Admin Settings tab.
 //
@@ -125,8 +126,10 @@ const AdminSettingsTab: Component = () => {
   const serverConfigLabel = (): string => {
     const view = settings();
     return view === null
-      ? "server config"
-      : `server config (${formatAutoAwaySeconds(view.auto_away.fallback_debounce_seconds)})`;
+      ? t("adminSettings.serverConfig")
+      : t("adminSettings.serverConfig2", {
+          time: formatAutoAwaySeconds(view.auto_away.fallback_debounce_seconds),
+        });
   };
 
   const applyView = (view: AdminSettingsView): void => {
@@ -152,42 +155,42 @@ const AdminSettingsTab: Component = () => {
   const uploadRows: NumberRow[] = [
     {
       testid: "admin-settings-image-cap",
-      label: "Image per-file cap (MB)",
+      label: t("adminSettings.imagePerFile"),
       field: "upload.image_per_file_cap_bytes",
       value: imageCapMB,
       set: setImageCapMB,
     },
     {
       testid: "admin-settings-video-cap",
-      label: "Video per-file cap (MB)",
+      label: t("adminSettings.videoPerFile"),
       field: "upload.video_per_file_cap_bytes",
       value: videoCapMB,
       set: setVideoCapMB,
     },
     {
       testid: "admin-settings-document-cap",
-      label: "Document per-file cap (MB)",
+      label: t("adminSettings.documentPerFile"),
       field: "upload.document_per_file_cap_bytes",
       value: documentCapMB,
       set: setDocumentCapMB,
     },
     {
       testid: "admin-settings-audio-cap",
-      label: "Audio per-file cap (MB)",
+      label: t("adminSettings.audioPerFile"),
       field: "upload.audio_per_file_cap_bytes",
       value: audioCapMB,
       set: setAudioCapMB,
     },
     {
       testid: "admin-settings-global-cap",
-      label: "Global cap (GB)",
+      label: t("adminSettings.globalCapGb"),
       field: "upload.global_cap_bytes",
       value: globalCapGB,
       set: setGlobalCapGB,
     },
     {
       testid: "admin-settings-video-max-duration",
-      label: "Video max duration (s)",
+      label: t("adminSettings.videoMaxDuration"),
       field: "upload.video_max_duration_seconds",
       value: videoMaxDurationS,
       set: setVideoMaxDurationS,
@@ -201,14 +204,14 @@ const AdminSettingsTab: Component = () => {
   const dccRows: NumberRow[] = [
     {
       testid: "admin-settings-dcc-max-transfer",
-      label: "Per-transfer cap (MiB)",
+      label: t("adminSettings.perTransferCap"),
       field: "dcc.max_transfer_bytes",
       value: dccMaxTransferMiB,
       set: setDccMaxTransferMiB,
     },
     {
       testid: "admin-settings-dcc-global-cap",
-      label: "Spool budget (GiB)",
+      label: t("adminSettings.spoolBudgetGib"),
       field: "dcc.global_cap_bytes",
       value: dccGlobalCapGiB,
       set: setDccGlobalCapGiB,
@@ -219,7 +222,7 @@ const AdminSettingsTab: Component = () => {
     <AdminField
       label={row.label}
       for={row.testid}
-      error={fieldError() === row.field ? "must be positive" : undefined}
+      error={fieldError() === row.field ? t("adminSettings.mustPositive") : undefined}
     >
       <input
         id={row.testid}
@@ -236,13 +239,13 @@ const AdminSettingsTab: Component = () => {
   );
 
   const refresh = async (): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setLoading(true);
     setError(null);
     setFieldError(null);
     try {
-      const view = await adminGetSettings(t);
+      const view = await adminGetSettings(bearer);
       applyView(view);
     } catch (e) {
       const code = e instanceof ApiError ? e.code : "fetch_failed";
@@ -254,13 +257,13 @@ const AdminSettingsTab: Component = () => {
 
   const onSave = async (e: Event): Promise<void> => {
     e.preventDefault();
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setSaving(true);
     setError(null);
     setFieldError(null);
     try {
-      const view = await adminPutSettings(t, {
+      const view = await adminPutSettings(bearer, {
         upload: {
           active_host: activeHost(),
           image_per_file_cap_bytes: Math.round(imageCapMB() * MIB),
@@ -307,7 +310,7 @@ const AdminSettingsTab: Component = () => {
       void refresh();
     },
     busy: loading,
-    label: "refresh settings",
+    label: t("adminSettings.refreshSettings"),
     testId: "admin-settings-refresh",
   });
 
@@ -320,21 +323,27 @@ const AdminSettingsTab: Component = () => {
       {/* The toolbar stays: unlike the tabs whose band was title-plus-refresh
           and nothing else, its subtitle names the scope of everything below
           (server-wide, not per-network), which the nav above does not say. */}
-      <AdminToolbar title="Settings" subtitle="Server-wide upload, DCC and auto-away settings" />
+      <AdminToolbar
+        title={t("adminSettings.settings")}
+        subtitle={t("adminSettings.serverWideUpload")}
+      />
 
       <div class="adm-scroll">
         <Show when={error()}>
           <span class="adm-field-error" role="alert" data-testid="admin-settings-error">
-            error: {error()}
+            {t("adminSettings.error", { code: error() ?? "" })}
           </span>
         </Show>
 
-        <Show when={settings() !== null} fallback={<AdminLoading message="loading settings…" />}>
+        <Show
+          when={settings() !== null}
+          fallback={<AdminLoading message={t("adminSettings.loadingSettings")} />}
+        >
           <form onSubmit={(e) => void onSave(e)} class="admin-settings-form" noValidate>
             <AdminCard
               hostsRefresh
-              title="Uploads"
-              subtitle="Applies to every network on this server"
+              title={t("adminSettings.uploads")}
+              subtitle={t("adminSettings.appliesEveryNetwork")}
             >
               {/* Two columns per field — label left, control right —
                   instead of the stacked default. The fields are short
@@ -343,9 +352,13 @@ const AdminSettingsTab: Component = () => {
                   all. See `.adm-field-rows` in default.css. */}
               <div class="adm-field-rows">
                 <AdminField
-                  label="Active host"
+                  label={t("adminSettings.activeHost")}
                   for="admin-settings-active-host"
-                  error={fieldError() === "upload.active_host" ? "invalid value" : undefined}
+                  error={
+                    fieldError() === "upload.active_host"
+                      ? t("adminSettings.invalidValue")
+                      : undefined
+                  }
                 >
                   <select
                     id="admin-settings-active-host"
@@ -359,8 +372,8 @@ const AdminSettingsTab: Component = () => {
                       "admin-settings-field-error": fieldError() === "upload.active_host",
                     }}
                   >
-                    <option value="embedded">embedded (this server)</option>
-                    <option value="litterbox">litterbox.catbox.moe</option>
+                    <option value="embedded">{t("adminSettings.embeddedServer")}</option>
+                    <option value="litterbox">{t("adminSettings.litterboxCatboxMoe")}</option>
                   </select>
                 </AdminField>
 
@@ -373,7 +386,10 @@ const AdminSettingsTab: Component = () => {
                 and `global_cap_bytes` means a different budget in each, so
                 a shared card would put two rows with the same meaning-word
                 side by side under one heading. */}
-            <AdminCard title="DCC" subtitle="Transfer ceilings for the DCC spool">
+            <AdminCard
+              title={t("adminSettings.dcc")}
+              subtitle={t("adminSettings.transferCeilingsDcc")}
+            >
               <div class="adm-field-rows">
                 <For each={dccRows}>{numberRow}</For>
               </div>
@@ -382,14 +398,17 @@ const AdminSettingsTab: Component = () => {
             {/* issue 2359 — its own card: not an upload or DCC limit, and
                 the one setting here every user SEES (their drawer's "use
                 site default (…)" follows this value live). */}
-            <AdminCard title="Auto-away" subtitle="Default for users who have not chosen one">
+            <AdminCard
+              title={t("adminSettings.autoAway")}
+              subtitle={t("adminSettings.defaultUsersWho")}
+            >
               <div class="adm-field-rows">
                 <AdminField
-                  label="Default delay"
+                  label={t("adminSettings.defaultDelay")}
                   for="admin-settings-auto-away-default"
                   error={
                     fieldError() === "auto_away.default_debounce_seconds"
-                      ? "invalid value"
+                      ? t("adminSettings.invalidValue")
                       : undefined
                   }
                 >
@@ -405,7 +424,7 @@ const AdminSettingsTab: Component = () => {
                     }}
                   >
                     <option value="">{serverConfigLabel()}</option>
-                    <option value="0">off</option>
+                    <option value="0">{t("adminSettings.off")}</option>
                     <For each={AUTO_AWAY_PRESETS}>
                       {(preset) => <option value={String(preset.seconds)}>{preset.label}</option>}
                     </For>
@@ -425,13 +444,13 @@ const AdminSettingsTab: Component = () => {
                 disabled={saving()}
                 data-testid="admin-settings-save"
               >
-                {saving() ? "saving…" : "save"}
+                {saving() ? t("adminSettings.saving") : t("adminSettings.save")}
               </button>
               <Show
                 when={savedAt() !== null && !saving() && error() === null && fieldError() === null}
               >
                 <span class="adm-field-hint" data-testid="admin-settings-saved">
-                  saved
+                  {t("adminSettings.saved")}
                 </span>
               </Show>
             </div>

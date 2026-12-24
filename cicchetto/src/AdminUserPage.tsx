@@ -18,6 +18,7 @@ import {
 } from "./lib/api";
 import { token } from "./lib/auth";
 import { operatorApiError } from "./lib/friendlyApiError";
+import { t } from "./lib/i18n";
 import type { IRCAuthFSMAuthMethod } from "./lib/wireTypes";
 
 // #1158 — one user, one page, and it owns that user's network access.
@@ -124,7 +125,7 @@ function authOptions(current: string): string[] {
 function authOptionLabel(method: string): string {
   return OFFERED_AUTH_METHODS.includes(method as IRCAuthFSMAuthMethod)
     ? method
-    : `${method} (set elsewhere)`;
+    : t("adminUser.setElsewhere", { method });
 }
 
 /** The settings a credential carries, as the form holds them. */
@@ -154,6 +155,10 @@ type SessionOutcome = {
 // empty at every seeding: the stored one is write-only (encrypted at
 // rest, never returned), so a blank box means "leave it alone" and
 // anything typed means "replace it".
+function outcomeText(o: SessionOutcome): string {
+  return o.error === null ? o.action : `${o.action} (${o.error})`;
+}
+
 function formOf(c: AdminCredential): NetworkForm {
   return {
     nick: c.nick,
@@ -248,12 +253,15 @@ const AdminUserPage: Component<Props> = (props) => {
   };
 
   const refresh = async (): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setLoading(true);
     setError(null);
     try {
-      const [creds, nets] = await Promise.all([adminListCredentials(t), adminListNetworks(t)]);
+      const [creds, nets] = await Promise.all([
+        adminListCredentials(bearer),
+        adminListNetworks(bearer),
+      ]);
       setCredentials(creds);
       setNetworks(nets);
     } catch (e) {
@@ -294,8 +302,8 @@ const AdminUserPage: Component<Props> = (props) => {
 
   const onSave = async (net: AdminNetwork, e: Event): Promise<void> => {
     e.preventDefault();
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     const id = net.id;
     const f = formFor(id);
     const existing = credOf(id);
@@ -304,7 +312,7 @@ const AdminUserPage: Component<Props> = (props) => {
     try {
       const saved =
         existing === undefined
-          ? await adminBindCredential(t, {
+          ? await adminBindCredential(bearer, {
               user_id: props.user.id,
               network_id: id,
               nick: f.nick,
@@ -313,7 +321,7 @@ const AdminUserPage: Component<Props> = (props) => {
               sasl_user: f.sasl_user === "" ? undefined : f.sasl_user,
               realname: f.realname === "" ? undefined : f.realname,
             })
-          : await adminUpdateCredential(t, props.user.id, id, patchOf(existing, f));
+          : await adminUpdateCredential(bearer, props.user.id, id, patchOf(existing, f));
       recordOutcome(id, saved);
       // Drop the draft rather than rewriting it: the section then reads
       // the server's own answer, and the typed password leaves with it.
@@ -322,19 +330,21 @@ const AdminUserPage: Component<Props> = (props) => {
       setPendingEnable(rest);
       await refresh();
     } catch (err) {
-      setError(`${net.slug}: ${operatorApiError(err, "request_failed")}`);
+      setError(
+        t("format.colon", { what: net.slug, detail: operatorApiError(err, "request_failed") }),
+      );
     } finally {
       setSubmitting(null);
     }
   };
 
   const onRemove = async (net: AdminNetwork): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     const id = net.id;
     setError(null);
     try {
-      await adminUnbindCredential(t, props.user.id, id);
+      await adminUnbindCredential(bearer, props.user.id, id);
       const cur = credentials();
       if (cur !== null) {
         setCredentials(cur.filter((x) => !(x.user_id === props.user.id && x.network_id === id)));
@@ -346,7 +356,12 @@ const AdminUserPage: Component<Props> = (props) => {
       clearForm(id);
       setPendingDisable(null);
     } catch (err) {
-      setError(`remove ${net.slug}: ${operatorApiError(err, "request_failed")}`);
+      setError(
+        t("adminUser.remove", {
+          network: net.slug,
+          error: operatorApiError(err, "request_failed"),
+        }),
+      );
       setPendingDisable(null);
     }
   };
@@ -363,16 +378,16 @@ const AdminUserPage: Component<Props> = (props) => {
             type="button"
             class="adm-btn"
             onClick={props.onBack}
-            aria-label="back to the users list"
+            aria-label={t("adminUser.backUsersListAria")}
             data-testid="admin-user-page-back"
           >
-            ← Users
+            {t("adminUser.users")}
           </button>
           <h2 class="adm-card-title" data-testid="admin-user-page-name">
             {props.user.name}
           </h2>
           <Show when={props.user.is_admin}>
-            <AdminBadge tone="ok">admin</AdminBadge>
+            <AdminBadge tone="ok">{t("adminUser.admin")}</AdminBadge>
           </Show>
         </header>
 
@@ -386,8 +401,8 @@ const AdminUserPage: Component<Props> = (props) => {
 
         <Show when={credentials() !== null}>
           <AdminCard
-            title="Networks"
-            subtitle="one section per configured network — tick to give this user access; CONNECTION is the DB state, LIVE is the BEAM pid, and they can disagree"
+            title={t("adminUser.networks")}
+            subtitle={t("adminUser.oneSectionPer")}
             data-testid="admin-user-networks-card"
             actions={
               <button
@@ -397,10 +412,10 @@ const AdminUserPage: Component<Props> = (props) => {
                 onClick={() => {
                   void refresh();
                 }}
-                aria-label="refresh this user's networks"
+                aria-label={t("adminUser.refreshUsersNetworksAria")}
                 data-testid="admin-user-networks-refresh"
               >
-                Refresh
+                {t("adminUser.refresh")}
               </button>
             }
           >
@@ -411,7 +426,7 @@ const AdminUserPage: Component<Props> = (props) => {
                 // configured network, an empty page means the SERVER has
                 // none — a different thing, fixed somewhere else.
                 <AdminEmpty
-                  message="no networks are configured on this server"
+                  message={t("adminUser.noNetworksConfigured")}
                   testId="admin-user-networks-empty"
                 />
               }
@@ -428,7 +443,10 @@ const AdminUserPage: Component<Props> = (props) => {
                           type="checkbox"
                           checked={enabled(net.id)}
                           onChange={() => onToggle(net)}
-                          aria-label={`${props.user.name} may use ${net.slug}`}
+                          aria-label={t("adminUser.mayUseAria", {
+                            user: props.user.name,
+                            network: net.slug,
+                          })}
                           data-testid={`admin-user-network-enabled-${net.id}`}
                         />
                         <span class="adm-subsection-title">{net.slug}</span>
@@ -457,10 +475,10 @@ const AdminUserPage: Component<Props> = (props) => {
                               testId={`admin-user-network-live-${net.id}`}
                             >
                               {c().live_state === null
-                                ? "BEAM has no pid"
+                                ? t("adminUser.beamNoPid")
                                 : c().live_state?.alive === true
-                                  ? "alive"
-                                  : "pid dead"}
+                                  ? t("adminUser.alive")
+                                  : t("adminUser.pidDead")}
                             </AdminBadge>
                           </span>
                         )}
@@ -473,8 +491,7 @@ const AdminUserPage: Component<Props> = (props) => {
                           class="adm-card-sub"
                           data-testid={`admin-user-network-session-action-${net.id}`}
                         >
-                          session: {outcome().action}
-                          <Show when={outcome().error !== null}> ({outcome().error})</Show>
+                          {t("adminUser.session", { action: outcomeText(outcome()) })}
                         </p>
                       )}
                     </Show>
@@ -486,7 +503,7 @@ const AdminUserPage: Component<Props> = (props) => {
                     <Show when={pendingDisable() === net.id}>
                       <div class="adm-danger-strip">
                         <span class="adm-danger-note">
-                          removes this user's credential for {net.slug} and stops its session
+                          {t("adminUser.removesUsersCredential", { network: net.slug })}
                         </span>
                         <button
                           type="button"
@@ -496,7 +513,7 @@ const AdminUserPage: Component<Props> = (props) => {
                           }}
                           data-testid={`admin-user-network-remove-${net.id}`}
                         >
-                          Remove access
+                          {t("adminUser.removeAccess")}
                         </button>
                         <button
                           type="button"
@@ -504,7 +521,7 @@ const AdminUserPage: Component<Props> = (props) => {
                           onClick={() => setPendingDisable(null)}
                           data-testid={`admin-user-network-keep-${net.id}`}
                         >
-                          Cancel
+                          {t("adminUser.cancel")}
                         </button>
                       </div>
                     </Show>
@@ -523,9 +540,14 @@ const AdminUserPage: Component<Props> = (props) => {
                             `.adm-field-rows` (Settings' idiom) to put each
                             label beside its own control. */}
                         <fieldset class="adm-fieldset">
-                          <legend class="adm-fieldset-legend">{net.slug} settings</legend>
+                          <legend class="adm-fieldset-legend">
+                            {t("adminUser.settings", { network: net.slug })}
+                          </legend>
                           <div class="adm-field-rows">
-                            <AdminField label="nick" for={`admin-user-network-nick-${net.id}`}>
+                            <AdminField
+                              label={t("adminUser.nick")}
+                              for={`admin-user-network-nick-${net.id}`}
+                            >
                               <input
                                 id={`admin-user-network-nick-${net.id}`}
                                 type="text"
@@ -540,7 +562,7 @@ const AdminUserPage: Component<Props> = (props) => {
                               />
                             </AdminField>
                             <AdminField
-                              label="realname"
+                              label={t("adminUser.realname")}
                               for={`admin-user-network-realname-${net.id}`}
                             >
                               <input
@@ -556,7 +578,7 @@ const AdminUserPage: Component<Props> = (props) => {
                               />
                             </AdminField>
                             <AdminField
-                              label="sasl user"
+                              label={t("adminUser.saslUser")}
                               for={`admin-user-network-sasl-user-${net.id}`}
                             >
                               <input
@@ -572,7 +594,7 @@ const AdminUserPage: Component<Props> = (props) => {
                               />
                             </AdminField>
                             <AdminField
-                              label="auth method"
+                              label={t("adminUser.authMethod")}
                               for={`admin-user-network-auth-method-${net.id}`}
                             >
                               <select
@@ -591,12 +613,12 @@ const AdminUserPage: Component<Props> = (props) => {
                               </select>
                             </AdminField>
                             <AdminField
-                              label="password"
+                              label={t("adminUser.password")}
                               for={`admin-user-network-password-${net.id}`}
                               hint={
                                 credOf(net.id) === undefined
                                   ? undefined
-                                  : "blank leaves the stored one alone"
+                                  : t("adminUser.blankLeavesStored")
                               }
                             >
                               <input
@@ -620,7 +642,7 @@ const AdminUserPage: Component<Props> = (props) => {
                             disabled={!savable(net.id)}
                             data-testid={`admin-user-network-save-${net.id}`}
                           >
-                            Save
+                            {t("adminUser.save")}
                           </button>
                         </div>
                       </form>
