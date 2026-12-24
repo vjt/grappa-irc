@@ -60,6 +60,18 @@ type Console = {
   push: (event: string, payload: object) => void;
 };
 
+/** While the drawer slides out the page can be scrolled sideways: everything on it reads as cut. */
+const drawerAtRest = (page: Page) =>
+  expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.querySelector(".shell-members")?.getAnimations().length === 0 ||
+          innerWidth >= 900,
+      ),
+    )
+    .toBe(true);
+
 async function openConsole(page: Page, answers: Answers): Promise<Console> {
   await answerFetchInPage(page, { url: /\/admin\//, method: null }, ({ url, method }) => {
     const path = new URL(url).pathname;
@@ -96,6 +108,7 @@ async function openConsole(page: Page, answers: Answers): Promise<Console> {
   await banner.locator(".error-banner-dismiss").click();
   await expect(banner).toHaveCount(0);
   await openAdminConsole(page);
+  await drawerAtRest(page);
   await expect.poll(() => joined).toBe(true);
   return { answers, push: (event, payload) => push(event, payload) };
 }
@@ -109,6 +122,7 @@ const isNarrow = (page: Page) => (page.viewportSize()?.width ?? 0) < 900;
 async function refresh(page: Page, tab: string): Promise<void> {
   if (isNarrow(page)) await openRailMenu(page);
   await page.getByTestId(`admin-${tab}-refresh`).click();
+  await drawerAtRest(page);
 }
 
 const openTab = (page: Page, tab: string) => page.getByTestId(`admin-tab-${tab}`).click();
