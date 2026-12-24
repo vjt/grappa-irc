@@ -119,7 +119,9 @@ defmodule Grappa.Session.InvitePushTest do
              "title" => "someguy is inviting you to #secret",
              "body" => "on #{network.slug}",
              "tag" => "#{network.slug}:#secret",
-             "url" => "/?network=#{network.slug}&channel=%23secret"
+             "url" => "/?network=#{network.slug}&channel=%23secret",
+             "event" => "invite",
+             "args" => %{"nick" => "someguy", "channel" => "#secret", "network" => network.slug}
            }
 
     :ok = GenServer.stop(pid, :normal, 1_000)
