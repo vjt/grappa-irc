@@ -722,6 +722,13 @@ textarea {
   font-size: var(--font-size);
 }
 
+/* A hint longer than its box says that it is cut (issue 362). On the field
+   and not on `::placeholder`: Chromium takes the property from the field. */
+input:placeholder-shown,
+textarea:placeholder-shown {
+  text-overflow: ellipsis;
+}
+
 input:where(
   :not(
     [type="radio"],
@@ -2983,6 +2990,7 @@ html.resize-dragging * {
 }
 
 .rail-action-label {
+  text-align: start;
   font-family: var(--font-mono);
   font-size: var(--font-size);
   line-height: 1;
@@ -8108,7 +8116,10 @@ html.is-ios27-band .shell {
 @media (max-width: 899px) {
   .adm-cap-input {
     appearance: textfield;
-    width: 7.25rem;
+  }
+  .adm-cap-input::-webkit-inner-spin-button {
+    appearance: none;
+    margin: 0;
   }
 }
 
@@ -9425,9 +9436,9 @@ html.is-ios27-band .shell {
    divider per row is what gives it that rhythm back. */
 .adm-field-rows .adm-field {
   display: grid;
-  /* 10rem: a <select> cuts a word that does not fit, and "Konfiguration" is
-     the longest first word of an option (issue 362). */
-  grid-template-columns: minmax(5rem, 45%) minmax(10rem, 1fr);
+  /* 10.75rem: a <select> cuts a word that does not fit, and "configurazione" is
+     the longest word of an option (issue 362). */
+  grid-template-columns: minmax(5rem, 45%) minmax(10.75rem, 1fr);
   align-items: center;
   gap: var(--adm-space-3);
   padding: var(--adm-space-3) var(--adm-space-4);
@@ -9609,6 +9620,8 @@ html.is-ios27-band .shell {
   min-height: var(--tap-min);
   /* The block padding shows only when the option takes three lines. */
   padding: var(--adm-space-1) var(--adm-space-6) var(--adm-space-1) var(--adm-space-3);
+  /* An option can be one long code (`nickserv_identify`). */
+  overflow-wrap: break-word;
   background-color: var(--adm-surface-0);
   background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath fill='%23888' d='M1 1.5 6 6.5l5-5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
@@ -9978,9 +9991,9 @@ html.is-ios27-band .shell {
 }
 
 .settings-drawer .device-ua-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Issue 362 — a name longer than the row wraps, like the line below it. */
+  white-space: normal;
+  overflow-wrap: break-word;
   /* #964 — flex item since the title row: without this the auto minimum
      keeps the name at full width and pushes the marker out of the row. */
   min-width: 0;
@@ -9989,8 +10002,8 @@ html.is-ios27-band .shell {
 /* #964 — the row grows a second line. `Browser on OS` collapses two
    same-browser devices into byte-identical rows, so the row carries the
    activity instant below the name and, on the one row this browser
-   registered, a "this device" marker beside it. The name keeps the
-   ellipsis; the marker does NOT shrink (it is the disambiguator). */
+   registered, a "this device" marker beside it, or under it when the name
+   needs the whole line. The marker does NOT shrink (it is the disambiguator). */
 .settings-drawer .device-ua-text {
   display: flex;
   flex-direction: column;
@@ -9999,6 +10012,7 @@ html.is-ios27-band .shell {
 
 .settings-drawer .device-ua-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 0.35rem;
   min-width: 0;
@@ -10026,7 +10040,8 @@ html.is-ios27-band .shell {
    so the save/cancel buttons land exactly where remove was, and the list
    does not reflow when a row is opened for renaming. */
 .settings-drawer .device-rename-form {
-  flex: 1 1 6rem;
+  /* Room for "Chrome on Android" in the box; with less, the buttons go under it. */
+  flex: 1 1 9rem;
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
@@ -11964,6 +11979,12 @@ html.is-ios27-band .shell {
   overflow-wrap: anywhere;
 }
 
+/* A column is as wide as the word over it ("veröffentlicht"): the names of the
+   rows, on the left, give up the room. */
+.settings-build-table thead th {
+  overflow-wrap: break-word;
+}
+
 /* The gap between two columns, not after the last one. */
 .settings-build-table :where(th, td):last-child {
   padding-right: 0;
@@ -12093,8 +12114,10 @@ html.is-ios27-band .shell {
   flex-wrap: wrap;
 }
 
-/* A button that wraps under its box does not touch it (issue 362). */
-.settings-section-card form > :is(input, button) {
+/* A button that wraps under its box, or under another one, does not touch it
+   (issue 362). */
+.settings-section-card form > :is(input, button),
+.settings-section-card [role="status"] > button {
   margin-block: 0.2rem;
 }
 
@@ -14936,10 +14959,10 @@ button.home-pane-network-title:hover .home-pane-network-slug {
   flex-shrink: 0;
 }
 
-/* The basis is what the English button leaves at 320 px. Beside a longer one
-   the field takes a line of its own, and its hint is not cut (issue 362). */
+/* The basis is the width of the longest hint, 18 letters. With less room than
+   that the field takes a line of its own (issue 362). */
 .directory-search {
-  flex: 1 1 9.5rem;
+  flex: 1 1 12.25rem;
   min-width: 0;
   background: var(--bg-alt);
   color: var(--fg);
@@ -14948,6 +14971,11 @@ button.home-pane-network-title:hover .home-pane-network-slug {
   padding: 0.35rem 0.6rem;
   font-family: var(--font-mono);
   font-size: var(--font-size);
+}
+
+/* Safari keeps the room of the cancel button in an empty field, and cuts the hint. */
+.directory-search:placeholder-shown::-webkit-search-cancel-button {
+  display: none;
 }
 
 .directory-refresh {
@@ -16316,7 +16344,8 @@ audio.media-viewer-media {
 }
 
 .watchlists-add input {
-  flex: 1 1 11.5rem;
+  /* 21 letters, "parola da evidenziare". */
+  flex: 1 1 13.7rem;
   min-width: 0;
 }
 
@@ -16351,7 +16380,8 @@ audio.media-viewer-media {
    row (a password-style input + a "set / not set" status). */
 .perform-textarea {
   width: 100%;
-  min-height: 5rem;
+  /* The four lines of its hint on a phone (issue 362). */
+  min-height: 6rem;
   resize: vertical;
 }
 
