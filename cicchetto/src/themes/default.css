@@ -2166,6 +2166,12 @@ html.resize-dragging * {
   background: #2a6;
 }
 
+/* With the × alone the text wraps beside it. On a line of its own the × stood
+   at the left, under the text (issue 362). */
+.error-banner:not(:has(.error-banner-action)) {
+  flex-wrap: nowrap;
+}
+
 /* issue 2128 — the SLOT's defect, not the DCC offer's. A flex item's default
    `min-width: auto` is its MIN-CONTENT width, so without these two the
    message refuses to shrink below its longest break-free run and the two
@@ -8085,7 +8091,16 @@ html.is-ios27-band .shell {
    styling off it leaves one source of truth for "this value doesn't
    parse" instead of a class that has to be kept in step with it. */
 .adm-cap-input {
-  width: 6rem;
+  width: 8.25rem;
+}
+
+/* The hint of an empty one ("unlimited") has to be read whole (issue 362). On a
+   phone there is no room for the arrows too, and no pointer to click them. */
+@media (max-width: 899px) {
+  .adm-cap-input {
+    appearance: textfield;
+    width: 7.25rem;
+  }
 }
 
 .adm-cap-input[aria-invalid="true"] {
@@ -8961,6 +8976,8 @@ html.is-ios27-band .shell {
      `nowrap` at (0,2,1), over the `normal` of the stacked cell (issue 362). */
   .adm-table td.adm-table-sticky-actions {
     white-space: normal;
+    /* Buttons that wrap stay under the ones of the first line. */
+    justify-content: flex-end;
   }
 
   /* Nothing is wide, so nothing may claim it is: the desktop slack
@@ -9015,7 +9032,10 @@ html.is-ios27-band .shell {
     background: none;
   }
 
-  .adm-table .adm-expand-row td {
+  /* The host cell alone, `>`: a table inside the panel (a network's servers, a
+     vhost's grants) has cards of its own, and without the flex their labels
+     were glued to the values (issue 362). */
+  .adm-table .adm-expand-row > td {
     display: block;
     padding: 0;
   }
@@ -9036,7 +9056,7 @@ html.is-ios27-band .shell {
 /* Expanded detail row (`admin/AdminExpandRow.tsx`) — one shape for
    the 4 tables that expand a row inline, `colspan` derived from the
    caller's column count rather than hardcoded per call site. */
-.adm-expand-row td {
+.adm-expand-row > td {
   background: var(--adm-surface-1);
   padding: var(--adm-space-3) var(--adm-space-4);
 }
@@ -9575,7 +9595,8 @@ html.is-ios27-band .shell {
 .adm-scroll select {
   appearance: none;
   min-height: var(--tap-min);
-  padding: 0 var(--adm-space-6) 0 var(--adm-space-3);
+  /* The block padding shows only when the option takes three lines. */
+  padding: var(--adm-space-1) var(--adm-space-6) var(--adm-space-1) var(--adm-space-3);
   background-color: var(--adm-surface-0);
   background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath fill='%23888' d='M1 1.5 6 6.5l5-5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
@@ -9690,6 +9711,18 @@ html.is-ios27-band .shell {
   background: var(--adm-surface-2);
   border: 1px dashed var(--adm-line-strong);
   border-radius: var(--adm-radius-sm);
+}
+
+/* The search of a grant's subject takes a line of its own where its hint does
+   not fit beside the button (issue 362). */
+.subject-autocomplete {
+  flex: 1 1 15rem;
+  max-width: 24rem;
+}
+
+.subject-autocomplete-input {
+  box-sizing: border-box;
+  width: 100%;
 }
 
 /* Checkbox + word, side by side — the one form control `AdminField`
@@ -14866,6 +14899,7 @@ button.home-pane-network-title:hover .home-pane-network-slug {
 
 .directory-pane-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
@@ -14873,8 +14907,10 @@ button.home-pane-network-title:hover .home-pane-network-slug {
   flex-shrink: 0;
 }
 
+/* The basis is what the English button leaves at 320 px. Beside a longer one
+   the field takes a line of its own, and its hint is not cut (issue 362). */
 .directory-search {
-  flex: 1 1 auto;
+  flex: 1 1 9.5rem;
   min-width: 0;
   background: var(--bg-alt);
   color: var(--fg);
@@ -14906,6 +14942,7 @@ button.home-pane-network-title:hover .home-pane-network-slug {
 /* #125 — close the directory pane, return to the previous window. */
 .directory-close {
   flex-shrink: 0;
+  margin-left: auto;
   background: transparent;
   color: var(--muted);
   border: 1px solid var(--border);
