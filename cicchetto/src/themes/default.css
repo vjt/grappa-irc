@@ -354,6 +354,10 @@
   --adm-space-4: 16px;
   --adm-space-5: 24px;
   --adm-space-6: 32px;
+  /* A heading and its buttons, side by side: the buttons keep one line while
+     the longest word of the heading fits beside them, and wrap after that. As
+     a flex row they never shrank, and long labels left the phone (issue 362). */
+  --adm-head-columns: minmax(min-content, 1fr) auto;
   --adm-radius: 6px;
   --adm-radius-sm: 4px;
   --adm-shadow: 0 1px 2px color-mix(in oklab, var(--fg), transparent 88%);
@@ -7914,9 +7918,9 @@ html.is-ios27-band .shell {
 }
 
 .adm-toolbar {
-  display: flex;
+  display: grid;
+  grid-template-columns: var(--adm-head-columns);
   align-items: center;
-  justify-content: space-between;
   gap: var(--adm-space-4);
   padding: var(--adm-space-3) var(--adm-space-4);
   border-bottom: 1px solid var(--adm-line);
@@ -7940,8 +7944,9 @@ html.is-ios27-band .shell {
 
 .adm-toolbar-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--adm-space-2);
-  flex-shrink: 0;
 }
 
 /* Shared button shape — absorbs the 7 byte-identical `↻ refresh`
@@ -8951,6 +8956,12 @@ html.is-ios27-band .shell {
     width: 100%;
   }
 
+  /* A label longer than the card wraps inside its button. The base rule says
+     `nowrap` at (0,2,1), over the `normal` of the stacked cell (issue 362). */
+  .adm-table td.adm-table-sticky-actions {
+    white-space: normal;
+  }
+
   /* Nothing is wide, so nothing may claim it is: the desktop slack
      absorber and the 220px truncation both stop applying. */
   .adm-table-grow,
@@ -9250,9 +9261,9 @@ html.is-ios27-band .shell {
 }
 
 .adm-card-head {
-  display: flex;
+  display: grid;
+  grid-template-columns: var(--adm-head-columns);
   align-items: center;
-  justify-content: space-between;
   gap: var(--adm-space-4);
   padding: var(--adm-space-3) var(--adm-space-4);
   border-bottom: 1px solid var(--adm-line);
@@ -9275,8 +9286,9 @@ html.is-ios27-band .shell {
 
 .adm-card-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--adm-space-2);
-  flex-shrink: 0;
 }
 
 /* Detail panel for the row a table has open (`admin/AdminDetailPanel`).
@@ -9572,6 +9584,9 @@ html.is-ios27-band .shell {
   font-size: 0.85rem;
   min-width: 0;
   max-width: 100%;
+  /* As in the settings drawer: on one line Safari counts the hidden end of the
+     chosen option in the width of the card (issue 362). */
+  white-space: normal;
 }
 
 .adm-scroll select:focus-visible {
