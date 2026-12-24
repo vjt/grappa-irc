@@ -1149,6 +1149,7 @@ is due. Don't just look at todo.md.
   scripts, deploy, runtime data, monitoring).
 - **`docs/TESTING.md`**: how-to-run-tests runbook (every gate, e2e
   triage, gotchas).
+- **`docs/TRANSLATING.md`**: how to correct a text of cic or add a language.
 - **`docs/E2E_PROTOCOL.md`**: the end-to-end encrypted query protocol,
   endpoint half (payloads, Olm bodies, checks, SAS, pairing); the relay
   half is `docs/CLIENT_PROTOCOL.md` §4f/§4g. Its vectors are
