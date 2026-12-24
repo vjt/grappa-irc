@@ -61,6 +61,46 @@ export const EXCLUSIONS: Exclusions & Readonly<Record<string, { readonly why: st
   "src/lib/creditsBlock.ts": { count: 16, why: "the cow and the thanks: the prose of the credits stays English" },
   "src/lib/creditsFinale.ts": { count: 3, why: "the last line and the manifesto: the prose of the credits stays English" },
   "src/lib/creditsProse.ts": { count: 61, why: "the prose of the credits stays English" },
+  "src/lib/e2e/accountStore.ts": {
+    count: 1,
+    why: "the Error of a record that is not ours, which a developer reads",
+  },
+  "src/lib/e2e/chatStore.ts": {
+    count: 1,
+    why: "the Error of a record that is not ours, which a developer reads",
+  },
+  "src/lib/e2e/client.ts": {
+    count: 6,
+    why: "three lines of console.warn and three Errors: at most the detail after a sentence of ours",
+  },
+  "src/lib/e2e/engine.ts": {
+    count: 6,
+    why: "the Errors of calls that must not happen, which a developer reads",
+  },
+  "src/lib/e2e/pairingSession.ts": {
+    count: 5,
+    why: "the names of four steps in a console.warn, and the Error of a call without a channel",
+  },
+  "src/lib/e2e/sasEmoji.ts": {
+    count: 2,
+    why: "two names of the table, as the Matrix specification has them: the screen takes the name from the catalogue",
+  },
+  "src/lib/e2e/wire.ts": {
+    count: 12,
+    why: "what is wrong in a payload, for whoever reads the console",
+  },
+  "src/lib/e2eRequests.ts": {
+    count: 1,
+    why: "the Error of a call without a session: no request can be made without one",
+  },
+  "src/lib/encryptedChats.ts": {
+    count: 5,
+    why: "a line of console.warn and four Errors: at most the detail after a sentence of ours",
+  },
+  "src/lib/encryptedWindow.ts": {
+    count: 3,
+    why: "what failed, in the words of a console.warn",
+  },
   "src/lib/mediaViewerFrame.ts": { count: 1, why: "the CSS selector of the bars at the top" },
   "src/lib/nowPlaying.ts": { count: 1, why: "the line of /np: it goes to IRC, to other people" },
   "src/lib/pasteRoute.ts": { count: 1, why: "a media type with its charset" },

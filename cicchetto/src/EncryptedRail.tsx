@@ -68,28 +68,28 @@ import { networkBySlug } from "./lib/networks";
 type Props = { networkSlug: string; nick: string };
 
 export const TRUST_LABEL: Record<Trust, string> = {
-  verified: "verified",
-  unverified: "not verified",
-  alarm: "key changed",
+  verified: t("encryptedRail.verified"),
+  unverified: t("encryptedRail.unverified"),
+  alarm: t("encryptedRail.alarm"),
 };
 
 const PIN_REFUSED: Record<Exclude<PinOutcome, "pinned">, string> = {
-  "bad-key": "that is not an Ed25519 key (43 characters of base64)",
-  "own-key": "that is your own key",
+  "bad-key": t("encryptedRail.bad"),
+  "own-key": t("encryptedRail.own"),
 };
 
 // Read by the reason a peer sent, its own string, so a `ByKey` (issue 2453).
 const SAS_REASON = keysOf<string>({
-  user: "cancelled",
-  mismatch: "the emoji did not match",
-  timeout: "no answer in 10 minutes",
-  "unexpected-message": "a step came out of order",
-  "commitment-mismatch": "a key was not the one promised",
-  "mac-mismatch": "the confirmation did not match",
-  "key-changed": "the nick was pinned to another key",
-  "page-gone": "the page running it was closed or reloaded",
-  "bad-key": "a key could not be used",
-  "other-device": "answered on another device",
+  user: t("encryptedRail.user"),
+  mismatch: t("encryptedRail.mismatch"),
+  timeout: t("encryptedRail.timeout"),
+  "unexpected-message": t("encryptedRail.unexpected"),
+  "commitment-mismatch": t("encryptedRail.commitmentMismatch"),
+  "mac-mismatch": t("encryptedRail.macMismatch"),
+  "key-changed": t("encryptedRail.changed"),
+  "page-gone": t("encryptedRail.pageGone"),
+  "bad-key": t("encryptedRail.badA"),
+  "other-device": t("encryptedRail.otherDevice"),
 } satisfies Record<SasCancelReason, string>);
 
 // A reason that is not one of ours is the peer's own words: quoted, so
@@ -105,11 +105,11 @@ export function lastComparison(rows: readonly ChatRow[]): string | null {
   for (let i = rows.length - 1; i >= 0; i--) {
     const row = rows[i];
     if (row?.kind === "pinned" || row?.kind === "accepted") return null;
-    if (row?.kind === "verified") return "matched";
+    if (row?.kind === "verified") return t("encryptedRail.matched");
     if (row?.kind === "sas_cancelled") {
       // Another device of ours answered it: nobody stopped it, them least of all.
       if (row.reason === "other-device") return reasonText(row.reason);
-      const who = row.by === "you" ? "stopped" : "stopped by them";
+      const who = row.by === "you" ? t("encryptedRail.stopped") : t("encryptedRail.stoppedThem");
       return `${who}: ${reasonText(row.reason)}`;
     }
   }
@@ -139,19 +139,20 @@ export const checkLook = (check: IdentityCheck): CheckLook =>
   check.passed ? "passed" : check.reason === "not-sent" ? "unanswered" : "failed";
 
 export const CHECK_LOOK: Record<CheckLook, { glyph: string; label: string }> = {
-  passed: { glyph: "✓", label: "passed" },
-  unanswered: { glyph: "–", label: "not answered here" },
-  failed: { glyph: "✗", label: "failed" },
+  passed: { glyph: "✓", label: t("encryptedRail.passed") },
+  unanswered: { glyph: "–", label: t("encryptedRail.unanswered") },
+  failed: { glyph: "✗", label: t("encryptedRail.failed") },
 };
 
-const devicesText = (n: number): string => (n === 1 ? "1 device" : `${n} devices`);
+const devicesText = (n: number): string => t("encryptedRail.devices", { n: `${n}` });
 
 /** Where a challenged line was said: a channel, or a private message to the bot. */
 export function checkPlace(check: IdentityCheck, slug: string): string {
   const network = networkBySlug(slug);
   const chantypes = network === undefined ? ["#", "&"] : chantypesForNetwork(network.id);
-  const where = isChannelName(check.channel, chantypes) ? check.channel : "a private message";
-  return `${where} on ${check.network}`;
+  return isChannelName(check.channel, chantypes)
+    ? t("encryptedRail.on", { channel: check.channel, network: check.network })
+    : t("encryptedRail.privateMessage", { network: check.network });
 }
 
 /**
@@ -182,13 +183,13 @@ export const VerifyKeyButton: Component<{
       result = await pinEncryptedKey(props.networkSlug, props.nick, props.peerKey, true);
     } catch (err) {
       console.warn(`[e2e] could not verify the key of ${props.nick}`, err);
-      setError(`could not verify the key: ${errorMessage(err)}`);
+      setError(t("encryptedRail.couldNotVerify", { reason: errorMessage(err) }));
       return;
     } finally {
       setBusy(false);
     }
     if (result === "pinned") props.onVerified?.();
-    else setError(`could not verify the key: ${PIN_REFUSED[result]}`);
+    else setError(t("encryptedRail.couldNotVerifyKey", { reason: PIN_REFUSED[result] }));
   };
   return (
     <>
@@ -199,7 +200,7 @@ export const VerifyKeyButton: Component<{
         disabled={busy()}
         onClick={() => void verify()}
       >
-        verify
+        {t("encryptedRail.verify")}
       </button>
       <Show when={error()}>
         {(message) => (
@@ -213,9 +214,9 @@ export const VerifyKeyButton: Component<{
 };
 
 const REVOKE_REFUSED: Record<Exclude<RevokeOutcome, "revoked">, string> = {
-  failed: "this browser could not sign a new list without it",
-  unlisted: "it is no longer on the device list",
-  "list-changed": "the device list changed meanwhile: try again",
+  failed: t("encryptedRail.failedThis"),
+  unlisted: t("encryptedRail.unlisted"),
+  "list-changed": t("encryptedRail.listChanged"),
 };
 
 /**
@@ -251,7 +252,7 @@ const OwnDevices: Component<{ networkSlug: string; master: boolean; reload: numb
         return await ownDevicesHere(slug);
       } catch (err) {
         console.warn(`[e2e] could not list the devices of ${slug}`, err);
-        setLoadError(`could not list the devices: ${errorMessage(err)}`);
+        setLoadError(t("encryptedRail.couldNotList", { reason: errorMessage(err) }));
         return null;
       }
     },
@@ -269,19 +270,16 @@ const OwnDevices: Component<{ networkSlug: string; master: boolean; reload: numb
     }
     // The read clears what a revoke said: say it once the read is done.
     await refetch();
-    if (refused !== null) setRevokeError(`could not revoke ${device.did}: ${refused}`);
+    if (refused !== null)
+      setRevokeError(t("encryptedRail.couldNotRevoke", { device: device.did, reason: refused }));
     setRevoking(false);
   };
 
   const confirmRevoke = (device: OwnDevice) =>
     requestConfirm({
-      title: "Revoke device",
-      body:
-        `Revoke device ${device.did} from your encryption identity on this network? ` +
-        `grappa drops it and delivers nothing more to it, and your contacts stop ` +
-        `trusting it once they have the new device list. Messages already on it stay ` +
-        `there. To use it again, add it again from this browser.`,
-      confirmLabel: "Revoke",
+      title: t("encryptedRail.revokeDevice"),
+      body: t("encryptedRail.revokeDeviceEncryption", { device: device.did }),
+      confirmLabel: t("encryptedRail.revoke"),
       onConfirm: () => void revoke(device),
       alternative: null,
       attachments: null,
@@ -295,7 +293,7 @@ const OwnDevices: Component<{ networkSlug: string; master: boolean; reload: numb
       <Show when={devices()}>
         {(list) => (
           <dl class="rail-e2e-fields">
-            <dt>devices</dt>
+            <dt>{t("encryptedRail.devices2")}</dt>
             <dd>
               <ul class="rail-e2e-devices" data-testid="e2e-own-devices">
                 <For each={list()}>
@@ -309,12 +307,14 @@ const OwnDevices: Component<{ networkSlug: string; master: boolean; reload: numb
                       <span>
                         <code>{device.did}</code>
                         <Show when={device.here}>
-                          <span class="muted"> this browser</span>
+                          <span class="muted"> {t("encryptedRail.browser")}</span>
                         </Show>
                       </span>
                       <Show when={device.addedAt}>
                         {(at) => (
-                          <span class="muted">added {formatDateTime(Date.parse(at()))}</span>
+                          <span class="muted">
+                            {t("encryptedRail.added", { time: formatDateTime(Date.parse(at())) })}
+                          </span>
                         )}
                       </Show>
                       <Show when={props.master && !device.here}>
@@ -322,11 +322,11 @@ const OwnDevices: Component<{ networkSlug: string; master: boolean; reload: numb
                           type="button"
                           class="e2e-sas-button"
                           data-testid="e2e-own-device-revoke"
-                          aria-label={`revoke device ${device.did}`}
+                          aria-label={t("encryptedRail.revokeDeviceAria", { device: device.did })}
                           disabled={revoking()}
                           onClick={() => confirmRevoke(device)}
                         >
-                          revoke
+                          {t("encryptedRail.revoke2")}
                         </button>
                       </Show>
                     </li>
@@ -339,7 +339,7 @@ const OwnDevices: Component<{ networkSlug: string; master: boolean; reload: numb
       </Show>
       <Show when={props.master && (devices()?.length ?? 0) >= DEVICE_CAP}>
         <p class="muted rail-e2e-hint" data-testid="e2e-own-devices-full">
-          An identity holds at most {DEVICE_CAP} devices: revoke one to add another.
+          {t("encryptedRail.identityHoldsMost", { max: `${DEVICE_CAP}` })}
         </p>
       </Show>
       <Show when={loadError() ?? revokeError()}>
@@ -411,13 +411,13 @@ const EncryptedRail: Component<Props> = (props) => {
       <section class="rail-e2e-section" data-testid="e2e-rail-peer">
         <h4 class="rail-e2e-section-heading">{display()}</h4>
         <dl class="rail-e2e-fields">
-          <dt>key</dt>
+          <dt>{t("encryptedRail.key")}</dt>
           <dd>
             <code class="e2e-key" data-testid="e2e-peer-key">
-              {peerTrust()?.master ?? "none yet"}
+              {peerTrust()?.master ?? t("encryptedRail.noneYet")}
             </code>
           </dd>
-          <dt>status</dt>
+          <dt>{t("encryptedRail.status")}</dt>
           <dd>
             <span
               class={`e2e-trust e2e-trust-${trust()}`}
@@ -430,7 +430,7 @@ const EncryptedRail: Component<Props> = (props) => {
           <Show when={alarm()}>
             {(key) => (
               <>
-                <dt>ignored key</dt>
+                <dt>{t("encryptedRail.ignoredKey")}</dt>
                 <dd>
                   <code class="e2e-key e2e-key-alarm" data-testid="e2e-rail-alarm-key">
                     {key()}
@@ -442,7 +442,7 @@ const EncryptedRail: Component<Props> = (props) => {
           <Show when={peerTrust()}>
             {(peer) => (
               <>
-                <dt>devices</dt>
+                <dt>{t("encryptedRail.devices2")}</dt>
                 <dd data-testid="e2e-peer-devices">{devicesText(peer().devices)}</dd>
               </>
             )}
@@ -450,7 +450,7 @@ const EncryptedRail: Component<Props> = (props) => {
           <Show when={comparison()}>
             {(text) => (
               <>
-                <dt>last emoji comparison</dt>
+                <dt>{t("encryptedRail.lastEmojiComparison")}</dt>
                 <dd data-testid="e2e-rail-comparison">{text()}</dd>
               </>
             )}
@@ -458,7 +458,7 @@ const EncryptedRail: Component<Props> = (props) => {
           <Show when={check()}>
             {(c) => (
               <>
-                <dt>last identity check</dt>
+                <dt>{t("encryptedRail.lastIdentityCheck")}</dt>
                 <dd
                   data-testid="e2e-identity-check"
                   data-passed={c().passed ? "true" : "false"}
@@ -467,9 +467,9 @@ const EncryptedRail: Component<Props> = (props) => {
                   <span class={`e2e-check-${checkLook(c())}`}>
                     {CHECK_LOOK[checkLook(c())].label}
                   </span>
-                  , {formatDateTime(c().at)}, {checkPlace(c(), props.networkSlug)}
+                  {`, ${formatDateTime(c().at)}, ${checkPlace(c(), props.networkSlug)}`}
                   <Show when={c().reason}>
-                    {(reason) => <span class="muted">: {CHECK_REASON[reason()]}</span>}
+                    {(reason) => <span class="muted">{`: ${CHECK_REASON[reason()]}`}</span>}
                   </Show>
                 </dd>
               </>
@@ -496,24 +496,24 @@ const EncryptedRail: Component<Props> = (props) => {
                 data-testid="e2e-rail-alarm-accept"
                 onClick={() => acceptAlarmKey(props.networkSlug, props.nick, key())}
               >
-                take the ignored key (not verified)
+                {t("encryptedRail.takeIgnoredKey")}
               </button>
             )}
           </Show>
         </Show>
       </section>
       <section class="rail-e2e-section" data-testid="e2e-rail-own">
-        <h4 class="rail-e2e-section-heading">your identity</h4>
+        <h4 class="rail-e2e-section-heading">{t("encryptedRail.identity")}</h4>
         <Show
           when={!elsewhere()}
           fallback={
             <p class="muted rail-e2e-hint" data-testid="e2e-rail-elsewhere">
-              held on another device, or lost: the chat says how to use it here
+              {t("encryptedRail.heldAnotherDevice")}
             </p>
           }
         >
           <dl class="rail-e2e-fields">
-            <dt>your key</dt>
+            <dt>{t("encryptedRail.key2")}</dt>
             <dd>
               <code class="e2e-key" data-testid="e2e-own-identity">
                 {ownKey(props.networkSlug) ?? "…"}
@@ -522,7 +522,7 @@ const EncryptedRail: Component<Props> = (props) => {
           </dl>
           <E2eCopyButton
             text={ownKey(props.networkSlug)}
-            label="copy your key"
+            label={t("encryptedRail.copyKey")}
             testId="e2e-own-identity-copy"
           />
           <OwnDevices
@@ -538,13 +538,13 @@ const EncryptedRail: Component<Props> = (props) => {
                 data-testid="e2e-add-device"
                 onClick={() => setAdding(true)}
               >
-                add a device
+                {t("encryptedRail.addDevice")}
               </button>
             </Show>
           </Show>
           <Show when={answered() === false}>
             <p class="muted rail-e2e-hint" data-testid="e2e-add-device-hint">
-              Devices are added and revoked from the browser that started this identity.
+              {t("encryptedRail.devicesAddedRevoked")}
             </p>
           </Show>
         </Show>
