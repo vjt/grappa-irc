@@ -64,6 +64,7 @@ import {
   Mp4OutputFormat,
   Output,
 } from "mediabunny";
+import { t } from "./i18n";
 import {
   AUDIO_BUDGET_BPS,
   pickEncodeBitrate,
@@ -202,12 +203,13 @@ export async function transcodeVideo(
   }
 
   if (!(await videoTranscodeSupported())) {
-    return { error: { kind: "unsupported", detail: "no H.264 encoder (WebCodecs)" } };
+    console.warn("video transcode: WebCodecs has no H.264 encoder here");
+    return { error: { kind: "unsupported", detail: t("mediaReason.noEncoder") } };
   }
   if (durationSeconds === null) {
     // No duration → no bitrate budget. Capability failure: the
     // orchestrator falls back to the original under the same gates.
-    return { error: { kind: "unsupported", detail: "unreadable video metadata" } };
+    return { error: { kind: "unsupported", detail: t("mediaReason.unreadableMetadata") } };
   }
 
   const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(file) });
@@ -217,16 +219,16 @@ export async function transcodeVideo(
     // mediabunny 1.62.1). Where nothing strips after us, a named track is not
     // sent.
     if (stripper === "transcode") {
-      const names = await Promise.all((await input.getTracks()).map((t) => t.getName()));
+      const names = await Promise.all((await input.getTracks()).map((track) => track.getName()));
       if (names.some((name) => name)) {
         return {
-          error: { kind: "unsupported", detail: "a track's name, which the transcode copies" },
+          error: { kind: "unsupported", detail: t("mediaReason.trackName") },
         };
       }
     }
     const track = await input.getPrimaryVideoTrack();
     if (track === null) {
-      return { error: { kind: "unsupported", detail: "no video track in file" } };
+      return { error: { kind: "unsupported", detail: t("mediaReason.noVideoTrack") } };
     }
     const sourceHeight = await track.getDisplayHeight();
     const policyHeight = pickTargetHeight(durationSeconds, capBytes);
@@ -251,10 +253,13 @@ export async function transcodeVideo(
       // the ONLY diagnostic we get on iOS Safari, where the console
       // is invisible. Surface it.
       const reasons = conversion.discardedTracks
-        .map((t) => `${t.track.type}:${t.reason}`)
+        .map(({ track, reason }) => `${track.type}:${reason}`)
         .join(", ");
       return {
-        error: { kind: "unsupported", detail: reasons === "" ? "conversion invalid" : reasons },
+        error: {
+          kind: "unsupported",
+          detail: reasons === "" ? t("mediaReason.invalidConversion") : reasons,
+        },
       };
     }
 
@@ -271,7 +276,7 @@ export async function transcodeVideo(
     }
 
     const buffer = output.target.buffer;
-    if (buffer === null) return { error: { kind: "failed", message: "no output buffer" } };
+    if (buffer === null) return { error: { kind: "failed", message: t("mediaReason.noOutput") } };
     const basename = file.name.replace(/\.[^.]*$/, "");
     return { ok: new File([buffer], `${basename}.mp4`, { type: "video/mp4" }) };
   } catch (err) {

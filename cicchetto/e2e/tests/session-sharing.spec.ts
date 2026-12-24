@@ -222,7 +222,9 @@ for (const shareClass of SHARE_CLASSES) {
         });
         await pageC.goto(sharePath);
         await expect(pageC.getByTestId("share-consume-error")).toBeVisible({ timeout: 10_000 });
-        await expect(pageC.getByTestId("share-consume-error")).toHaveText(/share_token_consumed/);
+        await expect(pageC.getByTestId("share-consume-error")).toHaveText(
+          "This share link has already been used.",
+        );
       } finally {
         await ctxC.close();
       }

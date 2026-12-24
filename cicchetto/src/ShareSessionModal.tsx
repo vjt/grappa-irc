@@ -9,6 +9,7 @@ import {
 } from "solid-js";
 import { mintShareToken } from "./lib/api";
 import { token } from "./lib/auth";
+import { errorMessage } from "./lib/friendlyApiError";
 import { t } from "./lib/i18n";
 import { createOverlayLock } from "./lib/overlayScrollLock";
 import { canNativeShare } from "./lib/platform";
@@ -90,7 +91,7 @@ const ShareSessionModal: Component = () => {
       setNow(new Date());
       startTick();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("shareSession.mintFailed"));
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }

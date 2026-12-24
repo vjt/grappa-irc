@@ -106,7 +106,6 @@ export default {
     "this permanently deletes your account and ALL associated data — scrollback, settings, sessions. it cannot be undone.",
   // {text} is the name of the account, to be typed as it is.
   "deleteAccount.typeConfirm": "type {text} to confirm:",
-  "deleteAccount.deleteFailed": "delete_failed",
   "deleteAccount.deleteMyAccount": "delete my account forever",
 
   "recover.identify": "Identifying to services",
@@ -164,13 +163,11 @@ export default {
 
   // The link has no code in it.
   "shareConsume.missingToken": "missing_token",
-  "shareConsume.consumeFailed": "consume_failed",
   "shareConsume.openingSharedSession": "opening shared session…",
   "shareConsume.contactingServer": "contacting the server…",
   "shareConsume.goLogin": "go to login",
 
   "shareSession.notAuthenticated": "not_authenticated",
-  "shareSession.mintFailed": "mint_failed",
   // The title and the text that the share sheet of the device passes on with the link.
   "shareSession.grappaSession": "grappa session",
   "shareSession.openGrappaSession": "open this grappa session on another device",

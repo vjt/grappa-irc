@@ -909,8 +909,7 @@ const SettingsDrawer: Component<Props> = (props) => {
       // come back folded, which is the form the predicate compares against.
       mirrorNotificationPrefs(saved);
     } catch (err) {
-      const code = err instanceof Error ? err.message : t("settings.saveFailed");
-      setPrefsError(code);
+      setPrefsError(errorMessage(err));
     } finally {
       setSavingPrefs(false);
     }
@@ -1119,7 +1118,7 @@ const SettingsDrawer: Component<Props> = (props) => {
 
   // #348 — persist a new auto-away preference. `null` clears it, `0`
   // switches auto-away off; the accepted range for anything else is the
-  // server's to enforce, so a refusal is surfaced verbatim rather than
+  // server's to enforce, so a refusal is shown rather than
   // pre-empted by a second copy of the bounds here.
   const saveAutoAway = async (seconds: number | null) => {
     const bearer = token();
@@ -1128,7 +1127,7 @@ const SettingsDrawer: Component<Props> = (props) => {
     try {
       await saveAutoAwayDebounce(bearer, seconds);
     } catch (err) {
-      setAutoAwaySavingError(err instanceof Error ? err.message : t("settings.saveFailed"));
+      setAutoAwaySavingError(errorMessage(err));
     }
   };
 
@@ -1143,7 +1142,7 @@ const SettingsDrawer: Component<Props> = (props) => {
     try {
       await saveShowPeerProfiles(bearer, enabled);
     } catch (err) {
-      setShowPeerProfilesSavingError(err instanceof Error ? err.message : t("settings.saveFailed"));
+      setShowPeerProfilesSavingError(errorMessage(err));
     }
   };
 
@@ -1191,7 +1190,7 @@ const SettingsDrawer: Component<Props> = (props) => {
       await saveQuitPartReason(bearer, quitPartReasonText());
       setQuitPartReasonDraft(null);
     } catch (err) {
-      setQuitPartReasonSavingError(err instanceof Error ? err.message : t("settings.saveFailed"));
+      setQuitPartReasonSavingError(errorMessage(err));
     }
   };
 
@@ -1203,7 +1202,7 @@ const SettingsDrawer: Component<Props> = (props) => {
       await saveAutoAwayReason(bearer, autoAwayReasonText());
       setAutoAwayReasonDraft(null);
     } catch (err) {
-      setAutoAwayReasonSavingError(err instanceof Error ? err.message : t("settings.saveFailed"));
+      setAutoAwayReasonSavingError(errorMessage(err));
     }
   };
 
@@ -1243,7 +1242,7 @@ const SettingsDrawer: Component<Props> = (props) => {
       await saveAwayNickSuffix(bearer, awayNickSuffixText());
       setAwayNickSuffixDraft(null);
     } catch (err) {
-      setAwayNickSuffixSavingError(err instanceof Error ? err.message : t("settings.saveFailed"));
+      setAwayNickSuffixSavingError(errorMessage(err));
     }
   };
 
@@ -1281,8 +1280,7 @@ const SettingsDrawer: Component<Props> = (props) => {
     try {
       await saveUploadTtlSeconds(bearer, next);
     } catch (err) {
-      const code = err instanceof Error ? err.message : t("settings.saveFailed");
-      setUploadTtlSavingError(code);
+      setUploadTtlSavingError(errorMessage(err));
     }
   };
 
@@ -1297,8 +1295,7 @@ const SettingsDrawer: Component<Props> = (props) => {
     try {
       await saveUploadConfirmEnabled(bearer, next);
     } catch (err) {
-      const code = err instanceof Error ? err.message : t("settings.saveFailed");
-      setUploadConfirmSavingError(code);
+      setUploadConfirmSavingError(errorMessage(err));
     }
   };
 
@@ -1317,8 +1314,7 @@ const SettingsDrawer: Component<Props> = (props) => {
       await saveBanMaskForm(bearer, next);
     } catch (err) {
       el.value = banMaskFormValue();
-      const code = err instanceof Error ? err.message : t("settings.saveFailed");
-      setBanMaskFormSavingError(code);
+      setBanMaskFormSavingError(errorMessage(err));
     }
   };
 
@@ -1352,15 +1348,14 @@ const SettingsDrawer: Component<Props> = (props) => {
       const view = await getVhostSettings(bearer);
       setVhostView(view);
     } catch (err) {
-      const code = err instanceof ApiError ? err.code : t("settings.loadFailed");
-      setVhostError(code);
+      setVhostError(errorMessage(err));
     }
   };
 
   // #252 — save-on-change handler for the vhost sub-page. Same PUT flow as
   // the retired #228 `<select multiple>` (clear error → PUT the full
-  // selection → update the view → surface a `forbidden_vhost` /
-  // `bad_request` code inline); the sub-page reports the new selection up.
+  // selection → update the view → surface a refusal
+  // inline); the sub-page reports the new selection up.
   const saveVhostSelection = async (addresses: string[]): Promise<void> => {
     const bearer = token();
     if (bearer === null) return;
@@ -1369,8 +1364,7 @@ const SettingsDrawer: Component<Props> = (props) => {
       const view = await putVhostSelection(bearer, addresses);
       setVhostView(view);
     } catch (err) {
-      const code = err instanceof ApiError ? err.code : t("settings.saveFailed");
-      setVhostError(code);
+      setVhostError(errorMessage(err));
     }
   };
 

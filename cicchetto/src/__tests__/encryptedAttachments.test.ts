@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FileInner } from "../lib/e2e/fileInner";
+import { t } from "../lib/i18n";
 import { friendlyErrorMessage } from "../lib/uploadFailureMessage";
 import type { UploadProgress } from "../lib/uploadHost";
 
@@ -145,7 +146,7 @@ describe("sendEncryptedAttachment (issue 2517)", () => {
 
     expect(outcome).toMatchObject({
       ok: false,
-      error: expect.stringContaining("the original came back as it was"),
+      error: expect.stringContaining(t("mediaReason.originalBack")),
     });
     expect(upload.fn).not.toHaveBeenCalled();
     expect(sendFile.fn).not.toHaveBeenCalled();

@@ -78,6 +78,7 @@ vi.mock("mediabunny", () => {
   };
 });
 
+import { t } from "../lib/i18n";
 import {
   __setProbeDurationForTests,
   MAX_DURATION_SECONDS,
@@ -320,7 +321,7 @@ describe("transcodeVideo", () => {
     );
 
     expect(result).toEqual({
-      error: { kind: "unsupported", detail: "no H.264 encoder (WebCodecs)" },
+      error: { kind: "unsupported", detail: t("mediaReason.noEncoder") },
     });
     expect(h.conversionInit).not.toHaveBeenCalled();
   });
@@ -339,7 +340,7 @@ describe("transcodeVideo", () => {
     );
 
     expect(result).toEqual({
-      error: { kind: "unsupported", detail: "unreadable video metadata" },
+      error: { kind: "unsupported", detail: t("mediaReason.unreadableMetadata") },
     });
   });
 
@@ -478,7 +479,7 @@ describe("transcodeVideo", () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
-  it("invalid conversion with EMPTY discardedTracks → generic 'conversion invalid' detail", async () => {
+  it("invalid conversion with EMPTY discardedTracks → the generic reason", async () => {
     stubWebCodecs();
     h.conversionInit.mockImplementation(async () => {
       const conv: MockConversion = {
@@ -499,7 +500,9 @@ describe("transcodeVideo", () => {
       new AbortController().signal,
     );
 
-    expect(result).toEqual({ error: { kind: "unsupported", detail: "conversion invalid" } });
+    expect(result).toEqual({
+      error: { kind: "unsupported", detail: t("mediaReason.invalidConversion") },
+    });
   });
 
   it("abort during conversion → conversion.cancel() called, result is failed", async () => {

@@ -37,6 +37,7 @@
 // is REFUSED, never stripped from a guess.
 
 import { atKey, keysOf } from "./byKey";
+import { t } from "./i18n";
 import { baseMime, type IMAGE_MIMES } from "./uploadCategory";
 import type { TranscodeError } from "./videoTranscode";
 
@@ -110,7 +111,7 @@ export function encryptedVideoOutcome(
 ): Stripped<File, VideoRefusal> {
   if ("ok" in result) {
     if (result.ok !== original) return { ok: result.ok };
-    return { refused: { reason: "video_unprocessed", detail: "the original came back as it was" } };
+    return { refused: { reason: "video_unprocessed", detail: t("mediaReason.originalBack") } };
   }
   const { error } = result;
   switch (error.kind) {

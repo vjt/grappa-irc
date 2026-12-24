@@ -2,6 +2,7 @@ import { useNavigate } from "@solidjs/router";
 import { type Component, createSignal, onMount, Show } from "solid-js";
 import { consumeShareToken } from "./lib/api";
 import { installSession } from "./lib/auth";
+import { errorMessage } from "./lib/friendlyApiError";
 import { t } from "./lib/i18n";
 
 // Session-sharing — landing route for `/share`, path-mode, mounted in
@@ -82,8 +83,7 @@ const ShareConsume: Component = () => {
       await installSession(await consumeShareToken(shareToken));
       navigate("/", { replace: true });
     } catch (err) {
-      const code = err instanceof Error ? err.message : t("shareConsume.consumeFailed");
-      setError(code);
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }

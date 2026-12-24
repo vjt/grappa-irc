@@ -59,4 +59,15 @@ export default {
   "uploadOrchestrator.choice": "Delete after",
 
   "videoProcessing.shrinkVideosBefore": "Shrink videos before sending",
+
+  // from here to originalBack: the {reason} of uploadOrchestrator.videoProcessingFailed and of encryptedAttachments.couldntRemoveMetadata, inside brackets
+  "mediaReason.noEncoder": "this browser cannot make H.264 video",
+  "mediaReason.unreadableMetadata": "the length of the video could not be read",
+  // a name on one track of the file, which cannot be removed
+  "mediaReason.trackName": "one of the tracks has a name, which would stay in the copy",
+  "mediaReason.noVideoTrack": "no video track in the file",
+  "mediaReason.invalidConversion": "the video cannot be converted",
+  "mediaReason.noOutput": "the conversion gave no file",
+  // nothing was removed from it
+  "mediaReason.originalBack": "the video came back unchanged",
 } as const;

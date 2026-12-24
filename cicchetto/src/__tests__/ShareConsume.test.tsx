@@ -20,7 +20,8 @@ const landOn = (hash: string) => {
 const apiHolder = vi.hoisted(() => ({
   consumeShareToken: vi.fn(),
 }));
-vi.mock("../lib/api", () => ({
+vi.mock("../lib/api", async (importOriginal) => ({
+  ApiError: (await importOriginal<typeof import("../lib/api")>()).ApiError,
   consumeShareToken: apiHolder.consumeShareToken,
   // 2026-06-01 (unread-badges-from-cursor cluster, bucket B2):
   // selection.ts now imports isContentKind from api.ts for the badge
@@ -36,6 +37,8 @@ vi.mock("../lib/auth", () => ({
   installSession: authHolder.installSession,
 }));
 
+import { ApiError } from "../lib/api";
+import { t } from "../lib/i18n";
 import ShareConsume from "../ShareConsume";
 
 beforeEach(() => {
@@ -67,13 +70,15 @@ describe("ShareConsume", () => {
     });
   });
 
-  it("renders the wire-shape error string on failure (expired)", async () => {
-    apiHolder.consumeShareToken.mockRejectedValue(new Error("share_token_expired"));
+  it("says in words that the link is too old", async () => {
+    apiHolder.consumeShareToken.mockRejectedValue(new ApiError(410, "share_token_expired"));
 
     render(() => <ShareConsume />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("share-consume-error").textContent).toBe("share_token_expired");
+      expect(screen.getByTestId("share-consume-error").textContent).toBe(
+        t("apiError.shareTokenExpired"),
+      );
     });
 
     // No session install, no nav home
@@ -81,18 +86,20 @@ describe("ShareConsume", () => {
     expect(routerHolder.navigate).not.toHaveBeenCalledWith("/", { replace: true });
   });
 
-  it("renders the wire-shape error string on failure (already used)", async () => {
-    apiHolder.consumeShareToken.mockRejectedValue(new Error("share_token_consumed"));
+  it("says in words that the link was already used", async () => {
+    apiHolder.consumeShareToken.mockRejectedValue(new ApiError(410, "share_token_consumed"));
 
     render(() => <ShareConsume />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("share-consume-error").textContent).toBe("share_token_consumed");
+      expect(screen.getByTestId("share-consume-error").textContent).toBe(
+        t("apiError.shareTokenConsumed"),
+      );
     });
   });
 
   it("clicking 'go to login' navigates to /login", async () => {
-    apiHolder.consumeShareToken.mockRejectedValue(new Error("not_found"));
+    apiHolder.consumeShareToken.mockRejectedValue(new ApiError(404, "not_found"));
 
     render(() => <ShareConsume />);
 
@@ -135,12 +142,14 @@ describe("ShareConsume", () => {
     });
 
     it("is gone after a REFUSED consume too, not only a successful one", async () => {
-      apiHolder.consumeShareToken.mockRejectedValue(new Error("share_token_consumed"));
+      apiHolder.consumeShareToken.mockRejectedValue(new ApiError(410, "share_token_consumed"));
 
       render(() => <ShareConsume />);
 
       await waitFor(() => {
-        expect(screen.getByTestId("share-consume-error").textContent).toBe("share_token_consumed");
+        expect(screen.getByTestId("share-consume-error").textContent).toBe(
+          t("apiError.shareTokenConsumed"),
+        );
       });
 
       // The scrub is unconditional: a consume that fails clears the

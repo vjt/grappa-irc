@@ -7913,11 +7913,6 @@ msgid "type {text} to confirm:"
 msgstr "tapez {text} pour confirmer :"
 
 #: src/DeleteAccountModal.tsx
-msgctxt "deleteAccount.deleteFailed"
-msgid "delete_failed"
-msgstr "impossible de supprimer le compte"
-
-#: src/DeleteAccountModal.tsx
 msgctxt "deleteAccount.deleteMyAccount"
 msgid "delete my account forever"
 msgstr "supprimer mon compte pour toujours"
@@ -8152,11 +8147,6 @@ msgid "missing_token"
 msgstr "le lien ne contient pas de session"
 
 #: src/ShareConsume.tsx
-msgctxt "shareConsume.consumeFailed"
-msgid "consume_failed"
-msgstr "impossible d'ouvrir la session"
-
-#: src/ShareConsume.tsx
 msgctxt "shareConsume.openingSharedSession"
 msgid "opening shared session…"
 msgstr "ouverture de la session partagée…"
@@ -8175,11 +8165,6 @@ msgstr "aller à la connexion"
 msgctxt "shareSession.notAuthenticated"
 msgid "not_authenticated"
 msgstr "connectez-vous d'abord"
-
-#: src/ShareSessionModal.tsx
-msgctxt "shareSession.mintFailed"
-msgid "mint_failed"
-msgstr "impossible de créer le lien"
 
 #. The title and the text that the share sheet of the device passes on with the link.
 #: src/ShareSessionModal.tsx
@@ -8577,6 +8562,44 @@ msgstr "Supprimer après"
 msgctxt "videoProcessing.shrinkVideosBefore"
 msgid "Shrink videos before sending"
 msgstr "Réduire les vidéos avant l'envoi"
+
+#. from here to originalBack: the {reason} of uploadOrchestrator.videoProcessingFailed and of encryptedAttachments.couldntRemoveMetadata, inside brackets
+#: src/lib/videoTranscode.ts
+msgctxt "mediaReason.noEncoder"
+msgid "this browser cannot make H.264 video"
+msgstr "ce navigateur ne sait pas créer de vidéo H.264"
+
+#: src/lib/videoTranscode.ts
+msgctxt "mediaReason.unreadableMetadata"
+msgid "the length of the video could not be read"
+msgstr "impossible de lire la durée de la vidéo"
+
+#. a name on one track of the file, which cannot be removed
+#: src/lib/videoTranscode.ts
+msgctxt "mediaReason.trackName"
+msgid "one of the tracks has a name, which would stay in the copy"
+msgstr "une des pistes porte un nom, qui resterait dans la copie"
+
+#: src/lib/videoTranscode.ts
+msgctxt "mediaReason.noVideoTrack"
+msgid "no video track in the file"
+msgstr "aucune piste vidéo dans le fichier"
+
+#: src/lib/videoTranscode.ts
+msgctxt "mediaReason.invalidConversion"
+msgid "the video cannot be converted"
+msgstr "la vidéo ne peut pas être convertie"
+
+#: src/lib/videoTranscode.ts
+msgctxt "mediaReason.noOutput"
+msgid "the conversion gave no file"
+msgstr "la conversion n'a donné aucun fichier"
+
+#. nothing was removed from it
+#: src/lib/metadataStrip.ts
+msgctxt "mediaReason.originalBack"
+msgid "the video came back unchanged"
+msgstr "la vidéo est revenue inchangée"
 
 #. The title of a notification. Below it is the message that a person wrote.
 #, python-brace-format
@@ -9068,16 +9091,6 @@ msgstr "Ce navigateur ne gère pas les notifications push. Installez Cicchetto s
 msgctxt "settings.enterWholeNumber"
 msgid "enter a whole number of seconds"
 msgstr "indiquez un nombre entier de secondes"
-
-#: src/SettingsDrawer.tsx
-msgctxt "settings.loadFailed"
-msgid "load_failed"
-msgstr "échec du chargement"
-
-#: src/SettingsDrawer.tsx
-msgctxt "settings.saveFailed"
-msgid "save_failed"
-msgstr "échec de l'enregistrement"
 
 #: src/SettingsDrawer.tsx
 msgctxt "settings.reconnectFailedUnknown"

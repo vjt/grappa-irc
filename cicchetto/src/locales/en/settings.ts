@@ -30,8 +30,6 @@ export default {
   "settings.pushNotificationsNot":
     "Push notifications are not supported in this browser. Install Cicchetto to your home screen for the best experience.",
   "settings.enterWholeNumber": "enter a whole number of seconds",
-  "settings.loadFailed": "load_failed",
-  "settings.saveFailed": "save_failed",
   "settings.reconnectFailedUnknown": "reconnect failed (unknown error)",
   "settings.uploadRetention": "upload retention",
   "settings.perNetworkIdentity": "per-network identity",
