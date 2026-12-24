@@ -167,8 +167,8 @@ const AliasSettings: Component<{ onBack: () => void }> = (props) => {
                     }
                   >
                     {/* #409 — in-place edit form. Reuses the two-field add-form
-                        layout (.aliases-add) for ONE alias-row shape. */}
-                    <form class="watchlists-add aliases-add" onSubmit={(e) => void onSaveEdit(e)}>
+                        layout (.watchlists-add) for ONE alias-row shape. */}
+                    <form class="watchlists-add" onSubmit={(e) => void onSaveEdit(e)}>
                       <input
                         type="text"
                         autocapitalize="none"
@@ -214,7 +214,7 @@ const AliasSettings: Component<{ onBack: () => void }> = (props) => {
             </For>
           </Show>
         </ul>
-        <form class="watchlists-add aliases-add" onSubmit={(e) => void onAdd(e)}>
+        <form class="watchlists-add" onSubmit={(e) => void onAdd(e)}>
           <input
             type="text"
             autocapitalize="none"
