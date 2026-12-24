@@ -3291,23 +3291,25 @@ const SettingsDrawer: Component<Props> = (props) => {
                                     </Show>
                                   </span>
                                 </span>
-                                <button
-                                  type="button"
-                                  class="device-remove"
-                                  data-testid="device-rename"
-                                  onClick={() => startRename(d)}
-                                >
-                                  {t("settings.rename")}
-                                </button>
-                                <button
-                                  type="button"
-                                  class="device-remove"
-                                  onClick={() => {
-                                    void removeDevice(d.id);
-                                  }}
-                                >
-                                  {t("settings.remove")}
-                                </button>
+                                <span class="device-actions">
+                                  <button
+                                    type="button"
+                                    class="device-remove"
+                                    data-testid="device-rename"
+                                    onClick={() => startRename(d)}
+                                  >
+                                    {t("settings.rename")}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    class="device-remove"
+                                    onClick={() => {
+                                      void removeDevice(d.id);
+                                    }}
+                                  >
+                                    {t("settings.remove")}
+                                  </button>
+                                </span>
                               </>
                             }
                           >
