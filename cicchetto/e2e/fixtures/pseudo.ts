@@ -7,11 +7,22 @@
 // answers the request for the Italian chunk with the pseudo catalogue. If the
 // request is not caught, real Italian shows, which has plain letters: red.
 //
+// `E2E_LANGUAGE=de scripts/integration.sh …` lets the same scenes speak a real
+// language. That every text comes from the catalogue is what the pseudo-language
+// says, so there the texts are not read: the scenes check what fits, and leave a
+// picture of each moment in `test-results/look/` for a person to look at.
+//
 // The checks are soft: a scene goes on after a finding, and one run shows them
 // all. So never call them inside `toPass`, which would not try again.
-import { expect, type Page } from "@playwright/test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { expect, type Page, test } from "@playwright/test";
 // `cicchetto/src/locales`, which compose.yaml mounts read-only for the runner.
 import en from "../../src/locales/en";
+
+/** A language of the client, or nothing for the pseudo-language. */
+const REAL = process.env.E2E_LANGUAGE || undefined;
+/** The language that the page is told to have: the pseudo-language takes the place of Italian. */
+export const SPOKEN = REAL ?? "it";
 
 const PLAIN = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const MARKED = [..."åƀçđéƒĝĥîĵķļɱñöþʠŕšţûṽŵẋýžÅƁÇĐÉƑĜĤÎĴĶĻṀÑÖÞǪŔŠŢÛṼŴẊÝŽ"];
@@ -27,17 +38,59 @@ function pseudo(text: string): string {
   return `[${text.replace(/\{\w+\}|[^\s{}]+/g, (word) => (word.startsWith("{") ? word : longer(word)))}]`;
 }
 
-/** Makes the next page load speak the pseudo-language. Call it before `page.goto`, once in a context. */
+/** Makes the next page load speak the pseudo-language, or `E2E_LANGUAGE`. Call it before `page.goto`, once in a context. */
 export async function speakPseudo(page: Page): Promise<void> {
+  await page.addInitScript(
+    (language) => localStorage.setItem("cicchetto.language", language),
+    SPOKEN,
+  );
+  if (REAL !== undefined) return;
   const texts = JSON.stringify(en, (_key, value) =>
     typeof value === "string" ? pseudo(value) : value,
   );
-  await page.addInitScript(() => localStorage.setItem("cicchetto.language", "it"));
   // The first load of a fresh context has no service worker yet, so the route
   // sees the request (docs/TESTING.md, "Three traps").
   await page.route(/\/assets\/it-[\w-]+\.js$/, (route) =>
     route.fulfill({ contentType: "text/javascript", body: `export default ${texts};` }),
   );
+}
+
+const looked = new Map<string, { count: number; last: string }>();
+
+/**
+ * A picture of the page in a real language. A box under or around `root` that
+ * scrolls is shown whole: the window grows for the time of the picture.
+ */
+async function look(page: Page, root: string): Promise<void> {
+  if (REAL === undefined) return;
+  const { project, testId, titlePath } = test.info();
+  const size = page.viewportSize();
+  const hidden = await page.evaluate(
+    (root) =>
+      Math.max(
+        0,
+        ...[...document.querySelectorAll(`:is(${root}), :is(${root}) *, :has(:is(${root}))`)]
+          .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowY))
+          .map((el) => el.scrollHeight - el.clientHeight),
+      ),
+    root,
+  );
+  const grow = size !== null && hidden > 0;
+  if (grow) await page.setViewportSize({ ...size, height: Math.min(size.height + hidden, 3_000) });
+  const picture = await page.screenshot({ animations: "disabled" });
+  if (grow) await page.setViewportSize(size);
+
+  const { count, last } = looked.get(testId) ?? { count: 0, last: "" };
+  const bytes = picture.toString("base64");
+  if (bytes === last) return; // two checks of one moment
+  looked.set(testId, { count: count + 1, last: bytes });
+  const scene = titlePath
+    .slice(1)
+    .join(" ")
+    .replace(/[^\w]+/g, "-");
+  const folder = `test-results/look/${REAL}/${project.name}`;
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(`${folder}/${scene}-${String(count).padStart(2, "0")}.png`, picture);
 }
 
 /** `names` are the elements whose text is the same in every language. */
@@ -72,6 +125,8 @@ export async function expectPseudoTexts(
   root: string,
   { names, values }: NotTranslated,
 ): Promise<void> {
+  await look(page, root);
+  if (REAL !== undefined) return;
   const seen = await page.evaluate(
     ({ root, names }) => {
       const texts: string[] = [];
@@ -102,6 +157,7 @@ export async function expectPseudoTexts(
  * `names` may end in an ellipsis, as it does in English; a translated text may not.
  */
 export async function expectFits(page: Page, root: string, names: string): Promise<void> {
+  await look(page, root);
   const tooWide = await page.evaluate(
     ({ root, names }) => {
       const width = document.documentElement.clientWidth;
