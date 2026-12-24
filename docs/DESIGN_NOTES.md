@@ -1175,9 +1175,11 @@ any change of config restarts the node. `:event` was in that list already.
 **A reason has two columns of its own, `connection_state_code` and
 `connection_state_detail`.** Cutting "k-line: " off the English would have made
 the English a format. `transition/3` writes the three together, so a code never
-outlives its reason. One case is left: after a rollback the old code changes the
-reason and leaves the code, and the next transition of the new code repairs it.
-Accepted. Rows from before have no code and show their English.
+outlives its reason, also when the row in hand is older than the session's last
+write. One case is left: after a rollback the old code changes the reason and
+leaves the code, and the next transition of the new code repairs it. Accepted. A
+reason that the old code cleared shows nothing: cic looks at the reason before
+the code. Rows from before have no code and show their English.
 
 **What is not ours has no code:** what a person or an IRC server wrote, TLS
 alerts, and reasons that come out of `inspect/1`.

@@ -51,4 +51,9 @@ describe("stateReasonText", () => {
   it("is null when there is no reason", () => {
     expect(stateReasonText(row(null, null, null))).toBeNull();
   });
+
+  // A server rolled back below protocol 70 clears the reason and not the code.
+  it("is null when only the code is left, on a network that is connected again", () => {
+    expect(stateReasonText(row(null, "k_line", "You are banned"))).toBeNull();
+  });
 });
