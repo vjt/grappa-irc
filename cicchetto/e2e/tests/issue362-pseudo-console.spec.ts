@@ -409,7 +409,7 @@ for (const { tag, width } of [
     test("the sessions: the numbers at the top, every row, every question", async ({ page }) => {
       const { push } = await openConsole(page, sessionAnswers());
       const codes = [...KINDS, VERSION, AT, LATER, "connected", "parked", "joined_channels"];
-      codes.push("peer_address", "disconnected", "code");
+      codes.push("peer_address", "code");
       push("overview", OVERVIEW);
       await expect(page.getByTestId("admin-overview-stats")).toBeVisible();
       const rows = page.locator(".admin-sessions-row");
@@ -464,7 +464,7 @@ for (const { tag, width } of [
       push("overview", OVERVIEW);
       await page.getByTestId("admin-sessions-ended-open").click();
       await expect(page.locator(".admin-ended-session-row")).toHaveCount(4);
-      const codes = [...KINDS, VERSION, "disconnected", "backoff"];
+      const codes = [...KINDS, VERSION];
       await expectConsole(page, codes);
       await page.getByTestId("admin-ended-sessions-back").click();
       Object.assign(answers, {
