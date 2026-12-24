@@ -1360,7 +1360,7 @@ msgctxt "encryptedChat.noList"
 msgid "grappa no longer holds the list of this identity's devices, and only the device that made the identity can list them again."
 msgstr ""
 
-#. the same state, said by a button outside the chat that could do nothing because of it
+#. a reason, after a sentence of ours or alone in an error banner: the identity is held by another device, or lost
 #: src/lib/encryptedChats.ts
 #, python-brace-format
 msgctxt "encryptedChat.identityElsewhere"
