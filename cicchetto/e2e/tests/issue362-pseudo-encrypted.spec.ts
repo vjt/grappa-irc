@@ -115,12 +115,14 @@ for (const { tag, width } of [
       names = NO_NAMES,
     ): Promise<void> => {
       // The day and the hour of a date are the browser's, in real Italian.
-      const day = await page.evaluate(() =>
-        new Intl.DateTimeFormat(SPOKEN, {
-          weekday: "long",
-          month: "long",
-          day: "numeric",
-        }).format(),
+      const day = await page.evaluate(
+        (language) =>
+          new Intl.DateTimeFormat(language, {
+            weekday: "long",
+            month: "long",
+            day: "numeric",
+          }).format(),
+        SPOKEN,
       );
       await expectPseudoTexts(page, root, {
         names,
