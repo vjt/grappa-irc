@@ -6,6 +6,9 @@
 // Nothing of this is in the client. A test stores "it" as the language and
 // answers the request for the Italian chunk with the pseudo catalogue. If the
 // request is not caught, real Italian shows, which has plain letters: red.
+//
+// The checks are soft: a scene goes on after a finding, and one run shows them
+// all. So never call them inside `toPass`, which would not try again.
 import { expect, type Page } from "@playwright/test";
 // `cicchetto/src/locales`, which compose.yaml mounts read-only for the runner.
 import en from "../../src/locales/en";
@@ -89,9 +92,9 @@ export async function expectPseudoTexts(
   // The longest first: a nick can be a piece of another value.
   const known = [...values].sort((a, b) => b.length - a.length);
   const texts = seen.map((text) => known.reduce((left, v) => left.replaceAll(v, ""), text));
-  expect(texts.filter((text) => /[a-zA-Z]/.test(text))).toEqual([]);
+  expect.soft(texts.filter((text) => /[a-zA-Z]/.test(text))).toEqual([]);
   // The check above is also true of an empty page.
-  expect(texts.join("")).toContain("~");
+  expect.soft(texts.join("")).toContain("~");
 }
 
 /**
@@ -122,5 +125,5 @@ export async function expectFits(page: Page, root: string, names: string): Promi
     },
     { root, names },
   );
-  expect(tooWide).toEqual([]);
+  expect.soft(tooWide).toEqual([]);
 }
