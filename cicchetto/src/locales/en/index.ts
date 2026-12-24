@@ -11,6 +11,7 @@ import irc from "./irc";
 import language from "./language";
 import login from "./login";
 import media from "./media";
+import push from "./push";
 import radio from "./radio";
 import server from "./server";
 import settings from "./settings";
@@ -27,6 +28,7 @@ export default {
   ...language,
   ...login,
   ...media,
+  ...push,
   ...radio,
   ...server,
   ...settings,

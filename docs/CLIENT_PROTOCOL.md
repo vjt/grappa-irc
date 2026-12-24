@@ -1616,6 +1616,27 @@ The `$server` row of a failed connection has the `link_*` code too:
 {"link_failure": {"reason": "connection refused", "code": "link_refused"}}
 ```
 
+### 4p. A push notification, as a code (issue 362, v70)
+
+`title` and `body` of a Web Push payload are finished English, and they stay.
+Beside them, `event` and `args` say which sentence it is and the names in it:
+
+```json
+{"title": "alice is online", "body": "on azzurra", "tag": "azzurra:presence:alice",
+ "url": "/?network=azzurra&channel=alice",
+ "event": "online", "args": {"nick": "alice", "network": "azzurra"}}
+```
+
+| `event` | `args` | what is ours |
+|---|---|---|
+| `message` (in a channel) | `sender`, `channel` | the title; the body is what a person wrote |
+| `online`, `offline` | `nick`, `network` | title and body |
+| `encrypted`, `encrypted_request` | none | the body; the title is the nick |
+| `invite` | `nick`, `channel`, `network` | title and body |
+
+A private message has neither field: it has no words of ours. The set can grow:
+for an event that you do not know, show title and body as they came.
+
 ---
 
 ## 5. Wire format

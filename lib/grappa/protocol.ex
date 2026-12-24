@@ -1786,6 +1786,8 @@ defmodule Grappa.Protocol do
   # `connection_state_reason` says, as a code and what the IRC server said. And
   # `code` in the `link_failure` of a `$server` row.
   #
+  # ADDED: `event` and `args`, optional, in the payload of a Web Push.
+  #
   # Checked for a collision before claiming 70: origin/main carries 69.
   #
   # @min_protocol_version stays at 1: an older client shows the English.

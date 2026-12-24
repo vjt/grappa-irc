@@ -15,14 +15,11 @@ import { NOTIFICATION_BADGE, NOTIFICATION_ICON } from "./pwaIcons";
 /**
  * Wire shape for a Web Push payload (server → cic SW).
  *
- * The values are user-facing strings — the documented exception to
- * the wire-shape rule per the push-payload standing rules.
- * The OS surface (lockscreen, notification centre) renders these
- * BEFORE cic JS gets a chance to format, so cic-side localization
- * is impossible for push.
+ * `title` and `body` are finished English sentences. `event` and `args`
+ * are the same sentence as a code and its names, which `pushWords.ts`
+ * turns into the language of the page (issue 362).
  *
- * Mirrors `Grappa.Push.Sender.payload()` (see
- * lib/grappa/push/sender.ex moduledoc).
+ * Mirrors `Grappa.Push.Payload.t()` (lib/grappa/push/payload.ex).
  */
 export type PushPayload = {
   title: string;
@@ -33,7 +30,17 @@ export type PushPayload = {
   // server omits it, in which case the SW leaves the home-screen icon
   // badge untouched. `0` is meaningful — it CLEARS the badge.
   badge?: number;
+  // Optional: a private message has no words of ours, and a server below
+  // protocol 70 sends neither. A string and not a union, so that an event
+  // this bundle does not know still shows, in English.
+  event?: string;
+  args?: Readonly<Record<string, string>>;
 };
+
+const isTexts = (raw: unknown): raw is Record<string, string> =>
+  typeof raw === "object" &&
+  raw !== null &&
+  Object.values(raw).every((value) => typeof value === "string");
 
 /**
  * Defensive runtime narrower — server emits the typed shape, but a
@@ -58,6 +65,9 @@ export function narrowPushPayload(raw: unknown): PushPayload | null {
   if (typeof obj.badge === "number" && Number.isFinite(obj.badge) && obj.badge >= 0) {
     payload.badge = Math.floor(obj.badge);
   }
+  // The same for the two that only translate: malformed, they are dropped.
+  if (typeof obj.event === "string") payload.event = obj.event;
+  if (isTexts(obj.args)) payload.args = obj.args;
   return payload;
 }
 

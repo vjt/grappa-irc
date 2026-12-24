@@ -49,9 +49,9 @@ defmodule Grappa.Push.PresencePayloadParityTest do
         )
 
       # Atom-keyed server shape vs the JSON's string keys: compare through
-      # the string projection so a NEW server key (or a dropped one) fails
+      # the JSON that is sent, so a NEW server key (or a dropped one) fails
       # here rather than silently shipping a field the SW never sees.
-      assert Map.new(built, fn {k, v} -> {Atom.to_string(k), v} end) == c["payload"]
+      assert built |> Jason.encode!() |> Jason.decode!() == c["payload"]
     end
   end
 end

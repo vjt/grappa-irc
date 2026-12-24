@@ -73,7 +73,8 @@ import {
 } from "./lib/fontSize";
 import { errorMessage, friendlyApiError } from "./lib/friendlyApiError";
 import { getHideNextActive, setHideNextActive } from "./lib/hideNextActive";
-import { COMPLETE, formatList, storedLanguage, t } from "./lib/i18n";
+import { formatList, storedLanguage, t } from "./lib/i18n";
+import { COMPLETE } from "./lib/languages";
 import {
   autoAwayReasonValue,
   loadAutoAwayReason,

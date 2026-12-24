@@ -8,7 +8,9 @@
       "title": "alice is online",
       "body": "on azzurra",
       "tag": "azzurra:presence:alice",
-      "url": "/?network=azzurra&channel=alice"
+      "url": "/?network=azzurra&channel=alice",
+      "event": "online",
+      "args": { "nick": "alice", "network": "azzurra" }
     },
     "target": { "networkSlug": "azzurra", "channelName": "alice", "kind": "query" }
   },
@@ -21,7 +23,9 @@
       "title": "alice went offline",
       "body": "on azzurra",
       "tag": "azzurra:presence:alice",
-      "url": "/?network=azzurra&channel=alice"
+      "url": "/?network=azzurra&channel=alice",
+      "event": "offline",
+      "args": { "nick": "alice", "network": "azzurra" }
     },
     "target": { "networkSlug": "azzurra", "channelName": "alice", "kind": "query" }
   },
@@ -34,7 +38,9 @@
       "title": "Alice is online",
       "body": "on libera",
       "tag": "libera:presence:alice",
-      "url": "/?network=libera&channel=Alice"
+      "url": "/?network=libera&channel=Alice",
+      "event": "online",
+      "args": { "nick": "Alice", "network": "libera" }
     },
     "target": { "networkSlug": "libera", "channelName": "Alice", "kind": "query" }
   },
@@ -47,7 +53,9 @@
       "title": "Al[i]ce is online",
       "body": "on libera",
       "tag": "libera:presence:al[i]ce",
-      "url": "/?network=libera&channel=Al%5Bi%5Dce"
+      "url": "/?network=libera&channel=Al%5Bi%5Dce",
+      "event": "online",
+      "args": { "nick": "Al[i]ce", "network": "libera" }
     },
     "target": { "networkSlug": "libera", "channelName": "Al[i]ce", "kind": "query" }
   },
@@ -60,7 +68,9 @@
       "title": "Renée went offline",
       "body": "on azzurra",
       "tag": "azzurra:presence:renée",
-      "url": "/?network=azzurra&channel=Ren%C3%A9e"
+      "url": "/?network=azzurra&channel=Ren%C3%A9e",
+      "event": "offline",
+      "args": { "nick": "Renée", "network": "azzurra" }
     },
     "target": { "networkSlug": "azzurra", "channelName": "Renée", "kind": "query" }
   }

@@ -234,7 +234,7 @@ defmodule Grappa.Push.Sender do
   alias ExNudge.{Encryption, VAPID}
   alias Grappa.Net.{PinnedHttp, Ssrf}
   alias Grappa.{Push, Subject}
-  alias Grappa.Push.Subscription
+  alias Grappa.Push.{Payload, Subscription}
 
   require Logger
 
@@ -258,21 +258,11 @@ defmodule Grappa.Push.Sender do
   @exempt_lookup_timeout_ms 2_000
 
   @typedoc """
-  Push payload shape. The wire shape is typed (atom keys, String.t()
-  values), but the values themselves are user-facing strings — the
-  documented EXCEPTION to the wire-shape rule per
-  the push-payload standing rules.
-  Reason: the OS notification surface (lockscreen, notification
-  centre) renders the payload BEFORE cic JS gets a chance to format,
-  so cic-side localization is impossible for push.
+  What `Grappa.Push.Payload` builds: `title` and `body` are finished English
+  sentences, `event` and `args` are what a client needs to write them in
+  another language (issue 362).
   """
-  @type payload :: %{
-          required(:title) => String.t(),
-          required(:body) => String.t(),
-          required(:tag) => String.t(),
-          required(:url) => String.t(),
-          optional(:badge) => non_neg_integer()
-        }
+  @type payload :: Payload.t()
 
   @typedoc """
   Per-subscription delivery result.

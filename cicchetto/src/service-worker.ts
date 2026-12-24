@@ -36,10 +36,12 @@
 //     keeps the OS notification silent whenever cic is foreground,
 //     regardless of which channel is selected.
 
+import pushTexts from "virtual:push-texts";
 import { createHandlerBoundToURL, precacheAndRoute } from "workbox-precaching";
 import { registerRoute } from "workbox-routing";
 import { shouldSuppressPush } from "./lib/pushDedup";
 import { narrowPushPayload, type PushPayload, pushNotificationOptions } from "./lib/pushPayload";
+import { inPageLanguage } from "./lib/pushWords";
 import { handleShareTargetRequest, isShareTargetRequest } from "./lib/shareTarget";
 import { isSkipWaitingMessage, navigateStaleClients } from "./lib/swLifecycle";
 import { deliverNavigate } from "./lib/swNavigate";
@@ -166,7 +168,8 @@ async function handlePush(payload: PushPayload): Promise<void> {
     return;
   }
 
-  await self.registration.showNotification(payload.title, pushNotificationOptions(payload));
+  const worded = await inPageLanguage(payload, pushTexts);
+  await self.registration.showNotification(worded.title, pushNotificationOptions(worded));
 }
 
 // Home-screen icon badge via the Badging API on the WorkerNavigator.
