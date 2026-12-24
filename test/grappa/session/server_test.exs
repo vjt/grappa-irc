@@ -923,7 +923,7 @@ defmodule Grappa.Session.ServerTest do
     # cannot be derived (no captured client /64, or a misconfigured prefix)
     # resolves to `source_address: {:hold, reason}`. `init/1` must NEVER
     # connect from a shared source — it fires the `credential_failer` with a
-    # "static-mapping: " reason (reusing the same terminal-failure machinery
+    # `:static_mapping_*` code (reusing the same terminal-failure machinery
     # #554 uses for KILL) and returns `:ignore`, so the `:transient`
     # supervisor drops the child instead of respawn-looping into a shared
     # egress. Synthetic opts so the injected hold is not re-resolved away by
@@ -952,10 +952,10 @@ defmodule Grappa.Session.ServerTest do
       }
 
       assert :ignore = Server.start_link(init_opts)
-      assert_receive {:held_failer, "static-mapping: " <> _rest}, 1_000
+      assert_receive {:held_failer, {:static_mapping_no_source, nil}}, 1_000
     end
 
-    test "the hold reason atom is carried into the failer reason text" do
+    test "each hold reason has its own code" do
       test_pid = self()
 
       init_opts = %{
@@ -969,9 +969,7 @@ defmodule Grappa.Session.ServerTest do
       }
 
       assert :ignore = Server.start_link(init_opts)
-      assert_receive {:held_failer, reason}, 1_000
-      assert reason =~ "static-mapping"
-      assert reason =~ "prefix"
+      assert_receive {:held_failer, {:static_mapping_no_prefix, nil}}, 1_000
     end
 
     test "a hold with no credential_failer still returns :ignore (no crash)" do
@@ -1008,9 +1006,7 @@ defmodule Grappa.Session.ServerTest do
       }
 
       assert :ignore = Server.start_link(init_opts)
-      assert_receive {:held_failer, reason}, 1_000
-      assert reason =~ "static-mapping"
-      assert reason =~ "not armed"
+      assert_receive {:held_failer, {:static_mapping_disarmed, nil}}, 1_000
     end
   end
 
@@ -10875,6 +10871,8 @@ defmodule Grappa.Session.ServerTest do
 
       assert reloaded.connection_state == :failed
       assert reloaded.connection_state_reason == "k-line: You are banned from this server."
+      assert reloaded.connection_state_code == "k_line"
+      assert reloaded.connection_state_detail == "You are banned from this server."
     end
 
     # #554 — an operator KILL / services AKILL on our OWN nick is terminal,
@@ -10926,6 +10924,8 @@ defmodule Grappa.Session.ServerTest do
 
       assert reloaded.connection_state == :failed
       assert reloaded.connection_state_reason == "killed: Killed (testoper (spam))"
+      assert reloaded.connection_state_code == "killed"
+      assert reloaded.connection_state_detail == "Killed (testoper (spam))"
     end
 
     test "KILL targeting own nick with different case still terminal (fold match)" do

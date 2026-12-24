@@ -39,6 +39,8 @@ defmodule Grappa.Networks.Wire do
           # with no keepnick, which a client reads as off. (The `=>` entry
           # leads: keyword entries must come last.)
           optional(:keep_nick) => boolean(),
+          optional(:connection_state_code) => String.t() | nil,
+          optional(:connection_state_detail) => String.t() | nil,
           network: String.t(),
           nick: String.t(),
           ident: String.t() | nil,
@@ -135,6 +137,8 @@ defmodule Grappa.Networks.Wire do
           # it is optional. (The `=>` entry leads: keyword entries must come
           # last.)
           optional(:keep_nick) => boolean(),
+          optional(:connection_state_code) => String.t() | nil,
+          optional(:connection_state_detail) => String.t() | nil,
           kind: :user,
           id: integer(),
           slug: String.t(),
@@ -198,6 +202,8 @@ defmodule Grappa.Networks.Wire do
           # it is optional. (The `=>` entry leads: keyword entries must come
           # last.)
           optional(:keep_nick) => boolean(),
+          optional(:connection_state_code) => String.t() | nil,
+          optional(:connection_state_detail) => String.t() | nil,
           kind: :visitor,
           id: integer(),
           slug: String.t(),
@@ -268,6 +274,11 @@ defmodule Grappa.Networks.Wire do
   consumers pick it up without drift.
   """
   @type home_network_row :: %{
+          # Issue 362: `connection_state_reason` as a code and what the IRC
+          # server said, for a client with other languages. Optional: a server
+          # below protocol 70 sends neither. (`=>` entries lead.)
+          optional(:connection_state_code) => String.t() | nil,
+          optional(:connection_state_detail) => String.t() | nil,
           slug: String.t(),
           nick: String.t(),
           connection_state: Credential.connection_state(),
@@ -431,6 +442,8 @@ defmodule Grappa.Networks.Wire do
       autojoin_channels: c.autojoin_channels,
       connection_state: c.connection_state,
       connection_state_reason: c.connection_state_reason,
+      connection_state_code: c.connection_state_code,
+      connection_state_detail: c.connection_state_detail,
       connection_state_changed_at: WireTime.iso8601_or_nil(c.connection_state_changed_at),
       # KVIrc-style CTCP USERINFO profile — additive and snake_case.
       # Un-prefixed on the wire (the `profile_` prefix is a storage-column
@@ -506,6 +519,8 @@ defmodule Grappa.Networks.Wire do
       realname: cred.realname,
       connection_state: cred.connection_state,
       connection_state_reason: cred.connection_state_reason,
+      connection_state_code: cred.connection_state_code,
+      connection_state_detail: cred.connection_state_detail,
       connection_state_changed_at: WireTime.iso8601_or_nil(cred.connection_state_changed_at),
       connection: connection_json(connection),
       age: cred.profile_age,
@@ -557,6 +572,8 @@ defmodule Grappa.Networks.Wire do
       realname: cred.realname,
       connection_state: cred.connection_state,
       connection_state_reason: cred.connection_state_reason,
+      connection_state_code: cred.connection_state_code,
+      connection_state_detail: cred.connection_state_detail,
       connection_state_changed_at: WireTime.iso8601_or_nil(cred.connection_state_changed_at),
       connection: connection_json(connection),
       age: cred.profile_age,
@@ -678,6 +695,8 @@ defmodule Grappa.Networks.Wire do
       nick: nick,
       connection_state: cred.connection_state,
       connection_state_reason: cred.connection_state_reason,
+      connection_state_code: cred.connection_state_code,
+      connection_state_detail: cred.connection_state_detail,
       connection_state_changed_at: WireTime.iso8601_or_nil(cred.connection_state_changed_at),
       recoverable: Credential.has_nickserv_secret?(cred)
     }

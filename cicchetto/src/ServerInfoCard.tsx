@@ -3,6 +3,7 @@ import type { Network } from "./lib/api";
 import { connectionStateEmoji } from "./lib/connectionStateEmoji";
 import { formatDurationSince } from "./lib/duration";
 import { t } from "./lib/i18n";
+import { stateReasonText } from "./lib/stateReason";
 import { MircBody } from "./MircText";
 
 // #474 — the per-network "server info" card that fills the right rail on a
@@ -77,7 +78,7 @@ const ServerInfoCard: Component<Props> = (props) => {
             {state().glyph}
           </span>{" "}
           {state().label}
-          <Show when={props.network.connection_state_reason}>
+          <Show when={stateReasonText(props.network)}>
             {(reason) => (
               <>
                 {" — "}

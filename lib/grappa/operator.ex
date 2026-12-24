@@ -100,7 +100,6 @@ defmodule Grappa.Operator do
 
   require Logger
 
-  @disconnect_reason "disconnected by admin"
   @terminate_reason "terminated by admin"
   @user_deleted_reason "account deleted by admin"
 
@@ -592,7 +591,7 @@ defmodule Grappa.Operator do
         # #1675 — `:failing` belongs on this arm, not the noop one below:
         # the row owns a live session hammering a dead upstream, which is
         # exactly the session an admin reaches for this verb to stop.
-        with {:ok, _} <- Networks.disconnect(cred, @disconnect_reason) do
+        with {:ok, _} <- Networks.disconnect(cred, {:disconnected_by_admin, nil}) do
           Logger.info(
             "admin disconnected user session " <>
               "(subject=#{inspect(subject)} network_id=#{network_id} " <>

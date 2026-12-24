@@ -670,7 +670,7 @@ defmodule GrappaWeb.NetworksController do
 
   # issue 2150 — the leave message, in precedence order: the one this
   # request carried, else the subject's remembered default, else the
-  # `"user-disconnect"` literal every park has sent since T32.
+  # `:user_disconnect` code, whose English is `"user-disconnect"`.
   #
   # Resolved HERE, and that is the whole design decision. Doing it in cic
   # would make the default apply only for a client that has hydrated the
@@ -690,10 +690,10 @@ defmodule GrappaWeb.NetworksController do
   # CR/LF/NUL at save time, so a stored value is safe on the wire by
   # construction, and `Session.send_quit/3` re-checks at the domain
   # boundary regardless.
-  @spec parked_reason(Subject.t()) :: String.t()
+  @spec parked_reason(Subject.t()) :: Credential.state_reason()
   defp parked_reason(subject) do
     case UserSettings.get_quit_part_reason(Subject.to_session(subject)) do
-      nil -> "user-disconnect"
+      nil -> {:user_disconnect, nil}
       stored -> stored
     end
   end

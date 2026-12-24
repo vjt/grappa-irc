@@ -71,6 +71,13 @@ describe("serverRowText", () => {
     );
   });
 
+  it("words the cause of a failed connection from its code", () => {
+    const row = (code: string | null) => ({ link_failure: { reason: "as it came", code } });
+    expect(serverRowText(row("link_dns"))).toBe("upstream connect failed: host not found (DNS)");
+    expect(serverRowText(row("from_the_future"))).toBe("upstream connect failed: as it came");
+    expect(serverRowText(row(null))).toBe("upstream connect failed: as it came");
+  });
+
   it.each([
     ["no code at all", {}],
     ["an unknown code", { event: { code: "dcc_from_the_future", ...file } }],

@@ -86,6 +86,7 @@ defmodule Grappa.Session.Deps do
   no error and no log line.
   """
 
+  alias Grappa.Networks.Credential
   alias Grappa.QueryWindows
   alias Grappa.Session.{DepsInjectionError, EventRouter, Server}
 
@@ -156,7 +157,7 @@ defmodule Grappa.Session.Deps do
   exited — `stop_session` inside `mark_failed` finds `whereis → nil` and is
   a no-op.
   """
-  @type credential_failer :: (String.t() -> :ok)
+  @type credential_failer :: (Credential.state_reason() -> :ok)
 
   @typedoc """
   #1675 — the NON-terminal sibling of `credential_failer`, injected by
@@ -179,7 +180,7 @@ defmodule Grappa.Session.Deps do
   no subject branch, so a user-only reporter would leave the visitor
   half of the column claiming a registration that never happened.
   """
-  @type link_state_reporter :: ({:failing, String.t()} | :registered -> :ok)
+  @type link_state_reporter :: ({:failing, Credential.state_reason()} | :registered -> :ok)
 
   @typedoc """
   #131 — opaque callback injected by `Networks.SessionPlan.resolve/1`

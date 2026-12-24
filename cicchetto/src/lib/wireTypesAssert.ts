@@ -283,6 +283,9 @@ export type _Assert_HomeNetworkRow = Assert<
       nick: string;
       connection_state: ConnectionState;
       connection_state_reason: string | null;
+      // issue 362 — OPTIONAL: a server below protocol 70 sends neither.
+      connection_state_code?: string | null;
+      connection_state_detail?: string | null;
       connection_state_changed_at: string | null;
       recoverable: boolean;
     }
@@ -311,6 +314,9 @@ export type _Assert_CredentialJson = Assert<
       autojoin_channels: string[];
       connection_state: ConnectionState;
       connection_state_reason: string | null;
+      // issue 362 — OPTIONAL: a server below protocol 70 sends neither.
+      connection_state_code?: string | null;
+      connection_state_detail?: string | null;
       connection_state_changed_at: string | null;
       // M2/M3 — the per-network profile (CTCP USERINFO) and the operator's
       // own avatar. Every field is nullable: a credential bound before the

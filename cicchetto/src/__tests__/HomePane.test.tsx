@@ -31,6 +31,8 @@ type HomeNetworkRowLocal = {
   nick: string;
   connection_state: "connected" | "parked" | "failed";
   connection_state_reason: string | null;
+  connection_state_code?: string | null;
+  connection_state_detail?: string | null;
   connection_state_changed_at: string | null;
   // #581 (D2) — REQUIRED on the production wire (pinned by wireTypesAssert.ts);
   // optional here so the many recover-agnostic mock rows omit it (absent →
@@ -749,6 +751,27 @@ describe("HomePane", () => {
           connection_state: "connected",
         });
       });
+    });
+
+    it("words the reason of a row from its code (issue 362)", () => {
+      homeDataMock.mockReturnValue({
+        networks: [
+          {
+            slug: "libera",
+            nick: "vjt-libera",
+            connection_state: "parked",
+            connection_state_reason: "user-disconnect",
+            connection_state_code: "user_disconnect",
+            connection_state_detail: null,
+            connection_state_changed_at: "2026-05-19T10:00:00Z",
+          },
+        ],
+        available_networks: [],
+      });
+      render(() => <HomePane />);
+
+      expect(screen.getByText("disconnected by you")).toBeInTheDocument();
+      expect(screen.queryByText("user-disconnect")).toBeNull();
     });
 
     it(":connected row does NOT render a [Reconnect] chip (UX-5 BR — chip is non-connected only)", () => {

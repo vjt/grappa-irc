@@ -27,6 +27,7 @@ import { openRegistrationWizard } from "./lib/registrationWizard";
 import { setSelectedChannel } from "./lib/selection";
 import { isShareableSubject, openShareModal, SHARE_SESSION_LABEL } from "./lib/shareModal";
 import { pushLinks, pushRecover } from "./lib/socket";
+import { stateReasonText } from "./lib/stateReason";
 import { confirmDisconnectNetwork, confirmRemoveNetwork } from "./lib/windowClose";
 import { LIST_WINDOW_NAME, SERVER_WINDOW_NAME } from "./lib/windowKinds";
 import { windowStateByChannel } from "./lib/windowState";
@@ -291,6 +292,8 @@ type HomeRow = {
   nick: string;
   connection_state: ConnectionState;
   connection_state_reason: string | null;
+  connection_state_code?: string | null;
+  connection_state_detail?: string | null;
   connection_state_changed_at: string | null;
   // #581 (D2) — the credential carries a NickServ secret, so /recover has
   // something to identify with. Drives the "Recover identity" CTA.
@@ -530,8 +533,8 @@ const DisconnectedRow: Component<{ row: HomeRow }> = (props) => {
           </button>
         </div>
       </div>
-      <Show when={props.row.connection_state_reason}>
-        <div class="home-pane-network-reason">{props.row.connection_state_reason}</div>
+      <Show when={stateReasonText(props.row)}>
+        {(reason) => <div class="home-pane-network-reason">{reason()}</div>}
       </Show>
       <Show when={error()}>
         <span class="home-pane-network-error" role="alert">

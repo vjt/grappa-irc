@@ -140,7 +140,7 @@ defmodule Grappa.Scrollback.Meta do
                                                                   a token #878 rejected — and on every row
                                                                   written before the key existed.)
       :kick                        →  %{target: String.t()}     (body carries reason)
-      :server_event (link failure)  →  %{link_failure: %{reason: String.t()}}
+      :server_event (link failure)  →  %{link_failure: %{reason: String.t(), code: String.t() | nil}}
                                                                  (#1675: an upstream connect attempt that
                                                                   never reached registration — refused,
                                                                   timed out, TLS unable to verify, egress

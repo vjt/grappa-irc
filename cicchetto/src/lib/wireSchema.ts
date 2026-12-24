@@ -854,6 +854,8 @@ export const S_NetworksWireConnectionInfo = {
 // Grappa.Networks.Wire.home_network_row/0
 export const S_NetworksWireHomeNetworkRow = {
   o: {
+    connection_state_code: { u: ["s", "z"] },
+    connection_state_detail: { u: ["s", "z"] },
     slug: "s",
     nick: "s",
     connection_state: S_NetworksCredentialConnectionState,
@@ -861,6 +863,7 @@ export const S_NetworksWireHomeNetworkRow = {
     connection_state_changed_at: { u: ["s", "z"] },
     recoverable: "b",
   },
+  q: ["connection_state_code", "connection_state_detail"],
 } as const;
 
 // Grappa.Networks.Wire.connection_state_event/0
@@ -882,6 +885,8 @@ export const S_NetworksWireConnectionStateEvent = {
 export const S_NetworksWireCredentialJson = {
   o: {
     keep_nick: "b",
+    connection_state_code: { u: ["s", "z"] },
+    connection_state_detail: { u: ["s", "z"] },
     network: "s",
     nick: "s",
     ident: { u: ["s", "z"] },
@@ -902,7 +907,7 @@ export const S_NetworksWireCredentialJson = {
     inserted_at: "s",
     updated_at: "s",
   },
-  q: ["keep_nick"],
+  q: ["keep_nick", "connection_state_code", "connection_state_detail"],
 } as const;
 
 // Grappa.Networks.Wire.home_data/0
@@ -932,6 +937,8 @@ export const S_NetworksWireNetworkDetachedEvent = {
 export const S_NetworksWireNetworkWithNickJson = {
   o: {
     keep_nick: "b",
+    connection_state_code: { u: ["s", "z"] },
+    connection_state_detail: { u: ["s", "z"] },
     kind: { l: "user" },
     id: "i",
     slug: "s",
@@ -952,13 +959,15 @@ export const S_NetworksWireNetworkWithNickJson = {
     inserted_at: "s",
     updated_at: "s",
   },
-  q: ["keep_nick"],
+  q: ["keep_nick", "connection_state_code", "connection_state_detail"],
 } as const;
 
 // Grappa.Networks.Wire.visitor_network_with_nick_json/0
 export const S_NetworksWireVisitorNetworkWithNickJson = {
   o: {
     keep_nick: "b",
+    connection_state_code: { u: ["s", "z"] },
+    connection_state_detail: { u: ["s", "z"] },
     kind: { l: "visitor" },
     id: "i",
     slug: "s",
@@ -979,7 +988,7 @@ export const S_NetworksWireVisitorNetworkWithNickJson = {
     inserted_at: "s",
     updated_at: "s",
   },
-  q: ["keep_nick"],
+  q: ["keep_nick", "connection_state_code", "connection_state_detail"],
 } as const;
 
 // Grappa.Notify.Wire.entry/0

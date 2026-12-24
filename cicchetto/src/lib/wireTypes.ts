@@ -939,6 +939,8 @@ export type NetworksServersAdminWireIndexPayload = {
 
 export type NetworksWireCredentialJson = {
   keep_nick?: boolean;
+  connection_state_code?: string | null;
+  connection_state_detail?: string | null;
   network: string;
   nick: string;
   ident: string | null;
@@ -970,6 +972,8 @@ export type NetworksWireConnectionInfo = {
 
 export type NetworksWireNetworkWithNickJson = {
   keep_nick?: boolean;
+  connection_state_code?: string | null;
+  connection_state_detail?: string | null;
   kind: "user";
   id: number;
   slug: string;
@@ -993,6 +997,8 @@ export type NetworksWireNetworkWithNickJson = {
 
 export type NetworksWireVisitorNetworkWithNickJson = {
   keep_nick?: boolean;
+  connection_state_code?: string | null;
+  connection_state_detail?: string | null;
   kind: "visitor";
   id: number;
   slug: string;
@@ -1021,6 +1027,8 @@ export type NetworksWireChannelJson = {
 };
 
 export type NetworksWireHomeNetworkRow = {
+  connection_state_code?: string | null;
+  connection_state_detail?: string | null;
   slug: string;
   nick: string;
   connection_state: NetworksCredentialConnectionState;

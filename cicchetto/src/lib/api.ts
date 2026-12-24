@@ -565,6 +565,10 @@ export type RawNetwork = {
   realname?: string | null;
   connection_state?: ConnectionState;
   connection_state_reason?: string | null;
+  // issue 362 — the same reason as a code and what the IRC server said. A
+  // server below protocol 70 sends neither.
+  connection_state_code?: string | null;
+  connection_state_detail?: string | null;
   connection_state_changed_at?: string | null;
   // #349 — optional on the raw type for legacy fixtures / mid-rollout
   // servers that predate the field; `tagNetwork` defaults a missing
@@ -628,6 +632,8 @@ export function tagNetwork(raw: RawNetwork): Network | null {
     realname: raw.realname ?? null,
     connection_state: raw.connection_state,
     connection_state_reason: raw.connection_state_reason ?? null,
+    connection_state_code: raw.connection_state_code ?? null,
+    connection_state_detail: raw.connection_state_detail ?? null,
     connection_state_changed_at: raw.connection_state_changed_at ?? null,
     connection: raw.connection ?? null,
     services_flavor: raw.services_flavor ?? null,

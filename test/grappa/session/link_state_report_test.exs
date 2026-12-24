@@ -95,7 +95,7 @@ defmodule Grappa.Session.LinkStateReportTest do
       assert broadcast_body =~ "refused"
       # Structured beside the prose: an old client renders the body, a
       # future one can style the cause without re-parsing English.
-      assert %{link_failure: %{reason: reason}} = meta
+      assert %{link_failure: %{reason: reason, code: :link_refused}} = meta
       assert reason =~ "refused"
 
       rows =

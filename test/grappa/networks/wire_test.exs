@@ -482,6 +482,8 @@ defmodule Grappa.Networks.WireTest do
                  nick: "vjt-live",
                  connection_state: :parked,
                  connection_state_reason: nil,
+                 connection_state_code: nil,
+                 connection_state_detail: nil,
                  connection_state_changed_at: DateTime.to_iso8601(now),
                  # #581 (D2) — :sasl credential, no NickServ secret.
                  recoverable: false

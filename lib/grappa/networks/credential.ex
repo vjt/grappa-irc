@@ -66,7 +66,7 @@ defmodule Grappa.Networks.Credential do
 
   alias Grappa.Accounts.User
   alias Grappa.{EncryptedBinary, Subject}
-  alias Grappa.IRC.{AuthFSM, Identifier, Identity}
+  alias Grappa.IRC.{AuthFSM, Client, Identifier, Identity}
   alias Grappa.Networks.Network
   alias Grappa.Uploads.Upload
   alias Grappa.Visitors.Visitor
@@ -203,6 +203,29 @@ defmodule Grappa.Networks.Credential do
 
   @type auth_method :: AuthFSM.auth_method()
   @type connection_state :: :connected | :failing | :parked | :failed
+
+  @typedoc """
+  Why a network is not connected, as a code that a client can word in its own
+  language (issue 362). `lib/stateReason.ts` in cicchetto has a sentence for each
+  one; `Grappa.Networks.ConnectionStateTest` holds the two lists equal.
+  """
+  @type state_code ::
+          :static_mapping_no_source
+          | :static_mapping_no_prefix
+          | :static_mapping_disarmed
+          | :k_line
+          | :sasl
+          | :killed
+          | :disconnected_by_admin
+          | :user_disconnect
+          | Client.link_code()
+
+  @typedoc """
+  The reason of a transition: a code and what the IRC server said (`nil` when it
+  said nothing), or a plain text that has no code, such as the leave message a
+  person wrote.
+  """
+  @type state_reason :: String.t() | {state_code(), String.t() | nil}
   @type gender :: :male | :female | :nonbinary
   @type kick_rejoin_delay :: 0 | 10 | 30 | 60
   @typedoc """
@@ -246,6 +269,8 @@ defmodule Grappa.Networks.Credential do
           last_joined_channels: [String.t()],
           connection_state: connection_state() | nil,
           connection_state_reason: String.t() | nil,
+          connection_state_code: String.t() | nil,
+          connection_state_detail: String.t() | nil,
           connection_state_changed_at: DateTime.t() | nil,
           detached_at: DateTime.t() | nil,
           away_reason: String.t() | nil,
@@ -349,6 +374,12 @@ defmodule Grappa.Networks.Credential do
     # T32 (channel-client-polish S1.1).
     field :connection_state, Ecto.Enum, values: @connection_states, default: :connected
     field :connection_state_reason, :string
+    # Issue 362: `connection_state_reason` again, without our words: a
+    # `t:state_code/0` and what the IRC server said. A string and not an
+    # `Ecto.Enum`, which refuses to load a row with a code from a newer release.
+    # Written only through `connection_state_changeset/2`, with the reason.
+    field :connection_state_code, :string
+    field :connection_state_detail, :string
     field :connection_state_changed_at, :utc_datetime
 
     # issue 2219 — the subject DETACHED this binding: it keeps every
@@ -635,10 +666,13 @@ defmodule Grappa.Networks.Credential do
     |> cast(attrs, [
       :connection_state,
       :connection_state_reason,
+      :connection_state_code,
+      :connection_state_detail,
       :connection_state_changed_at
     ])
     |> validate_required([:connection_state, :connection_state_changed_at])
     |> validate_change(:connection_state_reason, &Identity.safe_line_token/2)
+    |> validate_change(:connection_state_detail, &Identity.safe_line_token/2)
   end
 
   @doc """

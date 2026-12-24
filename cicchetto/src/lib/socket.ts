@@ -496,8 +496,9 @@ let _socket: Socket | null = null;
 // `MIN_SERVER_PROTOCOL_VERSION` stays at 9.
 //
 // 70 (issue 362) — codes beside what the server says in English: `event` in the
-// `meta` of a file transfer's row. A server below 70 sends none, and the English
-// text is shown. `MIN_SERVER_PROTOCOL_VERSION` stays at 9.
+// `meta` of a file transfer's row, `code` in that of a failed connection, and
+// `connection_state_code` + `connection_state_detail` on a network. A server
+// below 70 sends none, and the English text is shown. `MIN_SERVER_PROTOCOL_VERSION` stays at 9.
 export const CLIENT_PROTOCOL_VERSION = 70;
 
 // #193 — force the correct WS scheme from the page origin, absolutely.

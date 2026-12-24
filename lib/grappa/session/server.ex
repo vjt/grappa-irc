@@ -108,6 +108,7 @@ defmodule Grappa.Session.Server do
   alias Grappa.IRC.{AuthFSM, Client, CTCP, E2e, Identifier, Ignore, LineSplit, Message}
   alias Grappa.IRC.DCC.Offer
   alias Grappa.Net.SourceAliasManager
+  alias Grappa.Networks.Credential
   alias Grappa.PubSub.Topic
   alias Grappa.Push.Triggers, as: PushTriggers
   alias Grappa.Scrollback.Wire
@@ -1243,8 +1244,8 @@ defmodule Grappa.Session.Server do
 
   defp init_or_hold(opts), do: do_init(opts)
 
-  # Fire the credential_failer (if injected) with a "static-mapping: …"
-  # reason and stop cleanly. The failer runs in a detached, SUPERVISED Task
+  # Fire the credential_failer (if injected) with a `:static_mapping_*`
+  # code and stop cleanly. The failer runs in a detached, SUPERVISED Task
   # (`Grappa.TaskSupervisor`) — same shape + rationale as
   # `handle_terminal_failure/2`: it must outlive this init returning
   # `:ignore`, and an unsupervised raise would silently drop the `:failed`
@@ -1261,10 +1262,10 @@ defmodule Grappa.Session.Server do
           Deps.credential_failer() | nil
         ) :: :ignore
   defp hold_session(reason, credential_failer) do
-    text = "static-mapping: #{hold_reason_text(reason)}"
+    code = hold_code(reason)
 
     Logger.warning(
-      "session init held — no derivable outbound source (#{text}); " <>
+      "session init held — no derivable outbound source (#{code}); " <>
         "marking credential :failed instead of egressing from a shared pool"
     )
 
@@ -1272,22 +1273,21 @@ defmodule Grappa.Session.Server do
     # (mirror of `handle_terminal_failure/2`); the failer runs for effect.
     _ =
       if is_function(credential_failer, 1) do
-        Task.Supervisor.start_child(Grappa.TaskSupervisor, fn -> credential_failer.(text) end)
+        Task.Supervisor.start_child(Grappa.TaskSupervisor, fn -> credential_failer.({code, nil}) end)
       end
 
     :ignore
   end
 
-  # Human-facing phrasing for each hold reason (closed set — mirrors
-  # `Grappa.Vhosts.hold_reason/0`; Session.Server only RENDERS the reason it
-  # is handed). No catch-all: a NEW hold reason (e.g. INC-5's
+  # The credential's code for each hold reason (closed set — mirrors
+  # `Grappa.Vhosts.hold_reason/0`; `Grappa.Networks` has the words). No catch-all: a NEW hold reason (e.g. INC-5's
   # `:mode2_disarmed`) MUST add its clause here, or the missing-clause crash
-  # surfaces the gap loudly rather than rendering a silent blank. cic renders
-  # the credential's connection_state_reason verbatim, so it is user-facing.
-  @spec hold_reason_text(:no_client_source | :no_static_prefix | :mode2_disarmed) :: String.t()
-  defp hold_reason_text(:no_client_source), do: "no known client source address"
-  defp hold_reason_text(:no_static_prefix), do: "no static-mapping prefix configured"
-  defp hold_reason_text(:mode2_disarmed), do: "source-alias platform not armed"
+  # surfaces the gap loudly rather than rendering a silent blank.
+  @spec hold_code(:no_client_source | :no_static_prefix | :mode2_disarmed) ::
+          :static_mapping_no_source | :static_mapping_no_prefix | :static_mapping_disarmed
+  defp hold_code(:no_client_source), do: :static_mapping_no_source
+  defp hold_code(:no_static_prefix), do: :static_mapping_no_prefix
+  defp hold_code(:mode2_disarmed), do: :static_mapping_disarmed
 
   defp do_init(opts) do
     # Trap exits so a `Client` crash arrives as `{:EXIT, client_pid,
@@ -3678,9 +3678,10 @@ defmodule Grappa.Session.Server do
     # would churn the row on every blip. A failed connect ATTEMPT is the
     # honest evidence that the link is not coming up right now.
     described = Client.describe_connect_failure(reason)
-    :ok = report_link_state(state, {:failing, described})
+    code = Client.connect_failure_code(reason)
+    :ok = report_link_state(state, {:failing, if(code, do: {code, nil}, else: described)})
 
-    {:noreply, persist_link_failure(state, described)}
+    {:noreply, persist_link_failure(state, described, code)}
   end
 
   # #550 — the Client captured the upstream peer at connect. Cache it
@@ -4431,21 +4432,19 @@ defmodule Grappa.Session.Server do
   #
   # The trailing param (upstream's human-readable ban reason) is captured
   # verbatim so operators can diagnose which rule matched (e.g. "You are
-  # k-lined" vs a DNSBL reason). The "k-line: " prefix is added for
-  # disambiguation in the DB reason column.
+  # k-lined" vs a DNSBL reason).
   def handle_info(
         {:irc, %Message{command: {:numeric, 465}, params: params}},
         state
       ) do
-    trailing = List.last(params) || "k-line"
-    reason = "k-line: #{trailing}"
+    trailing = List.last(params)
 
     Logger.error(
       "k-line received — session marked :failed (network_id=#{state.network_id})",
-      reason: reason
+      reason: trailing
     )
 
-    handle_terminal_failure(reason, state)
+    handle_terminal_failure({:k_line, trailing}, state)
   end
 
   # 904 ERR_SASLFAIL — SASL authentication numeric. The trailing text
@@ -4462,14 +4461,12 @@ defmodule Grappa.Session.Server do
     trailing = List.last(params) || ""
 
     if sasl_terminal?(trailing) do
-      reason = "sasl: #{trailing}"
-
       Logger.error(
         "permanent SASL failure — session marked :failed " <>
           "(network_id=#{state.network_id} trailing=#{inspect(trailing)})"
       )
 
-      handle_terminal_failure(reason, state)
+      handle_terminal_failure({:sasl, trailing}, state)
     else
       Logger.warning(
         "transient SASL failure — staying in backoff " <>
@@ -4495,8 +4492,7 @@ defmodule Grappa.Session.Server do
   # target still matches; never a bare `==` / downcase.
   #
   # `handle_terminal_failure/2` marks the credential :failed (Bootstrap
-  # then skips it next deploy) with a DISTINCT "killed: " reason (≠
-  # "k-line: " / "sasl: ") so cic can render "killed by an operator", and
+  # then skips it next deploy) with a DISTINCT `:killed` code, and
   # returns {:stop, :normal} — terminate/2 excludes :normal from Backoff,
   # so no respawn. A KILL on ANY other nick is ordinary traffic and
   # delegates unchanged (still persists its $server_event, socket stays).
@@ -4511,15 +4507,14 @@ defmodule Grappa.Session.Server do
       )
       when is_binary(target) do
     if fold_key(state, target) == fold_key(state, state.nick) do
-      comment = List.last(rest) || "killed"
-      reason = "killed: #{comment}"
+      comment = List.last(rest)
 
       Logger.error(
         "operator KILL received — session marked :failed (network_id=#{state.network_id})",
-        reason: reason
+        reason: comment
       )
 
-      handle_terminal_failure(reason, state)
+      handle_terminal_failure({:killed, comment}, state)
     else
       delegate(msg, state)
     end
@@ -4832,8 +4827,8 @@ defmodule Grappa.Session.Server do
   #
   # `{:stop, :normal, state}` causes the `:transient` restart strategy
   # to NOT respawn: `:transient` only restarts on ABNORMAL exits.
-  @spec handle_terminal_failure(String.t(), t()) :: {:stop, :normal, t()}
-  defp handle_terminal_failure(reason, state) when is_binary(reason) do
+  @spec handle_terminal_failure(Credential.state_reason(), t()) :: {:stop, :normal, t()}
+  defp handle_terminal_failure(reason, state) do
     _ =
       if is_function(state.deps.credential_failer, 1) do
         failer = state.deps.credential_failer
@@ -9172,7 +9167,7 @@ defmodule Grappa.Session.Server do
   # field. Either would be a KeyError on the connect path — i.e. a live
   # session dropped by a deploy. Absent ⇒ no report, which is exactly
   # the pre-#1675 behaviour.
-  @spec report_link_state(t(), {:failing, String.t()} | :registered) :: :ok
+  @spec report_link_state(t(), {:failing, Credential.state_reason()} | :registered) :: :ok
   defp report_link_state(state, link_state) do
     case Map.get(Map.get(state, :deps, %Deps{}), :link_state_reporter) do
       reporter when is_function(reporter, 1) ->
@@ -9201,8 +9196,8 @@ defmodule Grappa.Session.Server do
   # sentinel: nobody said this, and it did not come off the wire —
   # `Message.anonymous_sender/0` is the closed-set value the storage
   # layer already accepts for exactly that.
-  @spec persist_link_failure(t(), String.t()) :: t()
-  defp persist_link_failure(state, described) do
+  @spec persist_link_failure(t(), String.t(), Client.link_code() | nil) :: t()
+  defp persist_link_failure(state, described, code) do
     attrs =
       Session.put_subject_id(
         %{
@@ -9211,7 +9206,7 @@ defmodule Grappa.Session.Server do
           server_time: System.system_time(:millisecond),
           sender: Message.anonymous_sender(),
           body: "upstream connect failed: " <> described,
-          meta: %{link_failure: %{reason: described}}
+          meta: %{link_failure: %{reason: described, code: code}}
         },
         state.subject
       )

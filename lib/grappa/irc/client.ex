@@ -365,20 +365,52 @@ defmodule Grappa.IRC.Client do
   """
   @spec describe_connect_failure(term()) :: String.t()
   def describe_connect_failure(reason) do
-    reason |> connect_failure_text() |> one_line() |> truncate()
+    case connect_failure_code(reason) do
+      nil -> reason |> connect_failure_text() |> one_line() |> truncate()
+      code -> link_code_text(code)
+    end
   end
 
-  # The POSIX set worth spelling out: what an operator actually hits.
-  # Anything else falls through to `inspect/1` rather than being flattened
-  # into a friendly lie.
-  defp connect_failure_text(:econnrefused), do: "connection refused"
-  defp connect_failure_text(:timeout), do: "connect timeout"
-  defp connect_failure_text(:etimedout), do: "connect timeout"
-  defp connect_failure_text(:ehostunreach), do: "host unreachable"
-  defp connect_failure_text(:enetunreach), do: "network unreachable"
-  defp connect_failure_text(:econnreset), do: "connection reset by peer"
-  defp connect_failure_text(:nxdomain), do: "host not found (DNS)"
-  defp connect_failure_text(:closed), do: "upstream closed the connection"
+  @typedoc """
+  A cause of a failed connect that has a fixed sentence (issue 362): a client
+  can write it in its own language.
+  """
+  @type link_code ::
+          :link_refused
+          | :link_timeout
+          | :link_host_unreachable
+          | :link_network_unreachable
+          | :link_reset
+          | :link_dns
+          | :link_closed
+
+  @doc """
+  The code of a connect-failure reason, or `nil` when the reason has details of
+  its own (a TLS alert, an address family, an unmapped shape): those have only
+  the text of `describe_connect_failure/1`.
+
+  The POSIX set worth spelling out: what an operator actually hits.
+  """
+  @spec connect_failure_code(term()) :: link_code() | nil
+  def connect_failure_code(:econnrefused), do: :link_refused
+  def connect_failure_code(:timeout), do: :link_timeout
+  def connect_failure_code(:etimedout), do: :link_timeout
+  def connect_failure_code(:ehostunreach), do: :link_host_unreachable
+  def connect_failure_code(:enetunreach), do: :link_network_unreachable
+  def connect_failure_code(:econnreset), do: :link_reset
+  def connect_failure_code(:nxdomain), do: :link_dns
+  def connect_failure_code(:closed), do: :link_closed
+  def connect_failure_code(_), do: nil
+
+  @doc "The English of a `t:link_code/0`, the only place that has it."
+  @spec link_code_text(link_code()) :: String.t()
+  def link_code_text(:link_refused), do: "connection refused"
+  def link_code_text(:link_timeout), do: "connect timeout"
+  def link_code_text(:link_host_unreachable), do: "host unreachable"
+  def link_code_text(:link_network_unreachable), do: "network unreachable"
+  def link_code_text(:link_reset), do: "connection reset by peer"
+  def link_code_text(:link_dns), do: "host not found (DNS)"
+  def link_code_text(:link_closed), do: "upstream closed the connection"
 
   # `:ssl.connect/4`'s alert tuple. The description is a charlist holding
   # the nested reason — on the 2026-08-22 ircnet failure it is where BOTH
@@ -399,6 +431,7 @@ defmodule Grappa.IRC.Client do
       "#{host} has no #{family_record(fam)} record"
   end
 
+  # Anything else is inspected rather than flattened into a friendly lie.
   defp connect_failure_text(other), do: inspect(other)
 
   defp family_word(:inet6), do: "IPv6"
