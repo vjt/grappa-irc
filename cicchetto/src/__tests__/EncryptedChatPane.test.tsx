@@ -1423,6 +1423,22 @@ describe("EncryptedChatPane, the last identity check", () => {
     expect(full.textContent).toContain("it names another network");
   });
 
+  it("a second failed check replaces the first one whole: its place, not the reason alone", () => {
+    const failed: IdentityCheck = { ...passed, passed: false, reason: "other-network" };
+    setChat({ nick: "Bob", open: true, unread: 0, check: failed });
+    renderPane();
+    setChat({
+      nick: "Bob",
+      open: true,
+      unread: 0,
+      check: { ...failed, channel: "#sniffo", reason: "not-sent" },
+    });
+    const full = screen.getByTestId("e2e-identity-check");
+    expect(full.textContent).toContain("this cic sent no such line there");
+    expect(full.textContent).toContain("#sniffo on AzzurraNet");
+    expect(full.textContent).not.toContain("#grappa");
+  });
+
   // A bot encrypts its challenge to every device of the account, and the send
   // log is the device's: a line typed on a sibling device reads `not-sent`
   // here, every time. Not answered HERE, then, and no red alarm over it.

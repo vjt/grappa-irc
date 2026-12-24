@@ -1,4 +1,4 @@
-import { type Component, createResource, createSignal, For, type JSX, Show } from "solid-js";
+import { type Component, createResource, createSignal, For, Show } from "solid-js";
 import AddDevicePanel from "./AddDevicePanel";
 import E2eCopyButton from "./E2eCopyButton";
 import { atKey, keysOf } from "./lib/byKey";
@@ -156,10 +156,12 @@ export function checkPlace(check: IdentityCheck, slug: string): string {
 }
 
 /** How a check ended, when, and where; the reason of a failed one comes after it. */
-const checkLine = (check: IdentityCheck, slug: string): JSX.Element => (
+const CheckLine: Component<{ check: IdentityCheck; slug: string }> = (props) => (
   <>
-    <span class={`e2e-check-${checkLook(check)}`}>{CHECK_LOOK[checkLook(check)].label}</span>
-    {`, ${formatDateTime(check.at)}, ${checkPlace(check, slug)}`}
+    <span class={`e2e-check-${checkLook(props.check)}`}>
+      {CHECK_LOOK[checkLook(props.check)].label}
+    </span>
+    {`, ${formatDateTime(props.check.at)}, ${checkPlace(props.check, props.slug)}`}
   </>
 );
 
@@ -472,10 +474,13 @@ const EncryptedRail: Component<Props> = (props) => {
                   data-passed={c().passed ? "true" : "false"}
                   data-reason={c().reason ?? ""}
                 >
-                  <Show when={c().reason} fallback={checkLine(c(), props.networkSlug)}>
+                  <Show
+                    when={c().reason}
+                    fallback={<CheckLine check={c()} slug={props.networkSlug} />}
+                  >
                     {(reason) =>
                       rich("format.colon", {
-                        what: checkLine(c(), props.networkSlug),
+                        what: <CheckLine check={c()} slug={props.networkSlug} />,
                         detail: <span class="muted">{CHECK_REASON[reason()]}</span>,
                       })
                     }
