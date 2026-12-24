@@ -1195,3 +1195,25 @@ not.** A chunk fetched when a push arrives could fail when it is needed.
 
 **No push payload is cut.** The longest IRC line with the longest names, event
 and arguments included, fits in one record of 4096 bytes. A test holds it.
+<!-- entry #362-s16 -->
+
+---
+
+## 2026-12-24 — #362: the listener of the install event is a script of its own
+
+This corrects the end of the entry `#362-s0b`. The first import of `main.tsx`
+does not run first: the order of the imports does not survive the split into
+chunks. When `videoTranscode.ts`, a lazy module, got translated texts, the
+bundler moved `i18n.ts` and its wait into a chunk that the main one shares with
+it. A shared chunk runs before the main one, so the event was lost again.
+
+`lib/installPrompt.ts` is now an entry of the build, with its own `<script>`
+before the one of the application: scripts of type `module` run in the order of
+the page. It is not inline, because the CSP refuses that.
+
+**`strictExecutionOrder` of rolldown was the other way, and it is refused.** One
+line, and the order was right. But it makes every module a function, and each one
+awaits its imports. In a small build, two modules that import each other and
+`i18n.ts` waited for each other without an end: an empty page and no error. The
+client has no such cycle today, and the first one would have cost everybody the
+page. It also added 57 kB of script.

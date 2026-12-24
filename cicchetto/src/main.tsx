@@ -1,5 +1,3 @@
-// First, and before any module that waits: see the comment inside it.
-import "./lib/installPrompt";
 import { registerSW } from "virtual:pwa-register";
 import { Route, Router, useNavigate } from "@solidjs/router";
 import { type Component, createEffect, type JSX, Show } from "solid-js";

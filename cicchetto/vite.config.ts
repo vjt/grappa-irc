@@ -94,6 +94,9 @@ try {
   );
 }
 
+const INSTALL_PROMPT = "installPrompt";
+const INSTALL_PROMPT_SOURCE = "src/lib/installPrompt.ts";
+
 // Dev-only proxy: vite serves the SolidJS app on :5173 and forwards the
 // REST + Channels surfaces to grappa on :4000. In prod, sub-task 6's
 // nginx service handles the same routing — keeping the dev proxy
@@ -149,6 +152,30 @@ export default defineConfig({
             injectTo: "head",
           },
         ];
+      },
+    },
+    // issue 362 — `lib/installPrompt.ts` in a script of its own, before the
+    // application. The reason is in that file.
+    {
+      name: "cicchetto-install-prompt",
+      transformIndexHtml: {
+        order: "post",
+        handler(_html, { bundle }) {
+          const built =
+            bundle &&
+            Object.values(bundle).find(
+              (file) => file.type === "chunk" && file.name === INSTALL_PROMPT,
+            );
+          if (bundle && !built) throw new Error(`vite.config.ts: no ${INSTALL_PROMPT} chunk`);
+          const src = built ? built.fileName : INSTALL_PROMPT_SOURCE;
+          return [
+            {
+              tag: "script",
+              attrs: { type: "module", crossorigin: true, src: `/${src}` },
+              injectTo: "head-prepend",
+            },
+          ];
+        },
       },
     },
     VitePWA({
@@ -317,6 +344,7 @@ export default defineConfig({
     target: "es2022",
     sourcemap: true,
     rollupOptions: {
+      input: { index: "index.html", [INSTALL_PROMPT]: INSTALL_PROMPT_SOURCE },
       // Vite 8 bundles with rolldown, whose `pluginTimings` check prints a
       // non-deterministic "[PLUGIN_TIMINGS] plugin `solid` spent significant
       // time" advisory whenever the host is under load. It times a
