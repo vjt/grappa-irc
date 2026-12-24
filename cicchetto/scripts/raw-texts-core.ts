@@ -94,8 +94,8 @@ export const EXCLUSIONS: Exclusions & Readonly<Record<string, { readonly why: st
     why: "the Error of a call without a session: no request can be made without one",
   },
   "src/lib/encryptedChats.ts": {
-    count: 5,
-    why: "a line of console.warn and four Errors: at most the detail after a sentence of ours",
+    count: 2,
+    why: "a line of console.warn, and the Error of a call without a session or its network, where no chat is drawn",
   },
   "src/lib/encryptedWindow.ts": {
     count: 3,

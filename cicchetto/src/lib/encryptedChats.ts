@@ -78,6 +78,7 @@ import {
 import { type OrderScope, sendLog, subjectKey } from "./e2e/orders";
 import type { SasStep, SasView } from "./e2e/sas";
 import { fold } from "./e2e/wire";
+import { t } from "./i18n";
 import { identityScopedStore } from "./identityScopedStore";
 import {
   casemappingForNetwork,
@@ -218,6 +219,10 @@ function unlessElsewhere(err: unknown): undefined {
   if (!(err instanceof IdentityElsewhereError)) throw err;
   return undefined;
 }
+
+// Where a window is not there to say it (a request, the rail's button), its message is what is shown.
+const elsewhereError = (slug: string) =>
+  new IdentityElsewhereError(t("encryptedChat.identityElsewhere", { network: slug }));
 
 type Changed = { slug: string; slot: string; chats: string[] };
 
@@ -378,7 +383,7 @@ const exports_ = identityScopedStore((onIdentityChange) => {
   // doors says grappa holds the device no more (another device replaced the
   // identity, or revoked this one): the sync works out where it stands.
   async function run<T>(slug: string, op: (client: E2eClient, ctx: E2eContext) => Promise<T>) {
-    if (identityElsewhere(slug)) throw new IdentityElsewhereError(`identity elsewhere on ${slug}`);
+    if (identityElsewhere(slug)) throw elsewhereError(slug);
     const c = contextFor(slug);
     const { olm, accounts, chats, sas } = await browserE2e();
     const client = e2eClient(olm, accounts, chats, Date.now, sas);
@@ -388,11 +393,11 @@ const exports_ = identityScopedStore((onIdentityChange) => {
       // The record holds no identity this device speaks for: no keys here.
       if (err instanceof IdentityElsewhereError) identitySynced(slug, { elsewhere: "no-keys" });
       if (err instanceof ApiError && err.status === 404 && (await sync(slug)) !== "ready") {
-        throw new IdentityElsewhereError(`identity elsewhere on ${slug}`);
+        throw elsewhereError(slug);
       }
       if (!(err instanceof NoAccountError)) throw err;
       if ((await sync(slug)) !== "ready") {
-        throw new IdentityElsewhereError(`identity elsewhere on ${slug}`);
+        throw elsewhereError(slug);
       }
       return op(client, c.ctx);
     }
