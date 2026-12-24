@@ -355,9 +355,10 @@
   --adm-space-5: 24px;
   --adm-space-6: 32px;
   /* A heading and its buttons, side by side: the buttons keep one line while
-     the longest word of the heading fits beside them, and wrap after that. As
-     a flex row they never shrank, and long labels left the phone (issue 362). */
-  --adm-head-columns: minmax(min-content, 1fr) auto;
+     the heading has 8rem beside them, and wrap after that. With less, German
+     had a subtitle of one word a line. As a flex row the buttons never shrank,
+     and long labels left the phone (issue 362). */
+  --adm-head-columns: minmax(8rem, 1fr) auto;
   --adm-radius: 6px;
   --adm-radius-sm: 4px;
   --adm-shadow: 0 1px 2px color-mix(in oklab, var(--fg), transparent 88%);
@@ -9392,7 +9393,9 @@ html.is-ios27-band .shell {
    divider per row is what gives it that rhythm back. */
 .adm-field-rows .adm-field {
   display: grid;
-  grid-template-columns: minmax(7rem, 45%) 1fr;
+  /* 10rem: a <select> cuts a word that does not fit, and "Konfiguration" is
+     the longest first word of an option (issue 362). */
+  grid-template-columns: minmax(5rem, 45%) minmax(10rem, 1fr);
   align-items: center;
   gap: var(--adm-space-3);
   padding: var(--adm-space-3) var(--adm-space-4);
@@ -9430,6 +9433,7 @@ html.is-ios27-band .shell {
 .adm-card-footer {
   padding: var(--adm-space-4);
   align-items: center;
+  justify-content: flex-start;
 }
 
 .adm-field-error {
