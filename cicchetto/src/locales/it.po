@@ -1153,182 +1153,232 @@ msgctxt "encryptedChatMenu.showCiphertext"
 msgid "Show ciphertext"
 msgstr "Mostra il testo cifrato"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.ownNick"
 msgid "that is your own nick"
 msgstr "quello è il tuo nick"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.unencodable"
 msgid "it cannot be encoded"
 msgstr "non si può codificare"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.queueFull"
 msgid "too many messages are waiting for this peer"
 msgstr "ci sono troppi messaggi in attesa per questo nick"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.keysTimeout"
 msgid "no keys came from the peer"
 msgstr "dall'altra parte non sono arrivate chiavi"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.tooLong"
 msgid "it is too long"
 msgstr "è troppo lungo"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.noBudget"
 msgid "the network is not connected yet, so it could not be sized"
 msgstr "la rete non è ancora connessa, quindi non so quanto può essere lungo"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.mismatch"
 msgid "the peer answered with another key"
 msgstr "dall'altra parte ha risposto un'altra chiave"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.nackFromAnotherNick"
 msgid "another nick refused it"
 msgstr "un altro nick l'ha rifiutato"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.unpinned"
 msgid "it was for a device the peer's key does not vouch for"
 msgstr "era per un dispositivo che la chiave di quel nick non garantisce"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.repinned"
 msgid "the peer was pinned to another key"
 msgstr "al nick è stata associata un'altra chiave"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.resendFailed"
 msgid "it could not be sent again"
 msgstr "non sono riuscito a rimandarlo"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.rekeyThrottled"
 msgid "a new session was started too recently"
 msgstr "una sessione nuova è iniziata troppo poco tempo fa"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.unreadable"
 msgid "none of the peer's devices can read it"
 msgstr "nessun dispositivo di quel nick può leggerlo"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.noSuchNick"
 msgid "there is no such nick on the network"
 msgstr "sulla rete quel nick non c'è"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.rateLimited"
 msgid "grappa's queue for this peer is full"
 msgstr "la coda di grappa per questo nick è piena"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.tooLarge"
 msgid "it is too large"
 msgstr "è troppo grande"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.tooLate"
 msgid "its deadline had passed"
 msgstr "era già scaduto"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.unknownDevice"
 msgid "this device is no longer part of your encryption identity"
 msgstr "questo dispositivo non fa più parte della tua identità di cifratura"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.refused"
 msgid "grappa refused it"
 msgstr "grappa l'ha rifiutato"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.late"
 msgid "its deadline passed before it could go"
 msgstr "è scaduto prima di partire"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.sendFailed"
 msgid "the connection failed while sending it"
 msgstr "la connessione è caduta durante l'invio"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.sessionEnded"
 msgid "the connection to the network ended before it went"
 msgstr "la connessione alla rete è finita prima che partisse"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.noCiphertextDevice"
 msgid "(no ciphertext on this device)"
 msgstr "(su questo dispositivo il testo cifrato non c'è)"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.noCiphertext"
 msgid "(no ciphertext)"
 msgstr "(nessun testo cifrato)"
 
 #. {time} is a date
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.expires"
 msgid "· {size} · {type} · expires {time}"
 msgstr "· {size} · {type} · scade il {time}"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.writtenAnotherKeyAria"
 msgid "written with another key: {key}"
 msgstr "scritto con un'altra chiave: {key}"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.writtenAnotherKeyTitle"
 msgid "written with another key: {key}"
 msgstr "scritto con un'altra chiave: {key}"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.waitingKeys"
 msgid "waiting for keys"
 msgstr "aspetto le chiavi"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.sending"
 msgid "sending"
 msgstr "invio"
 
 #. {reason} is one of the texts from encryptedChat.ownNick to encryptedChat.sessionEnded
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.notSent"
 msgid "not sent: {reason}"
 msgstr "non inviato: {reason}"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.expired"
 msgid "expired"
 msgstr "scaduto"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.goneServer"
 msgid "gone from the server"
 msgstr "non è più sul server"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.downloadTitle"
 msgid "download {file}"
 msgstr "scarica {file}"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.opening"
 msgid "opening…"
 msgstr "apro…"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.open"
 msgid "⬇ open"
 msgstr "⬇ apri"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.startNewIdentity"
 msgid "start a new identity anyway: every other device of this account loses this identity for this network, every contact sees a key alarm and must verify it again, and nothing encrypted to the old identity can be read here"
 msgstr "crea comunque una nuova identità: tutti gli altri dispositivi di questo account perdono l'identità attuale su questa rete, ogni tuo contatto vede un allarme sulla chiave e deve verificarla di nuovo, e quello che è stato cifrato per la vecchia identità qui non si può leggere"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.noKeys"
 msgid "this browser holds no keys for this account's encryption identity on this network."
 msgstr "questo browser non ha le chiavi dell'identità di cifratura che questo account usa su questa rete."
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.replaced"
 msgid "this account's encryption identity on this network was replaced on another device: the keys this browser holds belong to the old one."
 msgstr "su un altro dispositivo questo account ha cambiato identità di cifratura per questa rete: le chiavi di questo browser sono quelle vecchie."
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.leftOut"
 msgid "this browser is no longer one of the devices of this account's encryption identity on this network."
 msgstr "questo browser non è più tra i dispositivi dell'identità di cifratura che questo account usa su questa rete."
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.noList"
 msgid "grappa no longer holds the list of this identity's devices, and only the device that made the identity can list them again."
 msgstr "grappa non ha più la lista dei dispositivi di questa identità, e solo il dispositivo che l'ha creata può rifarla."
 
+#. the same state, said by a button outside the chat that could do nothing because of it
+#: src/lib/encryptedChats.ts
+#, python-brace-format
+msgctxt "encryptedChat.identityElsewhere"
+msgid "identity elsewhere on {network}"
+msgstr ""
+
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.grappaListsNone"
 msgid "grappa lists none of your devices"
 msgstr "grappa non ha in lista nessuno dei tuoi dispositivi"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.grappaListsDevices"
 msgid "grappa lists {n} of your devices"
 msgstr "grappa ha in lista {n} dei tuoi dispositivi"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.activeAgo"
 msgid "grappa lists {n} of your devices, active {time} ago"
@@ -1336,156 +1386,190 @@ msgid_plural "grappa lists {n} of your devices, one active {time} ago"
 msgstr[0] "grappa ha in lista {n} dei tuoi dispositivi, attivo {time} fa"
 msgstr[1] "grappa ha in lista {n} dei tuoi dispositivi, uno attivo {time} fa"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.couldNotStart"
 msgid "could not start a new identity: {reason}"
 msgstr "non riesco a creare una nuova identità: {reason}"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.useHerePair"
 msgid "to use it here, pair this browser with a device that holds it: on that device, open \"add a device\", and a banner then offers the pairing here; \"Pair this browser\" takes it."
 msgstr "per usarla qui, abbina questo browser a un dispositivo che ce l'ha: su quel dispositivo apri \"aggiungi un dispositivo\", poi tocca \"Abbina questo browser\" nell'avviso che compare qui."
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.noneDevicesCan"
 msgid "none of your devices can pair this browser"
 msgstr "nessuno dei tuoi dispositivi può abbinare questo browser"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.startNewIdentityHere"
 msgid "start a new identity here"
 msgstr "crea qui una nuova identità"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.compareEmoji"
 msgid "compare emoji with {nick}"
 msgstr "confronta le emoji con {nick}"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.waitingAcceptEmoji"
 msgid "waiting for {nick} to accept the emoji comparison. A bot never answers: compare the key it prints with theirs here, and verify it instead."
 msgstr "aspetto che {nick} accetti il confronto delle emoji. Un bot non risponde mai: confronta la chiave che stampa con quella che vedi qui e, se è uguale, premi \"segna come verificata\"."
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.cancel"
 msgid "cancel"
 msgstr "annulla"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.asksCompareEmoji"
 msgid "{nick} asks to compare emoji with you."
 msgstr "{nick} chiede di confrontare le emoji con te."
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.accept"
 msgid "accept"
 msgstr "accetta"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.decline"
 msgid "decline"
 msgstr "rifiuta"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.exchangingKeys"
 msgid "exchanging keys with {nick}…"
 msgstr "scambio le chiavi con {nick}…"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.emojiComparisonOpen"
 msgid "the emoji comparison is open in another tab."
 msgstr "il confronto delle emoji è aperto in un'altra scheda."
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.waitingConfirmEmoji"
 msgid "waiting for {nick} to confirm the emoji…"
 msgstr "aspetto che {nick} confermi le emoji…"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.doesSeeThese"
 msgid "does {nick} see these emoji, in this order? Compare them out of band (voice, in person)."
 msgstr "{nick} vede queste emoji, in quest'ordine? Chiediglielo fuori da qui (a voce o di persona)."
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.theyMatch"
 msgid "they match"
 msgstr "sono uguali"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.theyDontMatch"
 msgid "they don't match"
 msgstr "non sono uguali"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.sKey"
 msgid "{nick}'s key"
 msgstr "chiave di {nick}"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.verifiedKeyS"
 msgid "verified: this is the key {nick}'s messages are encrypted to."
 msgstr "verificata: i messaggi per {nick} sono cifrati con questa chiave."
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.compareKeyGives"
 msgid "compare it with the key {nick} gives you out of band (in person, by voice, or what a bot prints): if it is the same, verify it. Or compare emoji, while {nick} is online too."
 msgstr "confrontala con la chiave che {nick} ti dà fuori da qui (di persona, a voce, o quella che stampa un bot): se è uguale, premi \"segna come verificata\". Oppure confrontate le emoji, quando anche {nick} è online."
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.compareEmoji2"
 msgid "compare emoji"
 msgstr "confronta le emoji"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.close"
 msgid "close"
 msgstr "chiudi"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.lastIdentityCheck"
 msgid "last identity check: {result}, {time}, {place}"
 msgstr "ultimo controllo dell'identità: {result}, {time}, {place}"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.lastIdentityCheckWhy"
 msgid "last identity check: {result}, {time}, {place} ({reason})"
 msgstr "ultimo controllo dell'identità: {result}, {time}, {place} ({reason})"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.idCheck"
 msgid "{mark} id check {time}"
 msgstr "{mark} identità {time}"
 
 #. {trust} is encryptedRail.verified, .unverified or .alarm
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.showSKey"
 msgid "{trust}: show {nick}'s key"
 msgstr "{trust}: mostra la chiave di {nick}"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.deleteEncryptedChat"
 msgid "Delete encrypted chat"
 msgstr "Cancella la chat cifrata"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.deleteMessagesDevice"
 msgid "Delete the messages with {nick} on this device? Deleted messages cannot be brought back: grappa never had them. The key {nick} is pinned to stays."
 msgstr "Vuoi cancellare da questo dispositivo i messaggi con {nick}? Poi non si recuperano: grappa non li ha mai avuti. La chiave associata a {nick} resta."
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.delete"
 msgid "Delete"
 msgstr "Cancella"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.searchChatAria"
 msgid "search the chat with {nick}"
 msgstr "cerca nella chat con {nick}"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.searchChatTitle"
 msgid "search this chat"
 msgstr "cerca in questa chat"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.deleteChatAria"
 msgid "delete the chat with {nick}"
 msgstr "cancella la chat con {nick}"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.deleteChatTitle"
 msgid "delete this chat"
 msgstr "cancella questa chat"
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.searchChatPlaceholder"
 msgid "search this chat"
 msgstr "cerca in questa chat"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.messages"
 msgid "{found} of {n} message"
@@ -1493,111 +1577,137 @@ msgid_plural "{found} of {n} messages"
 msgstr[0] "messaggi trovati: {found} su {n}"
 msgstr[1] "messaggi trovati: {found} su {n}"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.wroteKeyNot"
 msgid "{nick} wrote with a key that is not the one pinned, and it was ignored. If they changed it, take the new key and verify it. If they did not, someone else may be writing in their name: delete this chat with the shredder above, and the pinned key stays."
 msgstr "{nick} ha scritto con una chiave diversa da quella associata, quindi ho ignorato il messaggio. Se l'ha cambiata davvero, prendi la chiave nuova e verificala. Altrimenti può essere qualcun altro che scrive a suo nome: cancella questa chat con il tritacarte qui sopra; la chiave associata resta."
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.takeNewKey"
 msgid "take the new key (not verified)"
 msgstr "prendi la chiave nuova (non verificata)"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.noKeysExchanged"
 msgid "no keys exchanged with {nick} yet. Send a message: their key is taken when they answer. A bot answers only once your key is pinned there: the side panel copies it for its operator. Then compare the key the bot prints with the one its badge shows, and verify it."
 msgstr "con {nick} non hai ancora scambiato le chiavi. Manda un messaggio: prendo la sua chiave quando risponde. Un bot risponde solo se conosce già la tua chiave: copiala dal pannello laterale e mandala a chi lo gestisce. Poi confronta la chiave che stampa il bot con quella che vedi qui e, se è uguale, premi \"segna come verificata\"."
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.couldNotRead"
 msgid "{nick} could not read your last message: none of the devices it was encrypted to is theirs any more. They may have moved to another server or started a new encryption identity, or someone else may be using the nick. Ask for their keys again to start a new key exchange: if their key changed, you will be asked to check it."
 msgstr "{nick} non ha potuto leggere il tuo ultimo messaggio: era cifrato per dispositivi che non sono più suoi. Forse si è spostato su un altro server o ha creato una nuova identità di cifratura, oppure quel nick lo sta usando qualcun altro. Chiedi di nuovo le sue chiavi per ripetere lo scambio: se la chiave è cambiata, ti chiederò di controllarla."
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.askTheirKeys"
 msgid "ask for their keys again"
 msgstr "chiedi di nuovo le chiavi"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.waitingSKeys"
 msgid "waiting for {nick}'s keys…"
 msgstr "aspetto le chiavi di {nick}…"
 
+#: src/EncryptedChatPane.tsx
 #, python-brace-format
 msgctxt "encryptedChat.sentNoKeys"
 msgid "{nick} sent no keys: they may have no encryption identity where they are now, or they are not on IRC. You can ask again later."
 msgstr "{nick} non ha mandato chiavi: forse dove si trova ora non ha un'identità di cifratura, o non è su IRC. Puoi chiederle di nuovo più tardi."
 
+#: src/EncryptedChatPane.tsx
 msgctxt "encryptedChat.askAgain"
 msgid "ask again"
 msgstr "chiedi di nuovo"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.verified"
 msgid "verified"
 msgstr "verificata"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.unverified"
 msgid "not verified"
 msgstr "non verificata"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.alarm"
 msgid "key changed"
 msgstr "chiave cambiata"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.bad"
 msgid "that is not an Ed25519 key (43 characters of base64)"
 msgstr "non è una chiave Ed25519 (43 caratteri in base64)"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.own"
 msgid "that is your own key"
 msgstr "quella è la tua chiave"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.user"
 msgid "cancelled"
 msgstr "annullato"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.mismatch"
 msgid "the emoji did not match"
 msgstr "le emoji non erano uguali"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.timeout"
 msgid "no answer in 10 minutes"
 msgstr "nessuna risposta in 10 minuti"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.unexpected"
 msgid "a step came out of order"
 msgstr "un passaggio è arrivato fuori ordine"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.commitmentMismatch"
 msgid "a key was not the one promised"
 msgstr "una chiave non era quella promessa"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.macMismatch"
 msgid "the confirmation did not match"
 msgstr "la conferma non corrispondeva"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.changed"
 msgid "the nick was pinned to another key"
 msgstr "al nick è stata associata un'altra chiave"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.pageGone"
 msgid "the page running it was closed or reloaded"
 msgstr "la pagina che lo stava facendo è stata chiusa o ricaricata"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.badA"
 msgid "a key could not be used"
 msgstr "una chiave non era utilizzabile"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.otherDevice"
 msgid "answered on another device"
 msgstr "risposta data da un altro dispositivo"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.matched"
 msgid "matched"
 msgstr "uguali"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.stopped"
 msgid "stopped"
 msgstr "interrotto"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.stoppedThem"
 msgid "stopped by them"
 msgstr "interrotto dall'altra parte"
@@ -1607,18 +1717,22 @@ msgctxt "encryptedRail.unverifiedTheir"
 msgid "their key is not verified here"
 msgstr "qui la sua chiave non è verificata"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.passed"
 msgid "passed"
 msgstr "superato"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.unanswered"
 msgid "not answered here"
 msgstr "senza risposta qui"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.failed"
 msgid "failed"
 msgstr "non superato"
 
+#: src/EncryptedRail.tsx
 #, python-brace-format
 msgctxt "encryptedRail.devices"
 msgid "{n} device"
@@ -1627,140 +1741,172 @@ msgstr[0] "{n} dispositivo"
 msgstr[1] "{n} dispositivi"
 
 #. where a line was said, after the time of an identity check
+#: src/EncryptedRail.tsx
 #, python-brace-format
 msgctxt "encryptedRail.privateMessage"
 msgid "a private message on {network}"
 msgstr "messaggio privato su {network}"
 
+#: src/EncryptedRail.tsx
 #, python-brace-format
 msgctxt "encryptedRail.on"
 msgid "{channel} on {network}"
 msgstr "{channel} su {network}"
 
+#: src/EncryptedRail.tsx
 #, python-brace-format
 msgctxt "encryptedRail.couldNotVerify"
 msgid "could not verify the key: {reason}"
 msgstr "non riesco a verificare la chiave: {reason}"
 
+#: src/EncryptedRail.tsx
 #, python-brace-format
 msgctxt "encryptedRail.couldNotVerifyKey"
 msgid "could not verify the key: {reason}"
 msgstr "non riesco a verificare la chiave: {reason}"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.verify"
 msgid "verify"
 msgstr "segna come verificata"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.failedThis"
 msgid "this browser could not sign a new list without it"
 msgstr "questo browser non è riuscito a firmare una nuova lista senza quel dispositivo"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.unlisted"
 msgid "it is no longer on the device list"
 msgstr "non è più nella lista dei dispositivi"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.listChanged"
 msgid "the device list changed meanwhile: try again"
 msgstr "nel frattempo la lista dei dispositivi è cambiata: riprova"
 
+#: src/EncryptedRail.tsx
 #, python-brace-format
 msgctxt "encryptedRail.couldNotList"
 msgid "could not list the devices: {reason}"
 msgstr "non riesco ad avere la lista dei dispositivi: {reason}"
 
+#: src/EncryptedRail.tsx
 #, python-brace-format
 msgctxt "encryptedRail.couldNotRevoke"
 msgid "could not revoke {device}: {reason}"
 msgstr "non riesco a revocare {device}: {reason}"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.revokeDevice"
 msgid "Revoke device"
 msgstr "Revoca il dispositivo"
 
+#: src/EncryptedRail.tsx
 #, python-brace-format
 msgctxt "encryptedRail.revokeDeviceEncryption"
 msgid "Revoke device {device} from your encryption identity on this network? grappa drops it and delivers nothing more to it, and your contacts stop trusting it once they have the new device list. Messages already on it stay there. To use it again, add it again from this browser."
 msgstr "Vuoi revocare il dispositivo {device} dalla tua identità di cifratura su questa rete? grappa lo toglie e non gli consegna più niente; i tuoi contatti smettono di fidarsene appena ricevono la nuova lista. I messaggi che ha già restano lì. Per usarlo di nuovo, aggiungilo da questo browser."
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.revoke"
 msgid "Revoke"
 msgstr "Revoca"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.devices2"
 msgid "devices"
 msgstr "dispositivi"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.browser"
 msgid "this browser"
 msgstr "questo browser"
 
+#: src/EncryptedRail.tsx
 #, python-brace-format
 msgctxt "encryptedRail.added"
 msgid "added {time}"
 msgstr "aggiunto il {time}"
 
+#: src/EncryptedRail.tsx
 #, python-brace-format
 msgctxt "encryptedRail.revokeDeviceAria"
 msgid "revoke device {device}"
 msgstr "revoca il dispositivo {device}"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.revoke2"
 msgid "revoke"
 msgstr "revoca"
 
+#: src/EncryptedRail.tsx
 #, python-brace-format
 msgctxt "encryptedRail.identityHoldsMost"
 msgid "An identity holds at most {max} devices: revoke one to add another."
 msgstr "Un'identità può avere al massimo {max} dispositivi: per aggiungerne uno, revocane un altro."
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.key"
 msgid "key"
 msgstr "chiave"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.noneYet"
 msgid "none yet"
 msgstr "ancora nessuna"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.status"
 msgid "status"
 msgstr "stato"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.ignoredKey"
 msgid "ignored key"
 msgstr "chiave ignorata"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.lastEmojiComparison"
 msgid "last emoji comparison"
 msgstr "ultimo confronto delle emoji"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.lastIdentityCheck"
 msgid "last identity check"
 msgstr "ultimo controllo dell'identità"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.takeIgnoredKey"
 msgid "take the ignored key (not verified)"
 msgstr "prendi la chiave ignorata (non verificata)"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.identity"
 msgid "your identity"
 msgstr "la tua identità"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.heldAnotherDevice"
 msgid "held on another device, or lost: the chat says how to use it here"
 msgstr "è su un altro dispositivo, o è persa: la chat spiega come usarla qui"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.key2"
 msgid "your key"
 msgstr "la tua chiave"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.copyKey"
 msgid "copy your key"
 msgstr "copia la tua chiave"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.addDevice"
 msgid "add a device"
 msgstr "aggiungi un dispositivo"
 
+#: src/EncryptedRail.tsx
 msgctxt "encryptedRail.devicesAddedRevoked"
 msgid "Devices are added and revoked from the browser that started this identity."
 msgstr "I dispositivi si aggiungono e si revocano dal browser che ha creato questa identità."

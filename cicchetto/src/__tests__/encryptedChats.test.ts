@@ -1059,8 +1059,9 @@ describe("encrypted chats, an identity held elsewhere", () => {
     // Every later operation stops at the flag: not one more look at grappa.
     vi.mocked(api.getE2eList).mockClear();
     await chats.drainE2e(net.slug);
-    await expect(chats.sendEncrypted(net.slug, "Bob", "hi")).rejects.toBeInstanceOf(
-      IdentityElsewhereError,
+    // The words a request's card and the rail's button show as they are.
+    await expect(chats.sendEncrypted(net.slug, "Bob", "hi")).rejects.toThrow(
+      new IdentityElsewhereError(`identity elsewhere on ${net.slug}`),
     );
     expect(api.getE2eList).not.toHaveBeenCalled();
     expect(api.sendE2e).not.toHaveBeenCalled();
