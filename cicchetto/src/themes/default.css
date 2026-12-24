@@ -6122,6 +6122,15 @@ html.is-ios27-band .shell {
   touch-action: pan-y;
 }
 
+/* The box is one line high: a hint that wraps showed the upper half of its
+   second line. A channel name has no upper length, so it ends in an ellipsis
+   (issue 362). */
+.compose-box textarea::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .compose-box textarea:focus {
   outline: 1px solid var(--accent);
 }
@@ -8976,7 +8985,10 @@ html.is-ios27-band .shell {
      `nowrap` at (0,2,1), over the `normal` of the stacked cell (issue 362). */
   .adm-table td.adm-table-sticky-actions {
     white-space: normal;
-    /* Buttons that wrap stay under the ones of the first line. */
+  }
+
+  /* Buttons that wrap stay under the ones of the first line. */
+  .adm-table td:has(> button) {
     justify-content: flex-end;
   }
 
@@ -10014,7 +10026,7 @@ html.is-ios27-band .shell {
    so the save/cancel buttons land exactly where remove was, and the list
    does not reflow when a row is opened for renaming. */
 .settings-drawer .device-rename-form {
-  flex: 1;
+  flex: 1 1 6rem;
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
@@ -11952,6 +11964,11 @@ html.is-ios27-band .shell {
   overflow-wrap: anywhere;
 }
 
+/* The gap between two columns, not after the last one. */
+.settings-build-table :where(th, td):last-child {
+  padding-right: 0;
+}
+
 /* The verdict line carries the colour, not the card: a bordered box that
  * turns red the moment a deploy lands would read as an error the user has to
  * act on, and being one build behind is not one. */
@@ -12070,7 +12087,19 @@ html.is-ios27-band .shell {
   gap: 0.5rem;
 }
 
+/* The gallery has a second button in its header: it wraps where the title and
+   the two buttons do not fit (issue 362). */
+.settings-subpage-header:has(.theme-action) {
+  flex-wrap: wrap;
+}
+
+/* A button that wraps under its box does not touch it (issue 362). */
+.settings-section-card form > :is(input, button) {
+  margin-block: 0.2rem;
+}
+
 .settings-back {
+  flex-shrink: 0;
   background: transparent;
   color: var(--accent);
   border: 1px solid var(--border);
@@ -15438,10 +15467,10 @@ button.home-pane-network-title:hover .home-pane-network-slug {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
   gap: 0.5rem;
   /* Issue 362 — it may shrink, so that its own wrap works: on a narrow phone a
-     longer state and button went out of the card on one line. */
+     longer state and button went out of the card on one line. The lines start
+     at the left, like the one line of a card where they fit. */
   flex: 0 1 auto;
 }
 
@@ -16277,15 +16306,32 @@ audio.media-viewer-media {
   color: var(--fg);
 }
 
+/* The button goes on a second line where a longer one leaves the hint of the
+   box no room to be read (issue 362). */
 .watchlists-add {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
   margin-top: 0.25rem;
 }
 
 .watchlists-add input {
-  flex: 1;
+  flex: 1 1 11.5rem;
   min-width: 0;
+}
+
+/* A muted conversation has its network and its time left beside the name: they
+   wrap before the name is squeezed into three letters a line (issue 362). */
+.watchlists-item:has(.watchlists-keyword ~ .muted) {
+  flex-wrap: wrap;
+}
+
+.watchlists-item .watchlists-keyword:has(~ .muted) {
+  flex-basis: 8rem;
+}
+
+.watchlists-keyword ~ .watchlists-remove {
+  margin-left: auto;
 }
 
 .watchlists-empty {
@@ -16313,13 +16359,14 @@ audio.media-viewer-media {
    and `$nickserv_pass` write-only fields (leave-blank-to-keep). */
 .perform-secret {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
   margin-top: 0.35rem;
 }
 
 .perform-secret-input {
-  flex: 1;
+  flex: 1 1 11.5rem;
   min-width: 0;
 }
 
@@ -16336,8 +16383,7 @@ audio.media-viewer-media {
 /* #385 — user-defined command aliases sub-page. Reuses the watch-lists
    list/add idiom (.watchlists-list/-item/-remove/-add/-error) so there is
    ONE settings list styling; these rules only add the alias row's two-part
-   shape (monospace /name → expansion) and let the two-field add form wrap on
-   narrow screens. */
+   shape (monospace /name → expansion). */
 .aliases-item {
   gap: 0.3rem;
 }
@@ -16360,13 +16406,9 @@ audio.media-viewer-media {
   overflow-wrap: anywhere;
 }
 
-.aliases-add {
-  flex-wrap: wrap;
-}
-
 /* #409 — in-place edit. The row's "edit" affordance mirrors the muted
    text-button styling of × (remove); the inline edit form reuses the
-   two-field add-form layout (.aliases-add) so there is ONE alias-row shape
+   two-field add-form layout (.watchlists-add) so there is ONE alias-row shape
    for add and edit. */
 .aliases-edit {
   background: none;
