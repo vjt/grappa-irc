@@ -36,7 +36,7 @@ REPO_ROOT="$BATS_TEST_DIRNAME/../.."
 #     Elixir PATCH as a side effect, which is the toolchain-carrier
 #     problem, gated by test/infra/toolchain_pin_test.bats, not by a
 #     digest.
-#   - `alpine:3.24` (Dockerfile.release, Dockerfile.shottino) — an
+#   - `alpine:3.25` (Dockerfile.release, Dockerfile.shottino) — an
 #     argued FLOOR, not a mirror of the build base; a digest would
 #     freeze it and stop security patches flowing. Proved instead by
 #     infra/docker/assert-abi-lockstep.sh.

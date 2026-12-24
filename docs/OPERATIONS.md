@@ -1966,6 +1966,15 @@ sequence:
    (tag, URL, 2-line highlight), and write + push the news entry whenever he
    hands that lane over. vjt = the call on whether he writes the copy himself.
 5. **Dual-net announce** (#grappa on Azzurra + Libera via the ircbot).
+   **Read the `release` run of the tag to its end first** (issue 2797):
+   `gh run list --workflow release.yml --branch vX.Y.Z` must say `success`.
+   `ci` and `integration` do not cover it, and the release page looks complete
+   without the container image, because the `docker` job is not in the `needs` of
+   `publish`. So v1.7.1, v1.7.2 and v1.8.0 came out with no image, and `:latest`
+   stayed on 1.7.0. The apt and rpm repositories are refreshed by the last job of
+   the same run: an announcement before it sends people to packages that are not
+   there yet. When the `docker` job is red, correct the cause on `main` and use the
+   repair mode of `release.yml` (its header explains it).
    **There is no issue-closing pass at the release** (#1632, vjt 2026-08-20:
    *"si chiudiamo al merge"*): every issue in the cut was already closed when its
    change merged. So there is no `gh issue close` sweep, no `status:soon` to
@@ -3275,7 +3284,7 @@ so widening the gate forces the claim to move with it.
 **Everything else in the tree is unpinned on purpose, and the reasons are
 listed in that file's header, next to the pattern.** The short version:
 locally built images have no bytes to pin; `ghcr.io/vjt/*` tags come from
-a shell variable; `alpine:3.24` is a deliberate FLOOR proved by
+a shell variable; `alpine:3.25` is a deliberate FLOOR proved by
 `assert-abi-lockstep.sh` (below); the e2e-only third parties are test
 fixtures no operator ever pulls; and the Elixir toolchain base is pinned
 by TAG rather than digest — a weaker pin than it looks, gated separately
@@ -3337,9 +3346,9 @@ it was there it made every `docker compose build` re-run C-NIF dep
 compilation, invalidated the `COPY . .` layer on any repo edit, and made
 the clone-and-go claim false.
 
-**`alpine:3.24` in the release runtime stage is a FLOOR, not a mirror of
-the build base.** `elixir:1.19-otp-28-alpine` resolves to *different*
-alpine minors per architecture at the same instant (amd64 3.23, arm64
+**`alpine:3.25` in the release runtime stage is a FLOOR, not a mirror of
+the build base.** `elixir:1.19-otp-28-alpine` can resolve to *different*
+alpine minors per architecture at the same instant (it was amd64 3.23, arm64
 3.24) and the tag floats, so no single runtime minor could ever "match"
 it — and the minor is cosmetic anyway, since 3.23 and 3.24 share musl 1.x
 and openssl 3.x. What matters is the ABI contract, which the in-image
@@ -3349,6 +3358,10 @@ versioning, so build-new/run-old can miss symbols). The floor is chosen
 at or above the newest build-base minor across architectures and still
 floats within its patch line, so security fixes flow. When a build base
 outgrows it, the gate fails loud — that is the signal to bump the floor.
+Dependabot proposes that bump when the new minor comes out: for 3.25 its pull
+request had been open for nine days when the first release failed (issue 2797).
+Its CI does not build this image, so run the `docker_validation` dry-run on its
+branch, then merge it.
 Gate logic lives in `infra/docker/assert-abi-lockstep.sh`, pinned by
 `test/infra/abi_lockstep_test.bats`.
 
