@@ -1,6 +1,7 @@
 import { type Component, createSignal, onCleanup, Show } from "solid-js";
 import ContextMenu from "./ContextMenu";
 import { encryptedWireView, toggleEncryptedWireView } from "./lib/encryptedChats";
+import { t } from "./lib/i18n";
 import type { Point } from "./lib/swipe";
 
 // issue 2513 — the menu of an encrypted window's row in the sidebar: its one
@@ -35,8 +36,8 @@ const EncryptedChatMenu: Component = () => {
           items={[
             {
               label: encryptedWireView(open().networkSlug, open().nick)
-                ? "Show plaintext"
-                : "Show ciphertext",
+                ? t("encryptedChatMenu.showPlaintext")
+                : t("encryptedChatMenu.showCiphertext"),
               enabled: true,
               action: () => toggleEncryptedWireView(open().networkSlug, open().nick),
             },

@@ -17,7 +17,7 @@ import {
 import { KEYREQ_RETRY_MS, LIST_TAG, OUTQ_TTL_MS } from "../lib/e2e/engine";
 import type { FileInner } from "../lib/e2e/fileInner";
 import { syncIdentity } from "../lib/e2e/identity";
-import { ORDER_TAG, UNCONFIRMED } from "../lib/e2e/orders";
+import { ORDER_TAG } from "../lib/e2e/orders";
 import { SAS_TAG } from "../lib/e2e/sas";
 import { base64Unpadded, decodePayload } from "../lib/e2e/wire";
 import {
@@ -1012,9 +1012,7 @@ describe("e2eClient, order challenges", () => {
     await inject(w, b, "alice", { ...(await chal(w, "Bob: not mine")), channel: "#other" });
     await a.client.drain(a.ctx);
 
-    expect(warn).toHaveBeenCalledWith(
-      `[e2e] order challenge from Bob not confirmed: ${UNCONFIRMED["not-sent"]}`,
-    );
+    expect(warn).toHaveBeenCalledWith("[e2e] order challenge from Bob not confirmed: not-sent");
     expect(await checkOf()).toEqual(
       expect.objectContaining({
         unread: 0,
@@ -1077,9 +1075,7 @@ describe("e2eClient, order challenges", () => {
     await inject(w, b, "alice", await chal(w, LINE));
     await a.client.drain(a.ctx);
 
-    expect(warn).toHaveBeenCalledWith(
-      `[e2e] order challenge from Bob not confirmed: ${UNCONFIRMED["not-sent"]}`,
-    );
+    expect(warn).toHaveBeenCalledWith("[e2e] order challenge from Bob not confirmed: not-sent");
     expect(acks(w)).toEqual([]);
     expect(await rowsOf(a, "Bob")).toEqual(rows);
     expect(await inboxOf(w, a)).toEqual([]);
@@ -1111,9 +1107,7 @@ describe("e2eClient, order challenges", () => {
     await a.client.drain(a.ctx);
 
     expect(await inners(w, b)).toEqual([{ t: "ack", nonce: "Zmlyc3Q" }]);
-    expect(warn).toHaveBeenCalledWith(
-      `[e2e] order challenge from Bob not confirmed: ${UNCONFIRMED["not-sent"]}`,
-    );
+    expect(warn).toHaveBeenCalledWith("[e2e] order challenge from Bob not confirmed: not-sent");
   });
 
   it("drops a malformed challenge without answering it", async () => {

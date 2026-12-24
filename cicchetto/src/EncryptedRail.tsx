@@ -8,7 +8,7 @@ import { formatDateTime } from "./lib/dateFormat";
 import type { ChatRow, CheckFailure, IdentityCheck } from "./lib/e2e/chatStore";
 import type { PinOutcome } from "./lib/e2e/engine";
 import type { OwnDevice, RevokeOutcome } from "./lib/e2e/identity";
-import { UNCONFIRMED } from "./lib/e2e/orders";
+import { SENT_WINDOW_MS } from "./lib/e2e/orders";
 import { holdsMasterHere, ownDevicesHere, revokeDeviceHere } from "./lib/e2e/pairingDeps";
 import type { SasCancelReason } from "./lib/e2e/sas";
 import { DEVICE_CAP } from "./lib/e2e/wire";
@@ -25,6 +25,7 @@ import {
   trustOf,
 } from "./lib/encryptedChats";
 import { errorMessage } from "./lib/friendlyApiError";
+import { t } from "./lib/i18n";
 import { chantypesForNetwork } from "./lib/isupport";
 import { networkBySlug } from "./lib/networks";
 
@@ -115,10 +116,14 @@ export function lastComparison(rows: readonly ChatRow[]): string | null {
   return null;
 }
 
-/** Why a check failed, as the rail says it: the console's words for the send log's verdicts. */
+/** Why a check failed: what was seen, not a guess at intent. The console prints the code. */
 export const CHECK_REASON: Record<CheckFailure, string> = {
-  ...UNCONFIRMED,
-  unverified: "their key is not verified here",
+  "unnamed-network": t("orders.unnamedNetwork"),
+  "other-network": t("orders.otherNetwork"),
+  expired: t("orders.expired"),
+  "pm-to-another": t("orders.pmToAnother"),
+  "not-sent": t("orders.notSent", { n: `${SENT_WINDOW_MS / 1000}` }),
+  unverified: t("encryptedRail.unverifiedTheir"),
 };
 
 /**

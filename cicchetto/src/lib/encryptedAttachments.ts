@@ -19,6 +19,7 @@ import { sealBytes } from "./e2e/fileCrypto";
 import type { FileInner } from "./e2e/fileInner";
 import { sendEncryptedFile } from "./encryptedChats";
 import { formatBytes } from "./formatBytes";
+import { t } from "./i18n";
 import { encryptedVideoOutcome, stripImageMetadata } from "./metadataStrip";
 import { baseMime, categoryOf, type UploadCategory } from "./uploadCategory";
 import { friendlyErrorMessage } from "./uploadFailureMessage";
@@ -65,8 +66,8 @@ export async function sendEncryptedAttachment(req: AttachmentRequest): Promise<A
     return {
       ok: false,
       error: req.signal.aborted
-        ? "Upload cancelled."
-        : "The file could not be prepared for sending. Try again.",
+        ? t("encryptedAttachments.uploadCancelled")
+        : t("encryptedAttachments.fileCouldNot"),
     };
   }
 }
@@ -77,7 +78,12 @@ async function prepareAndSendEncrypted(req: AttachmentRequest): Promise<Attachme
   // The same accept gate as the plain path, against the same store: the
   // bytes always land on grappa, whatever host the admin picked.
   if (category === null || !embeddedHost.acceptedMimeTypes[category].includes(mime)) {
-    return { ok: false, error: `Unsupported file type — ${mime || "unknown"}.` };
+    return {
+      ok: false,
+      error: t("encryptedAttachments.unsupportedFileType", {
+        type: mime || t("encryptedAttachments.unknown"),
+      }),
+    };
   }
   const cap = embeddedHost.maxFileSizeBytes(category);
   // The cap is on what ACTUALLY uploads, and a video's transcode changes its
@@ -87,21 +93,21 @@ async function prepareAndSendEncrypted(req: AttachmentRequest): Promise<Attachme
   // transcode would have brought under the limit; the post-strip check below
   // still refuses one that is genuinely too big.
   if (category !== "video" && cap !== null && req.file.size > cap) {
-    return { ok: false, error: `File is too large (max ${formatBytes(cap)}).` };
+    return { ok: false, error: t("encryptedAttachments.fileTooLarge", { size: formatBytes(cap) }) };
   }
 
   const stripped = await stripForEncrypted(req, category, cap);
   if ("error" in stripped) return { ok: false, error: stripped.error };
-  if (req.signal.aborted) return { ok: false, error: "Upload cancelled." };
+  if (req.signal.aborted) return { ok: false, error: t("encryptedAttachments.uploadCancelled") };
 
   const bytes = new Uint8Array(await stripped.file.arrayBuffer());
   // The strip can shrink a video; the cap is on what actually goes.
   if (cap !== null && bytes.length > cap) {
-    return { ok: false, error: `File is too large (max ${formatBytes(cap)}).` };
+    return { ok: false, error: t("encryptedAttachments.fileTooLarge", { size: formatBytes(cap) }) };
   }
 
   const sealed = await sealBytes(bytes);
-  if (req.signal.aborted) return { ok: false, error: "Upload cancelled." };
+  if (req.signal.aborted) return { ok: false, error: t("encryptedAttachments.uploadCancelled") };
 
   req.onPhase("uploading", 0, sealed.ciphertext.length);
   // The last progress seen, for the failure sentence: a stream cut halfway
@@ -145,7 +151,7 @@ async function prepareAndSendEncrypted(req: AttachmentRequest): Promise<Attachme
   } catch {
     return {
       ok: false,
-      error: "The file uploaded but the message carrying its key was not sent. Try again.",
+      error: t("encryptedAttachments.fileUploadedBut"),
     };
   }
   return { ok: true };
@@ -184,14 +190,14 @@ async function stripForEncrypted(
       (fraction) => req.onPhase("transcoding", fraction, 1),
       req.signal,
     );
-    if (req.signal.aborted) return { error: "Upload cancelled." };
+    if (req.signal.aborted) return { error: t("encryptedAttachments.uploadCancelled") };
     const outcome = encryptedVideoOutcome(req.file, result);
     if ("refused" in outcome) {
       return {
         error:
           outcome.refused.reason === "video_too_long"
-            ? "Video too long."
-            : `Couldn't remove the metadata from that video, so it wasn't sent (${outcome.refused.detail}).`,
+            ? t("encryptedAttachments.videoTooLong")
+            : t("encryptedAttachments.couldntRemoveMetadata", { reason: outcome.refused.detail }),
       };
     }
     return { file: outcome.ok };
@@ -204,12 +210,12 @@ function imageRefusal(
 ): string {
   switch (reason) {
     case "unsupported_type":
-      return "That image type cannot be sent encrypted.";
+      return t("encryptedAttachments.unsupportedType");
     case "unknown_container":
-      return "That file is not an image its type claims.";
+      return t("encryptedAttachments.unknownContainer");
     case "type_mismatch":
-      return "That file's bytes are not the image type it declares.";
+      return t("encryptedAttachments.typeMismatch");
     case "malformed":
-      return "That image is damaged, so its metadata could not be removed.";
+      return t("encryptedAttachments.malformed");
   }
 }

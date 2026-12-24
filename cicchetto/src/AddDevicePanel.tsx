@@ -5,6 +5,7 @@ import { pairingDeps } from "./lib/e2e/pairingDeps";
 import { type HolderState, holderPairing } from "./lib/e2e/pairingSession";
 import { DEVICE_CAP } from "./lib/e2e/wire";
 import { errorMessage } from "./lib/friendlyApiError";
+import { t } from "./lib/i18n";
 import PairResults from "./PairResults";
 
 // issue 2430, X1-crypto — the master's side of a pairing, shown inline in the
@@ -20,12 +21,12 @@ type Holder = ReturnType<typeof holderPairing>;
 // Why a pairing ended, the one copy of it: the offer component it holds says
 // none of its own.
 const ENDED: Record<Exclude<HolderState["ended"], "code-mismatch" | null>, string> = {
-  closed: "The new device ended the pairing.",
-  expired: "The pairing expired. Start again to offer a new one.",
-  replaced: "A newer pairing replaced this one.",
-  gone: "The pairing is no longer available. Start again to offer a new one.",
-  "nothing-to-offer": "There is no network this browser can add the new device to.",
-  failed: "The pairing failed. Start again to offer a new one.",
+  closed: t("addDevice.closed"),
+  expired: t("addDevice.expired"),
+  replaced: t("addDevice.replaced"),
+  gone: t("addDevice.gone"),
+  "nothing-to-offer": t("addDevice.nothingToOffer"),
+  failed: t("addDevice.failed"),
 };
 
 // An ended stage always says why; a null would be the session's bug, shown as a failure.
@@ -44,7 +45,7 @@ const AddDevicePanel: Component<{ onClose: () => void }> = (props) => {
   onMount(async () => {
     const bearer = token();
     if (bearer === null) {
-      setFailed("Log in first.");
+      setFailed(t("addDevice.logFirst"));
       return;
     }
     try {
@@ -55,7 +56,7 @@ const AddDevicePanel: Component<{ onClose: () => void }> = (props) => {
       setSession(made);
     } catch (err) {
       console.warn("[e2e] could not prepare this browser for pairing", err);
-      setFailed(`Could not prepare this browser for pairing: ${errorMessage(err)}`);
+      setFailed(t("addDevice.couldNotPrepare", { reason: errorMessage(err) }));
     }
   });
 
@@ -76,12 +77,12 @@ const AddDevicePanel: Component<{ onClose: () => void }> = (props) => {
       <PairResults results={s.results} />
       <Show when={s.full.length > 0}>
         <p class="muted" data-testid="pair-full">
-          Not offered, already {DEVICE_CAP} devices (revoke one first): {s.full.join(", ")}
+          {t("addDevice.notOfferedAlready", { max: DEVICE_CAP, networks: s.full.join(", ") })}
         </p>
       </Show>
       <Show when={s.notMaster.length > 0}>
         <p class="muted" data-testid="pair-not-master">
-          Not added, this browser did not start these identities: {s.notMaster.join(", ")}
+          {t("addDevice.notAddedBrowser", { networks: s.notMaster.join(", ") })}
         </p>
       </Show>
     </>
@@ -111,7 +112,7 @@ const AddDevicePanel: Component<{ onClose: () => void }> = (props) => {
             <Show when={state()?.stage === "code"}>
               <form class="pair-code" onSubmit={submit}>
                 <label>
-                  Type the code shown on the new device
+                  {t("addDevice.typeCodeShown")}
                   <input
                     type="text"
                     class="pair-code-input"
@@ -128,24 +129,22 @@ const AddDevicePanel: Component<{ onClose: () => void }> = (props) => {
                   data-testid="pair-code-submit"
                   disabled={!TWO_DIGITS.test(code())}
                 >
-                  Continue
+                  {t("addDevice.continue")}
                 </button>
               </form>
             </Show>
             <Show when={state()?.stage === "offered"}>
-              <p>Waiting for the new browser to confirm…</p>
+              <p>{t("addDevice.waitingNewBrowser")}</p>
             </Show>
             <Show when={state()?.stage === "signing"}>
-              <p>Adding the new device…</p>
+              <p>{t("addDevice.addingNewDevice")}</p>
             </Show>
             <Show when={state()?.stage === "done" ? state() : undefined}>
               {(s) => (
                 <>
                   {results(s())}
                   <Show when={s().ended !== null}>
-                    <p data-testid="pair-unconfirmed">
-                      The new browser did not confirm. If it shows an error, pair it again.
-                    </p>
+                    <p data-testid="pair-unconfirmed">{t("addDevice.newBrowserDid")}</p>
                   </Show>
                 </>
               )}
@@ -155,9 +154,7 @@ const AddDevicePanel: Component<{ onClose: () => void }> = (props) => {
                 <>
                   <Show
                     when={s().ended !== "code-mismatch"}
-                    fallback={
-                      <p data-testid="code-mismatch">The codes did not match. Nothing was added.</p>
-                    }
+                    fallback={<p data-testid="code-mismatch">{t("addDevice.codesDidNot")}</p>}
                   >
                     <p data-testid="pair-ended">{endedCopy(s().ended)}</p>
                   </Show>
@@ -169,7 +166,7 @@ const AddDevicePanel: Component<{ onClose: () => void }> = (props) => {
         )}
       </Show>
       <button type="button" data-testid="add-device-close" onClick={() => props.onClose()}>
-        Close
+        {t("addDevice.close")}
       </button>
     </section>
   );

@@ -6,6 +6,7 @@ import {
   openAcceptedChat,
 } from "./lib/e2eRequests";
 import { errorMessage } from "./lib/friendlyApiError";
+import { rich, t } from "./lib/i18n";
 import NickText from "./NickText";
 
 // issue 2486 — our asking to start an encrypted chat, as a card in the query
@@ -70,17 +71,20 @@ const Card: Component<Props> = (props) => {
               <Switch>
                 <Match when={v().kind === "pending"}>
                   <span class="e2e-request-card-spinner" aria-hidden="true" />
-                  Waiting for <NickText nick={props.peer} /> to accept the encrypted chat.
+                  {rich("e2eRequest.waiting", { nick: <NickText nick={props.peer} /> })}
                 </Match>
                 <Match when={v().kind === "accepted"}>
-                  <NickText nick={props.peer} /> accepted the encrypted chat.
+                  {rich("e2eRequest.acceptedEncryptedChat", {
+                    nick: <NickText nick={props.peer} />,
+                  })}
                 </Match>
                 <Match when={v().kind === "refused"}>
-                  <NickText nick={props.peer} /> refused the encrypted chat.
+                  {rich("e2eRequest.refusedEncryptedChat", {
+                    nick: <NickText nick={props.peer} />,
+                  })}
                 </Match>
                 <Match when={v().kind === "expired"}>
-                  <NickText nick={props.peer} /> did not answer the encrypted chat request within 24
-                  hours.
+                  {rich("e2eRequest.didNotAnswer", { nick: <NickText nick={props.peer} /> })}
                 </Match>
               </Switch>
             </p>
@@ -89,7 +93,7 @@ const Card: Component<Props> = (props) => {
                 type="button"
                 class="e2e-request-card-dismiss"
                 data-testid="e2e-request-dismiss"
-                aria-label="Dismiss the encrypted chat request"
+                aria-label={t("e2eRequest.dismissEncryptedChatAria")}
                 disabled={busy()}
                 onClick={act(() => dismissEncryptedChatRequest(props.networkSlug, v().request))}
               >
@@ -108,7 +112,7 @@ const Card: Component<Props> = (props) => {
                     disabled={busy()}
                     onClick={act(() => dismissEncryptedChatRequest(props.networkSlug, v().request))}
                   >
-                    Cancel
+                    {t("e2eRequest.cancel")}
                   </button>
                 </Match>
                 <Match when={v().kind === "accepted"}>
@@ -119,7 +123,7 @@ const Card: Component<Props> = (props) => {
                     disabled={busy()}
                     onClick={act(() => openAcceptedChat(props.networkSlug, v().request))}
                   >
-                    Open
+                    {t("e2eRequest.open")}
                   </button>
                 </Match>
                 <Match when={v().kind === "expired"}>
@@ -130,7 +134,7 @@ const Card: Component<Props> = (props) => {
                     disabled={busy()}
                     onClick={act(() => askEncryptedChat(props.networkSlug, props.peer))}
                   >
-                    Retry
+                    {t("e2eRequest.retry")}
                   </button>
                 </Match>
               </Switch>

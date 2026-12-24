@@ -9,6 +9,7 @@ import {
 } from "./lib/e2e/pairing";
 import { offeringFromHere } from "./lib/e2e/pairingOffer";
 import { errorMessage } from "./lib/friendlyApiError";
+import { rich, t } from "./lib/i18n";
 
 // issue 2430, X1 — the holder's side of a pairing: open a rendezvous with the
 // caller's ephemeral key (from the ECIES layer), hold its channel while the
@@ -44,15 +45,15 @@ const AddDeviceOffer: Component<{
   let gone = false;
 
   onMount(async () => {
-    const t = token();
-    if (t === null) {
-      setStage({ tag: "failed", message: "Log in first." });
+    const bearer = token();
+    if (bearer === null) {
+      setStage({ tag: "failed", message: t("addDeviceOffer.logFirst") });
       return;
     }
     try {
       offeringFromHere(props.curve);
-      const rendezvous = await openPairing(t, props.curve);
-      channel = openChannel(t, rendezvous, {
+      const rendezvous = await openPairing(bearer, props.curve);
+      channel = openChannel(bearer, rendezvous, {
         onMessage: props.onMessage,
         onClosed: (reason) => {
           setStage({ tag: "ended" });
@@ -95,18 +96,18 @@ const AddDeviceOffer: Component<{
   return (
     <section>
       <Show when={stage().tag === "opening"}>
-        <p>Preparing the pairing…</p>
+        <p>{t("addDeviceOffer.preparingPairing")}</p>
       </Show>
       <Show when={waiting()}>
         {(s) => (
           <>
-            <p data-testid="pair-waiting">
-              Open grappa on the device you are adding, signed in to this account, and tap "Pair
-              this browser" on the banner it shows.
-            </p>
+            <p data-testid="pair-waiting">{t("addDeviceOffer.openGrappaDevice")}</p>
             <p>
-              Expires in{" "}
-              <span data-testid="pair-countdown">{countdown(s().rendezvous.expires_at)}</span>
+              {rich("addDeviceOffer.expires", {
+                time: (
+                  <span data-testid="pair-countdown">{countdown(s().rendezvous.expires_at)}</span>
+                ),
+              })}
             </p>
           </>
         )}
