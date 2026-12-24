@@ -91,7 +91,7 @@ export default {
     "this browser is no longer one of the devices of this account's encryption identity on this network.",
   "encryptedChat.noList":
     "grappa no longer holds the list of this identity's devices, and only the device that made the identity can list them again.",
-  // the same state, said by a button outside the chat that could do nothing because of it
+  // a reason, after a sentence of ours or alone in an error banner: the identity is held by another device, or lost
   "encryptedChat.identityElsewhere": "identity elsewhere on {network}",
   "encryptedChat.grappaListsNone": "grappa lists none of your devices",
   "encryptedChat.grappaListsDevices": "grappa lists {n} of your devices",
