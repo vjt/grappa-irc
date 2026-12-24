@@ -21,6 +21,7 @@ import {
   encryptedChatHasMessages,
   openEncryptedChat,
 } from "./encryptedChats";
+import { t } from "./i18n";
 import { selectedChannel, setSelectedChannel } from "./selection";
 import { encryptedWindowName, encryptedWindowPeer } from "./windowKinds";
 
@@ -47,17 +48,15 @@ export function closeEncryptedWindow(networkSlug: string, nick: string): void {
     encryptedChatHasMessages(networkSlug, nick).then((messages) => {
       if (!messages) return close();
       requestConfirm({
-        title: "Close encrypted query",
-        body:
-          `Delete the messages with ${nick} on this device, or keep them? ` +
-          `Deleted messages cannot be brought back: grappa never had them.`,
-        confirmLabel: "Delete",
+        title: t("encryptedWindow.closeEncryptedQuery"),
+        body: t("encryptedWindow.deleteMessagesDevice", { nick }),
+        confirmLabel: t("encryptedWindow.delete"),
         onConfirm: () =>
           said(
             deleteEncryptedChat(networkSlug, nick),
             `delete the encrypted chat with ${nick} on ${networkSlug}`,
           ),
-        alternative: { label: "Keep", onSelect: close },
+        alternative: { label: t("encryptedWindow.alternative"), onSelect: close },
         attachments: null,
         choice: null,
         toggle: null,

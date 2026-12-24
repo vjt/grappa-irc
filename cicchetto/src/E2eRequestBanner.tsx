@@ -1,6 +1,7 @@
 import { type Component, createSignal, Show } from "solid-js";
 import { acceptEncryptedChat, createRequestView, refuseEncryptedChat } from "./lib/e2eRequests";
 import { errorMessage } from "./lib/friendlyApiError";
+import { rich, t } from "./lib/i18n";
 import NickText from "./NickText";
 
 // issue 2486 — the peer's asking to start an encrypted chat, over the
@@ -53,7 +54,7 @@ const Banner: Component<Props> = (props) => {
       {(v) => (
         <div class="e2e-request-banner" data-testid="e2e-request-banner" data-state="incoming">
           <span class="e2e-request-banner-text">
-            <NickText nick={props.peer} /> would like to start an encrypted chat with you.
+            {rich("e2eRequestBanner.wouldLikeStart", { nick: <NickText nick={props.peer} /> })}
           </span>
           <button
             type="button"
@@ -62,7 +63,7 @@ const Banner: Component<Props> = (props) => {
             disabled={busy()}
             onClick={act(() => acceptEncryptedChat(props.networkSlug, v().request))}
           >
-            Accept
+            {t("e2eRequestBanner.accept")}
           </button>
           <button
             type="button"
@@ -71,7 +72,7 @@ const Banner: Component<Props> = (props) => {
             disabled={busy()}
             onClick={act(() => refuseEncryptedChat(props.networkSlug, v().request))}
           >
-            Reject
+            {t("e2eRequestBanner.reject")}
           </button>
           <Show when={error()}>
             {(message) => (

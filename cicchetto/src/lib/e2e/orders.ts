@@ -100,15 +100,6 @@ export type OrderVerdict =
   | "pm-to-another"
   | "not-sent";
 
-/** Why a challenge goes unanswered, as the console says it: what was seen, not a guess at intent. */
-export const UNCONFIRMED: Record<Exclude<OrderVerdict, "confirmed">, string> = {
-  "unnamed-network": "this network has sent no 005 NETWORK= name to match it against",
-  "other-network": "it names another network",
-  expired: "it has expired by this device's clock",
-  "pm-to-another": "it names a private message to someone other than the bot asking",
-  "not-sent": `this cic sent no such line there in the last ${SENT_WINDOW_MS / 1000} s, or it already confirmed it`,
-};
-
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 
 const nonEmpty = (v: unknown): v is string => typeof v === "string" && v !== "";

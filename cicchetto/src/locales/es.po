@@ -973,6 +973,1345 @@ msgctxt "credits.clickClose"
 msgid "click here to close"
 msgstr "haz clic aquí para cerrar"
 
+#: src/AddDeviceOffer.tsx
+msgctxt "addDeviceOffer.logFirst"
+msgid "Log in first."
+msgstr "Primero inicia sesión."
+
+#: src/AddDeviceOffer.tsx
+msgctxt "addDeviceOffer.preparingPairing"
+msgid "Preparing the pairing…"
+msgstr "Preparando el emparejamiento…"
+
+#: src/AddDeviceOffer.tsx
+msgctxt "addDeviceOffer.openGrappaDevice"
+msgid "Open grappa on the device you are adding, signed in to this account, and tap \"Pair this browser\" on the banner it shows."
+msgstr "Abre grappa en el dispositivo que quieres añadir, con esta misma cuenta, y toca «Emparejar este navegador» en el aviso que aparece."
+
+#. {time} is a countdown such as 4:59
+#: src/AddDeviceOffer.tsx
+#, python-brace-format
+msgctxt "addDeviceOffer.expires"
+msgid "Expires in {time}"
+msgstr "Caduca en {time}"
+
+#: src/AddDevicePanel.tsx
+msgctxt "addDevice.closed"
+msgid "The new device ended the pairing."
+msgstr "El dispositivo nuevo ha terminado el emparejamiento."
+
+#: src/AddDevicePanel.tsx
+msgctxt "addDevice.expired"
+msgid "The pairing expired. Start again to offer a new one."
+msgstr "El emparejamiento ha caducado. Vuelve a empezar."
+
+#: src/AddDevicePanel.tsx
+msgctxt "addDevice.replaced"
+msgid "A newer pairing replaced this one."
+msgstr "Un emparejamiento más reciente ha sustituido a este."
+
+#: src/AddDevicePanel.tsx
+msgctxt "addDevice.gone"
+msgid "The pairing is no longer available. Start again to offer a new one."
+msgstr "El emparejamiento ya no está disponible. Vuelve a empezar."
+
+#: src/AddDevicePanel.tsx
+msgctxt "addDevice.nothingToOffer"
+msgid "There is no network this browser can add the new device to."
+msgstr "No hay ninguna red a la que este navegador pueda añadir el dispositivo nuevo."
+
+#: src/AddDevicePanel.tsx
+msgctxt "addDevice.failed"
+msgid "The pairing failed. Start again to offer a new one."
+msgstr "El emparejamiento ha fallado. Vuelve a empezar."
+
+#: src/AddDevicePanel.tsx
+msgctxt "addDevice.logFirst"
+msgid "Log in first."
+msgstr "Primero inicia sesión."
+
+#: src/AddDevicePanel.tsx
+#, python-brace-format
+msgctxt "addDevice.couldNotPrepare"
+msgid "Could not prepare this browser for pairing: {reason}"
+msgstr "No se pudo preparar este navegador para el emparejamiento: {reason}"
+
+#: src/AddDevicePanel.tsx
+#, python-brace-format
+msgctxt "addDevice.notOfferedAlready"
+msgid "Not offered, already {max} devices (revoke one first): {networks}"
+msgstr "Redes excluidas porque ya tienen {max} dispositivos (revoca uno antes): {networks}"
+
+#: src/AddDevicePanel.tsx
+#, python-brace-format
+msgctxt "addDevice.notAddedBrowser"
+msgid "Not added, this browser did not start these identities: {networks}"
+msgstr "Redes excluidas porque su identidad no se creó en este navegador: {networks}"
+
+#: src/AddDevicePanel.tsx
+msgctxt "addDevice.typeCodeShown"
+msgid "Type the code shown on the new device"
+msgstr "Escribe el código que muestra el dispositivo nuevo"
+
+#: src/AddDevicePanel.tsx
+msgctxt "addDevice.continue"
+msgid "Continue"
+msgstr "Continuar"
+
+#: src/AddDevicePanel.tsx
+msgctxt "addDevice.waitingNewBrowser"
+msgid "Waiting for the new browser to confirm…"
+msgstr "Esperando la confirmación del navegador nuevo…"
+
+#: src/AddDevicePanel.tsx
+msgctxt "addDevice.addingNewDevice"
+msgid "Adding the new device…"
+msgstr "Añadiendo el dispositivo nuevo…"
+
+#: src/AddDevicePanel.tsx
+msgctxt "addDevice.newBrowserDid"
+msgid "The new browser did not confirm. If it shows an error, pair it again."
+msgstr "El navegador nuevo no ha confirmado. Si muestra un error, emparéjalo otra vez."
+
+#: src/AddDevicePanel.tsx
+msgctxt "addDevice.codesDidNot"
+msgid "The codes did not match. Nothing was added."
+msgstr "Los códigos no coincidían. No se ha añadido nada."
+
+#: src/AddDevicePanel.tsx
+msgctxt "addDevice.close"
+msgid "Close"
+msgstr "Cerrar"
+
+#: src/E2eRequestBanner.tsx
+#, python-brace-format
+msgctxt "e2eRequestBanner.wouldLikeStart"
+msgid "{nick} would like to start an encrypted chat with you."
+msgstr "{nick} quiere empezar un chat cifrado contigo."
+
+#: src/E2eRequestBanner.tsx
+msgctxt "e2eRequestBanner.accept"
+msgid "Accept"
+msgstr "Aceptar"
+
+#: src/E2eRequestBanner.tsx
+msgctxt "e2eRequestBanner.reject"
+msgid "Reject"
+msgstr "Rechazar"
+
+#: src/E2eRequestCard.tsx
+#, python-brace-format
+msgctxt "e2eRequest.waiting"
+msgid "Waiting for {nick} to accept the encrypted chat."
+msgstr "Esperando a que {nick} acepte el chat cifrado."
+
+#: src/E2eRequestCard.tsx
+#, python-brace-format
+msgctxt "e2eRequest.acceptedEncryptedChat"
+msgid "{nick} accepted the encrypted chat."
+msgstr "{nick} ha aceptado el chat cifrado."
+
+#: src/E2eRequestCard.tsx
+#, python-brace-format
+msgctxt "e2eRequest.refusedEncryptedChat"
+msgid "{nick} refused the encrypted chat."
+msgstr "{nick} ha rechazado el chat cifrado."
+
+#: src/E2eRequestCard.tsx
+#, python-brace-format
+msgctxt "e2eRequest.didNotAnswer"
+msgid "{nick} did not answer the encrypted chat request within 24 hours."
+msgstr "{nick} no ha respondido en 24 horas a la petición de chat cifrado."
+
+#: src/E2eRequestCard.tsx
+msgctxt "e2eRequest.dismissEncryptedChatAria"
+msgid "Dismiss the encrypted chat request"
+msgstr "Cerrar la petición de chat cifrado"
+
+#: src/E2eRequestCard.tsx
+msgctxt "e2eRequest.cancel"
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: src/E2eRequestCard.tsx
+msgctxt "e2eRequest.open"
+msgid "Open"
+msgstr "Abrir"
+
+#: src/E2eRequestCard.tsx
+msgctxt "e2eRequest.retry"
+msgid "Retry"
+msgstr "Reintentar"
+
+#: src/EncryptedChatMenu.tsx
+msgctxt "encryptedChatMenu.showPlaintext"
+msgid "Show plaintext"
+msgstr "Mostrar el texto en claro"
+
+#: src/EncryptedChatMenu.tsx
+msgctxt "encryptedChatMenu.showCiphertext"
+msgid "Show ciphertext"
+msgstr "Mostrar el texto cifrado"
+
+msgctxt "encryptedChat.ownNick"
+msgid "that is your own nick"
+msgstr "ese es tu propio nick"
+
+msgctxt "encryptedChat.unencodable"
+msgid "it cannot be encoded"
+msgstr "no se puede codificar"
+
+msgctxt "encryptedChat.queueFull"
+msgid "too many messages are waiting for this peer"
+msgstr "hay demasiados mensajes esperando para este contacto"
+
+msgctxt "encryptedChat.keysTimeout"
+msgid "no keys came from the peer"
+msgstr "no han llegado las claves de la otra parte"
+
+msgctxt "encryptedChat.tooLong"
+msgid "it is too long"
+msgstr "es demasiado largo"
+
+msgctxt "encryptedChat.noBudget"
+msgid "the network is not connected yet, so it could not be sized"
+msgstr "la red todavía no está conectada, así que no se sabe qué longitud máxima admite"
+
+msgctxt "encryptedChat.mismatch"
+msgid "the peer answered with another key"
+msgstr "la otra parte ha respondido con otra clave"
+
+msgctxt "encryptedChat.nackFromAnotherNick"
+msgid "another nick refused it"
+msgstr "otro nick lo ha rechazado"
+
+msgctxt "encryptedChat.unpinned"
+msgid "it was for a device the peer's key does not vouch for"
+msgstr "era para un dispositivo que la clave del contacto no avala"
+
+msgctxt "encryptedChat.repinned"
+msgid "the peer was pinned to another key"
+msgstr "se ha guardado otra clave para el contacto"
+
+msgctxt "encryptedChat.resendFailed"
+msgid "it could not be sent again"
+msgstr "no se pudo volver a enviar"
+
+msgctxt "encryptedChat.rekeyThrottled"
+msgid "a new session was started too recently"
+msgstr "se abrió una sesión nueva hace muy poco"
+
+msgctxt "encryptedChat.unreadable"
+msgid "none of the peer's devices can read it"
+msgstr "ningún dispositivo del contacto puede leerlo"
+
+msgctxt "encryptedChat.noSuchNick"
+msgid "there is no such nick on the network"
+msgstr "ese nick no está en la red"
+
+msgctxt "encryptedChat.rateLimited"
+msgid "grappa's queue for this peer is full"
+msgstr "la cola de grappa para este contacto está llena"
+
+msgctxt "encryptedChat.tooLarge"
+msgid "it is too large"
+msgstr "es demasiado grande"
+
+msgctxt "encryptedChat.tooLate"
+msgid "its deadline had passed"
+msgstr "ya se había pasado el plazo"
+
+msgctxt "encryptedChat.unknownDevice"
+msgid "this device is no longer part of your encryption identity"
+msgstr "este dispositivo ya no forma parte de tu identidad de cifrado"
+
+msgctxt "encryptedChat.refused"
+msgid "grappa refused it"
+msgstr "grappa lo ha rechazado"
+
+msgctxt "encryptedChat.late"
+msgid "its deadline passed before it could go"
+msgstr "se pasó el plazo antes de que saliera"
+
+msgctxt "encryptedChat.sendFailed"
+msgid "the connection failed while sending it"
+msgstr "la conexión falló al enviarlo"
+
+msgctxt "encryptedChat.sessionEnded"
+msgid "the connection to the network ended before it went"
+msgstr "la conexión a la red terminó antes de que saliera"
+
+msgctxt "encryptedChat.noCiphertextDevice"
+msgid "(no ciphertext on this device)"
+msgstr "(no hay texto cifrado en este dispositivo)"
+
+msgctxt "encryptedChat.noCiphertext"
+msgid "(no ciphertext)"
+msgstr "(sin texto cifrado)"
+
+#. {time} is a date
+#, python-brace-format
+msgctxt "encryptedChat.expires"
+msgid "· {size} · {type} · expires {time}"
+msgstr "· {size} · {type} · caduca el {time}"
+
+#, python-brace-format
+msgctxt "encryptedChat.writtenAnotherKeyAria"
+msgid "written with another key: {key}"
+msgstr "escrito con otra clave: {key}"
+
+#, python-brace-format
+msgctxt "encryptedChat.writtenAnotherKeyTitle"
+msgid "written with another key: {key}"
+msgstr "escrito con otra clave: {key}"
+
+msgctxt "encryptedChat.waitingKeys"
+msgid "waiting for keys"
+msgstr "esperando las claves"
+
+msgctxt "encryptedChat.sending"
+msgid "sending"
+msgstr "enviando"
+
+#. {reason} is one of the texts from encryptedChat.ownNick to encryptedChat.sessionEnded
+#, python-brace-format
+msgctxt "encryptedChat.notSent"
+msgid "not sent: {reason}"
+msgstr "no enviado: {reason}"
+
+msgctxt "encryptedChat.expired"
+msgid "expired"
+msgstr "caducado"
+
+msgctxt "encryptedChat.goneServer"
+msgid "gone from the server"
+msgstr "ya no está en el servidor"
+
+#, python-brace-format
+msgctxt "encryptedChat.downloadTitle"
+msgid "download {file}"
+msgstr "descargar {file}"
+
+msgctxt "encryptedChat.opening"
+msgid "opening…"
+msgstr "abriendo…"
+
+msgctxt "encryptedChat.open"
+msgid "⬇ open"
+msgstr "⬇ abrir"
+
+msgctxt "encryptedChat.startNewIdentity"
+msgid "start a new identity anyway: every other device of this account loses this identity for this network, every contact sees a key alarm and must verify it again, and nothing encrypted to the old identity can be read here"
+msgstr "crear de todos modos una identidad nueva: todos los demás dispositivos de esta cuenta pierden esta identidad en esta red, cada contacto ve un aviso de que tu clave ha cambiado y tiene que verificarla otra vez, y aquí no se puede leer nada de lo cifrado para la identidad anterior"
+
+msgctxt "encryptedChat.noKeys"
+msgid "this browser holds no keys for this account's encryption identity on this network."
+msgstr "este navegador no tiene las claves de la identidad de cifrado de esta cuenta en esta red."
+
+msgctxt "encryptedChat.replaced"
+msgid "this account's encryption identity on this network was replaced on another device: the keys this browser holds belong to the old one."
+msgstr "la identidad de cifrado de esta cuenta en esta red se cambió en otro dispositivo: las claves de este navegador son las de la anterior."
+
+msgctxt "encryptedChat.leftOut"
+msgid "this browser is no longer one of the devices of this account's encryption identity on this network."
+msgstr "este navegador ya no es uno de los dispositivos de la identidad de cifrado de esta cuenta en esta red."
+
+msgctxt "encryptedChat.noList"
+msgid "grappa no longer holds the list of this identity's devices, and only the device that made the identity can list them again."
+msgstr "grappa ya no tiene la lista de dispositivos de esta identidad, y solo el dispositivo que la creó puede rehacerla."
+
+msgctxt "encryptedChat.grappaListsNone"
+msgid "grappa lists none of your devices"
+msgstr "grappa no tiene en la lista ninguno de tus dispositivos"
+
+#, python-brace-format
+msgctxt "encryptedChat.grappaListsDevices"
+msgid "grappa lists {n} of your devices"
+msgstr "grappa tiene en la lista {n} de tus dispositivos"
+
+#, python-brace-format
+msgctxt "encryptedChat.activeAgo"
+msgid "grappa lists {n} of your devices, active {time} ago"
+msgid_plural "grappa lists {n} of your devices, one active {time} ago"
+msgstr[0] "grappa tiene en la lista {n} de tus dispositivos, activo hace {time}"
+msgstr[1] "grappa tiene en la lista {n} de tus dispositivos, uno activo hace {time}"
+
+#, python-brace-format
+msgctxt "encryptedChat.couldNotStart"
+msgid "could not start a new identity: {reason}"
+msgstr "no se pudo crear una identidad nueva: {reason}"
+
+msgctxt "encryptedChat.useHerePair"
+msgid "to use it here, pair this browser with a device that holds it: on that device, open \"add a device\", and a banner then offers the pairing here; \"Pair this browser\" takes it."
+msgstr "para usarla aquí, empareja este navegador con un dispositivo que la tenga: en ese dispositivo abre «añadir un dispositivo»; aquí aparece un aviso que ofrece el emparejamiento, y «Emparejar este navegador» lo acepta."
+
+msgctxt "encryptedChat.noneDevicesCan"
+msgid "none of your devices can pair this browser"
+msgstr "ninguno de tus dispositivos puede emparejar este navegador"
+
+msgctxt "encryptedChat.startNewIdentityHere"
+msgid "start a new identity here"
+msgstr "crear aquí una identidad nueva"
+
+#, python-brace-format
+msgctxt "encryptedChat.compareEmoji"
+msgid "compare emoji with {nick}"
+msgstr "comparar los emojis con {nick}"
+
+#, python-brace-format
+msgctxt "encryptedChat.waitingAcceptEmoji"
+msgid "waiting for {nick} to accept the emoji comparison. A bot never answers: compare the key it prints with theirs here, and verify it instead."
+msgstr "esperando a que {nick} acepte la comparación de emojis. Un bot no responde nunca: compara la clave que muestra con la que ves aquí y, si es la misma, márcala como verificada."
+
+msgctxt "encryptedChat.cancel"
+msgid "cancel"
+msgstr "cancelar"
+
+#, python-brace-format
+msgctxt "encryptedChat.asksCompareEmoji"
+msgid "{nick} asks to compare emoji with you."
+msgstr "{nick} propone comparar los emojis contigo."
+
+msgctxt "encryptedChat.accept"
+msgid "accept"
+msgstr "aceptar"
+
+msgctxt "encryptedChat.decline"
+msgid "decline"
+msgstr "rechazar"
+
+#, python-brace-format
+msgctxt "encryptedChat.exchangingKeys"
+msgid "exchanging keys with {nick}…"
+msgstr "intercambiando claves con {nick}…"
+
+msgctxt "encryptedChat.emojiComparisonOpen"
+msgid "the emoji comparison is open in another tab."
+msgstr "la comparación de emojis está abierta en otra pestaña."
+
+#, python-brace-format
+msgctxt "encryptedChat.waitingConfirmEmoji"
+msgid "waiting for {nick} to confirm the emoji…"
+msgstr "esperando a que {nick} confirme los emojis…"
+
+#, python-brace-format
+msgctxt "encryptedChat.doesSeeThese"
+msgid "does {nick} see these emoji, in this order? Compare them out of band (voice, in person)."
+msgstr "¿{nick} ve estos emojis, en este orden? Pregúntaselo por otro medio (de viva voz, en persona)."
+
+msgctxt "encryptedChat.theyMatch"
+msgid "they match"
+msgstr "son iguales"
+
+msgctxt "encryptedChat.theyDontMatch"
+msgid "they don't match"
+msgstr "son distintos"
+
+#, python-brace-format
+msgctxt "encryptedChat.sKey"
+msgid "{nick}'s key"
+msgstr "clave de {nick}"
+
+#, python-brace-format
+msgctxt "encryptedChat.verifiedKeyS"
+msgid "verified: this is the key {nick}'s messages are encrypted to."
+msgstr "verificada: los mensajes para {nick} se cifran con esta clave."
+
+#, python-brace-format
+msgctxt "encryptedChat.compareKeyGives"
+msgid "compare it with the key {nick} gives you out of band (in person, by voice, or what a bot prints): if it is the same, verify it. Or compare emoji, while {nick} is online too."
+msgstr "compárala con la clave que {nick} te dé por otro medio (en persona, de viva voz, o la que muestra un bot): si es la misma, márcala como verificada. O compara los emojis cuando {nick} también esté en línea."
+
+msgctxt "encryptedChat.compareEmoji2"
+msgid "compare emoji"
+msgstr "comparar los emojis"
+
+msgctxt "encryptedChat.close"
+msgid "close"
+msgstr "cerrar"
+
+#, python-brace-format
+msgctxt "encryptedChat.lastIdentityCheck"
+msgid "last identity check: {result}, {time}, {place}"
+msgstr "última comprobación de identidad: {result}, {time}, {place}"
+
+#, python-brace-format
+msgctxt "encryptedChat.lastIdentityCheckWhy"
+msgid "last identity check: {result}, {time}, {place} ({reason})"
+msgstr "última comprobación de identidad: {result}, {time}, {place} ({reason})"
+
+#, python-brace-format
+msgctxt "encryptedChat.idCheck"
+msgid "{mark} id check {time}"
+msgstr "{mark} identidad {time}"
+
+#. {trust} is encryptedRail.verified, .unverified or .alarm
+#, python-brace-format
+msgctxt "encryptedChat.showSKey"
+msgid "{trust}: show {nick}'s key"
+msgstr "{trust}: mostrar la clave de {nick}"
+
+msgctxt "encryptedChat.deleteEncryptedChat"
+msgid "Delete encrypted chat"
+msgstr "Borrar el chat cifrado"
+
+#, python-brace-format
+msgctxt "encryptedChat.deleteMessagesDevice"
+msgid "Delete the messages with {nick} on this device? Deleted messages cannot be brought back: grappa never had them. The key {nick} is pinned to stays."
+msgstr "¿Borrar de este dispositivo los mensajes con {nick}? No se pueden recuperar: grappa nunca los tuvo. La clave guardada para {nick} se queda."
+
+msgctxt "encryptedChat.delete"
+msgid "Delete"
+msgstr "Borrar"
+
+#, python-brace-format
+msgctxt "encryptedChat.searchChatAria"
+msgid "search the chat with {nick}"
+msgstr "buscar en el chat con {nick}"
+
+msgctxt "encryptedChat.searchChatTitle"
+msgid "search this chat"
+msgstr "buscar en este chat"
+
+#, python-brace-format
+msgctxt "encryptedChat.deleteChatAria"
+msgid "delete the chat with {nick}"
+msgstr "borrar el chat con {nick}"
+
+msgctxt "encryptedChat.deleteChatTitle"
+msgid "delete this chat"
+msgstr "borrar este chat"
+
+msgctxt "encryptedChat.searchChatPlaceholder"
+msgid "search this chat"
+msgstr "buscar en este chat"
+
+#, python-brace-format
+msgctxt "encryptedChat.messages"
+msgid "{found} of {n} message"
+msgid_plural "{found} of {n} messages"
+msgstr[0] "{found} de {n} mensaje"
+msgstr[1] "{found} de {n} mensajes"
+
+#, python-brace-format
+msgctxt "encryptedChat.wroteKeyNot"
+msgid "{nick} wrote with a key that is not the one pinned, and it was ignored. If they changed it, take the new key and verify it. If they did not, someone else may be writing in their name: delete this chat with the shredder above, and the pinned key stays."
+msgstr "{nick} ha escrito con una clave que no es la guardada, y su mensaje se ha ignorado. Si de verdad la ha cambiado, guarda la clave nueva y verifícala. Si no, puede que alguien se esté haciendo pasar por esa persona: borra este chat con el botón de la trituradora, arriba; la clave guardada se queda."
+
+msgctxt "encryptedChat.takeNewKey"
+msgid "take the new key (not verified)"
+msgstr "guardar la clave nueva (sin verificar)"
+
+#, python-brace-format
+msgctxt "encryptedChat.noKeysExchanged"
+msgid "no keys exchanged with {nick} yet. Send a message: their key is taken when they answer. A bot answers only once your key is pinned there: the side panel copies it for its operator. Then compare the key the bot prints with the one its badge shows, and verify it."
+msgstr "todavía no has intercambiado claves con {nick}. Envía un mensaje: su clave se guarda cuando responde. Un bot responde solo cuando tiene guardada tu clave: cópiala del panel lateral y dásela a quien lo administra. Después compara la clave que muestra el bot con la que ves aquí y, si es la misma, márcala como verificada."
+
+#, python-brace-format
+msgctxt "encryptedChat.couldNotRead"
+msgid "{nick} could not read your last message: none of the devices it was encrypted to is theirs any more. They may have moved to another server or started a new encryption identity, or someone else may be using the nick. Ask for their keys again to start a new key exchange: if their key changed, you will be asked to check it."
+msgstr "{nick} no pudo leer tu último mensaje: ninguno de los dispositivos para los que se cifró sigue siendo suyo. Quizá ha cambiado de servidor o ha creado otra identidad de cifrado, o quizá otra persona usa ese nick. Pide otra vez sus claves para empezar un intercambio nuevo: si la clave ha cambiado, se te pedirá que la compruebes."
+
+msgctxt "encryptedChat.askTheirKeys"
+msgid "ask for their keys again"
+msgstr "pedir otra vez sus claves"
+
+#, python-brace-format
+msgctxt "encryptedChat.waitingSKeys"
+msgid "waiting for {nick}'s keys…"
+msgstr "esperando las claves de {nick}…"
+
+#, python-brace-format
+msgctxt "encryptedChat.sentNoKeys"
+msgid "{nick} sent no keys: they may have no encryption identity where they are now, or they are not on IRC. You can ask again later."
+msgstr "{nick} no ha enviado claves: puede que no tenga identidad de cifrado donde está ahora, o que no esté en IRC. Puedes pedirlas otra vez más tarde."
+
+msgctxt "encryptedChat.askAgain"
+msgid "ask again"
+msgstr "pedir otra vez"
+
+msgctxt "encryptedRail.verified"
+msgid "verified"
+msgstr "verificada"
+
+msgctxt "encryptedRail.unverified"
+msgid "not verified"
+msgstr "sin verificar"
+
+msgctxt "encryptedRail.alarm"
+msgid "key changed"
+msgstr "la clave ha cambiado"
+
+msgctxt "encryptedRail.bad"
+msgid "that is not an Ed25519 key (43 characters of base64)"
+msgstr "no es una clave Ed25519 (43 caracteres en base64)"
+
+msgctxt "encryptedRail.own"
+msgid "that is your own key"
+msgstr "esa es tu propia clave"
+
+msgctxt "encryptedRail.user"
+msgid "cancelled"
+msgstr "cancelada"
+
+msgctxt "encryptedRail.mismatch"
+msgid "the emoji did not match"
+msgstr "los emojis no coincidían"
+
+msgctxt "encryptedRail.timeout"
+msgid "no answer in 10 minutes"
+msgstr "sin respuesta en 10 minutos"
+
+msgctxt "encryptedRail.unexpected"
+msgid "a step came out of order"
+msgstr "un paso llegó fuera de orden"
+
+msgctxt "encryptedRail.commitmentMismatch"
+msgid "a key was not the one promised"
+msgstr "una clave no era la anunciada"
+
+msgctxt "encryptedRail.macMismatch"
+msgid "the confirmation did not match"
+msgstr "la confirmación no coincidía"
+
+msgctxt "encryptedRail.changed"
+msgid "the nick was pinned to another key"
+msgstr "se guardó otra clave para ese nick"
+
+msgctxt "encryptedRail.pageGone"
+msgid "the page running it was closed or reloaded"
+msgstr "se cerró o se recargó la página que lo hacía"
+
+msgctxt "encryptedRail.badA"
+msgid "a key could not be used"
+msgstr "una clave no se pudo usar"
+
+msgctxt "encryptedRail.otherDevice"
+msgid "answered on another device"
+msgstr "respondida en otro dispositivo"
+
+msgctxt "encryptedRail.matched"
+msgid "matched"
+msgstr "iguales"
+
+msgctxt "encryptedRail.stopped"
+msgid "stopped"
+msgstr "detenida"
+
+msgctxt "encryptedRail.stoppedThem"
+msgid "stopped by them"
+msgstr "detenida por la otra parte"
+
+#: src/EncryptedRail.tsx
+msgctxt "encryptedRail.unverifiedTheir"
+msgid "their key is not verified here"
+msgstr "aquí su clave no está verificada"
+
+msgctxt "encryptedRail.passed"
+msgid "passed"
+msgstr "superada"
+
+msgctxt "encryptedRail.unanswered"
+msgid "not answered here"
+msgstr "aquí no se respondió"
+
+msgctxt "encryptedRail.failed"
+msgid "failed"
+msgstr "no superada"
+
+#, python-brace-format
+msgctxt "encryptedRail.devices"
+msgid "{n} device"
+msgid_plural "{n} devices"
+msgstr[0] "{n} dispositivo"
+msgstr[1] "{n} dispositivos"
+
+#. where a line was said, after the time of an identity check
+#, python-brace-format
+msgctxt "encryptedRail.privateMessage"
+msgid "a private message on {network}"
+msgstr "un mensaje privado en {network}"
+
+#, python-brace-format
+msgctxt "encryptedRail.on"
+msgid "{channel} on {network}"
+msgstr "{channel} en {network}"
+
+#, python-brace-format
+msgctxt "encryptedRail.couldNotVerify"
+msgid "could not verify the key: {reason}"
+msgstr "no se pudo verificar la clave: {reason}"
+
+#, python-brace-format
+msgctxt "encryptedRail.couldNotVerifyKey"
+msgid "could not verify the key: {reason}"
+msgstr "no se pudo verificar la clave: {reason}"
+
+msgctxt "encryptedRail.verify"
+msgid "verify"
+msgstr "marcar como verificada"
+
+msgctxt "encryptedRail.failedThis"
+msgid "this browser could not sign a new list without it"
+msgstr "este navegador no ha podido firmar una lista nueva sin ese dispositivo"
+
+msgctxt "encryptedRail.unlisted"
+msgid "it is no longer on the device list"
+msgstr "ya no está en la lista de dispositivos"
+
+msgctxt "encryptedRail.listChanged"
+msgid "the device list changed meanwhile: try again"
+msgstr "la lista de dispositivos ha cambiado mientras tanto: inténtalo de nuevo"
+
+#, python-brace-format
+msgctxt "encryptedRail.couldNotList"
+msgid "could not list the devices: {reason}"
+msgstr "no se pudo obtener la lista de dispositivos: {reason}"
+
+#, python-brace-format
+msgctxt "encryptedRail.couldNotRevoke"
+msgid "could not revoke {device}: {reason}"
+msgstr "no se pudo revocar {device}: {reason}"
+
+msgctxt "encryptedRail.revokeDevice"
+msgid "Revoke device"
+msgstr "Revocar el dispositivo"
+
+#, python-brace-format
+msgctxt "encryptedRail.revokeDeviceEncryption"
+msgid "Revoke device {device} from your encryption identity on this network? grappa drops it and delivers nothing more to it, and your contacts stop trusting it once they have the new device list. Messages already on it stay there. To use it again, add it again from this browser."
+msgstr "¿Revocar el dispositivo {device} de tu identidad de cifrado en esta red? grappa lo quita y no le entrega nada más; tus contactos dejan de confiar en él cuando reciben la lista nueva. Los mensajes que ya tiene se quedan ahí. Para usarlo otra vez, añádelo desde este navegador."
+
+msgctxt "encryptedRail.revoke"
+msgid "Revoke"
+msgstr "Revocar"
+
+msgctxt "encryptedRail.devices2"
+msgid "devices"
+msgstr "dispositivos"
+
+msgctxt "encryptedRail.browser"
+msgid "this browser"
+msgstr "este navegador"
+
+#, python-brace-format
+msgctxt "encryptedRail.added"
+msgid "added {time}"
+msgstr "añadido el {time}"
+
+#, python-brace-format
+msgctxt "encryptedRail.revokeDeviceAria"
+msgid "revoke device {device}"
+msgstr "revocar el dispositivo {device}"
+
+msgctxt "encryptedRail.revoke2"
+msgid "revoke"
+msgstr "revocar"
+
+#, python-brace-format
+msgctxt "encryptedRail.identityHoldsMost"
+msgid "An identity holds at most {max} devices: revoke one to add another."
+msgstr "Una identidad puede tener como máximo {max} dispositivos: revoca uno para añadir otro."
+
+msgctxt "encryptedRail.key"
+msgid "key"
+msgstr "clave"
+
+msgctxt "encryptedRail.noneYet"
+msgid "none yet"
+msgstr "todavía ninguna"
+
+msgctxt "encryptedRail.status"
+msgid "status"
+msgstr "estado"
+
+msgctxt "encryptedRail.ignoredKey"
+msgid "ignored key"
+msgstr "clave ignorada"
+
+msgctxt "encryptedRail.lastEmojiComparison"
+msgid "last emoji comparison"
+msgstr "última comparación de emojis"
+
+msgctxt "encryptedRail.lastIdentityCheck"
+msgid "last identity check"
+msgstr "última comprobación de identidad"
+
+msgctxt "encryptedRail.takeIgnoredKey"
+msgid "take the ignored key (not verified)"
+msgstr "guardar la clave ignorada (sin verificar)"
+
+msgctxt "encryptedRail.identity"
+msgid "your identity"
+msgstr "tu identidad"
+
+msgctxt "encryptedRail.heldAnotherDevice"
+msgid "held on another device, or lost: the chat says how to use it here"
+msgstr "está en otro dispositivo, o se ha perdido: el chat explica cómo usarla aquí"
+
+msgctxt "encryptedRail.key2"
+msgid "your key"
+msgstr "tu clave"
+
+msgctxt "encryptedRail.copyKey"
+msgid "copy your key"
+msgstr "copiar tu clave"
+
+msgctxt "encryptedRail.addDevice"
+msgid "add a device"
+msgstr "añadir un dispositivo"
+
+msgctxt "encryptedRail.devicesAddedRevoked"
+msgid "Devices are added and revoked from the browser that started this identity."
+msgstr "Los dispositivos se añaden y se revocan desde el navegador que creó esta identidad."
+
+#: src/PairJoin.tsx
+msgctxt "pairJoin.closed"
+msgid "The other device ended the pairing."
+msgstr "El otro dispositivo ha terminado el emparejamiento."
+
+#: src/PairJoin.tsx
+msgctxt "pairJoin.expired"
+msgid "The pairing expired. Start a new one on your other device."
+msgstr "El emparejamiento ha caducado. Empieza uno nuevo en el otro dispositivo."
+
+#: src/PairJoin.tsx
+msgctxt "pairJoin.replaced"
+msgid "Your other device started a new pairing. Go back to grappa and accept it there."
+msgstr "El otro dispositivo ha empezado un emparejamiento nuevo. Vuelve a grappa y acéptalo allí."
+
+#: src/PairJoin.tsx
+msgctxt "pairJoin.gone"
+msgid "The pairing is no longer available. Start a new one on your other device."
+msgstr "El emparejamiento ya no está disponible. Empieza uno nuevo en el otro dispositivo."
+
+#: src/PairJoin.tsx
+msgctxt "pairJoin.nothingToPair"
+msgid "Your other browser had no network to add this browser to."
+msgstr "El otro navegador no tenía ninguna red a la que añadir este."
+
+#: src/PairJoin.tsx
+msgctxt "pairJoin.failed"
+msgid "The pairing failed. Start a new one on your other device."
+msgstr "El emparejamiento ha fallado. Empieza uno nuevo en el otro dispositivo."
+
+#: src/PairJoin.tsx
+msgctxt "pairJoin.couldNotReach"
+msgid "Could not reach the server."
+msgstr "No se pudo contactar con el servidor."
+
+#: src/PairJoin.tsx
+msgctxt "pairJoin.couldNotPrepare"
+msgid "Could not prepare this browser for pairing."
+msgstr "No se pudo preparar este navegador para el emparejamiento."
+
+#: src/PairJoin.tsx
+msgctxt "pairJoin.pairDevice"
+msgid "Pair this device"
+msgstr "Empareja este dispositivo"
+
+#: src/PairJoin.tsx
+msgctxt "pairJoin.noPairingJoin"
+msgid "No pairing to join here. On a device that holds your encrypted chats, open \"add a device\", then tap \"Pair this browser\" on the banner grappa shows on this one."
+msgstr "Aquí no hay ningún emparejamiento. En un dispositivo que tenga tus chats cifrados abre «añadir un dispositivo» y luego toca «Emparejar este navegador» en el aviso que grappa muestra en este."
+
+#: src/PairJoin.tsx
+msgctxt "pairJoin.connectingOtherDevice"
+msgid "Connecting to your other device…"
+msgstr "Conectando con el otro dispositivo…"
+
+#: src/PairJoin.tsx
+#, python-brace-format
+msgctxt "pairJoin.notOfferedAlready"
+msgid "Not offered, already {max} devices (one must be revoked first): {networks}"
+msgstr "Redes excluidas porque ya tienen {max} dispositivos (antes hay que revocar uno): {networks}"
+
+#: src/PairJoin.tsx
+msgctxt "pairJoin.connectedOtherDevice"
+msgid "Connected to your other device. Keep both screens open."
+msgstr "Conectado con el otro dispositivo. Mantén abiertas las dos pantallas."
+
+#: src/PairJoin.tsx
+#, python-brace-format
+msgctxt "pairJoin.typeCodeOther"
+msgid "Type this code on the other device: {code}"
+msgstr "Escribe este código en el otro dispositivo: {code}"
+
+#: src/PairJoin.tsx
+msgctxt "pairJoin.browserWillAdded"
+msgid "This browser will be added to your encrypted chats on:"
+msgstr "Este navegador se añadirá a tus chats cifrados en:"
+
+#: src/PairJoin.tsx
+msgctxt "pairJoin.pairBrowser"
+msgid "Pair this browser"
+msgstr "Emparejar este navegador"
+
+#: src/PairJoin.tsx
+msgctxt "pairJoin.pairing"
+msgid "Pairing…"
+msgstr "Emparejando…"
+
+#: src/PairJoin.tsx
+msgctxt "pairJoin.browserNotPaired"
+msgid "This browser was not paired."
+msgstr "Este navegador no se ha emparejado."
+
+#: src/PairJoin.tsx
+msgctxt "pairJoin.browserPaired"
+msgid "This browser is paired."
+msgstr "Este navegador está emparejado."
+
+#: src/PairJoin.tsx
+msgctxt "pairJoin.cancel"
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: src/PairJoin.tsx
+msgctxt "pairJoin.backGrappa"
+msgid "Back to grappa"
+msgstr "Volver a grappa"
+
+#: src/PairResults.tsx
+msgctxt "pairResults.added"
+msgid "added"
+msgstr "añadido"
+
+#: src/PairResults.tsx
+#, python-brace-format
+msgctxt "pairResults.full"
+msgid "already has {max} devices, revoke one first"
+msgstr "ya tiene {max} dispositivos, revoca uno antes"
+
+#: src/PairResults.tsx
+msgctxt "pairResults.paired"
+msgid "already paired"
+msgstr "ya estaba emparejado"
+
+#: src/PairResults.tsx
+msgctxt "pairResults.listChanged"
+msgid "the list changed, try again"
+msgstr "la lista ha cambiado, inténtalo de nuevo"
+
+#: src/PairResults.tsx
+msgctxt "pairResults.failed"
+msgid "failed"
+msgstr "fallo"
+
+#: src/StartEncryptedChat.tsx
+#, python-brace-format
+msgctxt "startEncryptedChat.askStartEncrypted"
+msgid "Ask {nick} to start an encrypted chat? {nick} can answer only from cicchetto, or another client that speaks grappa's encrypted chats. Without an answer within 24 hours the request expires."
+msgstr "¿Pedir a {nick} que empiece un chat cifrado? {nick} solo puede responder desde cicchetto u otro cliente que entienda los chats cifrados de grappa. Sin respuesta, la petición caduca a las 24 horas."
+
+#: src/StartEncryptedChat.tsx
+msgctxt "startEncryptedChat.startEncryptedChat"
+msgid "Start encrypted chat"
+msgstr "Empezar un chat cifrado"
+
+#: src/StartEncryptedChat.tsx
+msgctxt "startEncryptedChat.ask"
+msgid "Ask"
+msgstr "Pedir"
+
+#: src/StartEncryptedChat.tsx
+msgctxt "startEncryptedChat.encryptedChatRequested"
+msgid "encrypted chat requested"
+msgstr "petición de chat cifrado enviada"
+
+#: src/StartEncryptedChat.tsx
+msgctxt "startEncryptedChat.startEncryptedChat2"
+msgid "start encrypted chat"
+msgstr "empezar un chat cifrado"
+
+#: src/StartEncryptedChat.tsx
+msgctxt "startEncryptedChat.chatSecurely"
+msgid "chat securely"
+msgstr "chat seguro"
+
+#: src/EncryptedRail.tsx
+msgctxt "orders.unnamedNetwork"
+msgid "this network has sent no 005 NETWORK= name to match it against"
+msgstr "esta red no ha enviado un nombre (005 NETWORK=) con el que compararlo"
+
+#: src/EncryptedRail.tsx
+msgctxt "orders.otherNetwork"
+msgid "it names another network"
+msgstr "se refiere a otra red"
+
+#: src/EncryptedRail.tsx
+msgctxt "orders.expired"
+msgid "it has expired by this device's clock"
+msgstr "ha caducado según el reloj de este dispositivo"
+
+#: src/EncryptedRail.tsx
+msgctxt "orders.pmToAnother"
+msgid "it names a private message to someone other than the bot asking"
+msgstr "se refiere a un mensaje privado para alguien que no es el bot que pide la confirmación"
+
+#. "cic" is short for cicchetto
+#: src/EncryptedRail.tsx
+#, python-brace-format
+msgctxt "orders.notSent"
+msgid "this cic sent no such line there in the last {n} s, or it already confirmed it"
+msgstr "este cicchetto no ha enviado allí esa línea en los últimos {n} s, o ya la ha confirmado"
+
+msgctxt "sas.dog"
+msgid "Dog"
+msgstr "Perro"
+
+msgctxt "sas.cat"
+msgid "Cat"
+msgstr "Gato"
+
+msgctxt "sas.lion"
+msgid "Lion"
+msgstr "León"
+
+msgctxt "sas.horse"
+msgid "Horse"
+msgstr "Caballo"
+
+msgctxt "sas.unicorn"
+msgid "Unicorn"
+msgstr "Unicornio"
+
+msgctxt "sas.pig"
+msgid "Pig"
+msgstr "Cerdo"
+
+msgctxt "sas.elephant"
+msgid "Elephant"
+msgstr "Elefante"
+
+msgctxt "sas.rabbit"
+msgid "Rabbit"
+msgstr "Conejo"
+
+msgctxt "sas.panda"
+msgid "Panda"
+msgstr "Panda"
+
+msgctxt "sas.rooster"
+msgid "Rooster"
+msgstr "Gallo"
+
+msgctxt "sas.penguin"
+msgid "Penguin"
+msgstr "Pingüino"
+
+msgctxt "sas.turtle"
+msgid "Turtle"
+msgstr "Tortuga"
+
+msgctxt "sas.fish"
+msgid "Fish"
+msgstr "Pez"
+
+msgctxt "sas.octopus"
+msgid "Octopus"
+msgstr "Pulpo"
+
+msgctxt "sas.butterfly"
+msgid "Butterfly"
+msgstr "Mariposa"
+
+msgctxt "sas.flower"
+msgid "Flower"
+msgstr "Flor"
+
+msgctxt "sas.tree"
+msgid "Tree"
+msgstr "Árbol"
+
+msgctxt "sas.cactus"
+msgid "Cactus"
+msgstr "Cactus"
+
+msgctxt "sas.mushroom"
+msgid "Mushroom"
+msgstr "Seta"
+
+msgctxt "sas.globe"
+msgid "Globe"
+msgstr "Globo"
+
+msgctxt "sas.moon"
+msgid "Moon"
+msgstr "Luna"
+
+msgctxt "sas.cloud"
+msgid "Cloud"
+msgstr "Nube"
+
+msgctxt "sas.fire"
+msgid "Fire"
+msgstr "Fuego"
+
+msgctxt "sas.banana"
+msgid "Banana"
+msgstr "Plátano"
+
+msgctxt "sas.apple"
+msgid "Apple"
+msgstr "Manzana"
+
+msgctxt "sas.strawberry"
+msgid "Strawberry"
+msgstr "Fresa"
+
+msgctxt "sas.corn"
+msgid "Corn"
+msgstr "Maíz"
+
+msgctxt "sas.pizza"
+msgid "Pizza"
+msgstr "Pizza"
+
+msgctxt "sas.cake"
+msgid "Cake"
+msgstr "Tarta"
+
+msgctxt "sas.heart"
+msgid "Heart"
+msgstr "Corazón"
+
+msgctxt "sas.smiley"
+msgid "Smiley"
+msgstr "Emoticono"
+
+msgctxt "sas.robot"
+msgid "Robot"
+msgstr "Robot"
+
+msgctxt "sas.hat"
+msgid "Hat"
+msgstr "Sombrero"
+
+msgctxt "sas.glasses"
+msgid "Glasses"
+msgstr "Gafas"
+
+msgctxt "sas.spanner"
+msgid "Spanner"
+msgstr "Llave inglesa"
+
+msgctxt "sas.santa"
+msgid "Santa"
+msgstr "Papá Noel"
+
+msgctxt "sas.thumbsUp"
+msgid "Thumbs Up"
+msgstr "Pulgar arriba"
+
+msgctxt "sas.umbrella"
+msgid "Umbrella"
+msgstr "Paraguas"
+
+msgctxt "sas.hourglass"
+msgid "Hourglass"
+msgstr "Reloj de arena"
+
+msgctxt "sas.clock"
+msgid "Clock"
+msgstr "Reloj"
+
+msgctxt "sas.gift"
+msgid "Gift"
+msgstr "Regalo"
+
+msgctxt "sas.lightBulb"
+msgid "Light Bulb"
+msgstr "Bombilla"
+
+msgctxt "sas.book"
+msgid "Book"
+msgstr "Libro"
+
+msgctxt "sas.pencil"
+msgid "Pencil"
+msgstr "Lápiz"
+
+msgctxt "sas.paperclip"
+msgid "Paperclip"
+msgstr "Clip"
+
+msgctxt "sas.scissors"
+msgid "Scissors"
+msgstr "Tijeras"
+
+msgctxt "sas.lock"
+msgid "Lock"
+msgstr "Candado"
+
+msgctxt "sas.key"
+msgid "Key"
+msgstr "Llave"
+
+msgctxt "sas.hammer"
+msgid "Hammer"
+msgstr "Martillo"
+
+msgctxt "sas.telephone"
+msgid "Telephone"
+msgstr "Teléfono"
+
+msgctxt "sas.flag"
+msgid "Flag"
+msgstr "Bandera"
+
+msgctxt "sas.train"
+msgid "Train"
+msgstr "Tren"
+
+msgctxt "sas.bicycle"
+msgid "Bicycle"
+msgstr "Bicicleta"
+
+msgctxt "sas.aeroplane"
+msgid "Aeroplane"
+msgstr "Avión"
+
+msgctxt "sas.rocket"
+msgid "Rocket"
+msgstr "Cohete"
+
+msgctxt "sas.trophy"
+msgid "Trophy"
+msgstr "Trofeo"
+
+msgctxt "sas.ball"
+msgid "Ball"
+msgstr "Bola"
+
+msgctxt "sas.guitar"
+msgid "Guitar"
+msgstr "Guitarra"
+
+msgctxt "sas.trumpet"
+msgid "Trumpet"
+msgstr "Trompeta"
+
+msgctxt "sas.bell"
+msgid "Bell"
+msgstr "Campana"
+
+msgctxt "sas.anchor"
+msgid "Anchor"
+msgstr "Ancla"
+
+msgctxt "sas.headphones"
+msgid "Headphones"
+msgstr "Cascos"
+
+msgctxt "sas.folder"
+msgid "Folder"
+msgstr "Carpeta"
+
+msgctxt "sas.pin"
+msgid "Pin"
+msgstr "Alfiler"
+
+#: src/lib/encryptedAttachments.ts
+msgctxt "encryptedAttachments.uploadCancelled"
+msgid "Upload cancelled."
+msgstr "Subida cancelada."
+
+#: src/lib/encryptedAttachments.ts
+msgctxt "encryptedAttachments.fileCouldNot"
+msgid "The file could not be prepared for sending. Try again."
+msgstr "No se pudo preparar el archivo para enviarlo. Inténtalo de nuevo."
+
+#: src/lib/encryptedAttachments.ts
+#, python-brace-format
+msgctxt "encryptedAttachments.unsupportedFileType"
+msgid "Unsupported file type — {type}."
+msgstr "Tipo de archivo no admitido: {type}."
+
+#: src/lib/encryptedAttachments.ts
+msgctxt "encryptedAttachments.unknown"
+msgid "unknown"
+msgstr "desconocido"
+
+#: src/lib/encryptedAttachments.ts
+#, python-brace-format
+msgctxt "encryptedAttachments.fileTooLarge"
+msgid "File is too large (max {size})."
+msgstr "Archivo demasiado grande (máximo {size})."
+
+#: src/lib/encryptedAttachments.ts
+msgctxt "encryptedAttachments.fileUploadedBut"
+msgid "The file uploaded but the message carrying its key was not sent. Try again."
+msgstr "El archivo se subió, pero no salió el mensaje que lleva su clave. Inténtalo de nuevo."
+
+#: src/lib/encryptedAttachments.ts
+msgctxt "encryptedAttachments.videoTooLong"
+msgid "Video too long."
+msgstr "Vídeo demasiado largo."
+
+#: src/lib/encryptedAttachments.ts
+#, python-brace-format
+msgctxt "encryptedAttachments.couldntRemoveMetadata"
+msgid "Couldn't remove the metadata from that video, so it wasn't sent ({reason})."
+msgstr "No se pudieron quitar los metadatos del vídeo, así que no se ha enviado ({reason})."
+
+#: src/lib/encryptedAttachments.ts
+msgctxt "encryptedAttachments.unsupportedType"
+msgid "That image type cannot be sent encrypted."
+msgstr "Ese tipo de imagen no se puede enviar cifrado."
+
+#: src/lib/encryptedAttachments.ts
+msgctxt "encryptedAttachments.unknownContainer"
+msgid "That file is not an image its type claims."
+msgstr "Ese archivo no es una imagen del tipo que dice ser."
+
+#: src/lib/encryptedAttachments.ts
+msgctxt "encryptedAttachments.typeMismatch"
+msgid "That file's bytes are not the image type it declares."
+msgstr "El contenido de ese archivo no es del tipo de imagen que declara."
+
+#: src/lib/encryptedAttachments.ts
+msgctxt "encryptedAttachments.malformed"
+msgid "That image is damaged, so its metadata could not be removed."
+msgstr "La imagen está dañada, así que no se pudieron quitar sus metadatos."
+
+#: src/lib/encryptedFileOpen.ts
+#, python-brace-format
+msgctxt "encryptedFileOpen.serverAnswered"
+msgid "the server answered {code}"
+msgstr "el servidor ha respondido {code}"
+
+#: src/lib/encryptedFileOpen.ts
+msgctxt "encryptedFileOpen.downloadFailed"
+msgid "the download failed"
+msgstr "fallo al descargar"
+
+#: src/lib/encryptedFileOpen.ts
+msgctxt "encryptedFileOpen.fileCouldNot"
+msgid "the file could not be decrypted"
+msgstr "no se pudo descifrar el archivo"
+
+#: src/lib/encryptedWindow.ts
+msgctxt "encryptedWindow.closeEncryptedQuery"
+msgid "Close encrypted query"
+msgstr "Cerrar el privado cifrado"
+
+#: src/lib/encryptedWindow.ts
+#, python-brace-format
+msgctxt "encryptedWindow.deleteMessagesDevice"
+msgid "Delete the messages with {nick} on this device, or keep them? Deleted messages cannot be brought back: grappa never had them."
+msgstr "¿Borrar de este dispositivo los mensajes con {nick}, o conservarlos? Los mensajes borrados no se pueden recuperar: grappa nunca los tuvo."
+
+#: src/lib/encryptedWindow.ts
+msgctxt "encryptedWindow.delete"
+msgid "Delete"
+msgstr "Borrar"
+
+#: src/lib/encryptedWindow.ts
+msgctxt "encryptedWindow.alternative"
+msgid "Keep"
+msgstr "Conservar"
+
 #: src/BannerSlot.tsx
 msgctxt "bannerSlot.dismissNotificationAria"
 msgid "Dismiss notification"

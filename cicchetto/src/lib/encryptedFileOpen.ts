@@ -10,6 +10,7 @@
 
 import { openBytes } from "./e2e/fileCrypto";
 import type { FileInner } from "./e2e/fileInner";
+import { t } from "./i18n";
 
 /** What the click produced: bytes to render, bytes to save, or why neither. */
 export type OpenOutcome =
@@ -62,15 +63,16 @@ export async function openEncryptedFile(
         error: Date.now() >= Date.parse(file.expires_at) ? "expired" : "gone",
       };
     }
-    if (!res.ok) return { ok: false, error: `the server answered ${res.status}` };
+    if (!res.ok)
+      return { ok: false, error: t("encryptedFileOpen.serverAnswered", { code: `${res.status}` }) };
     ciphertext = new Uint8Array(await res.arrayBuffer());
   } catch {
-    return { ok: false, error: isAborted() ? "cancelled" : "the download failed" };
+    return { ok: false, error: isAborted() ? "cancelled" : t("encryptedFileOpen.downloadFailed") };
   }
   if (isAborted()) return { ok: false, error: "cancelled" };
 
   const plaintext = await openBytes(ciphertext, file.key, file.iv);
-  if (plaintext === null) return { ok: false, error: "the file could not be decrypted" };
+  if (plaintext === null) return { ok: false, error: t("encryptedFileOpen.fileCouldNot") };
   if (isAborted()) return { ok: false, error: "cancelled" };
 
   const media = inlineKindOf(file.mime);

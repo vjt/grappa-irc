@@ -70,13 +70,7 @@ import {
 } from "./engine";
 import { type FileInner, onGrappaOrigin, sanitizeFileName } from "./fileInner";
 import type { Olm } from "./olm";
-import {
-  type Challenge,
-  ORDER_TAG,
-  type OrderVerdict,
-  parseChallenge,
-  UNCONFIRMED,
-} from "./orders";
+import { type Challenge, ORDER_TAG, type OrderVerdict, parseChallenge } from "./orders";
 import {
   isSas,
   SAS_RELEASE_TAG,
@@ -824,7 +818,7 @@ export function e2eClient(
     }
     const verdict = ctx.orders(chal, nick, at);
     if (verdict !== "confirmed") {
-      console.warn(`[e2e] order challenge from ${nick} not confirmed: ${UNCONFIRMED[verdict]}`);
+      console.warn(`[e2e] order challenge from ${nick} not confirmed: ${verdict}`);
       return { result: { events: [], outbound: [] }, check: checked(verdict) };
     }
     return {

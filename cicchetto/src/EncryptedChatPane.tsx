@@ -70,6 +70,7 @@ import {
 import { openEncryptedFile } from "./lib/encryptedFileOpen";
 import { formatBytes } from "./lib/formatBytes";
 import { friendlyApiError } from "./lib/friendlyApiError";
+import { t } from "./lib/i18n";
 import { openMediaViewer } from "./lib/mediaViewer";
 import { createOverlayLock } from "./lib/overlayScrollLock";
 import type { ArrivingLine, ScrollbackSource } from "./lib/scrollbackSource";
@@ -621,6 +622,12 @@ function sasPhase(view: SasView): SasPhase {
   }
 }
 
+// The name under an emoji, in the language of the page.
+const emojiName = (index: number): string => {
+  const entry = SAS_EMOJI[index];
+  return entry === undefined ? "" : t(entry[2]);
+};
+
 // The emoji comparison with the peer, while one runs: where it stands and
 // what the user can do about it, modal-like over the chat body (vjt: no
 // message goes until it is over). A bot never answers a request (irc-olm
@@ -705,7 +712,7 @@ const SasDialog: Component<{
                     <span class="e2e-sas-glyph" aria-hidden="true">
                       {SAS_EMOJI[index]?.[0]}
                     </span>
-                    <span>{SAS_EMOJI[index]?.[1]}</span>
+                    <span>{emojiName(index)}</span>
                   </li>
                 )}
               </For>

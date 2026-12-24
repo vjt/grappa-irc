@@ -4,6 +4,7 @@
 import chat from "./chat";
 import commands from "./commands";
 import credits from "./credits";
+import e2e from "./e2e";
 import errors from "./errors";
 import format from "./format";
 import irc from "./irc";
@@ -18,6 +19,7 @@ export default {
   ...chat,
   ...commands,
   ...credits,
+  ...e2e,
   ...errors,
   ...format,
   ...irc,

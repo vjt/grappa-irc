@@ -4,6 +4,7 @@ import { askEncryptedChat, createRequestView } from "./lib/e2eRequests";
 import { encryptedChat } from "./lib/encryptedChats";
 import { openEncryptedWindow } from "./lib/encryptedWindow";
 import { errorMessage } from "./lib/friendlyApiError";
+import { t } from "./lib/i18n";
 
 // issue 2486 — the one button in a query's rail that asks the peer to start
 // an encrypted chat. No settings and no probe first: CTCP VERSION can be off
@@ -20,11 +21,7 @@ import { errorMessage } from "./lib/friendlyApiError";
 
 /** How the confirm words the asking: what it needs from the peer, and the 24 h it waits. */
 export function startEncryptedChatBody(nick: string): string {
-  return (
-    `Ask ${nick} to start an encrypted chat? ${nick} can answer only from cicchetto, ` +
-    `or another client that speaks grappa's encrypted chats. Without an answer ` +
-    `within 24 hours the request expires.`
-  );
+  return t("startEncryptedChat.askStartEncrypted", { nick });
 }
 
 export type Props = {
@@ -73,9 +70,9 @@ const Button: Component<Props> = (props) => {
   const ask = () => {
     setError(null);
     requestConfirm({
-      title: "Start encrypted chat",
+      title: t("startEncryptedChat.startEncryptedChat"),
       body: startEncryptedChatBody(props.peer),
-      confirmLabel: "Ask",
+      confirmLabel: t("startEncryptedChat.ask"),
       onConfirm: () => {
         // The chat may have come to exist while the confirm was open (the
         // index loads after login, the peer may start it): open that one
@@ -110,7 +107,9 @@ const Button: Component<Props> = (props) => {
             disabled={pending() || asking()}
             onClick={ask}
           >
-            {pending() ? "encrypted chat requested" : "start encrypted chat"}
+            {pending()
+              ? t("startEncryptedChat.encryptedChatRequested")
+              : t("startEncryptedChat.startEncryptedChat2")}
           </button>
         }
       >
@@ -121,7 +120,7 @@ const Button: Component<Props> = (props) => {
             data-testid="rail-chat-securely"
             onClick={() => open(chat().nick)}
           >
-            chat securely
+            {t("startEncryptedChat.chatSecurely")}
           </button>
         )}
       </Show>

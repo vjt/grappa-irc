@@ -9,6 +9,7 @@ import { type JoinerState, joinerPairing, type NetworkResult } from "./lib/e2e/p
 import { DEVICE_CAP } from "./lib/e2e/wire";
 import { pairedHere } from "./lib/encryptedChats";
 import { friendlyApiError } from "./lib/friendlyApiError";
+import { t } from "./lib/i18n";
 import PairResults from "./PairResults";
 
 // issue 2430, X1 — the `/pair` route, where a browser joins a pairing that
@@ -37,16 +38,16 @@ type Stage =
   | { tag: "failed"; message: string };
 
 const ENDED: Record<NonNullable<JoinerState["ended"]>, string> = {
-  closed: "The other device ended the pairing.",
-  expired: "The pairing expired. Start a new one on your other device.",
-  replaced: "Your other device started a new pairing. Go back to grappa and accept it there.",
-  gone: "The pairing is no longer available. Start a new one on your other device.",
-  "nothing-to-pair": "Your other browser had no network to add this browser to.",
-  failed: "The pairing failed. Start a new one on your other device.",
+  closed: t("pairJoin.closed"),
+  expired: t("pairJoin.expired"),
+  replaced: t("pairJoin.replaced"),
+  gone: t("pairJoin.gone"),
+  "nothing-to-pair": t("pairJoin.nothingToPair"),
+  failed: t("pairJoin.failed"),
 };
 
 const failure = (err: unknown): string =>
-  err instanceof ApiError ? friendlyApiError(err) : "Could not reach the server.";
+  err instanceof ApiError ? friendlyApiError(err) : t("pairJoin.couldNotReach");
 
 // This browser is paired where it was added now or already was.
 const pairedOn = (r: NetworkResult): boolean => r.outcome === "added" || r.outcome === "paired";
@@ -61,26 +62,26 @@ const PairJoin: Component = () => {
   onMount(async () => {
     // Taken first, login or not, so a hand-over never outlives this page.
     const code = takeAcceptedPairing();
-    const t = token();
-    if (code === null || t === null) {
+    const bearer = token();
+    if (code === null || bearer === null) {
       setStage({ tag: "none" });
       return;
     }
     let deps: Awaited<ReturnType<typeof pairingDeps>>;
     try {
-      deps = await pairingDeps(t);
+      deps = await pairingDeps(bearer);
     } catch (err) {
       console.warn("[e2e] could not prepare this browser for pairing", err);
-      setStage({ tag: "failed", message: "Could not prepare this browser for pairing." });
+      setStage({ tag: "failed", message: t("pairJoin.couldNotPrepare") });
       return;
     }
     // Left the route while this browser was being prepared: joining now would
     // take the rendezvous's one joiner slot for a page nobody is on.
     if (gone) return;
     try {
-      const rendezvous = await joinPairing(t, code.id);
+      const rendezvous = await joinPairing(bearer, code.id);
       const joined = joinerPairing({ ...deps, paired: pairedHere }, code);
-      channel = openChannel(t, rendezvous, {
+      channel = openChannel(bearer, rendezvous, {
         onMessage: (payload) => joined.onPayload(payload),
         onClosed: (reason) => joined.onClosed(reason),
       });
@@ -120,15 +121,12 @@ const PairJoin: Component = () => {
 
   return (
     <main class="pair-join">
-      <h1>Pair this device</h1>
+      <h1>{t("pairJoin.pairDevice")}</h1>
       <Show when={stage().tag === "none"}>
-        <p data-testid="pair-none">
-          No pairing to join here. On a device that holds your encrypted chats, open "add a device",
-          then tap "Pair this browser" on the banner grappa shows on this one.
-        </p>
+        <p data-testid="pair-none">{t("pairJoin.noPairingJoin")}</p>
       </Show>
       <Show when={stage().tag === "joining"}>
-        <p>Connecting to your other device…</p>
+        <p>{t("pairJoin.connectingOtherDevice")}</p>
       </Show>
       <Show when={session()}>
         {(joined) => {
@@ -136,25 +134,25 @@ const PairJoin: Component = () => {
           const full = () => (
             <Show when={j().full.length > 0}>
               <p class="muted" data-testid="pair-full">
-                Not offered, already {DEVICE_CAP} devices (one must be revoked first):{" "}
-                {j().full.join(", ")}
+                {t("pairJoin.notOfferedAlready", {
+                  max: DEVICE_CAP,
+                  networks: j().full.join(", "),
+                })}
               </p>
             </Show>
           );
           return (
             <>
               <Show when={j().stage === "joining"}>
-                <p data-testid="pair-joined">
-                  Connected to your other device. Keep both screens open.
-                </p>
+                <p data-testid="pair-joined">{t("pairJoin.connectedOtherDevice")}</p>
               </Show>
               <Show when={j().stage === "code"}>
                 <p class="pair-code" data-testid="pair-check-code">
-                  Type this code on the other device: {j().checkCode}
+                  {t("pairJoin.typeCodeOther", { code: j().checkCode ?? "" })}
                 </p>
               </Show>
               <Show when={j().stage === "confirm"}>
-                <p>This browser will be added to your encrypted chats on:</p>
+                <p>{t("pairJoin.browserWillAdded")}</p>
                 <ul>
                   <For each={j().offered}>
                     {(slug) => <li data-testid={`pair-offered-${slug}`}>{slug}</li>}
@@ -162,18 +160,18 @@ const PairJoin: Component = () => {
                 </ul>
                 {full()}
                 <button type="button" data-testid="pair-confirm" onClick={() => joined().confirm()}>
-                  Pair this browser
+                  {t("pairJoin.pairBrowser")}
                 </button>
               </Show>
               <Show when={j().stage === "joining-networks"}>
-                <p>Pairing…</p>
+                <p>{t("pairJoin.pairing")}</p>
               </Show>
               <Show when={j().stage === "done"}>
                 <Show
                   when={j().results.some(pairedOn)}
-                  fallback={<p data-testid="pair-not-paired">This browser was not paired.</p>}
+                  fallback={<p data-testid="pair-not-paired">{t("pairJoin.browserNotPaired")}</p>}
                 >
-                  <p data-testid="pair-done">This browser is paired.</p>
+                  <p data-testid="pair-done">{t("pairJoin.browserPaired")}</p>
                 </Show>
                 <PairResults results={j().results} />
               </Show>
@@ -183,7 +181,7 @@ const PairJoin: Component = () => {
               </Show>
               <Show when={j().stage !== "done" && j().stage !== "ended"}>
                 <button type="button" data-testid="pair-cancel" onClick={() => void cancel()}>
-                  Cancel
+                  {t("pairJoin.cancel")}
                 </button>
               </Show>
             </>
@@ -203,7 +201,7 @@ const PairJoin: Component = () => {
         )}
       </Show>
       <Show when={finished()}>
-        <a href="/">Back to grappa</a>
+        <a href="/">{t("pairJoin.backGrappa")}</a>
       </Show>
     </main>
   );
