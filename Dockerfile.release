@@ -126,12 +126,12 @@ RUN set -eu; \
     } > /abi-manifest
 
 # ── Stage 3: runtime (deps only, no toolchain) ──────────────────────────────
-# `alpine:3.24` is a deliberate FLOOR, not a mirror of the build base: the
+# `alpine:3.25` is a deliberate FLOOR, not a mirror of the build base: the
 # build image resolves to different alpine minors per arch, so no single
 # runtime minor can match it. Bump the floor when the gate below fails —
 # docs/OPERATIONS.md § "The two images: Dockerfile (toolchain) vs
 # Dockerfile.release".
-FROM alpine:3.24 AS runtime
+FROM alpine:3.25 AS runtime
 
 # Runtime deps ONLY, installed BEFORE the ABI gate, which inspects the
 # runtime's own libcrypto/musl:
