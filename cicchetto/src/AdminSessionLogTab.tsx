@@ -4,13 +4,14 @@ import AdminCard from "./admin/AdminCard";
 import { AdminEmpty, AdminError, AdminLoading } from "./admin/AdminStatus";
 import { formatLogInstant } from "./admin/formatInstant";
 import { useRefreshSlot } from "./admin/refreshSlot";
+import { eventLabel } from "./admin/sessionLogFormat";
 import { ApiError, adminListSessionLog } from "./lib/api";
 import { assertNever } from "./lib/assertNever";
 import { token } from "./lib/auth";
 import { formatDurationExact, formatMilliseconds } from "./lib/duration";
 import { t } from "./lib/i18n";
 import { sessionLogEvents } from "./lib/sessionLog";
-import type { SessionLogEvent, SessionLogWireT } from "./lib/wireTypes";
+import type { SessionLogWireT } from "./lib/wireTypes";
 
 // #215 — admin Session Log tab. Renders the persisted per-session
 // lifecycle log (connect / register / identify / deidentify /
@@ -24,9 +25,9 @@ import type { SessionLogEvent, SessionLogWireT } from "./lib/wireTypes";
 //     (id is the server autoincrement PK — highest id = newest).
 //
 // Per `feedback_no_localized_strings_server_side` the server emits
-// structured data only; this component owns ALL human-readable strings
-// (`eventLabel` + `renderDetail`). Per `feedback_no_silent_drops_closed`
-// both switches are exhaustive on `SessionLogEvent` — a new server-side
+// structured data only; cic owns ALL human-readable strings
+// (`renderDetail` here, `eventLabel` in `admin/sessionLogFormat.ts`).
+// Per `feedback_no_silent_drops_closed` both switches are exhaustive on `SessionLogEvent` — a new server-side
 // kind trips `tsc` via `assertNever`.
 //
 // Per `feedback_e2e_user_class_parity_matrix`: admin-gated, EXEMPT.
@@ -172,28 +173,6 @@ const AdminSessionLogTab: Component = () => {
 // the per-event rule wins. It stays `info` rather than neutral so a
 // future eighth event shows up as something rather than as grey.
 const EVENT_TONE: Tone = "info";
-
-// Human label for a lifecycle event kind — cic owns the wording.
-function eventLabel(event: SessionLogEvent): string {
-  switch (event) {
-    case "connected":
-      return t("adminSessionLog.connected");
-    case "registered":
-      return t("adminSessionLog.registered");
-    case "identified":
-      return t("adminSessionLog.identified");
-    case "deidentified":
-      return t("adminSessionLog.deidentified");
-    case "disconnected":
-      return t("adminSessionLog.disconnected");
-    case "backoff":
-      return t("adminSessionLog.backoff");
-    case "nick_changed":
-      return t("adminSessionLog.nickChanged");
-    default:
-      return assertNever(event);
-  }
-}
 
 // `<subject_kind> <nick> @ <network>` — the who + where for the row.
 function subjectLabel(ev: SessionLogWireT): string {
