@@ -53,14 +53,14 @@
  * bump is READ (what moved, does a terminal care) rather than slept
  * through — nine bumps went by unnoticed before the pin existed.
  *
- * Last read, v68 -> v69 (issue 362):
- * `language`, a ninth key on `display_prefs` and one more key in the
- * answer of every login door. This client has no translated texts and
- * neither reads nor writes `display_prefs`, so nothing here changes.
+ * Last read, v69 -> v70 (issue 362):
+ * codes beside what the server says in English, for clients with other
+ * languages: `event` in the `meta` of a file transfer's row. This client has
+ * no translated texts and shows the body, so nothing here changes.
  *
  * Replace this note at the next bump rather than appending to it — the
  * question the pin asks is about the CURRENT gap, not a changelog. */
-#define WIRE_PROTOCOL_VERSION 69
+#define WIRE_PROTOCOL_VERSION 70
 
 #include <stdbool.h>
 #include <stddef.h>

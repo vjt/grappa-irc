@@ -12,6 +12,7 @@ import language from "./language";
 import login from "./login";
 import media from "./media";
 import radio from "./radio";
+import server from "./server";
 import settings from "./settings";
 import shell from "./shell";
 
@@ -27,6 +28,7 @@ export default {
   ...login,
   ...media,
   ...radio,
+  ...server,
   ...settings,
   ...shell,
 } as const;

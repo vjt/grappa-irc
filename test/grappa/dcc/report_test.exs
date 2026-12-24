@@ -369,4 +369,55 @@ defmodule Grappa.Dcc.ReportTest do
       assert report.body =~ ~s{"(unnamed)"}
     end
   end
+
+  describe "render/2 — the event a client words in its own language (issue 362)" do
+    for {outcome, event} <- [
+          {{:expired, "a.zip"}, %{code: :dcc_expired, nick: "Vjt", file: "a.zip"}},
+          {{:failed, "a.zip", :connect_refused}, %{code: :dcc_connect_refused, nick: "Vjt", file: "a.zip"}},
+          {{:failed, "a.zip", :connect_timeout}, %{code: :dcc_connect_timeout, nick: "Vjt", file: "a.zip"}},
+          {{:failed, "a.zip", :idle_timeout}, %{code: :dcc_idle_timeout, nick: "Vjt", file: "a.zip"}},
+          {{:failed, "a.zip", {:short_transfer, 40, 100}},
+           %{code: :dcc_short_transfer, nick: "Vjt", file: "a.zip", received: 40, declared: 100}},
+          {{:failed, "a.zip", {:too_slow, 12, 100, 600_000}},
+           %{code: :dcc_too_slow, nick: "Vjt", file: "a.zip", received: 12, declared: 100, seconds: 600}},
+          {{:failed, "a.zip", {:tcp, :ehostunreach}},
+           %{code: :dcc_tcp, nick: "Vjt", file: "a.zip", reason: ":ehostunreach"}},
+          {{:failed, "a.zip", {:fs, :enospc}}, %{code: :dcc_fs, nick: "Vjt", file: "a.zip", reason: ":enospc"}},
+          {{:refused, :passive_unsupported}, %{code: :dcc_passive, nick: "Vjt"}},
+          {{:refused, {:unsupported_subcommand, "CHAT"}}, %{code: :dcc_subcommand, nick: "Vjt", verb: "CHAT"}},
+          {{:refused, :malformed}, %{code: :dcc_malformed, nick: "Vjt"}},
+          {{:refused, :ssrf_blocked}, %{code: :dcc_address, nick: "Vjt"}},
+          {{:refused, {:too_large, 100_000_000}}, %{code: :dcc_too_large, nick: "Vjt", mb: 95.3}},
+          {{:refused, :rate_limited}, %{code: :dcc_daily, nick: "Vjt", n: Policy.daily_accepts()}},
+          {{:refused, :insufficient_storage}, %{code: :dcc_spool, nick: "Vjt"}},
+          {{:refused, :too_many_offers}, %{code: :dcc_too_many, nick: "Vjt"}}
+        ] do
+      test "#{event.code} carries what its sentence names" do
+        assert Report.render(unquote(Macro.escape(outcome)), @peer).event == unquote(Macro.escape(event))
+      end
+    end
+
+    test "a delivered file has no words of ours, so no event" do
+      assert Report.render({:delivered, "a.zip", "https://example.test/x"}, @peer).event == nil
+    end
+
+    test "the file name is neutralised here too, and a nameless one is null" do
+      assert Report.render({:expired, "ev\x03il\r\n.zip"}, @peer).event.file == "evil.zip"
+      assert Report.render({:expired, "\x01\x02"}, @peer).event.file == nil
+    end
+
+    test "cicchetto words exactly the codes of this type" do
+      {:ok, types} = Code.Typespec.fetch_types(Report)
+
+      {:type, {:code, {:type, _, :union, atoms}, _}} =
+        Enum.find(types, &match?({:type, {:code, _, _}}, &1))
+
+      ours = Enum.sort(for {:atom, _, code} <- atoms, do: Atom.to_string(code))
+
+      source = File.read!("cicchetto/src/lib/serverRows.ts")
+      theirs = ~r/^  (dcc_\w+): /m |> Regex.scan(source, capture: :all_but_first) |> List.flatten() |> Enum.sort()
+
+      assert ours == theirs
+    end
+  end
 end

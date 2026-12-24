@@ -190,6 +190,14 @@ defmodule Grappa.Session.DccConsentTest do
 
       assert [row] = eventually_rows(ctx, @peer)
       assert row.body == Report.render({:failed, @filename, :connect_refused}, @peer).body
+
+      # issue 362 — read back from the DB, so the nested keys are strings.
+      assert row.meta.event == %{
+               "code" => "dcc_connect_refused",
+               "nick" => @peer,
+               "file" => Report.display_filename(@filename)
+             }
+
       assert row.kind == :server_event
       assert Process.alive?(ctx.pid)
     end
@@ -204,6 +212,7 @@ defmodule Grappa.Session.DccConsentTest do
       assert [row] = eventually_rows(ctx, @peer)
       assert row.sender == @peer
       assert row.kind == :privmsg
+      assert row.meta == %{}
       assert row.body =~ Report.display_filename(@filename)
       assert row.body =~ slug
 

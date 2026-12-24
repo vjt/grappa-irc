@@ -163,6 +163,13 @@ defmodule Grappa.Scrollback.Meta do
                                                                   Session.Server on `$server` right after
                                                                   the refusal's own numeric row; anonymous
                                                                   sender, body spelled for a human.)
+      :server_event (DCC outcome)   →  %{event: %{code: String.t(), nick: String.t(), ...}}
+                                                                 (issue 362: what a DCC row says, without
+                                                                  the words, so that a client can write it
+                                                                  in its own language. The codes and their
+                                                                  values are `t:Grappa.Dcc.Report.event/0`;
+                                                                  the body carries the English. ABSENT on
+                                                                  rows written before the key existed.)
       :server_event (e2e undeliverable) →  %{e2e_undeliverable: pos_integer(), e2e_device: String.t()}
                                                                  (issue 2430: this many end-to-end
                                                                   encrypted messages from `sender` were
@@ -292,10 +299,11 @@ defmodule Grappa.Scrollback.Meta do
             | :structural
             | :keep_nick
             | :member_modes
+            | :event
           ) => term()
         }
 
-  @known_keys ~w[target new_nick modes args numeric severity who who_target names names_target raw_verb raw_sender raw_params sender_user sender_host sender_prefix sender_kind ctcp_verb ctcp_args ctcp_target notice_target statusmsg nick_fallback link_failure e2e_undeliverable e2e_device structural keep_nick member_modes]a
+  @known_keys ~w[target new_nick modes args numeric severity who who_target names names_target raw_verb raw_sender raw_params sender_user sender_host sender_prefix sender_kind ctcp_verb ctcp_args ctcp_target notice_target statusmsg nick_fallback link_failure e2e_undeliverable e2e_device structural keep_nick member_modes event]a
 
   @doc """
   The atom-key allowlist. Exposed so the test suite can assert that
@@ -333,7 +341,8 @@ defmodule Grappa.Scrollback.Meta do
           | :e2e_device
           | :structural
           | :keep_nick
-          | :member_modes,
+          | :member_modes
+          | :event,
           ...
         ]
   def known_keys, do: @known_keys
