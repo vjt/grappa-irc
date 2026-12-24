@@ -23,6 +23,18 @@ describe("narrowPushPayload", () => {
     expect(narrowPushPayload(valid)).toEqual(valid);
   });
 
+  it("keeps the event and its names", () => {
+    const worded = { ...valid, event: "message", args: { sender: "vjt", channel: "#sbiffo" } };
+    expect(narrowPushPayload(worded)).toEqual(worded);
+  });
+
+  it.each([{ event: 7 }, { args: null }, { args: "vjt" }, { args: { sender: 7 } }])(
+    "drops a malformed %j and keeps the notification",
+    (malformed) => {
+      expect(narrowPushPayload({ ...valid, ...malformed })).toEqual(valid);
+    },
+  );
+
   it("ignores additional fields", () => {
     expect(narrowPushPayload({ ...valid, future_field: 42 })).toEqual(valid);
   });

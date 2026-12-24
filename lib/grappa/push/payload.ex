@@ -3,14 +3,15 @@ defmodule Grappa.Push.Payload do
   Builds a Web Push notification payload from a persisted scrollback
   message. Push notifications cluster B4 (2026-05-14).
 
-  ## Documented exception to the wire-shape rule
+  ## English here, the other languages in the client (issue 362)
 
-  CLAUDE.md mandates server emits typed atoms / structs / booleans and
-  cic owns user-facing strings. Push payloads are the documented
-  exception: the OS notification surface (lockscreen, notification
-  centre, system tray) renders `title` and `body` BEFORE cic JS gets
-  a chance, so cic-side localization is impossible. Server picks the
-  strings; keep them simple + English.
+  `title` and `body` are finished English sentences, and they stay: a client
+  that knows nothing else shows them as they came. Beside them, a payload with
+  words of ours carries `event` and its `args`, the code and the names of the
+  sentence, and cicchetto's service worker writes it in the language of the
+  person (`cicchetto/src/lib/pushWords.ts`). What a person wrote is in no
+  event: the body of a message is never worded again, and a private message
+  (nick on top, text below) has no event at all.
 
   ## Title / body
 
@@ -118,17 +119,27 @@ defmodule Grappa.Push.Payload do
 
   @typedoc """
   Wire shape consumed by `Grappa.Push.Sender.send_to_subscription/2`.
-  Same shape as `t:Grappa.Push.Sender.payload/0` (cross-module reference
-  not used directly so this module stays free of the cycle through
-  `Push.Sender`'s `ExNudge` dep).
   """
   @type t :: %{
           required(:title) => String.t(),
           required(:body) => String.t(),
           required(:tag) => String.t(),
           required(:url) => String.t(),
-          optional(:badge) => non_neg_integer()
+          optional(:badge) => non_neg_integer(),
+          optional(:event) => event(),
+          optional(:args) => %{optional(:sender | :channel | :nick | :network) => String.t()}
         }
+
+  @typedoc """
+  The sentences that a client can write in its own language (issue 362). The
+  names they need are in `args`, de-formatted like the title:
+
+    * `:message` — a message in a channel: `sender`, `channel` (the title)
+    * `:online`, `:offline` — a `/notify` transition: `nick`, `network`
+    * `:encrypted`, `:encrypted_request` — no names, only the body is ours
+    * `:invite` — `nick`, `channel`, `network`
+  """
+  @type event :: :message | :online | :offline | :encrypted | :encrypted_request | :invite
 
   @doc """
   Builds a notification payload for `message` on `network_slug`.
@@ -146,19 +157,21 @@ defmodule Grappa.Push.Payload do
 
     sender = message.sender
 
-    {title, dedup_key, deep_link_target} =
-      if dm? do
-        {sender, sender, sender}
-      else
-        {"#{sender} in #{message.channel}", message.channel, message.channel}
-      end
+    {title, target} =
+      if dm?, do: {sender, sender}, else: {"#{sender} in #{message.channel}", message.channel}
 
-    %{
+    payload = %{
       title: MircFormat.plain_text(title),
       body: MircFormat.plain_text(rendered_body(message)),
-      tag: "#{network_slug}:#{dedup_key}",
-      url: build_url(network_slug, deep_link_target)
+      tag: "#{network_slug}:#{target}",
+      url: build_url(network_slug, target)
     }
+
+    if dm?, do: payload, else: put_event(payload, :message, %{sender: sender, channel: message.channel})
+  end
+
+  defp put_event(payload, event, args) do
+    Map.merge(payload, %{event: event, args: Map.new(args, fn {name, text} -> {name, MircFormat.plain_text(text)} end)})
   end
 
   # issue 2366 — an ACTION renders as the emote cic shows, `* <sender> <text>`.
@@ -209,12 +222,16 @@ defmodule Grappa.Push.Payload do
   @spec build_presence(nick :: String.t(), :online | :offline, network_slug :: String.t()) :: t()
   def build_presence(nick, presence, network_slug)
       when is_binary(nick) and presence in [:online, :offline] and is_binary(network_slug) do
-    %{
-      title: "#{nick} #{presence_verb(presence)}",
-      body: "on #{network_slug}",
-      tag: "#{network_slug}:presence:#{Identifier.canonical_target(nick)}",
-      url: build_url(network_slug, nick)
-    }
+    put_event(
+      %{
+        title: "#{nick} #{presence_verb(presence)}",
+        body: "on #{network_slug}",
+        tag: "#{network_slug}:presence:#{Identifier.canonical_target(nick)}",
+        url: build_url(network_slug, nick)
+      },
+      presence,
+      %{nick: nick, network: network_slug}
+    )
   end
 
   defp presence_verb(:online), do: "is online"
@@ -239,12 +256,16 @@ defmodule Grappa.Push.Payload do
   """
   @spec build_e2e(nick :: String.t(), network_slug :: String.t()) :: t()
   def build_e2e(nick, network_slug) when is_binary(nick) and is_binary(network_slug) do
-    %{
-      title: MircFormat.plain_text(nick),
-      body: "encrypted message",
-      tag: "#{network_slug}:e2e:#{nick}",
-      url: build_url(network_slug, nick) <> "&e2e=1"
-    }
+    put_event(
+      %{
+        title: MircFormat.plain_text(nick),
+        body: "encrypted message",
+        tag: "#{network_slug}:e2e:#{nick}",
+        url: build_url(network_slug, nick) <> "&e2e=1"
+      },
+      :encrypted,
+      %{}
+    )
   end
 
   @doc """
@@ -259,12 +280,16 @@ defmodule Grappa.Push.Payload do
   """
   @spec build_e2e_request(nick :: String.t(), network_slug :: String.t()) :: t()
   def build_e2e_request(nick, network_slug) when is_binary(nick) and is_binary(network_slug) do
-    %{
-      title: MircFormat.plain_text(nick),
-      body: "would like to start an encrypted chat",
-      tag: "#{network_slug}:#{nick}",
-      url: build_url(network_slug, nick)
-    }
+    put_event(
+      %{
+        title: MircFormat.plain_text(nick),
+        body: "would like to start an encrypted chat",
+        tag: "#{network_slug}:#{nick}",
+        url: build_url(network_slug, nick)
+      },
+      :encrypted_request,
+      %{}
+    )
   end
 
   @doc """
@@ -286,12 +311,16 @@ defmodule Grappa.Push.Payload do
   @spec build_invite(channel :: String.t(), inviter :: String.t(), network_slug :: String.t()) :: t()
   def build_invite(channel, inviter, network_slug)
       when is_binary(channel) and is_binary(inviter) and is_binary(network_slug) do
-    %{
-      title: MircFormat.plain_text("#{inviter} is inviting you to #{channel}"),
-      body: "on #{network_slug}",
-      tag: "#{network_slug}:#{channel}",
-      url: build_url(network_slug, channel)
-    }
+    put_event(
+      %{
+        title: MircFormat.plain_text("#{inviter} is inviting you to #{channel}"),
+        body: "on #{network_slug}",
+        tag: "#{network_slug}:#{channel}",
+        url: build_url(network_slug, channel)
+      },
+      :invite,
+      %{nick: inviter, channel: channel, network: network_slug}
+    )
   end
 
   @doc """

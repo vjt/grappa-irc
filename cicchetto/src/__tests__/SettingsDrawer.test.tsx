@@ -40,8 +40,8 @@ vi.mock("../lib/dateFormat", async (importOriginal) => {
 // issue 362 — how many languages are complete is the one thing these cases
 // change; the texts and the storage are the real ones.
 const complete = vi.hoisted(() => ["en"]);
-vi.mock("../lib/i18n", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../lib/i18n")>()),
+vi.mock("../lib/languages", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/languages")>()),
   COMPLETE: complete,
 }));
 

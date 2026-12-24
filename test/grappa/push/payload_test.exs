@@ -115,9 +115,9 @@ defmodule Grappa.Push.PayloadTest do
       assert payload.body == ""
     end
 
-    test "shape is always the four required atom keys" do
+    test "a channel message carries the four required keys and the event with its args" do
       payload = Payload.build(msg(channel: "#sniffo"), "libera")
-      assert Enum.sort(Map.keys(payload)) == [:body, :tag, :title, :url]
+      assert Enum.sort(Map.keys(payload)) == [:args, :body, :event, :tag, :title, :url]
     end
   end
 
@@ -280,7 +280,7 @@ defmodule Grappa.Push.PayloadTest do
       assert stamped.body == base.body
       assert stamped.tag == base.tag
       assert stamped.url == base.url
-      assert Enum.sort(Map.keys(stamped)) == [:badge, :body, :tag, :title, :url]
+      assert Enum.sort(Map.keys(stamped)) == [:args, :badge, :body, :event, :tag, :title, :url]
     end
 
     test "a zero badge is still stamped explicitly (cleared state)" do
@@ -333,7 +333,7 @@ defmodule Grappa.Push.PayloadTest do
       payload = Payload.build_presence("alice", :online, "azzurra")
 
       refute Map.has_key?(payload, :badge)
-      assert Enum.sort(Map.keys(payload)) == [:body, :tag, :title, :url]
+      assert Enum.sort(Map.keys(payload)) == [:args, :body, :event, :tag, :title, :url]
     end
   end
 
@@ -373,7 +373,7 @@ defmodule Grappa.Push.PayloadTest do
     test "badge is OMITTED — the message is not a row, so it is not unread anywhere" do
       payload = Payload.build_e2e("alice", "azzurra")
 
-      assert Enum.sort(Map.keys(payload)) == [:body, :tag, :title, :url]
+      assert Enum.sort(Map.keys(payload)) == [:args, :body, :event, :tag, :title, :url]
     end
   end
 
@@ -395,7 +395,7 @@ defmodule Grappa.Push.PayloadTest do
       assert payload.body == "would like to start an encrypted chat"
       assert payload.tag == dm.tag
       assert payload.url == dm.url
-      assert Enum.sort(Map.keys(payload)) == [:body, :tag, :title, :url]
+      assert Enum.sort(Map.keys(payload)) == [:args, :body, :event, :tag, :title, :url]
     end
   end
 
@@ -435,7 +435,82 @@ defmodule Grappa.Push.PayloadTest do
     test "badge is OMITTED — the INVITE row is an event, not unread content" do
       payload = Payload.build_invite("#sniffo", "alice", "azzurra")
 
-      assert Enum.sort(Map.keys(payload)) == [:body, :tag, :title, :url]
+      assert Enum.sort(Map.keys(payload)) == [:args, :body, :event, :tag, :title, :url]
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # event + args — what cicchetto words in its own language (issue 362)
+  # ---------------------------------------------------------------------------
+
+  describe "event and args" do
+    test "a channel message names its sender and channel, de-formatted like the title" do
+      payload = Payload.build(msg(channel: "#" <> @color <> "04red", sender: "alice"), "azzurra")
+
+      assert payload.event == :message
+      assert payload.args == %{sender: "alice", channel: "#red"}
+      assert payload.title == "alice in #red"
+    end
+
+    test "a private message has no words of ours, so no event" do
+      payload = Payload.build(msg(channel: "vjt", sender: "alice", dm_with: "alice"), "azzurra")
+
+      refute Map.has_key?(payload, :event)
+      refute Map.has_key?(payload, :args)
+    end
+
+    test "a presence flip names the nick and the network" do
+      assert %{event: :online, args: %{nick: "Alice", network: "azzurra"}} =
+               Payload.build_presence("Alice", :online, "azzurra")
+
+      assert %{event: :offline, args: %{nick: "Alice", network: "azzurra"}} =
+               Payload.build_presence("Alice", :offline, "azzurra")
+    end
+
+    test "an encrypted message and a request have a sentence without names" do
+      assert %{event: :encrypted, args: args} = Payload.build_e2e("Alice", "azzurra")
+      assert args == %{}
+
+      assert %{event: :encrypted_request, args: args} = Payload.build_e2e_request("Alice", "azzurra")
+      assert args == %{}
+    end
+
+    test "an invite names the inviter, the channel de-formatted, and the network" do
+      payload = Payload.build_invite("#" <> @color <> "04red", "alice", "azzurra")
+
+      assert payload.event == :invite
+      assert payload.args == %{nick: "alice", channel: "#red", network: "azzurra"}
+    end
+
+    # Nobody cuts a payload, and a push service refuses more than one record of
+    # 4096 bytes: 86 of header (salt, size, key), 16 of tag, 1 of delimiter.
+    # The ircd holds a line to 512 bytes, names included, so the longest names
+    # leave less for the text; a control byte is the worst one, six in JSON.
+    test "the longest IRC line with the longest names fits one record" do
+      network = String.duplicate("n", 32)
+      sender = String.duplicate("a", 30)
+
+      for char <- ["a", "é", "\x05", "\u{1F600}"] do
+        channel = "#" <> String.duplicate(char, 49)
+        prefix = ":#{sender}!u@h PRIVMSG #{channel} :"
+        body = String.duplicate(char, div(510 - byte_size(prefix), byte_size(char)))
+
+        payload =
+          [channel: channel, sender: sender, body: body] |> msg() |> Payload.build(network) |> Payload.put_badge(99_999)
+
+        assert byte_size(Jason.encode!(payload)) <= 4096 - 86 - 16 - 1
+      end
+    end
+
+    test "cicchetto words exactly the events of the type" do
+      {:ok, types} = Code.Typespec.fetch_types(Payload)
+      {:type, {:event, {:type, _, :union, members}, _}} = Enum.find(types, &match?({:type, {:event, _, _}}, &1))
+      ours = Enum.sort(for {:atom, _, atom} <- members, do: Atom.to_string(atom))
+
+      source = File.read!("cicchetto/src/lib/pushWords.ts")
+      theirs = ~r/^  ([a-z_]+): \{/m |> Regex.scan(source, capture: :all_but_first) |> List.flatten() |> Enum.sort()
+
+      assert ours == theirs
     end
   end
 

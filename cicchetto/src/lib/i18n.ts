@@ -1,6 +1,7 @@
 import type { JSX } from "solid-js";
 import en from "../locales/en";
 import { BOOT_FETCH_TIMEOUT_MS } from "./bootTimeout";
+import { browserLanguage, inTime, leaveLanguage } from "./languages";
 
 // Issue 362 — the texts of the client in the language of the page.
 //
@@ -26,13 +27,6 @@ type Args<K extends Key, V> = [HolesOf<K>] extends [never]
 
 const files = import.meta.glob<Texts>("../locales/*.po", { import: "default" });
 const fileOf = (code: string) => files[`../locales/${code}.po`];
-
-/**
- * The languages that a browser gets without asking. A language enters here when
- * its catalogue is complete: before that, every browser in that language would
- * get a half-translated page.
- */
-export const COMPLETE: readonly string[] = ["en"];
 
 const STORAGE_KEY = "cicchetto.language";
 
@@ -60,24 +54,7 @@ export function storeLanguage(language: string): void {
 function wantedLanguage(): string {
   const stored = storedLanguage();
   if (stored === "en" || fileOf(stored) !== undefined) return stored;
-  const codes = navigator.languages.map((tag) => tag.split("-")[0] ?? "");
-  return codes.find((code) => COMPLETE.includes(code)) ?? "en";
-}
-
-/** The texts, or a rejection when they do not come in time: a page may not stay empty for ever. */
-async function inTime(texts: Promise<Texts>): Promise<Texts> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new DOMException(undefined, "TimeoutError")),
-      BOOT_FETCH_TIMEOUT_MS,
-    );
-  });
-  try {
-    return await Promise.race([texts, late]);
-  } finally {
-    clearTimeout(timer);
-  }
+  return browserLanguage();
 }
 
 // Awaited here, at the top: a module that imports `t` runs after its language
@@ -85,11 +62,12 @@ async function inTime(texts: Promise<Texts>): Promise<Texts> {
 // waits for nothing. The language of a page never changes: another language is
 // another start of the page.
 const wantedAtStart = wantedLanguage();
+void leaveLanguage(wantedAtStart);
 let language = wantedAtStart;
 let translated: Texts = {};
 try {
   const load = fileOf(language);
-  if (load !== undefined) translated = await inTime(load());
+  if (load !== undefined) translated = await inTime(load(), BOOT_FETCH_TIMEOUT_MS);
 } catch (error) {
   console.warn(`[i18n] the "${language}" texts did not load, the page is in English:`, error);
   language = "en";

@@ -6239,6 +6239,43 @@ msgctxt "videoProcessing.shrinkVideosBefore"
 msgid "Shrink videos before sending"
 msgstr "Réduire les vidéos avant l'envoi"
 
+#. The title of a notification. Below it is the message that a person wrote.
+#, python-brace-format
+msgctxt "push.messageTitle"
+msgid "{sender} in {channel}"
+msgstr "{sender} dans {channel}"
+
+#. The second line of a notification, under "{nick} is online" and the like.
+#, python-brace-format
+msgctxt "push.onNetwork"
+msgid "on {network}"
+msgstr "sur {network}"
+
+#, python-brace-format
+msgctxt "push.online"
+msgid "{nick} is online"
+msgstr "{nick} est en ligne"
+
+#, python-brace-format
+msgctxt "push.offline"
+msgid "{nick} went offline"
+msgstr "{nick} est hors ligne"
+
+#. Under the nick of the person who wrote. The message itself cannot be shown.
+msgctxt "push.encrypted"
+msgid "encrypted message"
+msgstr "message chiffré"
+
+#. Under the nick of the person who asks.
+msgctxt "push.encryptedRequest"
+msgid "would like to start an encrypted chat"
+msgstr "veut commencer une discussion chiffrée"
+
+#, python-brace-format
+msgctxt "push.invite"
+msgid "{nick} is inviting you to {channel}"
+msgstr "{nick} vous invite dans {channel}"
+
 #: src/AudioMiniPlayer.tsx
 msgctxt "audioMiniPlayer.pauseAria"
 msgid "pause"

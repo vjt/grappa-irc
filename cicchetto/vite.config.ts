@@ -2,8 +2,9 @@ import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import solid from "vite-plugin-solid";
 // Issue 362 — the translations, `src/locales/*.po`. The service worker is a
-// separate build without this plugin: importing `lib/i18n.ts` there fails it.
-import { poFiles } from "./scripts/po-plugin";
+// separate build with a plugin of its own: it gets the texts of the
+// notifications, and importing `lib/i18n.ts` there fails it.
+import { poFiles, pushTexts } from "./scripts/po-plugin";
 // issue 2098 — the precache-revision salt that makes the notification samples
 // change identity at every cut. Lives in `src/lib/` for the same reason the
 // icon set below does: it is shared build-time logic, and there it is
@@ -232,6 +233,7 @@ export default defineConfig({
         },
       },
       injectManifest: {
+        buildPlugins: { vite: [pushTexts()] },
         // Shell-only: precache the build's hashed JS/CSS + index.html
         // + manifest + icons. Workbox's runtime handlers do nothing
         // for non-navigation requests by default, so REST `fetch`
