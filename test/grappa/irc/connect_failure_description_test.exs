@@ -26,6 +26,9 @@ defmodule Grappa.IRC.ConnectFailureDescriptionTest do
       assert Client.describe_connect_failure(:nxdomain) =~ "not found"
       assert Client.describe_connect_failure(:ehostunreach) =~ "unreachable"
       assert Client.describe_connect_failure(:enetunreach) =~ "unreachable"
+      assert Client.describe_connect_failure(:econnreset) =~ "reset"
+      assert Client.describe_connect_failure(:closed) =~ "closed"
+      assert Client.connect_failure_code({:tls_alert, :handshake_failure}) == nil
     end
   end
 

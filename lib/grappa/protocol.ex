@@ -1781,6 +1781,11 @@ defmodule Grappa.Protocol do
   # English sentence stays in the body, byte for byte; the code and its values
   # are for a client that has the sentence in other languages.
   #
+  # ADDED: `connection_state_code` and `connection_state_detail`, optional, on
+  # the credential, the two network rows and the home row: what
+  # `connection_state_reason` says, as a code and what the IRC server said. And
+  # `code` in the `link_failure` of a `$server` row.
+  #
   # Checked for a collision before claiming 70: origin/main carries 69.
   #
   # @min_protocol_version stays at 1: an older client shows the English.

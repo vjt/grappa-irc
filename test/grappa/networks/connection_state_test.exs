@@ -41,6 +41,79 @@ defmodule Grappa.Networks.ConnectionStateTest do
     |> Repo.update!()
   end
 
+  describe "the code of a reason (issue 362)" do
+    for {reason, text} <- [
+          {{:static_mapping_no_source, nil}, "static-mapping: no known client source address"},
+          {{:static_mapping_no_prefix, nil}, "static-mapping: no static-mapping prefix configured"},
+          {{:static_mapping_disarmed, nil}, "static-mapping: source-alias platform not armed"},
+          {{:k_line, "G:Lined"}, "k-line: G:Lined"},
+          {{:k_line, nil}, "k-line: k-line"},
+          {{:sasl, "SASL authentication failed"}, "sasl: SASL authentication failed"},
+          {{:killed, "spam"}, "killed: spam"},
+          {{:killed, nil}, "killed: killed"},
+          {{:disconnected_by_admin, nil}, "disconnected by admin"},
+          {{:user_disconnect, nil}, "user-disconnect"},
+          {{:link_refused, nil}, "connection refused"},
+          {{:link_timeout, nil}, "connect timeout"},
+          {{:link_host_unreachable, nil}, "host unreachable"},
+          {{:link_network_unreachable, nil}, "network unreachable"},
+          {{:link_reset, nil}, "connection reset by peer"},
+          {{:link_dns, nil}, "host not found (DNS)"},
+          {{:link_closed, nil}, "upstream closed the connection"}
+        ] do
+      test "#{inspect(reason)} is stored beside its English" do
+        {_, port} = IRCServer.start_server(IRCServer.passthrough_handler())
+        {_, _, cred} = user_with_credential(port, %{})
+        {code, detail} = unquote(reason)
+
+        assert {:ok, _} = Networks.mark_failed(cred, unquote(reason))
+
+        row = reload_credential(cred)
+        assert row.connection_state_reason == unquote(text)
+        assert row.connection_state_code == Atom.to_string(code)
+        assert row.connection_state_detail == detail
+      end
+    end
+
+    test "a code does not outlive its reason" do
+      {_, port} = IRCServer.start_server(IRCServer.passthrough_handler())
+      {_, _, cred} = user_with_credential(port, %{})
+
+      {:ok, failed} = Networks.mark_failed(cred, {:k_line, "G:Lined"})
+      {:ok, connected} = Networks.connect(failed)
+      assert %{connection_state_reason: nil, connection_state_code: nil, connection_state_detail: nil} = connected
+
+      {:ok, parked} = Networks.disconnect(connected, {:user_disconnect, nil})
+      {:ok, again} = Networks.connect(parked)
+      {:ok, _} = Networks.disconnect(again, "gone fishing")
+
+      assert %{connection_state_reason: "gone fishing", connection_state_code: nil} = reload_credential(cred)
+    end
+
+    test "the changeset that takes a client's params does not write it" do
+      changes =
+        Credential.changeset(%Credential{}, %{connection_state_code: "k_line", connection_state_detail: "x"}).changes
+
+      refute Map.has_key?(changes, :connection_state_code)
+      refute Map.has_key?(changes, :connection_state_detail)
+    end
+
+    test "cicchetto words exactly the codes of the type" do
+      ours = Enum.sort(atoms_of(Credential, :state_code) ++ atoms_of(Grappa.IRC.Client, :link_code))
+
+      source = File.read!("cicchetto/src/lib/stateReason.ts")
+      theirs = ~r/^  ([a-z_]+): \(/m |> Regex.scan(source, capture: :all_but_first) |> List.flatten() |> Enum.sort()
+
+      assert ours == theirs
+    end
+
+    defp atoms_of(module, name) do
+      {:ok, types} = Code.Typespec.fetch_types(module)
+      {:type, {^name, {:type, _, :union, members}, _}} = Enum.find(types, &match?({:type, {^name, _, _}}, &1))
+      for {:atom, _, atom} <- members, do: Atom.to_string(atom)
+    end
+  end
+
   describe "connect/1" do
     test "transitions :parked → :connected, clears reason, broadcasts" do
       {_, port} = IRCServer.start_server(IRCServer.passthrough_handler())

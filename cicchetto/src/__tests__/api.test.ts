@@ -663,6 +663,8 @@ describe("tagNetwork (bucket F H4)", () => {
       realname: null,
       connection_state: "connected",
       connection_state_reason: null,
+      connection_state_code: null,
+      connection_state_detail: null,
       connection_state_changed_at: null,
       connection: null,
       services_flavor: null,
@@ -675,6 +677,17 @@ describe("tagNetwork (bucket F H4)", () => {
       inserted_at: "2026-01-01T00:00:00Z",
       updated_at: "2026-01-01T00:00:00Z",
     });
+  });
+
+  // The row is built by hand, so a field that is not named there is lost.
+  it("passes the code and the detail of the reason on (issue 362)", () => {
+    const out = api.tagNetwork({
+      ...rawComplete,
+      connection_state_code: "k_line",
+      connection_state_detail: "You are banned",
+    });
+    expect(out?.connection_state_code).toBe("k_line");
+    expect(out?.connection_state_detail).toBe("You are banned");
   });
 
   it("kind=visitor + missing nick → returns null + logs (phase 6: both kinds carry nick)", () => {

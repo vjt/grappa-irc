@@ -766,9 +766,8 @@ defmodule Grappa.Visitors do
   `{:error, :not_found}` if the visitor row has been reaped between
   the failure detection and this call.
   """
-  @spec mark_failed(Ecto.UUID.t(), String.t()) :: :ok | {:error, :not_found}
-  def mark_failed(visitor_id, reason)
-      when is_binary(visitor_id) and is_binary(reason) do
+  @spec mark_failed(Ecto.UUID.t(), Credential.state_reason()) :: :ok | {:error, :not_found}
+  def mark_failed(visitor_id, reason) when is_binary(visitor_id) do
     case Repo.get(Visitor, visitor_id) do
       nil ->
         {:error, :not_found}

@@ -55,8 +55,10 @@
  *
  * Last read, v69 -> v70 (issue 362):
  * codes beside what the server says in English, for clients with other
- * languages: `event` in the `meta` of a file transfer's row. This client has
- * no translated texts and shows the body, so nothing here changes.
+ * languages: `event` in the `meta` of a file transfer's row, `code` in that
+ * of a failed connection, `connection_state_code` and
+ * `connection_state_detail` on a network. This client has no translated texts
+ * and shows the body and `connection_state_reason`, so nothing here changes.
  *
  * Replace this note at the next bump rather than appending to it — the
  * question the pin asks is about the CURRENT gap, not a changelog. */

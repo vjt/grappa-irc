@@ -13,4 +13,4 @@
 # the digest spans is not a wire-shape change, the gate cannot tell one
 # from the other, and reading the pin is the only place a review sees it.
 protocol_version = 70
-shape_digest = sha256:aeca7b22495bcc0487bea3a38b7509f9c1652c7b2dcda00ace4c03d21ac75913
+shape_digest = sha256:d48e9c433050acd18c774fe38b5a2d83464544e08aa35e658cd9c981c6e1f659

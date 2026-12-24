@@ -103,6 +103,24 @@ describe("ServerInfoCard", () => {
     expect(card.textContent).toContain("SASL 904 authentication failed");
   });
 
+  it("words the reason from its code (issue 362)", () => {
+    render(() => (
+      <ServerInfoCard
+        network={{
+          ...baseNet,
+          connection_state: "parked",
+          connection_state_reason: "user-disconnect",
+          connection_state_code: "user_disconnect",
+          connection: null,
+        }}
+        now={now}
+      />
+    ));
+    const card = screen.getByTestId("rail-server-info");
+    expect(card.textContent).toContain("disconnected by you");
+    expect(card.textContent).not.toContain("user-disconnect");
+  });
+
   it("omits the uptime row when connected but the connect instant is unknown (null)", () => {
     render(() => (
       <ServerInfoCard

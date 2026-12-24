@@ -1,4 +1,5 @@
 import { t } from "./i18n";
+import { stateCodeText } from "./stateReason";
 import type { ScrollbackMetaT } from "./wireTypes";
 
 // Issue 362 — the rows that grappa itself writes in the scrollback. The body is
@@ -78,7 +79,8 @@ export function serverRowText(meta: ScrollbackMetaT): string | null {
     return t("server.keepNickGaveUp", { nick: keepNick.target, code: `${keepNick.numeric}` });
   }
   if (isFields(linkFailure) && has(linkFailure, { reason: "string" })) {
-    return t("server.linkFailure", { reason: linkFailure.reason });
+    const reason = stateCodeText(linkFailure.code, null) ?? linkFailure.reason;
+    return t("server.linkFailure", { reason });
   }
   return null;
 }

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 let mockNetworkConnectionState: Record<string, string | undefined> = {};
 let mockNetworkConnectionReason: Record<string, string | null | undefined> = {};
+let mockNetworkConnectionCode: Record<string, string | undefined> = {};
 // issue 1985 — the hide narrows on `kind` before it reads
 // `connection_state`, so proving the narrow needs a network that is NOT a
 // user network. Mutable here rather than a second entry in the `networks()`
@@ -75,6 +76,7 @@ vi.mock("../lib/networks", () => ({
       updated_at: "",
       connection_state: mockNetworkConnectionState.freenode ?? "connected",
       connection_state_reason: mockNetworkConnectionReason.freenode ?? null,
+      connection_state_code: mockNetworkConnectionCode.freenode ?? null,
       connection_state_changed_at: null,
     };
   },
@@ -288,6 +290,7 @@ beforeEach(() => {
   mockWindowState = {};
   mockNetworkConnectionState = {};
   mockNetworkConnectionReason = {};
+  mockNetworkConnectionCode = {};
   mockNetworkKind = {};
   mockAwayByNetwork = {};
   mockMentionsBundles = {};
@@ -710,6 +713,14 @@ describe("Sidebar", () => {
       render(() => <Sidebar />);
       const h3 = screen.getByText("freenode");
       expect(h3.getAttribute("title")).toBe("testing failed state");
+    });
+
+    it("network header tooltip words the reason from its code (issue 362)", () => {
+      mockNetworkConnectionState = { freenode: "failed" };
+      mockNetworkConnectionReason = { freenode: "as it came" };
+      mockNetworkConnectionCode = { freenode: "disconnected_by_admin" };
+      render(() => <Sidebar />);
+      expect(screen.getByText("freenode").getAttribute("title")).toBe("disconnected by admin");
     });
 
     it("network header tooltip is absent when connected (no reason to show)", () => {

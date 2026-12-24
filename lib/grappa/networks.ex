@@ -99,6 +99,7 @@ defmodule Grappa.Networks do
 
   alias Grappa.{Accounts, Repo, Scrollback, Session}
   alias Grappa.Accounts.User
+  alias Grappa.IRC.Client
   alias Grappa.Networks.{Credential, Credentials, Network, NoServerError, Servers, Wire}
   alias Grappa.PubSub.Topic
 
@@ -1061,7 +1062,7 @@ defmodule Grappa.Networks do
 
     case transition(cred, :connected, nil) do
       {:ok, updated} ->
-        broadcast_state_change(updated, from, :connected, nil)
+        broadcast_state_change(updated, from, :connected)
         {:ok, updated}
 
       {:error, :db_unavailable} = err ->
@@ -1110,14 +1111,14 @@ defmodule Grappa.Networks do
   disconnect takes this same clause and lands it. A reboot before that
   respawns the session, because the row still asks for it.
   """
-  @spec disconnect(Credential.t(), String.t()) ::
+  @spec disconnect(Credential.t(), Credential.state_reason()) ::
           {:ok, Credential.t()} | {:error, :not_connected | :db_unavailable}
   def disconnect(%Credential{connection_state: from} = cred, reason)
-      when from in [:connected, :failing] and is_binary(reason) do
+      when from in [:connected, :failing] do
     cred = preload_credential_assocs(cred)
     subject = subject_of(cred)
 
-    _ = best_effort_quit(subject, cred.network_id, reason)
+    _ = best_effort_quit(subject, cred.network_id, reason_text(reason))
     :ok = Session.stop_session(subject, cred.network_id)
 
     # `force_change`: the struct may be older than the `/away`, and a nil over
@@ -1130,7 +1131,7 @@ defmodule Grappa.Networks do
       |> Ecto.Changeset.force_change(:away_since, nil)
 
     with {:ok, updated} <- write_transition(changeset) do
-      broadcast_state_change(updated, from, :parked, reason)
+      broadcast_state_change(updated, from, :parked)
       {:ok, updated}
     end
   end
@@ -1184,7 +1185,7 @@ defmodule Grappa.Networks do
     :ok = Session.stop_session(subject_of(cred), cred.network_id, reason)
 
     with {:ok, updated} <- transition(cred, :parked, reason) do
-      broadcast_state_change(updated, from, :parked, reason)
+      broadcast_state_change(updated, from, :parked)
       {:ok, updated}
     end
   end
@@ -1274,7 +1275,7 @@ defmodule Grappa.Networks do
     :ok = Session.stop_session(subject_of(cred), cred.network_id, reason)
 
     with {:ok, updated} <- transition(cred, :parked, reason) do
-      broadcast_state_change(updated, :failed, :parked, reason)
+      broadcast_state_change(updated, :failed, :parked)
       {:ok, updated}
     end
   end
@@ -1360,19 +1361,19 @@ defmodule Grappa.Networks do
   Issue 2775: `{:error, :db_unavailable}` leaves the row up with no session.
   A disconnect parks it; a reboot dials again and earns the same refusal.
   """
-  @spec mark_failed(Credential.t(), String.t()) ::
+  @spec mark_failed(Credential.t(), Credential.state_reason()) ::
           {:ok, Credential.t()} | {:error, :user_parked | :db_unavailable}
   def mark_failed(%Credential{connection_state: :failed} = cred, _), do: {:ok, cred}
 
   def mark_failed(%Credential{connection_state: from} = cred, reason)
-      when from in [:connected, :failing] and is_binary(reason) do
+      when from in [:connected, :failing] do
     cred = preload_credential_assocs(cred)
     subject = subject_of(cred)
 
-    :ok = Session.stop_session(subject, cred.network_id, reason)
+    :ok = Session.stop_session(subject, cred.network_id, reason_text(reason))
 
     with {:ok, updated} <- transition(cred, :failed, reason) do
-      broadcast_state_change(updated, from, :failed, reason)
+      broadcast_state_change(updated, from, :failed)
       {:ok, updated}
     end
   end
@@ -1406,9 +1407,9 @@ defmodule Grappa.Networks do
 
   Returns `:ok` unconditionally — caller (the Task) does not need the result.
   """
-  @spec mark_failed_by_ids(Ecto.UUID.t(), integer(), String.t()) :: :ok
+  @spec mark_failed_by_ids(Ecto.UUID.t(), integer(), Credential.state_reason()) :: :ok
   def mark_failed_by_ids(user_id, network_id, reason)
-      when is_binary(user_id) and is_integer(network_id) and is_binary(reason) do
+      when is_binary(user_id) and is_integer(network_id) do
     case Repo.get_by(Credential, user_id: user_id, network_id: network_id) do
       %Credential{} = cred ->
         case mark_failed(cred, reason) do
@@ -1419,7 +1420,7 @@ defmodule Grappa.Networks do
             Logger.warning(
               "mark_failed_by_ids: credential is :parked, dropping terminal transition " <>
                 "(user_id=#{user_id} network_id=#{network_id})",
-              reason: reason
+              reason: reason_text(reason)
             )
 
             :ok
@@ -1428,7 +1429,7 @@ defmodule Grappa.Networks do
             Logger.warning(
               "mark_failed_by_ids: NOT written, the row still says #{cred.connection_state} " <>
                 "and should say failed (user_id=#{user_id} network_id=#{network_id})",
-              reason: reason
+              reason: reason_text(reason)
             )
 
             :ok
@@ -1501,16 +1502,15 @@ defmodule Grappa.Networks do
   separate blast radius. It is written down because the next reader
   would otherwise have to re-derive it from a log line that lies.
   """
-  @spec mark_failing(Credential.t(), String.t()) ::
+  @spec mark_failing(Credential.t(), Credential.state_reason()) ::
           {:ok, Credential.t()} | {:error, :user_parked | :terminal | :db_unavailable}
   def mark_failing(%Credential{connection_state: :failing} = cred, _), do: {:ok, cred}
 
-  def mark_failing(%Credential{connection_state: :connected} = cred, reason)
-      when is_binary(reason) do
+  def mark_failing(%Credential{connection_state: :connected} = cred, reason) do
     cred = preload_credential_assocs(cred)
 
     with {:ok, updated} <- transition(cred, :failing, reason) do
-      broadcast_state_change(updated, :connected, :failing, reason)
+      broadcast_state_change(updated, :connected, :failing)
       {:ok, updated}
     end
   end
@@ -1548,7 +1548,7 @@ defmodule Grappa.Networks do
     cred = preload_credential_assocs(cred)
 
     with {:ok, updated} <- transition(cred, :connected, nil) do
-      broadcast_state_change(updated, :failing, :connected, nil)
+      broadcast_state_change(updated, :failing, :connected)
       {:ok, updated}
     end
   end
@@ -1577,7 +1577,7 @@ defmodule Grappa.Networks do
   through the same `Networks.connect/1` and lands in the same lie. The
   visitor row carries a real `connection_state` since #211 ruling D.
   """
-  @spec report_link_state(Session.subject(), integer(), {:failing, String.t()} | :registered) ::
+  @spec report_link_state(Session.subject(), integer(), {:failing, Credential.state_reason()} | :registered) ::
           :ok
   def report_link_state(subject, network_id, link_state) when is_integer(network_id) do
     case fetch_credential_for_subject(subject, network_id) do
@@ -1597,10 +1597,9 @@ defmodule Grappa.Networks do
     end
   end
 
-  @spec apply_link_state(Credential.t(), {:failing, String.t()} | :registered) ::
+  @spec apply_link_state(Credential.t(), {:failing, Credential.state_reason()} | :registered) ::
           {:ok, Credential.t()} | {:error, atom()}
-  defp apply_link_state(cred, {:failing, reason}) when is_binary(reason),
-    do: mark_failing(cred, reason)
+  defp apply_link_state(cred, {:failing, reason}), do: mark_failing(cred, reason)
 
   defp apply_link_state(cred, :registered), do: mark_registered(cred)
 
@@ -1608,7 +1607,7 @@ defmodule Grappa.Networks do
           {:ok, Credential.t()} | {:error, atom()},
           Session.subject(),
           integer(),
-          {:failing, String.t()} | :registered
+          {:failing, Credential.state_reason()} | :registered
         ) :: :ok
   defp log_link_state_outcome({:ok, _}, _, _, _), do: :ok
 
@@ -1652,20 +1651,48 @@ defmodule Grappa.Networks do
   # `Repo.update!/1` stays a bang on purpose. A changeset error here is a
   # malformed reason (CR/LF/NUL, REV-J M13), i.e. a bug of ours, and it must
   # not turn into a 422 blamed on the person.
-  @spec transition(Credential.t(), Credential.connection_state(), String.t() | nil) ::
+  @spec transition(Credential.t(), Credential.connection_state(), Credential.state_reason() | nil) ::
           {:ok, Credential.t()} | {:error, :db_unavailable}
   defp transition(%Credential{} = cred, new_state, reason),
     do: cred |> state_changeset(new_state, reason) |> write_transition()
 
-  @spec state_changeset(Credential.t(), Credential.connection_state(), String.t() | nil) ::
+  # Always the reason, the code and the detail together, so that a code never
+  # outlives the reason it was written for.
+  @spec state_changeset(Credential.t(), Credential.connection_state(), Credential.state_reason() | nil) ::
           Ecto.Changeset.t()
   defp state_changeset(%Credential{} = cred, new_state, reason) do
+    {code, detail} =
+      case reason do
+        {code, detail} -> {Atom.to_string(code), detail}
+        _ -> {nil, nil}
+      end
+
     Credential.connection_state_changeset(cred, %{
       connection_state: new_state,
-      connection_state_reason: reason,
+      connection_state_reason: reason && reason_text(reason),
+      connection_state_code: code,
+      connection_state_detail: detail,
       connection_state_changed_at: DateTime.truncate(DateTime.utc_now(), :second)
     })
   end
+
+  # Issue 362: the English of a reason, for the column, the QUIT and the log.
+  # Clients that do not know the code show it, so it does not change.
+  @spec reason_text(Credential.state_reason()) :: String.t()
+  defp reason_text(text) when is_binary(text), do: text
+
+  defp reason_text({:static_mapping_no_source, _}), do: "static-mapping: no known client source address"
+
+  defp reason_text({:static_mapping_no_prefix, _}),
+    do: "static-mapping: no static-mapping prefix configured"
+
+  defp reason_text({:static_mapping_disarmed, _}), do: "static-mapping: source-alias platform not armed"
+  defp reason_text({:k_line, detail}), do: "k-line: #{detail || "k-line"}"
+  defp reason_text({:sasl, detail}), do: "sasl: #{detail}"
+  defp reason_text({:killed, detail}), do: "killed: #{detail || "killed"}"
+  defp reason_text({:disconnected_by_admin, _}), do: "disconnected by admin"
+  defp reason_text({:user_disconnect, _}), do: "user-disconnect"
+  defp reason_text({link_code, _}), do: Client.link_code_text(link_code)
 
   # The error is not the last word: a `:connection_closed` fault means the
   # row WAS written and only the answer was lost, and a concurrent request
@@ -1688,7 +1715,7 @@ defmodule Grappa.Networks do
   @spec row_says?(Credential.t(), Ecto.Changeset.t()) :: boolean()
   defp row_says?(%Credential{id: id} = wanted, changeset) do
     fields =
-      [:connection_state, :connection_state_reason | Map.keys(changeset.changes)] --
+      [:connection_state, :connection_state_reason, :connection_state_code | Map.keys(changeset.changes)] --
         [:connection_state_changed_at]
 
     case Repo.BusyRetry.run(fn -> {:ok, Repo.get(Credential, id)} end) do
@@ -1793,10 +1820,9 @@ defmodule Grappa.Networks do
   @spec broadcast_state_change(
           Credential.t(),
           Credential.connection_state(),
-          Credential.connection_state(),
-          String.t() | nil
+          Credential.connection_state()
         ) :: :ok
-  defp broadcast_state_change(%Credential{} = cred, from, to, reason) do
+  defp broadcast_state_change(%Credential{} = cred, from, to) do
     # #211 phase 6 — subject-polymorphic. Topic = the subject's own
     # user-rooted segment (`user.name` / `"visitor:" <> id`); the nick is
     # the per-subject live-nick-with-fallback. Both derive from the
@@ -1816,7 +1842,7 @@ defmodule Grappa.Networks do
     # + query-window store) and the `:network` `home_network_row` shape
     # HomePane patches in-place. One logical event, one wire payload,
     # one broadcast.
-    payload = Wire.connection_state_changed_event(cred, from, to, reason, nick)
+    payload = Wire.connection_state_changed_event(cred, from, to, cred.connection_state_reason, nick)
     :ok = Grappa.PubSub.broadcast_event(topic, payload)
   end
 

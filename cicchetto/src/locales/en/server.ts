@@ -1,4 +1,4 @@
-// What grappa says in the scrollback: file transfers, the nick, the link.
+// What grappa says: file transfers, the nick, the link, why a network is not connected.
 export default {
   // {reason} is one of the texts below
   "dcc.failed": "{nick}'s file {file} did not arrive: {reason}",
@@ -32,4 +32,26 @@ export default {
 
   "server.keepNickGaveUp": "stopped trying to get nick {nick} back: the server refused it ({code})",
   "server.linkFailure": "upstream connect failed: {reason}",
+  // from here to linkClosed: the {reason} of linkFailure, or alone beside the name of a network
+  "server.linkRefused": "connection refused",
+  // the IRC server never answered
+  "server.linkTimeout": "connect timeout",
+  "server.linkHostUnreachable": "host unreachable",
+  "server.linkNetworkUnreachable": "network unreachable",
+  "server.linkReset": "connection reset by peer",
+  "server.linkDns": "host not found (DNS)",
+  "server.linkClosed": "upstream closed the connection",
+
+  "server.staticMappingNoKnown": "static-mapping: no known client source address",
+  "server.staticMappingNoStatic": "static-mapping: no static-mapping prefix configured",
+  "server.staticMappingSourceAlias": "static-mapping: source-alias platform not armed",
+  // {text} is what the IRC server said
+  "server.kLine": "k-line: {text}",
+  // {text} is what the IRC server said
+  "server.sasl": "sasl: {text}",
+  // {text} is what the IRC server said
+  "server.killed": "killed: {text}",
+  "server.disconnectedAdmin": "disconnected by admin",
+  // the user pressed Disconnect, here or on another device
+  "server.userDisconnect": "disconnected by you",
 } as const;

@@ -6472,6 +6472,87 @@ msgctxt "server.linkFailure"
 msgid "upstream connect failed: {reason}"
 msgstr "fallo al conectar con el servidor: {reason}"
 
+#. from here to linkClosed: the {reason} of linkFailure, or alone beside the name of a network
+#: src/lib/stateReason.ts
+msgctxt "server.linkRefused"
+msgid "connection refused"
+msgstr "conexión rechazada"
+
+#. the IRC server never answered
+#: src/lib/stateReason.ts
+msgctxt "server.linkTimeout"
+msgid "connect timeout"
+msgstr "el servidor no respondió"
+
+#: src/lib/stateReason.ts
+msgctxt "server.linkHostUnreachable"
+msgid "host unreachable"
+msgstr "servidor inaccesible"
+
+#: src/lib/stateReason.ts
+msgctxt "server.linkNetworkUnreachable"
+msgid "network unreachable"
+msgstr "red inaccesible"
+
+#: src/lib/stateReason.ts
+msgctxt "server.linkReset"
+msgid "connection reset by peer"
+msgstr "conexión interrumpida por el servidor"
+
+#: src/lib/stateReason.ts
+msgctxt "server.linkDns"
+msgid "host not found (DNS)"
+msgstr "no se encuentra el servidor (DNS)"
+
+#: src/lib/stateReason.ts
+msgctxt "server.linkClosed"
+msgid "upstream closed the connection"
+msgstr "conexión cerrada por el servidor"
+
+#: src/lib/stateReason.ts
+msgctxt "server.staticMappingNoKnown"
+msgid "static-mapping: no known client source address"
+msgstr "asignación estática: no se conoce la dirección de origen del cliente"
+
+#: src/lib/stateReason.ts
+msgctxt "server.staticMappingNoStatic"
+msgid "static-mapping: no static-mapping prefix configured"
+msgstr "asignación estática: no hay ningún prefijo configurado"
+
+#: src/lib/stateReason.ts
+msgctxt "server.staticMappingSourceAlias"
+msgid "static-mapping: source-alias platform not armed"
+msgstr "asignación estática: el sistema no está listo para los alias de origen"
+
+#. {text} is what the IRC server said
+#, python-brace-format
+msgctxt "server.kLine"
+msgid "k-line: {text}"
+msgstr "k-line: {text}"
+
+#. {text} is what the IRC server said
+#, python-brace-format
+msgctxt "server.sasl"
+msgid "sasl: {text}"
+msgstr "sasl: {text}"
+
+#. {text} is what the IRC server said
+#, python-brace-format
+msgctxt "server.killed"
+msgid "killed: {text}"
+msgstr "kill: {text}"
+
+#: src/lib/stateReason.ts
+msgctxt "server.disconnectedAdmin"
+msgid "disconnected by admin"
+msgstr "desconectado por el administrador"
+
+#. the user pressed Disconnect, here or on another device
+#: src/lib/stateReason.ts
+msgctxt "server.userDisconnect"
+msgid "disconnected by you"
+msgstr "desconectado por ti"
+
 #: src/lib/autoAwayLadder.ts
 msgctxt "autoAwayLadder.off"
 msgid "off"

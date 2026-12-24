@@ -17,6 +17,7 @@ import { queryWindowsByNetwork } from "./lib/queryWindows";
 import { reconnectingByNetwork } from "./lib/reconnectingStatus";
 import { requestScrollToBottom } from "./lib/scrollToBottomCommand";
 import { isActiveSelection, selectedChannel, setSelectedChannel } from "./lib/selection";
+import { stateReasonText } from "./lib/stateReason";
 import { openUmodeModal } from "./lib/umodeModal";
 import { umodesForNetwork } from "./lib/umodes";
 import {
@@ -241,7 +242,8 @@ const Sidebar: Component<Props> = (props) => {
   // way. Dropping the narrow here only moved the gate one function up. It is
   // live because that one falls in the same change.
   const networkReason = (slug: string): string | undefined => {
-    return networkBySlug(slug)?.connection_state_reason ?? undefined;
+    const network = networkBySlug(slug);
+    return (network && stateReasonText(network)) ?? undefined;
   };
 
   // Synthetic non-joined window rows come from the shared projection in

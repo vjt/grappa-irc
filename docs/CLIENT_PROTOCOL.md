@@ -1586,6 +1586,36 @@ the route answers 404 and no event is sent.
 
 Check `protocol_version >= 64`.
 
+### 4o. Why a network is not connected, as a code (issue 362, v70)
+
+`connection_state_reason` is finished English, and it stays. Beside it, on every
+network row (`GET /networks`, the credential, the rows of `/me` and the `network`
+of `connection_state_changed`), are the same facts without our words:
+
+```json
+{"connection_state_reason": "k-line: You are banned", "connection_state_code": "k_line", "connection_state_detail": "You are banned"}
+```
+
+`connection_state_detail` is what the IRC server said. Never cut it out of the
+English.
+
+| `connection_state_code` | `connection_state_detail` |
+|---|---|
+| `k_line`, `sasl`, `killed` | the text of the IRC server; `null` when it said nothing |
+| `static_mapping_no_source`, `static_mapping_no_prefix`, `static_mapping_disarmed` | `null` |
+| `disconnected_by_admin`, `user_disconnect` | `null` |
+| `link_refused`, `link_timeout`, `link_host_unreachable`, `link_network_unreachable`, `link_reset`, `link_dns`, `link_closed` | `null` |
+
+The code is `null` when there is only a text to show: a person wrote it, or the
+cause has details of its own (a TLS alert). The set can grow: for a code that you
+do not know, show the reason. A server below 70 sends neither field.
+
+The `$server` row of a failed connection has the `link_*` code too:
+
+```json
+{"link_failure": {"reason": "connection refused", "code": "link_refused"}}
+```
+
 ---
 
 ## 5. Wire format
