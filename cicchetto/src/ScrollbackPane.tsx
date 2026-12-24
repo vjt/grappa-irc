@@ -86,6 +86,7 @@ import {
 } from "./lib/scrollThresholds";
 import { scrollToBottomRequest } from "./lib/scrollToBottomCommand";
 import { setSelectedChannel } from "./lib/selection";
+import { serverRowText } from "./lib/serverRows";
 import type { Point } from "./lib/swipe";
 import { isMobile } from "./lib/theme";
 import { formatTimestamp } from "./lib/timeFormat";
@@ -1319,6 +1320,9 @@ const renderBody = (msg: ScrollbackMessage, handlers: NickHandlers): JSX.Element
       if (meta && typeof meta.raw_verb === "string") {
         return renderRawEvent(meta, msg, recordSenderSpan, handlers);
       }
+      // A row that grappa wrote has its sentence in the page's language
+      // (`serverRowText`); every other row of this kind shows its body.
+      //
       // No raw_verb. This used to be described here as a server bug
       // rendered defensively; since issue 1832 it is also the ORDINARY
       // shape of the connect-time server-info burst — MOTD lines and the
@@ -1333,7 +1337,8 @@ const renderBody = (msg: ScrollbackMessage, handlers: NickHandlers): JSX.Element
       // banner keeps its colours).
       return (
         <span class="scrollback-body">
-          *** {recordSenderSpan(msg.sender)} <MircBody body={msg.body ?? ""} />
+          *** {recordSenderSpan(msg.sender)}{" "}
+          <MircBody body={serverRowText(msg.meta) ?? msg.body ?? ""} />
         </span>
       );
     }

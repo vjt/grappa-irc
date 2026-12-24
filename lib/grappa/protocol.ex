@@ -1772,7 +1772,19 @@ defmodule Grappa.Protocol do
   #
   # @min_protocol_version stays at 1: an older bundle ignores both, and its
   # `PUT` without the key leaves the language alone.
-  @protocol_version 69
+  #
+  # ---------------------------------------------------------------------------
+  # 70 — issue 362: codes for what the server says in English
+  # ---------------------------------------------------------------------------
+  #
+  # ADDED: `event`, a `meta` key on the rows that report a file transfer. The
+  # English sentence stays in the body, byte for byte; the code and its values
+  # are for a client that has the sentence in other languages.
+  #
+  # Checked for a collision before claiming 70: origin/main carries 69.
+  #
+  # @min_protocol_version stays at 1: an older client shows the English.
+  @protocol_version 70
   @min_protocol_version 1
 
   @doc "The protocol version the server currently speaks."
@@ -1813,7 +1825,7 @@ defmodule Grappa.Protocol do
   # duplicated constant is positive evidence that the OTHER sites were
   # decided for you. Grep every site for the OLD number before continuing,
   # including the ones that are not Elixir.
-  @spec version() :: 69
+  @spec version() :: 70
   def version, do: @protocol_version
 
   @doc """

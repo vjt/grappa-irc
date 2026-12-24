@@ -6347,6 +6347,130 @@ msgctxt "cmdRadio.npLastTrack"
 msgid "/np: the last track from {station} is over {n} minutes old — not sending it"
 msgstr "/np: Der letzte Titel von {station} ist über {n} Minuten alt und wird nicht gesendet"
 
+#. {reason} is one of the texts below
+#: src/lib/serverRows.ts
+#, python-brace-format
+msgctxt "dcc.failed"
+msgid "{nick}'s file {file} did not arrive: {reason}"
+msgstr "Die Datei {file} von {nick} kam nicht an: {reason}"
+
+#. the {file} of dcc.failed, when the file has no name
+#: src/lib/serverRows.ts
+msgctxt "dcc.unnamed"
+msgid "(unnamed)"
+msgstr "(ohne Namen)"
+
+#. {reason} is one of the texts below
+#: src/lib/serverRows.ts
+#, python-brace-format
+msgctxt "dcc.declined"
+msgid "DCC offer from {nick} declined: {reason}"
+msgstr "DCC-Angebot von {nick} abgelehnt: {reason}"
+
+#: src/lib/serverRows.ts
+#, python-brace-format
+msgctxt "dcc.expired"
+msgid "{nick}'s offer of {file} expired unanswered"
+msgstr "Das Angebot von {nick} für {file} ist ohne Antwort abgelaufen"
+
+#: src/lib/serverRows.ts
+msgctxt "dcc.connectRefused"
+msgid "the offered address refused the connection"
+msgstr "die angebotene Adresse hat die Verbindung abgelehnt"
+
+#: src/lib/serverRows.ts
+msgctxt "dcc.connectTimeout"
+msgid "the offered address never answered"
+msgstr "die angebotene Adresse hat nie geantwortet"
+
+#: src/lib/serverRows.ts
+msgctxt "dcc.idleTimeout"
+msgid "the sender stopped sending"
+msgstr "der Absender hat aufgehört zu senden"
+
+#: src/lib/serverRows.ts
+#, python-brace-format
+msgctxt "dcc.short"
+msgid "the sender closed after {received} of the {declared} bytes it promised"
+msgstr "der Absender hat die Verbindung nach {received} von {declared} angekündigten Bytes geschlossen"
+
+#: src/lib/serverRows.ts
+#, python-brace-format
+msgctxt "dcc.tooSlow"
+msgid "the sender was too slow: {received} of the {declared} bytes it promised arrived in {n} second"
+msgid_plural "the sender was too slow: {received} of the {declared} bytes it promised arrived in {n} seconds"
+msgstr[0] "der Absender war zu langsam: {received} von {declared} angekündigten Bytes in {n} Sekunde"
+msgstr[1] "der Absender war zu langsam: {received} von {declared} angekündigten Bytes in {n} Sekunden"
+
+#: src/lib/serverRows.ts
+#, python-brace-format
+msgctxt "dcc.tcp"
+msgid "the connection failed ({code})"
+msgstr "Verbindung fehlgeschlagen ({code})"
+
+#: src/lib/serverRows.ts
+#, python-brace-format
+msgctxt "dcc.fs"
+msgid "it could not be stored ({code})"
+msgstr "sie konnte nicht gespeichert werden ({code})"
+
+#: src/lib/serverRows.ts
+msgctxt "dcc.passive"
+msgid "passive (reverse) DCC asks this bouncer to listen, which it never does"
+msgstr "bei passivem (umgekehrtem) DCC müsste der Bouncer lauschen, und das tut er nie"
+
+#: src/lib/serverRows.ts
+#, python-brace-format
+msgctxt "dcc.subcommand"
+msgid "DCC {verb} is not supported"
+msgstr "DCC {verb} wird nicht unterstützt"
+
+#: src/lib/serverRows.ts
+msgctxt "dcc.malformed"
+msgid "the offer could not be understood"
+msgstr "das Angebot war nicht zu verstehen"
+
+#: src/lib/serverRows.ts
+msgctxt "dcc.address"
+msgid "the offered address is not one this bouncer will dial"
+msgstr "mit dieser Adresse verbindet sich der Bouncer nicht"
+
+#: src/lib/serverRows.ts
+#, python-brace-format
+msgctxt "dcc.tooLarge"
+msgid "it is larger than the {n} MB limit for a DCC transfer"
+msgstr "sie ist größer als die erlaubten {n} MB für eine DCC-Übertragung"
+
+#: src/lib/serverRows.ts
+#, python-brace-format
+msgctxt "dcc.daily"
+msgid "you have already accepted {n} DCC transfer today"
+msgid_plural "you have already accepted {n} DCC transfers today"
+msgstr[0] "du hast heute schon {n} DCC-Übertragung angenommen"
+msgstr[1] "du hast heute schon {n} DCC-Übertragungen angenommen"
+
+#: src/lib/serverRows.ts
+msgctxt "dcc.spool"
+msgid "there is no room left in the DCC spool"
+msgstr "es ist kein Platz mehr für DCC-Dateien"
+
+#: src/lib/serverRows.ts
+msgctxt "dcc.tooMany"
+msgid "too many DCC offers are already waiting for an answer"
+msgstr "es warten schon zu viele DCC-Angebote auf eine Antwort"
+
+#: src/lib/serverRows.ts
+#, python-brace-format
+msgctxt "server.keepNickGaveUp"
+msgid "stopped trying to get nick {nick} back: the server refused it ({code})"
+msgstr "Nick {nick} wird nicht weiter zurückgeholt: Der Server hat ihn abgelehnt ({code})"
+
+#: src/lib/serverRows.ts
+#, python-brace-format
+msgctxt "server.linkFailure"
+msgid "upstream connect failed: {reason}"
+msgstr "Verbindung zum Server fehlgeschlagen: {reason}"
+
 #: src/lib/autoAwayLadder.ts
 msgctxt "autoAwayLadder.off"
 msgid "off"

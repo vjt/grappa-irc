@@ -109,6 +109,7 @@ export const SCROLLBACK_META_TKEY = [
   "structural",
   "keep_nick",
   "member_modes",
+  "event",
 ] as const;
 export type ScrollbackMetaTKey = (typeof SCROLLBACK_META_TKEY)[number];
 

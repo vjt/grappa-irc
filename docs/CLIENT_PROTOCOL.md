@@ -448,6 +448,31 @@ from the peer carrying a 📥 link when the bytes arrive, a `server_event`
 from grappa when they do not. Do not render progress you are not being
 sent.
 
+**The row from grappa carries the facts beside the sentence (issue 362,
+v70).** The body is finished English, and it stays. `meta.event` says the same
+without the words, for a client that writes it in the user's language:
+
+```json
+{"event": {"code": "dcc_short_transfer", "nick": "bob", "file": "a.zip", "received": 10, "declared": 99}}
+```
+
+`nick` is always there. `file` is the name to show, without quotes, and `null`
+when nothing of it could be shown.
+
+| `code` | other values |
+|---|---|
+| `dcc_expired`, `dcc_connect_refused`, `dcc_connect_timeout`, `dcc_idle_timeout` | `file` |
+| `dcc_short_transfer` | `file`, `received`, `declared` (bytes) |
+| `dcc_too_slow` | `file`, `received`, `declared`, `seconds` |
+| `dcc_tcp`, `dcc_fs` | `file`, `reason` (an error term, not for translation) |
+| `dcc_passive`, `dcc_malformed`, `dcc_address`, `dcc_spool`, `dcc_too_many` | |
+| `dcc_subcommand` | `verb` |
+| `dcc_too_large` | `mb` (the limit, a number with one decimal at most) |
+| `dcc_daily` | `n` (the transfers you can accept in a day) |
+
+The set can grow: for a code or a shape that you do not know, show the body.
+Rows written before v70 have no `event`.
+
 **The cold path is real and you need it.** The offer event is broadcast
 once and PubSub does not replay, so a reload loses the banner while the
 hold keeps running. Two doors serve the same fact: the user-topic

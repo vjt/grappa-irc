@@ -5285,6 +5285,39 @@ describe("ScrollbackPane", () => {
     });
   });
 
+  describe("a row that grappa wrote (issue 362)", () => {
+    const row = (event: Record<string, unknown>): string | null => {
+      setScrollback({
+        "azzurra alice": [
+          {
+            id: 210,
+            network: "azzurra",
+            channel: "alice",
+            server_time: 210,
+            kind: "server_event",
+            sender: "*",
+            body: "the English of the server",
+            meta: { event },
+          },
+        ],
+      });
+      render(() => <ScrollbackPane networkSlug="azzurra" channelName="alice" kind="query" />);
+      return screen.getByTestId("scrollback-line").textContent;
+    };
+
+    it("is written from its code", () => {
+      expect(row({ code: "dcc_expired", nick: "alice", file: "a.zip" })).toContain(
+        `alice's offer of "a.zip" expired unanswered`,
+      );
+    });
+
+    it("shows the body when the code is unknown", () => {
+      expect(row({ code: "dcc_from_the_future", nick: "alice" })).toContain(
+        "the English of the server",
+      );
+    });
+  });
+
   describe("server_event raw-event rendering (B6.11 HIGH-7)", () => {
     it("kind=server_event with raw_verb=WALLOPS renders 'Wallops from <sender>: <text>'", () => {
       setScrollback({

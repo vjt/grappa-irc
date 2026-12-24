@@ -494,7 +494,11 @@ let _socket: Socket | null = null;
 // answer of every login door. A server below 69 sends neither: the stored
 // language stays as it is, and a choice made here is not synced.
 // `MIN_SERVER_PROTOCOL_VERSION` stays at 9.
-export const CLIENT_PROTOCOL_VERSION = 69;
+//
+// 70 (issue 362) — codes beside what the server says in English: `event` in the
+// `meta` of a file transfer's row. A server below 70 sends none, and the English
+// text is shown. `MIN_SERVER_PROTOCOL_VERSION` stays at 9.
+export const CLIENT_PROTOCOL_VERSION = 70;
 
 // #193 — force the correct WS scheme from the page origin, absolutely.
 //

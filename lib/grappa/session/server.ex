@@ -10336,7 +10336,7 @@ defmodule Grappa.Session.Server do
   # query-window rows in. `QueryWindows.open/4` broadcasts the list, so
   # cic gets the tab.
   @spec persist_dcc_report(t(), String.t(), Report.t()) :: t()
-  defp persist_dcc_report(state, channel, %Report{kind: kind, sender: sender, body: body}) do
+  defp persist_dcc_report(state, channel, %Report{kind: kind, sender: sender, body: body, event: event}) do
     attrs =
       Session.put_subject_id(
         %{
@@ -10345,7 +10345,7 @@ defmodule Grappa.Session.Server do
           server_time: System.system_time(:millisecond),
           sender: sender,
           body: body,
-          meta: %{}
+          meta: if(event, do: %{event: event}, else: %{})
         },
         state.subject
       )

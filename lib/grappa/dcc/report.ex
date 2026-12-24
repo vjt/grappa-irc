@@ -71,14 +71,14 @@ defmodule Grappa.Dcc.Report do
   filter that mangled legitimate names to chase it would cost more than
   it buys.
 
-  ## v1 emits BODY TEXT and no new wire field
+  ## The body is English, the event is for a client that has other languages
 
-  The `Grappa.Scrollback.Meta` docs for the link-failure row set the
-  pattern: the body carries the reason spelled for a human, and a
-  structured copy is what a future client would style. v1's surface is
-  the synthesised message alone, so there is no new `meta` variant here
-  — which also means no wire-shape change and no `protocol_version`
-  bump. Adding one later is additive, at the cost of that bump.
+  The body is the finished English sentence, for every client. Beside it
+  `event` carries the same facts as a code and its values (issue 362);
+  `Session.Server` stores it in the row's `meta.event`, and cicchetto writes
+  the sentence from it in the user's language. A delivered row has no words
+  of ours, so it has no event. The English never changes because of the event:
+  a client that does not know a code shows the body.
   """
 
   # issue 2185 dropped `Grappa.Dcc`: the decline line used to re-read
@@ -97,13 +97,50 @@ defmodule Grappa.Dcc.Report do
   @filename_max_bytes 120
   @unnamed "(unnamed)"
 
-  @enforce_keys [:kind, :sender, :body]
-  defstruct [:kind, :sender, :body]
+  @enforce_keys [:kind, :sender, :body, :event]
+  defstruct [:kind, :sender, :body, :event]
 
   @type t :: %__MODULE__{
           kind: :privmsg | :server_event,
           sender: String.t(),
-          body: String.t()
+          body: String.t(),
+          event: event() | nil
+        }
+
+  @typedoc """
+  What the row says, without the words. cicchetto has one sentence for each
+  (`cicchetto/src/lib/serverRows.ts`), and `Grappa.Dcc.ReportTest` holds the
+  two lists equal.
+  """
+  @type code ::
+          :dcc_expired
+          | :dcc_connect_refused
+          | :dcc_connect_timeout
+          | :dcc_idle_timeout
+          | :dcc_short_transfer
+          | :dcc_too_slow
+          | :dcc_tcp
+          | :dcc_fs
+          | :dcc_passive
+          | :dcc_subcommand
+          | :dcc_malformed
+          | :dcc_address
+          | :dcc_too_large
+          | :dcc_daily
+          | :dcc_spool
+          | :dcc_too_many
+
+  @typedoc """
+  The code and the values that its sentence names. `file` is the name as it is
+  shown, without quotes, and nil when nothing of it could be shown.
+  """
+  @type event :: %{
+          required(:code) => code(),
+          required(:nick) => String.t(),
+          optional(:file) => String.t() | nil,
+          optional(:received | :declared | :seconds | :n) => non_neg_integer(),
+          optional(:mb) => float(),
+          optional(:reason | :verb) => String.t()
         }
 
   @typedoc """
@@ -153,26 +190,60 @@ defmodule Grappa.Dcc.Report do
     %__MODULE__{
       kind: :privmsg,
       sender: peer_nick,
-      body: "#{@prefix} #{display(filename)} — #{url}"
+      body: "#{@prefix} #{display(filename)} — #{url}",
+      event: nil
     }
   end
 
   def render({:failed, filename, failure}, peer_nick) do
-    event("#{peer_nick}'s file #{display(filename)} did not arrive: #{failure_reason(failure)}")
+    server_event(
+      "#{peer_nick}'s file #{display(filename)} did not arrive: #{failure_reason(failure)}",
+      Map.merge(%{nick: peer_nick, file: shown_name(filename)}, failure_event(failure))
+    )
   end
 
   def render({:refused, refusal}, peer_nick) do
-    event("DCC offer from #{peer_nick} declined: #{refusal_reason(refusal)}")
+    server_event(
+      "DCC offer from #{peer_nick} declined: #{refusal_reason(refusal)}",
+      Map.put(refusal_event(refusal), :nick, peer_nick)
+    )
   end
 
   # Deliberately NOT worded as a refusal. Nobody declined this one — the
   # hold ran out with the banner still on screen — and "declined" would
   # tell the operator they made a decision they did not make.
   def render({:expired, filename}, peer_nick) do
-    event("#{peer_nick}'s offer of #{display(filename)} expired unanswered")
+    server_event(
+      "#{peer_nick}'s offer of #{display(filename)} expired unanswered",
+      %{code: :dcc_expired, nick: peer_nick, file: shown_name(filename)}
+    )
   end
 
-  defp event(body), do: %__MODULE__{kind: :server_event, sender: Message.anonymous_sender(), body: body}
+  defp server_event(body, event),
+    do: %__MODULE__{kind: :server_event, sender: Message.anonymous_sender(), body: body, event: event}
+
+  defp failure_event(:connect_refused), do: %{code: :dcc_connect_refused}
+  defp failure_event(:connect_timeout), do: %{code: :dcc_connect_timeout}
+  defp failure_event(:idle_timeout), do: %{code: :dcc_idle_timeout}
+
+  defp failure_event({:short_transfer, received, declared}),
+    do: %{code: :dcc_short_transfer, received: received, declared: declared}
+
+  defp failure_event({:too_slow, received, declared, elapsed_ms}),
+    do: %{code: :dcc_too_slow, received: received, declared: declared, seconds: div(elapsed_ms, 1_000)}
+
+  defp failure_event({:tcp, reason}), do: %{code: :dcc_tcp, reason: inspect(reason)}
+  defp failure_event({:fs, reason}), do: %{code: :dcc_fs, reason: inspect(reason)}
+
+  defp refusal_event(:passive_unsupported), do: %{code: :dcc_passive}
+  defp refusal_event({:unsupported_subcommand, verb}), do: %{code: :dcc_subcommand, verb: verb}
+  defp refusal_event(:malformed), do: %{code: :dcc_malformed}
+  defp refusal_event(:ssrf_blocked), do: %{code: :dcc_address}
+  # The figure that the English prints: its rounding is a rule of this module.
+  defp refusal_event({:too_large, cap}), do: %{code: :dcc_too_large, mb: megabytes(cap)}
+  defp refusal_event(:rate_limited), do: %{code: :dcc_daily, n: Policy.daily_accepts()}
+  defp refusal_event(:insufficient_storage), do: %{code: :dcc_spool}
+  defp refusal_event(:too_many_offers), do: %{code: :dcc_too_many}
 
   defp failure_reason(:connect_refused), do: "the offered address refused the connection"
   defp failure_reason(:connect_timeout), do: "the offered address never answered"
@@ -210,7 +281,7 @@ defmodule Grappa.Dcc.Report do
   # ceiling that refused nothing. It also keeps this module PURE — no
   # Repo, which is why its test still needs no sandbox.
   defp refusal_reason({:too_large, cap}),
-    do: "it is larger than the #{megabytes(cap)} MB limit for a DCC transfer"
+    do: "it is larger than the #{print(megabytes(cap))} MB limit for a DCC transfer"
 
   defp refusal_reason(:rate_limited),
     do: "you have already accepted #{Policy.daily_accepts()} DCC transfers today"
@@ -245,12 +316,10 @@ defmodule Grappa.Dcc.Report do
   # every sibling in the `upload.*_cap_bytes` family takes any positive
   # integer, so it would fork the validation shape across two families and
   # refuse a legal byte count to protect a rendering. Fix the rendering.
-  defp megabytes(bytes) do
-    case Float.floor(bytes / (1024 * 1024), 1) do
-      mb when mb == trunc(mb) -> Integer.to_string(trunc(mb))
-      mb -> Float.to_string(mb)
-    end
-  end
+  defp megabytes(bytes), do: Float.floor(bytes / (1024 * 1024), 1)
+
+  defp print(mb) when mb == trunc(mb), do: Integer.to_string(trunc(mb))
+  defp print(mb), do: Float.to_string(mb)
 
   @doc """
   The peer's filename made safe to RENDER — control bytes stripped, length
@@ -269,8 +338,8 @@ defmodule Grappa.Dcc.Report do
   """
   @spec display_filename(String.t()) :: String.t()
   def display_filename(filename) when is_binary(filename) do
-    case clean(filename) do
-      "" -> @unnamed
+    case shown_name(filename) do
+      nil -> @unnamed
       name -> name
     end
   end
@@ -281,9 +350,17 @@ defmodule Grappa.Dcc.Report do
   # output, so a peer who literally names a file `#{@unnamed}` still gets
   # quotes and is not silently reported as nameless.
   defp display(filename) do
-    case clean(filename) do
-      "" -> @unnamed
+    case shown_name(filename) do
+      nil -> @unnamed
       name -> ~s{"#{name}"}
+    end
+  end
+
+  @spec shown_name(String.t()) :: String.t() | nil
+  defp shown_name(filename) do
+    case clean(filename) do
+      "" -> nil
+      name -> name
     end
   end
 
