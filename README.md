@@ -134,7 +134,7 @@ grappa start | daemon | eval | rpc | remote | stop | pid | version
 
 How you reach that program depends on the substrate: `sudo grappa …` on a `.deb` / AUR box, `docker exec -it grappa bin/grappa …` against the container `infra/docker/deploy.sh` installs (named `grappa` unless `GRAPPA_CONTAINER` says otherwise), `.../rel/grappa/bin/grappa …` in a jail or under systemd. Anything outside the list above — `list-visitors`, `add-server`, `set-network-caps`, `seed-scrollback`, `remote-shell` … — has **no verb here**: live state is reachable through the release's own `rpc` / `remote` (`grappa rpc 'Grappa.Operator.list_visitors_text!()'` is the twin of `bin/grappa list-visitors`), and the per-network caps live in the admin console's **Networks** tab.
 
-Developer scripts — gates, tests, shells — live in `scripts/*.sh`; how to run the test suites is documented in `docs/TESTING.md`; the full operator + deploy runbook is `docs/OPERATIONS.md`. The design of per-client derived outbound source addresses — written for the staff of networks a grappa instance connects to, rather than for developers — is `docs/DERIVED_SOURCE_ADDRESSES.md` (not yet implemented; #454, #543).
+Developer scripts — gates, tests, shells — live in `scripts/*.sh`; how to run the test suites is documented in `docs/TESTING.md`; how to correct a text of the web client, or add a language, is [`docs/TRANSLATING.md`](docs/TRANSLATING.md); the full operator + deploy runbook is `docs/OPERATIONS.md`. The design of per-client derived outbound source addresses — written for the staff of networks a grappa instance connects to, rather than for developers — is `docs/DERIVED_SOURCE_ADDRESSES.md` (not yet implemented; #454, #543).
 
 ### First deploy
 
