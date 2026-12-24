@@ -1152,3 +1152,44 @@ one file.
 
 **The LUSERS card no longer has a form for "servers but no clients".** Numeric
 255 fills the two from one list, clients first, so it could not happen.
+<!-- entry #362-s11 -->
+
+---
+
+## 2026-12-24 — #362-s11: the server sends a code beside its English, and never a translation
+
+**Every sentence that the server writes keeps its English, byte for byte, and
+gets a code and values beside it.** cicchetto writes the sentence in the language
+of the page. A client that does not know the code (an old cic, shottino) shows
+the English. The server has no catalogue and does not know who reads in what.
+
+**A code is a string on the wire, not a closed union.** cic's generated schema
+refuses a whole payload for a literal that it does not know, so a page that is open
+would lose its networks for one new reason. The closed set lives in a type of the
+server and in a table of cic, and an ExUnit test compares the two lists.
+
+**File transfers use `meta.event`, because a new key `dcc` would be a cold
+deploy.** Every key of `meta` has to be in the Logger list of `config.exs`, and
+any change of config restarts the node. `:event` was in that list already.
+
+**A reason has two columns of its own, `connection_state_code` and
+`connection_state_detail`.** Cutting "k-line: " off the English would have made
+the English a format. `transition/3` writes the three together, so a code never
+outlives its reason. One case is left: after a rollback the old code changes the
+reason and leaves the code, and the next transition of the new code repairs it.
+Accepted. Rows from before have no code and show their English.
+
+**What is not ours has no code:** what a person or an IRC server wrote, TLS
+alerts, and reasons that come out of `inspect/1`.
+
+**The service worker reads the language from a cache.** It cannot read
+localStorage. The page leaves its language there at every start, and a change of
+language is a new start. Before the first page, the worker takes the language of
+the browser. A notification must always show: a missing text, an unknown event or
+a read of more than a second gives the title and the body as they came.
+
+**The `push.*` texts are compiled into the worker, the rest of the catalogue is
+not.** A chunk fetched when a push arrives could fail when it is needed.
+
+**No push payload is cut.** The longest IRC line with the longest names, event
+and arguments included, fits in one record of 4096 bytes. A test holds it.

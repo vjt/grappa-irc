@@ -28,6 +28,8 @@ import {
   composeTextarea,
   confirmModalCancel,
   confirmModalYes,
+  dccOfferBanner,
+  dccOfferBannerAccept,
   expectShellReady,
   inviteBanner,
   inviteBannerJoin,
@@ -371,10 +373,7 @@ const expectShellPseudo = (page: Page, root: string, names: string) =>
   expectPseudoUnder(page, root, { names, values: known() });
 
 const NO_NAMES = ".no-such-element";
-const HOME_SAME = [
-  ".home-pane-network-reason", // a word of the server
-  ".home-pane-available-connect", // "+" and the name of a network
-].join(", ");
+const HOME_SAME = ".home-pane-available-connect"; // "+" and the name of a network
 
 for (const tag of ["", "@webkit "]) {
   for (const width of [320, 393]) {
@@ -401,6 +400,7 @@ for (const tag of ["", "@webkit "]) {
         await confirmModalYes(page);
         const remove = page.locator(".home-pane-network-remove");
         await expect(remove).toBeVisible();
+        await expect(page.locator(".home-pane-network-reason")).toBeVisible();
         await home();
         await remove.click();
         await expectShellPseudo(page, DIALOG, NO_NAMES);
@@ -661,6 +661,37 @@ for (const { tag, width } of [
         await selectChannel(page, NETWORK_SLUG, "Server", { awaitWsReady: false });
         await expectRow('[data-testid="invite-ack-row"]', "$server");
         await expectRow('[data-testid="scrollback-line"][data-kind="mode"]', "$server");
+      } finally {
+        await peer.disconnect("0").catch(() => {});
+      }
+    });
+
+    subjectTest("the rows of a file transfer", async ({ page }) => {
+      const peer = await IrcPeer.connect({ nick: `p-${rand()}` });
+      try {
+        await openShell(page, { windowBar: true });
+        await selectChannel(page, NETWORK_SLUG, CHANNEL, { ownNick: specNick() });
+        // No `serverWords` here: the English of the row would be one of them.
+        const expectRow = async (window: string) => {
+          const ours = async () => (await serverRows(window)).find((row) => row.meta.event);
+          await eventually.poll(ours).toBeTruthy();
+          const row = `[data-msg-id="${(await ours())?.id}"]`;
+          await eventually(page.locator(row)).toBeVisible();
+          await expectPseudoUnder(page, row, {
+            names: NO_NAMES,
+            values: [...known(), peer.nick],
+          });
+        };
+        // 10.0.0.1 is refused at once; 203.0.113.1 (TEST-NET-3) is dialled and never answers.
+        peer.dccSend(specNick(), "11.22", 0x0a000001, 59_999, 4096);
+        await selectChannel(page, NETWORK_SLUG, "Server", { awaitWsReady: false });
+        await expectRow("$server");
+
+        peer.dccSend(specNick(), "33.44", 0xcb007101, 59_999, 4096);
+        await eventually(dccOfferBanner(page, "33.44")).toBeVisible();
+        await dccOfferBannerAccept(page, "33.44").click();
+        await selectChannel(page, NETWORK_SLUG, peer.nick, { awaitWsReady: false });
+        await expectRow(peer.nick);
       } finally {
         await peer.disconnect("0").catch(() => {});
       }
