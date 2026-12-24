@@ -70,6 +70,7 @@ import {
   expectFits,
   expectPseudoTexts,
   expectPseudoUnder,
+  SPOKEN,
   speakPseudo,
 } from "../fixtures/pseudo";
 import { stubPushManagerDenied } from "../fixtures/push";
@@ -360,7 +361,7 @@ const DIALOG = '[data-testid="confirm-modal"]';
 /** The shell in the pseudo-language, on an account that chose it: no banner says that it changed. */
 async function openShell(page: Page, { windowBar }: { windowBar: boolean }): Promise<void> {
   const { token } = specUser();
-  await setDisplayPref(token, "language", "it");
+  await setDisplayPref(token, "language", SPOKEN);
   await setDisplayPref(token, "show_bottom_bar", windowBar);
   await speakPseudo(page);
   await loginAs(page, specUser(), { noSidebarNetworks: !windowBar });
@@ -1118,7 +1119,7 @@ for (const { tag, width } of [
     subjectTest("the home of a guest, and the session to share", async ({ page }) => {
       const visitor = await mintVisitor(`v-${rand()}`);
       try {
-        await setDisplayPref(visitor.token, "language", "it");
+        await setDisplayPref(visitor.token, "language", SPOKEN);
         await speakPseudo(page);
         await recordShares(page); // a browser that can share has one button more
         await bootVisitor(page, visitor);
@@ -1150,7 +1151,7 @@ for (const { tag, width } of [
       const id = await createThrowawayUser(admin.token, name, "test-password-not-secret");
       try {
         const { token, subject } = await login(`${name}@grappa.test`, "test-password-not-secret");
-        await setDisplayPref(token, "language", "it");
+        await setDisplayPref(token, "language", SPOKEN);
         await speakPseudo(page);
         await page.addInitScript(
           ([bearer, who]) => {

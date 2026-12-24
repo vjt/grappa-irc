@@ -704,6 +704,9 @@ services:
       # seam for debugging registration / nick collision / throttle
       # issues without editing this file each time.
       E2E_PEER_DEBUG: "${E2E_PEER_DEBUG:-0}"
+      # Issue 362 — the language of the pseudo-language scenes, when a person
+      # wants to look at a real one (fixtures/pseudo.ts). Empty in the CI.
+      E2E_LANGUAGE: "${E2E_LANGUAGE:-}"
       # Push notifications cluster B5 (2026-05-14) — base URL the
       # push-trigger specs use for both (a) constructing the fake
       # PushSubscription endpoint cic registers and (b) polling

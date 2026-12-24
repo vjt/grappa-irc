@@ -42,7 +42,7 @@ import {
 import { fetchE2eDevices, login, type SeededUser, setDisplayPref } from "../fixtures/grappaApi";
 import { IrcPeer } from "../fixtures/ircClient";
 import { joinFromBanner, offerBanner, openAddDevice, typeCode } from "../fixtures/pairing";
-import { expectFits, expectPseudoTexts, speakPseudo } from "../fixtures/pseudo";
+import { expectFits, expectPseudoTexts, SPOKEN, speakPseudo } from "../fixtures/pseudo";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { provisionPeerSubject, teardownSpecSubject } from "../fixtures/specSubject";
 import { expect, specNick, specUser, test } from "../fixtures/test";
@@ -60,7 +60,7 @@ const closeWorkerBanner = (page: Page): Promise<void> =>
 
 /** An account that chose the pseudo-language, on the shell, its key bundle on grappa. */
 async function open(page: Page, user: SeededUser): Promise<void> {
-  await setDisplayPref(user.token, "language", "it");
+  await setDisplayPref(user.token, "language", SPOKEN);
   await setDisplayPref(user.token, "show_bottom_bar", true);
   await speakPseudo(page);
   const uploaded = e2eBundleUploaded(page, NETWORK_SLUG);
@@ -116,7 +116,11 @@ for (const { tag, width } of [
     ): Promise<void> => {
       // The day and the hour of a date are the browser's, in real Italian.
       const day = await page.evaluate(() =>
-        new Intl.DateTimeFormat("it", { weekday: "long", month: "long", day: "numeric" }).format(),
+        new Intl.DateTimeFormat(SPOKEN, {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+        }).format(),
       );
       await expectPseudoTexts(page, root, {
         names,
