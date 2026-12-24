@@ -633,40 +633,40 @@ msgid "session id"
 msgstr "ID der Sitzung"
 
 #. from here to "nick changed": the names of the events of a session
-#: src/AdminSessionLogTab.tsx
+#: src/admin/sessionLogFormat.ts
 msgctxt "adminSessionLog.connected"
 msgid "connected"
 msgstr "verbunden"
 
 #. the IRC server accepted nick and user: the connection is complete
-#: src/AdminSessionLogTab.tsx
+#: src/admin/sessionLogFormat.ts
 msgctxt "adminSessionLog.registered"
 msgid "registered"
 msgstr "vom Server angenommen"
 
 #. to NickServ
-#: src/AdminSessionLogTab.tsx
+#: src/admin/sessionLogFormat.ts
 msgctxt "adminSessionLog.identified"
 msgid "identified"
 msgstr "identifiziert"
 
-#: src/AdminSessionLogTab.tsx
+#: src/admin/sessionLogFormat.ts
 msgctxt "adminSessionLog.deidentified"
 msgid "de-identified"
 msgstr "nicht mehr identifiziert"
 
-#: src/AdminSessionLogTab.tsx
+#: src/admin/sessionLogFormat.ts
 msgctxt "adminSessionLog.disconnected"
 msgid "disconnected"
 msgstr "getrennt"
 
 #. the wait before a new try to connect
-#: src/AdminSessionLogTab.tsx
+#: src/admin/sessionLogFormat.ts
 msgctxt "adminSessionLog.backoff"
 msgid "reconnect backoff"
 msgstr "Wartezeit vor Neuverbindung"
 
-#: src/AdminSessionLogTab.tsx
+#: src/admin/sessionLogFormat.ts
 msgctxt "adminSessionLog.nickChanged"
 msgid "nick changed"
 msgstr "Nick geändert"
@@ -6479,10 +6479,10 @@ msgstr "sichere Verbindung"
 #: src/WhoModal.tsx
 #, python-brace-format
 msgctxt "who.users"
-msgid "{target} — {n} user"
-msgid_plural "{target} — {n} users"
-msgstr[0] "{target} — {n} Benutzer"
-msgstr[1] "{target} — {n} Benutzer"
+msgid "{target} — {n} person"
+msgid_plural "{target} — {n} people"
+msgstr[0] "{target} — {n} Person"
+msgstr[1] "{target} — {n} Personen"
 
 #: src/WhoModal.tsx
 msgctxt "who.closeWhoAria"
@@ -7004,7 +7004,7 @@ msgstr "nur Opers"
 #: src/lib/channelModes.ts
 msgctxt "channelMode.ODesc"
 msgid "(IRCop Only) Only IRC Operators can join the channel."
-msgstr "(IRCop Only) Nur IRC-Operatoren dürfen den Channel betreten."
+msgstr "(nur durch IRCops) Nur IRC-Operatoren dürfen den Channel betreten."
 
 #: src/lib/channelModes.ts
 msgctxt "channelMode.p"
@@ -7024,7 +7024,7 @@ msgstr "registriert"
 #: src/lib/channelModes.ts
 msgctxt "channelMode.rDesc"
 msgid "(Services Only) Channel is registered with ChanServ."
-msgstr "(Services Only) Der Channel ist bei ChanServ registriert."
+msgstr "(nur durch Services) Der Channel ist bei ChanServ registriert."
 
 #: src/lib/channelModes.ts
 msgctxt "channelMode.R"
@@ -7309,7 +7309,7 @@ msgstr "Chatops"
 #: src/lib/umodeModes.ts
 msgctxt "userMode.bDesc"
 msgid "IRCop: receive CHATOPS messages"
-msgstr "(IRCop Only) Du empfängst CHATOPS."
+msgstr "(nur IRCops) Du empfängst CHATOPS."
 
 #: src/lib/umodeModes.ts
 msgctxt "userMode.c"
@@ -7319,7 +7319,7 @@ msgstr "Client-Meldungen"
 #: src/lib/umodeModes.ts
 msgctxt "userMode.cDesc"
 msgid "IRCop: server connect/disconnect notices"
-msgstr "(IRCop Only) Zeigt, wenn Clients verbinden und trennen."
+msgstr "(nur IRCops) Zeigt, wenn Clients verbinden und trennen."
 
 #: src/lib/umodeModes.ts
 msgctxt "userMode.d"
@@ -7329,7 +7329,7 @@ msgstr "Debug-Meldungen"
 #: src/lib/umodeModes.ts
 msgctxt "userMode.dDesc"
 msgid "IRCop: receive DEBUG messages"
-msgstr "(IRCop Only) Du empfängst Debug-Meldungen."
+msgstr "(nur IRCops) Du empfängst Debug-Meldungen."
 
 #: src/lib/umodeModes.ts
 msgctxt "userMode.e"
@@ -7339,7 +7339,7 @@ msgstr "ungültige DCCs"
 #: src/lib/umodeModes.ts
 msgctxt "userMode.eDesc"
 msgid "IRCop: receive invalid-DCC notices"
-msgstr "(IRCop Only) Du empfängst Meldungen über ungültige DCCs."
+msgstr "(nur IRCops) Du empfängst Meldungen über ungültige DCCs."
 
 #: src/lib/umodeModes.ts
 msgctxt "userMode.f"
@@ -7349,7 +7349,7 @@ msgstr "Flood-Meldungen"
 #: src/lib/umodeModes.ts
 msgctxt "userMode.fDesc"
 msgid "IRCop: receive FLOOD messages"
-msgstr "(IRCop Only) Du empfängst Flood-Meldungen."
+msgstr "(nur IRCops) Du empfängst Flood-Meldungen."
 
 #: src/lib/umodeModes.ts
 msgctxt "userMode.g"
@@ -7359,7 +7359,7 @@ msgstr "Globops"
 #: src/lib/umodeModes.ts
 msgctxt "userMode.gDesc"
 msgid "IRCop: receive GLOBOPS messages"
-msgstr "(IRCop Only) Du empfängst GLOBOPS."
+msgstr "(nur IRCops) Du empfängst GLOBOPS."
 
 #: src/lib/umodeModes.ts
 msgctxt "userMode.k"
@@ -7369,7 +7369,7 @@ msgstr "Kill-Meldungen"
 #: src/lib/umodeModes.ts
 msgctxt "userMode.kDesc"
 msgid "IRCop: receive KILL (non-U:Line)"
-msgstr "(IRCop Only) Du empfängst Kill-Meldungen von Clients ohne U:Line."
+msgstr "(nur IRCops) Du empfängst Kill-Meldungen von Clients ohne U:Line."
 
 #: src/lib/umodeModes.ts
 msgctxt "userMode.K"
@@ -7379,7 +7379,7 @@ msgstr "U:Line-Kills"
 #: src/lib/umodeModes.ts
 msgctxt "userMode.KDesc"
 msgid "IRCop: receive KILL (U:Lined)"
-msgstr "(IRCop Only) Du empfängst Kill-Meldungen von Clients mit U:Line."
+msgstr "(nur IRCops) Du empfängst Kill-Meldungen von Clients mit U:Line."
 
 #: src/lib/umodeModes.ts
 msgctxt "userMode.m"
@@ -7389,7 +7389,7 @@ msgstr "Spam-Meldungen"
 #: src/lib/umodeModes.ts
 msgctxt "userMode.mDesc"
 msgid "IRCop: receive SPAM messages"
-msgstr "(IRCop Only) Du empfängst Spam-Meldungen."
+msgstr "(nur IRCops) Du empfängst Spam-Meldungen."
 
 #: src/lib/umodeModes.ts
 msgctxt "userMode.n"
@@ -7399,7 +7399,7 @@ msgstr "Routing-Meldungen"
 #: src/lib/umodeModes.ts
 msgctxt "userMode.nDesc"
 msgid "IRCop: receive ROUTING messages"
-msgstr "(IRCop Only) Du empfängst Routing-Meldungen."
+msgstr "(nur IRCops) Du empfängst Routing-Meldungen."
 
 #: src/lib/umodeModes.ts
 msgctxt "userMode.y"
@@ -7409,7 +7409,7 @@ msgstr "Befehlsmeldungen"
 #: src/lib/umodeModes.ts
 msgctxt "userMode.yDesc"
 msgid "IRCop: notify on /ADMIN /LINKS /WHOIS …"
-msgstr "(IRCop Only) Meldet Befehle wie /ADMIN, /LINKS und /WHOIS."
+msgstr "(nur IRCops) Meldet Befehle wie /ADMIN, /LINKS und /WHOIS."
 
 #: src/lib/umodeModes.ts
 msgctxt "userMode.F"
@@ -7419,7 +7419,7 @@ msgstr "ohne Flood-Grenze"
 #: src/lib/umodeModes.ts
 msgctxt "userMode.FDesc"
 msgid "IRCop: immune from flood limits"
-msgstr "(IRCop Only) Von den Flood-Grenzen ausgenommen."
+msgstr "(nur IRCops) Von den Flood-Grenzen ausgenommen."
 
 #: src/lib/umodeModes.ts
 msgctxt "userMode.I"
@@ -7429,7 +7429,7 @@ msgstr "Idle verborgen"
 #: src/lib/umodeModes.ts
 msgctxt "userMode.IDesc"
 msgid "IRCop: hide idle time in WHOIS"
-msgstr "(IRCop Only) Verbirgt die Untätigkeit im WHOIS."
+msgstr "(nur IRCops) Verbirgt die Untätigkeit im WHOIS."
 
 #: src/lib/umodeModes.ts
 msgctxt "userMode.j"
@@ -7459,7 +7459,7 @@ msgstr "Oper"
 #: src/lib/umodeModes.ts
 msgctxt "userMode.oDesc"
 msgid "IRC operator (server-granted)"
-msgstr "(IRCop Only) Globaler IRC-Operator."
+msgstr "(nur IRCops) Globaler IRC-Operator."
 
 #: src/lib/umodeModes.ts
 msgctxt "userMode.O"
@@ -7469,7 +7469,7 @@ msgstr "lokaler Oper"
 #: src/lib/umodeModes.ts
 msgctxt "userMode.ODesc"
 msgid "local IRC operator (server-granted)"
-msgstr "(IRCop Only) Lokaler IRC-Operator."
+msgstr "(nur IRCops) Lokaler IRC-Operator."
 
 #: src/lib/umodeModes.ts
 msgctxt "userMode.r"
@@ -7479,7 +7479,7 @@ msgstr "registriert"
 #: src/lib/umodeModes.ts
 msgctxt "userMode.rDesc"
 msgid "identified to NickServ (services-set)"
-msgstr "(Services Only) Bei NickServ registriert und identifiziert."
+msgstr "(nur durch Services) Bei NickServ registriert und identifiziert."
 
 #: src/lib/umodeModes.ts
 msgctxt "userMode.a"
@@ -7489,7 +7489,7 @@ msgstr "Services-Admin"
 #: src/lib/umodeModes.ts
 msgctxt "userMode.aDesc"
 msgid "services administrator (services-set)"
-msgstr "(Services Only) Services Administrator."
+msgstr "(nur durch Services) Services Administrator."
 
 #: src/lib/umodeModes.ts
 msgctxt "userMode.A"
@@ -7499,7 +7499,7 @@ msgstr "Server-Admin"
 #: src/lib/umodeModes.ts
 msgctxt "userMode.ADesc"
 msgid "server administrator (server-set)"
-msgstr "(IRCop Only) Server Administrator."
+msgstr "(nur IRCops) Server Administrator."
 
 #: src/lib/umodeModes.ts
 msgctxt "userMode.h"
@@ -7509,7 +7509,7 @@ msgstr "Help-Operator"
 #: src/lib/umodeModes.ts
 msgctxt "userMode.hDesc"
 msgid "services: Help Operator"
-msgstr "(Services Only) Help Operator."
+msgstr "(nur durch Services) Help Operator."
 
 #: src/lib/umodeModes.ts
 msgctxt "userMode.z"
@@ -7519,7 +7519,7 @@ msgstr "Services-Agent"
 #: src/lib/umodeModes.ts
 msgctxt "userMode.zDesc"
 msgid "services: Services Agent"
-msgstr "(Services Only) Services Agent."
+msgstr "(nur durch Services) Services Agent."
 
 #: src/lib/umodeModes.ts
 #, python-brace-format
@@ -7726,11 +7726,6 @@ msgstr "Inkognito: diese Sitzung und ihren Verlauf löschen, wenn ich den Browse
 msgctxt "login.closingBrowserDeletes"
 msgid "Closing the browser deletes this session and its message history. Some things aren't tied to that: files you upload follow their own expiry (1 hour by default here, adjustable up to 72 hours), themes you've published stay in the gallery, your nick stays in the admin audit log, and everyone you talk to keeps their own copy of the conversation."
 msgstr "Wenn du den Browser schließt, werden diese Sitzung und ihr Verlauf gelöscht. Einiges bleibt trotzdem: Hochgeladene Dateien haben ihre eigene Frist (hier 1 Stunde, einstellbar bis 72 Stunden), veröffentlichte Designs bleiben in der Galerie, dein Nick bleibt im Protokoll des Administrators, und alle, mit denen du sprichst, behalten ihre Kopie des Gesprächs."
-
-#: src/Login.tsx
-msgctxt "login.loginFailed"
-msgid "login_failed"
-msgstr "Anmeldung fehlgeschlagen"
 
 #: src/Login.tsx
 msgctxt "login.captchaUnavailableDisable"
@@ -8142,8 +8137,8 @@ msgstr "(warte auf die Antwort von NickServ…)"
 #. The link has no code in it.
 #: src/ShareConsume.tsx
 msgctxt "shareConsume.missingToken"
-msgid "missing_token"
-msgstr "der Link enthält keine Sitzung"
+msgid "This link contains no session."
+msgstr "Dieser Link enthält keine Sitzung."
 
 #: src/ShareConsume.tsx
 msgctxt "shareConsume.openingSharedSession"
@@ -8162,8 +8157,8 @@ msgstr "zur Anmeldung"
 
 #: src/ShareSessionModal.tsx
 msgctxt "shareSession.notAuthenticated"
-msgid "not_authenticated"
-msgstr "melde dich zuerst an"
+msgid "Log in first."
+msgstr "Melde dich zuerst an."
 
 #. The title and the text that the share sheet of the device passes on with the link.
 #: src/ShareSessionModal.tsx
@@ -8384,7 +8379,7 @@ msgstr "Laden fehlgeschlagen: Probier „im Browser öffnen“"
 #: src/MediaViewerModal.tsx
 msgctxt "mediaViewer.goneServerNo"
 msgid "gone — the server has no file at this link (expired or removed)"
-msgstr "weg: Unter diesem Link hat der Server keine Datei mehr (abgelaufen oder entfernt)"
+msgstr "nicht mehr da: Der Server hat unter diesem Link keine Datei (abgelaufen oder entfernt)"
 
 #: src/MediaViewerModal.tsx
 #, python-brace-format
@@ -10029,7 +10024,7 @@ msgstr "aus"
 
 #. a passkey after the password
 msgctxt "passkeySettings.currentMode.second_factor"
-msgid "second_factor"
+msgid "second factor"
 msgstr "zweiter Faktor"
 
 msgctxt "passkeySettings.currentMode.passwordless"

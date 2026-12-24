@@ -157,13 +157,15 @@ describe("ShareConsume", () => {
       expect(window.location.hash).toBe("");
     });
 
-    it("answers missing_token locally when there is no fragment, spending no request", async () => {
+    it("says locally that the link has no session when there is no fragment, spending no request", async () => {
       landOn("");
 
       render(() => <ShareConsume />);
 
       await waitFor(() => {
-        expect(screen.getByTestId("share-consume-error").textContent).toBe("missing_token");
+        expect(screen.getByTestId("share-consume-error").textContent).toBe(
+          "This link contains no session.",
+        );
       });
 
       expect(apiHolder.consumeShareToken).not.toHaveBeenCalled();

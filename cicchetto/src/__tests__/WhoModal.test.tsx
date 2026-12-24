@@ -54,7 +54,7 @@ describe("WhoModal (#169)", () => {
     setWhoReply(SLUG, roster([row({ nick: "alice" }), row({ nick: "bob", modes: "H@" })]));
     render(() => <WhoModal />);
     const modal = screen.getByTestId("who-modal");
-    expect(modal.textContent).toContain("#bofh — 2 users");
+    expect(modal.textContent).toContain("#bofh — 2 people");
     expect(modal.textContent).toContain("End of /WHO list: 2");
   });
 
@@ -149,7 +149,7 @@ describe("WhoModal (#169)", () => {
     focusNetwork();
     setWhoReply(SLUG, roster([row({ nick: "solo" })]));
     render(() => <WhoModal />);
-    expect(screen.getByTestId("who-modal").textContent).toContain("#bofh — 1 user");
+    expect(screen.getByTestId("who-modal").textContent).toContain("#bofh — 1 person");
   });
 
   // #175 — the WHO realname (gecos) is arbitrary user free-text and carries

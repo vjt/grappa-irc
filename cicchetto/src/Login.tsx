@@ -5,7 +5,7 @@ import * as auth from "./lib/auth";
 import { type CaptchaProvider, mountCaptchaWidget } from "./lib/captcha";
 import { CONNECTING_MESSAGES } from "./lib/connectingMessages";
 import { severedForFlood } from "./lib/floodSever";
-import { errorMessage, friendlyApiError } from "./lib/friendlyApiError";
+import { errorMessage } from "./lib/friendlyApiError";
 import { t } from "./lib/i18n";
 import { openInstallPage } from "./lib/installPage";
 import { classifyLoginIdentifier } from "./lib/loginIdentifier";
@@ -108,15 +108,6 @@ const CaptchaMount: Component<{
   );
 };
 
-function friendlyMessage(err: ApiError): string {
-  // U-3 (UD3): delegate to the shared `friendlyApiError` map so every
-  // ApiError surface in cic (Login, ComposeBox, future admin error
-  // banners) renders the same human copy for the same wire token.
-  // The local function name is preserved as a call-site indirection
-  // in case future Login-specific copy overrides are needed.
-  return friendlyApiError(err);
-}
-
 // Type predicate for the captcha_required info envelope. The wire
 // shape is `{site_key: String, provider: "turnstile" | "hcaptcha" |
 // "disabled"}` (see `AdmissionError` in `lib/api.ts`); narrowing here
@@ -185,22 +176,16 @@ const Login: Component = () => {
   onCleanup(stopRotation);
 
   const handleError = (err: unknown): void => {
-    if (err instanceof ApiError) {
-      if (err.code === "captcha_required" && isCaptchaInfo(err.info)) {
-        const provider = err.info.provider;
-        if (provider === "turnstile" || provider === "hcaptcha") {
-          setCaptcha({ provider, siteKey: err.info.site_key });
-          return;
-        }
-        // provider === "disabled" (operator demanded captcha but wired
-        // no provider) — fall through to the friendlyMessage arm so
-        // the user sees a generic "verification unavailable" copy
-        // instead of the raw wire token.
+    if (err instanceof ApiError && err.code === "captcha_required" && isCaptchaInfo(err.info)) {
+      const provider = err.info.provider;
+      if (provider === "turnstile" || provider === "hcaptcha") {
+        setCaptcha({ provider, siteKey: err.info.site_key });
+        return;
       }
-      setError(friendlyMessage(err));
-    } else {
-      setError(err instanceof Error ? err.message : t("login.loginFailed"));
+      // provider === "disabled" (operator demanded captcha but wired
+      // no provider): the message below says "verification unavailable".
     }
+    setError(errorMessage(err));
   };
 
   // #727 — ONE in-flight latch for EVERY login flow this card offers.

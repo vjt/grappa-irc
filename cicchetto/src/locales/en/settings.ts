@@ -239,7 +239,7 @@ export default {
   // passkeys are not used to sign in
   "passkeySettings.currentMode.disabled": "disabled",
   // a passkey after the password
-  "passkeySettings.currentMode.second_factor": "second_factor",
+  "passkeySettings.currentMode.second_factor": "second factor",
   "passkeySettings.currentMode.passwordless": "passwordless",
   "passkeySettings.accountPassword": "Account password",
   "passkeySettings.everyChangeBelow":

@@ -56,7 +56,6 @@ export default {
   // It must promise neither more nor less than this: some things survive the session.
   "login.closingBrowserDeletes":
     "Closing the browser deletes this session and its message history. Some things aren't tied to that: files you upload follow their own expiry (1 hour by default here, adjustable up to 72 hours), themes you've published stay in the gallery, your nick stays in the admin audit log, and everyone you talk to keeps their own copy of the conversation.",
-  "login.loginFailed": "login_failed",
   "login.captchaUnavailableDisable": "Captcha unavailable. Disable ad-blocker or try again.",
   "login.doesntLookLike": "That doesn't look like a valid email address. Check for typos.",
   "login.pleasePickValid":
@@ -162,12 +161,12 @@ export default {
   "registrationWizard.waitingNickservReply": "(waiting for NickServ to reply…)",
 
   // The link has no code in it.
-  "shareConsume.missingToken": "missing_token",
+  "shareConsume.missingToken": "This link contains no session.",
   "shareConsume.openingSharedSession": "opening shared session…",
   "shareConsume.contactingServer": "contacting the server…",
   "shareConsume.goLogin": "go to login",
 
-  "shareSession.notAuthenticated": "not_authenticated",
+  "shareSession.notAuthenticated": "Log in first.",
   // The title and the text that the share sheet of the device passes on with the link.
   "shareSession.grappaSession": "grappa session",
   "shareSession.openGrappaSession": "open this grappa session on another device",

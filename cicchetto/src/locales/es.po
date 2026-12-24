@@ -633,40 +633,40 @@ msgid "session id"
 msgstr "id de la sesión"
 
 #. from here to "nick changed": the names of the events of a session
-#: src/AdminSessionLogTab.tsx
+#: src/admin/sessionLogFormat.ts
 msgctxt "adminSessionLog.connected"
 msgid "connected"
 msgstr "conexión"
 
 #. the IRC server accepted nick and user: the connection is complete
-#: src/AdminSessionLogTab.tsx
+#: src/admin/sessionLogFormat.ts
 msgctxt "adminSessionLog.registered"
 msgid "registered"
 msgstr "aceptada por el servidor"
 
 #. to NickServ
-#: src/AdminSessionLogTab.tsx
+#: src/admin/sessionLogFormat.ts
 msgctxt "adminSessionLog.identified"
 msgid "identified"
 msgstr "identificación"
 
-#: src/AdminSessionLogTab.tsx
+#: src/admin/sessionLogFormat.ts
 msgctxt "adminSessionLog.deidentified"
 msgid "de-identified"
 msgstr "identificación perdida"
 
-#: src/AdminSessionLogTab.tsx
+#: src/admin/sessionLogFormat.ts
 msgctxt "adminSessionLog.disconnected"
 msgid "disconnected"
 msgstr "desconexión"
 
 #. the wait before a new try to connect
-#: src/AdminSessionLogTab.tsx
+#: src/admin/sessionLogFormat.ts
 msgctxt "adminSessionLog.backoff"
 msgid "reconnect backoff"
 msgstr "espera para reconectar"
 
-#: src/AdminSessionLogTab.tsx
+#: src/admin/sessionLogFormat.ts
 msgctxt "adminSessionLog.nickChanged"
 msgid "nick changed"
 msgstr "cambio de nick"
@@ -6479,10 +6479,10 @@ msgstr "seguro"
 #: src/WhoModal.tsx
 #, python-brace-format
 msgctxt "who.users"
-msgid "{target} — {n} user"
-msgid_plural "{target} — {n} users"
-msgstr[0] "{target} — {n} usuario"
-msgstr[1] "{target} — {n} usuarios"
+msgid "{target} — {n} person"
+msgid_plural "{target} — {n} people"
+msgstr[0] "{target} — {n} persona"
+msgstr[1] "{target} — {n} personas"
 
 #: src/WhoModal.tsx
 msgctxt "who.closeWhoAria"
@@ -7728,11 +7728,6 @@ msgid "Closing the browser deletes this session and its message history. Some th
 msgstr "Al cerrar el navegador se borran esta sesión y su historial. Algunas cosas no dependen de eso: los archivos que subes tienen su propia caducidad (aquí 1 hora, hasta 72 si quieres), los temas que has publicado siguen en la galería, tu nick sigue en el registro del administrador, y quien habla contigo conserva su copia de la conversación."
 
 #: src/Login.tsx
-msgctxt "login.loginFailed"
-msgid "login_failed"
-msgstr "no se pudo entrar"
-
-#: src/Login.tsx
 msgctxt "login.captchaUnavailableDisable"
 msgid "Captcha unavailable. Disable ad-blocker or try again."
 msgstr "El captcha no está disponible. Desactiva el bloqueador de anuncios o inténtalo de nuevo."
@@ -8143,8 +8138,8 @@ msgstr "(esperando la respuesta de NickServ…)"
 #. The link has no code in it.
 #: src/ShareConsume.tsx
 msgctxt "shareConsume.missingToken"
-msgid "missing_token"
-msgstr "el enlace no contiene ninguna sesión"
+msgid "This link contains no session."
+msgstr "Este enlace no contiene ninguna sesión."
 
 #: src/ShareConsume.tsx
 msgctxt "shareConsume.openingSharedSession"
@@ -8163,8 +8158,8 @@ msgstr "ir al inicio de sesión"
 
 #: src/ShareSessionModal.tsx
 msgctxt "shareSession.notAuthenticated"
-msgid "not_authenticated"
-msgstr "primero inicia sesión"
+msgid "Log in first."
+msgstr "Primero inicia sesión."
 
 #. The title and the text that the share sheet of the device passes on with the link.
 #: src/ShareSessionModal.tsx
@@ -10030,7 +10025,7 @@ msgstr "desactivado"
 
 #. a passkey after the password
 msgctxt "passkeySettings.currentMode.second_factor"
-msgid "second_factor"
+msgid "second factor"
 msgstr "segundo paso"
 
 msgctxt "passkeySettings.currentMode.passwordless"
