@@ -37,14 +37,6 @@ vi.mock("../lib/dateFormat", async (importOriginal) => {
   return { ...real, getDateFormat: vi.fn(() => "auto"), setDateFormat: vi.fn() };
 });
 
-// issue 362 — how many languages are complete is the one thing these cases
-// change; the texts and the storage are the real ones.
-const complete = vi.hoisted(() => ["en"]);
-vi.mock("../lib/languages", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../lib/languages")>()),
-  COMPLETE: complete,
-}));
-
 vi.mock("../lib/colorNicklist", () => ({
   getColoredNicklist: vi.fn(() => false),
   setColoredNicklist: vi.fn(),
@@ -538,16 +530,8 @@ describe("SettingsDrawer", () => {
     }
   });
 
-  it("issue 362 — offers no language while English is the only complete one", () => {
-    wrap(true);
-    openSub("display-settings-entry");
-    expect(screen.queryByTestId("language-select")).toBeNull();
-    expect(screen.queryByText("Changing it reloads the page.")).toBeNull();
-  });
-
   it("issue 362 — offers the complete languages, each under its own name", async () => {
     const { storedLanguage } = await import("../lib/i18n");
-    complete.push("it");
     try {
       wrap(true);
       openSub("display-settings-entry");
@@ -556,6 +540,9 @@ describe("SettingsDrawer", () => {
       expect([...select.options].map((o) => [o.value, o.textContent.toLowerCase()])).toEqual([
         ["auto", "browser language"],
         ["en", "english"],
+        ["de", "deutsch"],
+        ["es", "español"],
+        ["fr", "français"],
         ["it", "italiano"],
       ]);
       expect(select.value).toBe("auto");
@@ -563,7 +550,6 @@ describe("SettingsDrawer", () => {
       fireEvent.change(select, { target: { value: "en" } });
       expect(storedLanguage()).toBe("en");
     } finally {
-      complete.pop();
       localStorage.removeItem("cicchetto.language");
     }
   });

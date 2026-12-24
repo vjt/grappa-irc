@@ -5,9 +5,11 @@ import { join } from "node:path";
 import { build } from "vite";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { pushTexts } from "../../scripts/po-plugin";
+import { COMPLETE } from "../lib/languages";
 import type { PushTexts } from "../lib/pushWords";
 import en from "../locales/en";
 import push from "../locales/en/push";
+import { shown } from "./helpers/translations";
 
 // Issue 362 — what the build of the service worker puts in the bundle.
 const dir = mkdtempSync(join(tmpdir(), "cicchetto-push-texts-"));
@@ -32,12 +34,13 @@ beforeAll(async () => {
 
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-it("has the notifications in the four languages, complete, and no other text", () => {
-  expect(Object.keys(texts).sort()).toEqual(["de", "es", "fr", "it"]);
+it("has the notifications in every language of the menu, and no other text", () => {
+  expect(Object.keys(texts)).toEqual(expect.arrayContaining(COMPLETE.slice(1)));
   for (const own of Object.values(texts)) {
-    expect(Object.keys(own).sort()).toEqual(Object.keys(push).sort());
+    expect(Object.keys(own).filter((key) => !Object.hasOwn(push, key))).toEqual([]);
   }
-  expect(texts.it?.["push.encrypted"]).toBe("messaggio cifrato");
+  const key = "push.encrypted";
+  expect(texts.it?.[key] ?? push[key]).toBe(shown("it", key));
 });
 
 it("shares no key with the settings, which have a push.* of their own", () => {

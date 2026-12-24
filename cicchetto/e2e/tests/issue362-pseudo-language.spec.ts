@@ -1,7 +1,7 @@
 // Issue 362 — the language of the page, in the browser.
 //
-//   1. An Italian browser still gets English: Italian is not complete, and a
-//      half-translated page is worse than an English one.
+//   1. A browser in German gets the login page in German, and one in a language
+//      that the client does not have gets it in English.
 //   2. A stored "it" gives the page in Italian. The module that holds the texts
 //      waits for its chunk at the top level, so this is also the check that
 //      WebKit runs such a page at all (a real iPhone is a separate check).
@@ -110,16 +110,21 @@ const submit = (page: Page) => page.locator(`${FORM} button[type=submit]`).click
 
 for (const tag of ["", "@webkit "]) {
   test.describe(`${tag}issue 362 — the language of the page`, () => {
-    test.describe("with an Italian browser", () => {
-      test.use({ locale: "it-IT" });
+    for (const [locale, lang, connect] of [
+      ["de-DE", "de", "Verbinden"],
+      ["pt-BR", "en", "Connect"],
+    ] as const) {
+      test.describe(`with a ${locale} browser`, () => {
+        test.use({ locale });
 
-      test("nothing stored gives English", async ({ page }) => {
-        await openLogin(page);
-        expect(await page.evaluate(() => navigator.language)).toBe("it-IT");
-        await expect(page.getByRole("button", { name: "Connect", exact: true })).toBeVisible();
-        await expect(page.locator("html")).toHaveAttribute("lang", "en");
+        test(`nothing stored gives "${lang}"`, async ({ page }) => {
+          await openLogin(page);
+          expect(await page.evaluate(() => navigator.language)).toBe(locale);
+          await expect(page.getByRole("button", { name: connect, exact: true })).toBeVisible();
+          await expect(page.locator("html")).toHaveAttribute("lang", lang);
+        });
       });
-    });
+    }
 
     test("a stored language gives its texts, constants included", async ({ page }) => {
       await page.addInitScript(() => localStorage.setItem("cicchetto.language", "it"));
@@ -382,6 +387,12 @@ for (const tag of ["", "@webkit "]) {
       subjectTest.use({ viewport: { width, height: 660 }, hasTouch: true });
 
       subjectTest("home, connected and not, and its dialogs", async ({ page }) => {
+        let answers = true;
+        await answerFetchInPage(
+          page,
+          { url: new RegExp(`/networks/${NETWORK_SLUG}$`), method: "PATCH" },
+          () => (answers ? undefined : new Promise(() => {})),
+        );
         await openShell(page, { windowBar: true });
         const home = () => expectShellPseudo(page, ".home-pane", HOME_SAME);
         const disconnect = page.locator(".home-pane-network-disconnect");
@@ -406,6 +417,17 @@ for (const tag of ["", "@webkit "]) {
         await remove.click();
         await expectShellPseudo(page, DIALOG, NO_NAMES);
         await confirmModalCancel(page);
+
+        // The page goes home when a network is left: back to the channel by hand.
+        await selectChannel(page, NETWORK_SLUG, CHANNEL, { awaitWsReady: false });
+        const line = ".compose-box-not-joined";
+        const reconnect = page.locator(".compose-box-reconnect");
+        await expect(reconnect).toBeEnabled();
+        await expectShellPseudo(page, line, NO_NAMES);
+        answers = false;
+        await reconnect.click();
+        await expect(reconnect).toBeDisabled();
+        await expectShellPseudo(page, line, NO_NAMES);
       });
 
       subjectTest("the rail, on home and on a channel", async ({ page }) => {
@@ -1343,6 +1365,7 @@ const SETTINGS_SAME = [
   "code", // a command, a line for IRC
   ".settings-build-table td", // versions and hashes
   'label:has(input[name="font-size"])', // XS, S, M…
+  '[data-testid="language-select"] option[lang]', // each language in its own words
 ].join(", ");
 const VHOST = /\/me\/settings\/vhost$/;
 const FIREFOX = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0";
@@ -1592,6 +1615,10 @@ for (const { tag, width } of [
     });
 
     subjectTest("the themes and their editor", async ({ page }) => {
+      let refused = true;
+      await answerFetchInPage(page, { url: /\/themes\/[^/]+\/publish$/, method: "POST" }, () =>
+        refused ? json(503, { error: "db_unavailable" }) : undefined,
+      );
       await openShell(page, { windowBar: true });
       await openSettings(page);
       await page.getByTestId("themes-settings-entry").click();
@@ -1640,6 +1667,19 @@ for (const { tag, width } of [
       await expect(editor).toBeVisible();
       await expectEditor();
       await page.getByTestId("theme-editor-cancel-btn").click();
+
+      const publish = mine.locator('[data-testid^="theme-publish-"]');
+      await publish.click();
+      await expect(page.getByTestId("theme-gallery-error")).toBeVisible();
+      await expectGallery();
+      refused = false;
+      await publish.click();
+      const unpublish = mine.locator('[data-testid^="theme-unpublish-"]');
+      await expect(unpublish).toBeVisible();
+      await expectGallery();
+      // The gallery is the same for everybody: nothing of this test stays in it.
+      await unpublish.click();
+      await expect(publish).toBeVisible();
 
       const name = await mine.locator(".theme-card-name").innerText();
       await mine.locator('[data-testid^="theme-delete-"]').click();

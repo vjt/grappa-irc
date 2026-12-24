@@ -6,9 +6,10 @@
 //   3. A language chosen on another device is a notice with a button. The page
 //      does not reload by itself.
 //
+//   4. A choice in the settings starts the page again, and is there on a second
+//      device. "browser language" gives it back to the browser.
+//
 // The starts are counted by an init script, which runs in every new document.
-// The choice in the settings is not here: its row does not exist while English
-// is the only complete language (`language.test.ts` covers it).
 //
 // Titles with `@webkit` run on the iPhone project, the others on chromium.
 
@@ -17,6 +18,7 @@ import {
   confirmModalBody,
   expectShellReady,
   loginAs,
+  openSettingsDrawer,
   waitForUserTopicReady,
 } from "../fixtures/cicchettoPage";
 import { setDisplayPref } from "../fixtures/grappaApi";
@@ -42,7 +44,47 @@ const login = async (page: Page, url: string): Promise<void> => {
   await waitForUserTopicReady(page, specUser().name);
 };
 
+const choose = async (page: Page, language: string): Promise<void> => {
+  await openSettingsDrawer(page);
+  await page.getByTestId("display-settings-entry").click();
+  await page.getByTestId("language-select").selectOption(language);
+};
+
 for (const tag of ["", "@webkit "]) {
+  test.describe(`${tag}issue 362 — the language chosen in the settings`, () => {
+    test.use({ locale: "de-DE" });
+
+    test("is on every device, until the choice goes back to the browser", async ({
+      page,
+      browser,
+    }) => {
+      const html = page.locator("html");
+      await login(page, "/login");
+      await expect(html).toHaveAttribute("lang", "de");
+
+      const saved = page.waitForResponse(
+        (r) => r.url().endsWith("/me/settings/display-prefs") && r.request().method() === "PUT",
+      );
+      await choose(page, "fr");
+      await expect(html).toHaveAttribute("lang", "fr");
+      await expectShellReady(page);
+      await saved;
+
+      const second = await browser.newContext({ locale: "es-ES" });
+      try {
+        const other = await second.newPage();
+        await login(other, "/login");
+        await expect(other.locator("html")).toHaveAttribute("lang", "fr");
+      } finally {
+        await second.close();
+      }
+
+      await choose(page, "auto");
+      await expect(html).toHaveAttribute("lang", "de");
+      await expectShellReady(page);
+    });
+  });
+
   test.describe(`${tag}issue 362 — the language that the server keeps`, () => {
     test.beforeEach(async ({ page }) => {
       await setDisplayPref(specUser().token, "language", "it");

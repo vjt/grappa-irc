@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { CONNECTING_MESSAGES } from "../lib/connectingMessages";
+import { shown } from "./helpers/translations";
 
 // #204 foolproof-login — connecting-screen reassurance copy.
 //
@@ -35,6 +36,6 @@ describe("CONNECTING_MESSAGES", () => {
     localStorage.setItem("cicchetto.language", "it");
     vi.resetModules();
     const italian = await import("../lib/connectingMessages");
-    expect(italian.CONNECTING_MESSAGES[0]).toBe("connessione a IRC…");
+    expect(italian.CONNECTING_MESSAGES[0]).toBe(shown("it", "connectingMessages.connectingIrc"));
   });
 });

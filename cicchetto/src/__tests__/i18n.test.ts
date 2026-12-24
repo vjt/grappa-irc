@@ -57,11 +57,17 @@ afterEach(() => {
 });
 
 describe("the language of the page", () => {
-  it("is English for an Italian browser: Italian is not complete yet", async () => {
-    browserIn("it-IT", "it", "en");
+  it.each([
+    [["it-IT", "it", "en"], "it", "Accedi"],
+    [["pt-BR", "it"], "it", "Accedi"],
+    [["en-GB", "it"], "en", "Log in"],
+    [["pt-BR", "pt"], "en", "Log in"],
+    [[], "en", "Log in"],
+  ])("is, for a browser in %j, %s", async (languages, lang, submit) => {
+    browserIn(...languages);
     const { t } = await start();
-    expect(t("submit")).toBe("Log in");
-    expect(document.documentElement.lang).toBe("en");
+    expect(t("submit")).toBe(submit);
+    expect(document.documentElement.lang).toBe(lang);
   });
 
   it("is the stored one when we have it, whatever the browser says", async () => {
@@ -81,8 +87,8 @@ describe("the language of the page", () => {
   it.each(["auto", "xx", "", "../en/index"])("treats a stored %j as no choice", async (value) => {
     browserIn("it-IT");
     stored(value);
-    expect((await start()).t("submit")).toBe("Log in");
-    expect(document.documentElement.lang).toBe("en");
+    expect((await start()).t("submit")).toBe("Accedi");
+    expect(document.documentElement.lang).toBe("it");
   });
 
   it("is still decided when the browser blocks the storage", async () => {

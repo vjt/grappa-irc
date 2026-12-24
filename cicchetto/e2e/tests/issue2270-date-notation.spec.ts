@@ -31,6 +31,7 @@
 
 import type { Page } from "@playwright/test";
 import { composeSend, loginAs, openSettingsDrawer, selectChannel } from "../fixtures/cicchettoPage";
+import { setDisplayPref } from "../fixtures/grappaApi";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -163,7 +164,12 @@ test.describe("issue 2270 — an it-IT browser", () => {
   test.use({ locale: "it-IT" });
 
   test("gets gg/mm/aaaa from the DEFAULT key, with no preference set", async ({ page }) => {
+    // The order comes from the browser also when the texts are English (issue
+    // 362), and the steps below look for English names. In the account and in the
+    // browser, or a notice says that another device changed it, over the drawer.
     const vjt = specUser();
+    await setDisplayPref(vjt.token, "language", "en");
+    await page.addInitScript(() => localStorage.setItem("cicchetto.language", "en"));
     await loginAs(page, vjt);
     await selectChannel(page, NETWORK_SLUG, AUTOJOIN_CHANNELS[0], { ownNick: specNick() });
 

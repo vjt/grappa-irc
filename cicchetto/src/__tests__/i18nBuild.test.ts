@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { build } from "vite";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { poFiles } from "../../scripts/po-plugin";
+import { shown } from "./helpers/translations";
 
 // Issue 362 — the order in which the BUILT files run. `lib/i18n.ts` waits for
 // its language at the top of the main chunk, and a constant made with `t` is
@@ -59,7 +60,7 @@ it("puts the texts of Italian in a chunk of their own", () => {
 });
 
 it("gives a constant its Italian text, in the main chunk and in a lazy one", () => {
-  expect(run("it")).toEqual(["Verifica", "Indietro"]);
+  expect(run("it")).toEqual([shown("it", "login.verify"), shown("it", "login.back")]);
 });
 
 it("gives a constant its English text when nothing is loaded", () => {

@@ -1853,7 +1853,14 @@ tagged on that commit, and only THEN deployed — the version bump is the
 *pre-deploy* half of release-cutting; the GH release + tag + News sequence below
 is the post-deploy half. WHY version-first still holds after #652: the shipped
 range must self-report the version it IS, and the tag must equal `CTCP VERSION`
-exactly. `Version.base/0` now returns a compile-time constant baked from
+exactly.
+
+**Before the tag, run `scripts/bun.sh run update:locales`, then `scripts/bun.sh run
+missing:locales`** (issue 362). The second exits 1 and names the texts that a
+language of the menu does not have. Nothing in the CI does: such a text shows in
+English and blocks no pull request ([`TRANSLATING.md`](TRANSLATING.md)).
+
+`Version.base/0` now returns a compile-time constant baked from
 `VERSION` (an `@external_resource`). **Plan a restart for any release bump: a
 `VERSION`-only bump is a COLD deploy** — measured on m42 2026-08-10,
 correcting what #652 claimed here. `mix.exs` reads the same file to stamp the

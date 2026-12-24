@@ -4,11 +4,13 @@
 // does the other way round. No text and no `document` here: the worker imports it.
 
 /**
- * The languages that a browser gets without asking. A language enters here when
- * its catalogue is complete: before that, every browser in that language would
- * get a half-translated page.
+ * The languages of the menu in the settings, in its order, and the ones that a
+ * browser gets without asking. A new language enters here when it is done, or
+ * every browser in that language would get a half-translated page. After that a
+ * new text shows in English until it is translated; `bun run missing:locales`
+ * lists those, and a release waits for them.
  */
-export const COMPLETE: readonly string[] = ["en"];
+export const COMPLETE: readonly string[] = ["en", "de", "es", "fr", "it"];
 
 /** The first language of the browser that is complete, or else English. */
 export function browserLanguage(): string {
