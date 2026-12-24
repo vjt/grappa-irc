@@ -9408,7 +9408,7 @@ msgstr ""
 
 #: src/SettingsDrawer.tsx
 msgctxt "settings.leaveEmptyKeepPlaceholder"
-msgid "leave empty to keep your nick"
+msgid "leave empty: nick stays"
 msgstr ""
 
 #: src/SettingsDrawer.tsx
@@ -9867,7 +9867,12 @@ msgstr ""
 
 #: src/AliasSettings.tsx
 msgctxt "aliasSettings.expansionEGPlaceholder"
-msgid "expansion (e.g. whois $1 $1)"
+msgid "e.g. whois $1 $1"
+msgstr ""
+
+#: src/AliasSettings.tsx
+msgctxt "aliasSettings.newAliasExpansionAria"
+msgid "expansion of the new alias"
 msgstr ""
 
 #: src/AliasSettings.tsx
@@ -9961,7 +9966,7 @@ msgstr ""
 
 #: src/IgnoresSettings.tsx
 msgctxt "ignoresSettings.textPatternOptionalPlaceholder"
-msgid "text pattern (optional)"
+msgid "text (optional)"
 msgstr ""
 
 #: src/IgnoresSettings.tsx
@@ -10122,7 +10127,12 @@ msgstr ""
 
 #: src/PerformSettings.tsx
 msgctxt "performSettings.newOperPasswordPlaceholder"
-msgid "new oper password (leave blank to keep)"
+msgid "leave blank to keep"
+msgstr ""
+
+#: src/PerformSettings.tsx
+msgctxt "performSettings.newOperPasswordAria"
+msgid "new oper password"
 msgstr ""
 
 #: src/PerformSettings.tsx

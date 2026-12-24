@@ -6394,7 +6394,7 @@ msgstr "envoyer une commande à {service}"
 #, python-brace-format
 msgctxt "service.sendCommandPlaceholder"
 msgid "send a command to {service}"
-msgstr "envoyer une commande à {service}"
+msgstr "commande pour {service}"
 
 #: src/ServiceModal.tsx
 msgctxt "service.sendCommandAria2"
@@ -8380,7 +8380,7 @@ msgstr "échec du chargement : essayez « ouvrir dans le navigateur »"
 #: src/MediaViewerModal.tsx
 msgctxt "mediaViewer.goneServerNo"
 msgid "gone — the server has no file at this link (expired or removed)"
-msgstr "disparu : le serveur n'a plus de fichier à ce lien (expiré ou retiré)"
+msgstr "fichier disparu : le serveur n'a plus rien à cette adresse (expiré ou retiré)"
 
 #: src/MediaViewerModal.tsx
 #, python-brace-format
@@ -9410,8 +9410,8 @@ msgstr "suffixe du pseudo :"
 
 #: src/SettingsDrawer.tsx
 msgctxt "settings.leaveEmptyKeepPlaceholder"
-msgid "leave empty to keep your nick"
-msgstr "vide = le pseudo ne change pas"
+msgid "leave empty: nick stays"
+msgstr "vide = pseudo inchangé"
 
 #: src/SettingsDrawer.tsx
 msgctxt "settings.leaveMessage"
@@ -9869,8 +9869,13 @@ msgstr "Modifier le nom de l'alias {name}"
 
 #: src/AliasSettings.tsx
 msgctxt "aliasSettings.expansionEGPlaceholder"
-msgid "expansion (e.g. whois $1 $1)"
-msgstr "commande (ex. whois $1 $1)"
+msgid "e.g. whois $1 $1"
+msgstr "ex. whois $1 $1"
+
+#: src/AliasSettings.tsx
+msgctxt "aliasSettings.newAliasExpansionAria"
+msgid "expansion of the new alias"
+msgstr "commande du nouvel alias"
 
 #: src/AliasSettings.tsx
 #, python-brace-format
@@ -9959,12 +9964,12 @@ msgstr "Ne plus ignorer {entry} sur {network}"
 #: src/IgnoresSettings.tsx
 msgctxt "ignoresSettings.addNickNickPlaceholder"
 msgid "add a nick or nick!user@host"
-msgstr "ajouter un pseudo ou nick!user@host"
+msgstr "pseudo ou nick!user@host"
 
 #: src/IgnoresSettings.tsx
 msgctxt "ignoresSettings.textPatternOptionalPlaceholder"
-msgid "text pattern (optional)"
-msgstr "texte à chercher (facultatif)"
+msgid "text (optional)"
+msgstr "texte (facultatif)"
 
 #: src/IgnoresSettings.tsx
 msgctxt "ignoresSettings.add"
@@ -10126,8 +10131,13 @@ msgstr ""
 
 #: src/PerformSettings.tsx
 msgctxt "performSettings.newOperPasswordPlaceholder"
-msgid "new oper password (leave blank to keep)"
-msgstr "nouveau mot de passe d'oper (vide = inchangé)"
+msgid "leave blank to keep"
+msgstr "vide = inchangé"
+
+#: src/PerformSettings.tsx
+msgctxt "performSettings.newOperPasswordAria"
+msgid "new oper password"
+msgstr "nouveau mot de passe d'oper"
 
 #: src/PerformSettings.tsx
 msgctxt "performSettings.operPassSet"
@@ -10241,7 +10251,7 @@ msgstr "effacer le bénéficiaire du vhost {vhost}"
 #: src/SubjectAutocomplete.tsx
 msgctxt "subjectAutocomplete.searchUserVisitorPlaceholder"
 msgid "search user or visitor…"
-msgstr "chercher un utilisateur ou un invité…"
+msgstr "utilisateur ou invité…"
 
 #: src/SubjectAutocomplete.tsx
 #, python-brace-format
@@ -10660,7 +10670,7 @@ msgstr "Ne plus suivre {nick} sur {network}"
 #: src/WatchlistsSettings.tsx
 msgctxt "watchlistsSettings.addNickWatchPlaceholder"
 msgid "add a nick to watch"
-msgstr "ajouter un pseudo à suivre"
+msgstr "pseudo à suivre"
 
 #: src/WatchlistsSettings.tsx
 msgctxt "watchlistsSettings.add"
@@ -10716,7 +10726,7 @@ msgstr "Retirer le mot {pattern}"
 #: src/WatchlistsSettings.tsx
 msgctxt "watchlistsSettings.addHighlightWordPlaceholder"
 msgid "add a highlight word"
-msgstr "ajouter un mot à surligner"
+msgstr "mot à surligner"
 
 #: src/lib/notificationSound.ts
 msgctxt "notificationSound.none"

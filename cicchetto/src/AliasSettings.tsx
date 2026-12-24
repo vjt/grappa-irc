@@ -231,6 +231,7 @@ const AliasSettings: Component<{ onBack: () => void }> = (props) => {
             autocorrect="off"
             spellcheck={false}
             placeholder={t("aliasSettings.expansionEGPlaceholder")}
+            aria-label={t("aliasSettings.newAliasExpansionAria")}
             value={expansionDraft()}
             data-testid="aliases-expansion-add"
             onInput={(e) => setExpansionDraft(e.currentTarget.value)}
