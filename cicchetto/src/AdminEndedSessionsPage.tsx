@@ -4,7 +4,7 @@ import AdminCard from "./admin/AdminCard";
 import { AdminEmpty } from "./admin/AdminStatus";
 import AdminTable from "./admin/AdminTable";
 import { formatInstant } from "./admin/formatInstant";
-import { renderDuration, renderReason } from "./admin/sessionLogFormat";
+import { eventLabel, renderDuration, renderReason } from "./admin/sessionLogFormat";
 import type { EndedSessionRow } from "./lib/adminSubjectRows";
 import { t } from "./lib/i18n";
 
@@ -126,7 +126,7 @@ const AdminEndedSessionsPage: Component<Props> = (props) => (
                       data-label={t("adminEndedSessions.lastEvent")}
                       data-testid={`admin-ended-session-event-${row.key}`}
                     >
-                      {row.last_event.event}
+                      {eventLabel(row.last_event.event)}
                     </td>
                     <td data-label={t("adminEndedSessions.at")}>
                       {formatInstant(row.last_event.at)}

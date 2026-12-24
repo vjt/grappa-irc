@@ -8,7 +8,7 @@ import AdminRowName from "./admin/AdminRowName";
 import { AdminEmpty, AdminError } from "./admin/AdminStatus";
 import AdminTable from "./admin/AdminTable";
 import { useRefreshSlot } from "./admin/refreshSlot";
-import { renderEnded } from "./admin/sessionLogFormat";
+import { eventLabel, renderEnded } from "./admin/sessionLogFormat";
 import ContextMenu from "./ContextMenu";
 import InlineConfirmButton from "./InlineConfirmButton";
 import {
@@ -758,7 +758,7 @@ function renderExpires(row: AdminSubjectRow): string {
 function renderLastEvent(row: AdminSubjectRow): string {
   const e = row.last_event;
   if (e === null) return t("adminSessions.nothingLoggedBounded");
-  return `${e.event} · ${e.at}`;
+  return `${eventLabel(e.event)} · ${e.at}`;
 }
 
 function detailFacts(row: AdminSubjectRow): { label: string; value: string }[] {

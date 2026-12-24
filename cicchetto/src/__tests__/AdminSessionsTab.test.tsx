@@ -588,6 +588,26 @@ describe("AdminSessionsTab — a session whose subject was deleted (#1224)", () 
     expect(row.textContent).toContain("1h0m");
   });
 
+  // The code of the event is for the wire: every screen names it with the
+  // words of the session log (issue 362).
+  it("names the last event with the words of the session log", async () => {
+    await mountWith({
+      credentials: [userCredential()],
+      logSessions: [
+        logEntry({ event: "backoff" }),
+        logEntry({ session_id: USER_KEY, subject_kind: "user", event: "nick_changed" }),
+      ],
+    });
+
+    fireEvent.click(await screen.findByTestId(`admin-session-details-${USER_KEY}`));
+    const panel = await screen.findByTestId(`admin-session-detail-${USER_KEY}`);
+    expect(panel).toHaveTextContent("nick changed · 2026-08-10T10:00:00Z");
+
+    fireEvent.click(screen.getByTestId("admin-sessions-ended-open"));
+    const event = await screen.findByTestId(`admin-ended-session-event-${GONE_KEY}`);
+    expect(event).toHaveTextContent("reconnect backoff");
+  });
+
   // Point 3 of the ruling: not a blocker, still true. A page named after
   // a population implies it holds all of it, and this one cannot.
   it("says on the page that the ring is not an archive", async () => {
