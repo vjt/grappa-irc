@@ -109,6 +109,9 @@ export async function expectFits(page: Page, root: string, names: string): Promi
         [...document.querySelectorAll<HTMLElement>(`:is(${root}), :is(${root}) *`)]
           // `.sr-only` is a box of 1 px on purpose.
           .filter((el) => !el.closest(".sr-only"))
+          // The count of the "next unread" button hangs over this box's corner on
+          // purpose (issue 280). The buttons in it are still checked.
+          .filter((el) => !el.matches(".scrollback-float-stack"))
           .filter((el) => {
             const { left, right } = el.getBoundingClientRect();
             if (left < -1 || right > width + 1) return true;

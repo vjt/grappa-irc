@@ -1032,7 +1032,7 @@ export async function composeSend(
   // until the #340 token bucket refuses and then sleeps the server's
   // retry-after (2s default, up to 5 ladders per line). A dozen-line paste
   // legitimately takes tens of seconds under load; a stuck pump still surfaces.
-  await expect(page.locator('.compose-box button[aria-label="send message"]')).toHaveAttribute(
+  await expect(page.locator('.compose-box button[type="submit"]')).toHaveAttribute(
     "aria-busy",
     "false",
     { timeout: 30_000 },

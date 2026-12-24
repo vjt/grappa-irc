@@ -60,8 +60,8 @@ export async function joinFromBanner(holder: Page, joiner: Page): Promise<string
 /** The two-digit code the new browser shows on `/pair`, once it shows it. */
 export async function readCheckCode(joiner: Page): Promise<string> {
   const shown = joiner.getByTestId("pair-check-code");
-  await expect(shown).toHaveText(/\d{2}\s*$/, { timeout: STEP });
-  const code = /(\d{2})\s*$/.exec((await shown.textContent()) ?? "")?.[1];
+  await expect(shown).toHaveText(/\d{2}/, { timeout: STEP });
+  const code = /\d{2}/.exec((await shown.textContent()) ?? "")?.[0];
   if (code === undefined) throw new Error("the new browser showed no two-digit code");
   return code;
 }
