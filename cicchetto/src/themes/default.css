@@ -6494,6 +6494,7 @@ html.is-ios27-band .shell {
 
 .image-upload-modal-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   justify-content: flex-end;
   margin-top: 1rem;
@@ -9880,13 +9881,16 @@ html.is-ios27-band .shell {
 
 .settings-drawer .devices-list li {
   display: flex;
+  /* Issue 362 — the buttons go under the name when a longer language leaves it
+     no room beside them. */
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   font-size: 0.8rem;
 }
 
 .settings-drawer .device-ua {
-  flex: 1;
+  flex: 1 1 12rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -9939,7 +9943,7 @@ html.is-ios27-band .shell {
 .settings-drawer .device-activity {
   color: var(--muted);
   font-size: 0.75rem;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 /* #964 — the row's edit mode. Takes the same flex slot the name occupied
@@ -11878,6 +11882,10 @@ html.is-ios27-band .shell {
 
 .settings-build-table :where(thead th, tbody th) {
   color: var(--muted);
+  /* Issue 362 — a header is a word of the reader's language, not a hash: it
+     wraps when the column is narrow, inside the word if there is no other way. */
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* The verdict line carries the colour, not the card: a bordered box that
@@ -12279,6 +12287,9 @@ html.is-ios27-band .shell {
 }
 
 .theme-editor-group {
+  /* A fieldset is never narrower than its content unless told so: at 320 px
+     Safari's file field pushed the whole group out of the screen. */
+  min-width: 0;
   border: 1px solid var(--border);
   padding: 0.5rem;
   margin: 0;
@@ -12328,10 +12339,13 @@ html.is-ios27-band .shell {
 
 .theme-editor-bg-url-input {
   flex: 1;
+  /* Without it the field keeps its own width and pushes a longer verb out. */
+  min-width: 0;
 }
 
 .theme-editor-opacity {
   width: 100%;
+  margin: 0; /* the browser's own is on top of the 100% */
   min-height: var(--tap-min);
 }
 
