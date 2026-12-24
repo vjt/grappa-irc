@@ -125,7 +125,7 @@ test("admin delete refuses when bound credentials exist (409)", async ({ page })
     await deleteBtn.click();
 
     await expect(page.getByTestId("admin-networks-error")).toBeVisible({ timeout: 5_000 });
-    await expect(page.getByTestId("admin-networks-error")).toContainText(/bound credential/);
+    await expect(page.getByTestId("admin-networks-error")).toContainText(/still ha(s|ve) access/);
     // Row still present (delete refused).
     await expect(page.getByTestId(`admin-network-row-${slug}`)).toBeVisible();
   } finally {

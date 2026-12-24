@@ -638,7 +638,7 @@ describe("AdminNetworksTab", () => {
       fireEvent.click(btn);
       await waitFor(() => {
         const errBanner = screen.getByTestId("admin-networks-error");
-        expect(errBanner.textContent).toContain("3 bound credential");
+        expect(errBanner.textContent).toContain("3 users or visitors still have access");
       });
     });
   });

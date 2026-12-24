@@ -7,106 +7,131 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 
 #. name of a group of tabs: what is happening now
+#: src/AdminPane.tsx
 msgctxt "admin.live"
 msgid "Live"
 msgstr "En directo"
 
+#: src/AdminPane.tsx
 msgctxt "admin.configuration"
 msgid "Configuration"
 msgstr "Configuración"
 
+#: src/AdminPane.tsx
 msgctxt "admin.diagnostics"
 msgid "Diagnostics"
 msgstr "Diagnóstico"
 
+#: src/AdminPane.tsx
 msgctxt "admin.sessions"
 msgid "Sessions"
 msgstr "Sesiones"
 
+#: src/AdminPane.tsx
 msgctxt "admin.events"
 msgid "Events"
 msgstr "Eventos"
 
+#: src/AdminPane.tsx
 msgctxt "admin.sessionLog"
 msgid "Session Log"
 msgstr "Registro de sesiones"
 
+#: src/AdminPane.tsx
 msgctxt "admin.networks"
 msgid "Networks"
 msgstr "Redes"
 
+#: src/AdminPane.tsx
 msgctxt "admin.vhosts"
 msgid "Vhosts"
 msgstr "Vhosts"
 
+#: src/AdminPane.tsx
 msgctxt "admin.users"
 msgid "Users"
 msgstr "Usuarios"
 
+#: src/AdminPane.tsx
 msgctxt "admin.uploads"
 msgid "Uploads"
 msgstr "Archivos"
 
+#: src/AdminPane.tsx
 msgctxt "admin.settings"
 msgid "Settings"
 msgstr "Ajustes"
 
+#: src/AdminPane.tsx
 msgctxt "admin.debug"
 msgid "Debug"
 msgstr "Depuración"
 
+#: src/AdminPane.tsx
 msgctxt "admin.openActionsAria"
 msgid "open actions"
 msgstr "abrir las acciones"
 
+#: src/AdminPane.tsx
 msgctxt "admin.adminConsole"
 msgid "admin console"
 msgstr "consola de administración"
 
+#: src/admin/AdminNav.tsx
 msgctxt "adminNav.adminTabsAria"
 msgid "admin tabs"
 msgstr "secciones de la consola de administración"
 
 #. {message} is a code, or a line such as "save: {code}"; "↻ refresh" is the button adminToolbar.refresh
+#: src/admin/AdminStatus.tsx
 #, python-brace-format
 msgctxt "adminStatus.failedClickRefresh"
 msgid "failed: {message} — click ↻ refresh to retry"
 msgstr "error: {message}. Para reintentar, pulsa ↻ actualizar"
 
+#: src/admin/AdminStatus.tsx
 msgctxt "adminStatus.loading"
 msgid "loading…"
 msgstr "cargando…"
 
+#: src/admin/AdminToolbar.tsx
 msgctxt "adminToolbar.refresh"
 msgid "↻ refresh"
 msgstr "↻ actualizar"
 
+#: src/AdminOverviewStats.tsx
 msgctxt "adminOverviewStats.hostLoadAverage"
 msgid "host load average unavailable — the sampler did not answer"
 msgstr "carga media del host no disponible: el medidor no ha respondido"
 
+#: src/AdminOverviewStats.tsx
 msgctxt "adminOverviewStats.hostLoadAverage1"
 msgid "host load average, 1 min. This jail shares the host kernel, so it is the HOST's load, not grappa's."
 msgstr "carga media del host, 1 min. Esta jail usa el kernel del host: es la carga del HOST, no la de grappa."
 
+#: src/AdminOverviewStats.tsx
 msgctxt "adminOverviewStats.liveIrcSessionsTitle"
 msgid "live IRC sessions (one per registered Session.Server pid)"
 msgstr "sesiones IRC activas (una por cada pid Session.Server registrado)"
 
+#: src/AdminOverviewStats.tsx
 msgctxt "adminOverviewStats.visitorsLiveSessionsTitle"
 msgid "visitors: live sessions over total rows in the database"
 msgstr "invitados: sesiones activas sobre el total de filas en la base de datos"
 
+#: src/AdminOverviewStats.tsx
 msgctxt "adminOverviewStats.hostGrappaRunsTitle"
 msgid "the host this grappa runs on"
 msgstr "el host en el que corre esta grappa"
 
 #. {load} is the load average of the machine, such as 0.42
+#: src/AdminOverviewStats.tsx
 #, python-brace-format
 msgctxt "adminOverviewStats.host"
 msgid "host {load}"
 msgstr "host {load}"
 
+#: src/AdminOverviewStats.tsx
 msgctxt "adminOverviewStats.runningGrappaVersionTitle"
 msgid "running grappa version"
 msgstr "versión de grappa en uso"
@@ -484,62 +509,75 @@ msgctxt "adminSubjectRows.lastSeen"
 msgid "last seen"
 msgstr "última visita"
 
+#: src/AdminEndedSessionsPage.tsx
 msgctxt "adminEndedSessions.backSessionsListAria"
 msgid "back to the sessions list"
 msgstr "volver a la lista de sesiones"
 
+#: src/AdminEndedSessionsPage.tsx
 msgctxt "adminEndedSessions.sessions"
 msgid "← Sessions"
 msgstr "← Sesiones"
 
+#: src/AdminEndedSessionsPage.tsx
 msgctxt "adminEndedSessions.endedSessions"
 msgid "Ended sessions"
 msgstr "Sesiones terminadas"
 
 #. the tab admin.sessionLog
+#: src/AdminEndedSessionsPage.tsx
 msgctxt "adminEndedSessions.lifecycleLog"
 msgid "From the lifecycle log"
 msgstr "Del registro de sesiones"
 
+#: src/AdminEndedSessionsPage.tsx
 msgctxt "adminEndedSessions.boundedBestEffort"
 msgid "a bounded, best-effort ring — an absent row is not evidence the session never ran, and a last event that is not a disconnect means the log never saw the end"
 msgstr "el registro solo guarda los eventos recientes: si falta una sesión, puede haber existido igualmente; si su último evento no es una desconexión, el registro no vio su final"
 
 #. the subject is the user or the guest that the session was of
+#: src/AdminEndedSessionsPage.tsx
 msgctxt "adminEndedSessions.logRemembersNo"
 msgid "the log remembers no session whose subject is gone"
 msgstr "en el registro no hay ninguna sesión de usuarios o invitados que ya no existan"
 
+#: src/AdminEndedSessionsPage.tsx
 msgctxt "adminEndedSessions.who"
 msgid "who"
 msgstr "quién"
 
+#: src/AdminEndedSessionsPage.tsx
 msgctxt "adminEndedSessions.lastEvent"
 msgid "last event"
 msgstr "último evento"
 
 #. head of a column: date and time of the last event
+#: src/AdminEndedSessionsPage.tsx
 msgctxt "adminEndedSessions.at"
 msgid "at"
 msgstr "cuándo"
 
 #. head of a column: a duration
+#: src/AdminEndedSessionsPage.tsx
 msgctxt "adminEndedSessions.lasted"
 msgid "lasted"
 msgstr "duración"
 
 #. head of a column: the reason of the disconnection
+#: src/AdminEndedSessionsPage.tsx
 msgctxt "adminEndedSessions.how"
 msgid "how"
 msgstr "motivo"
 
 #. in place of the name of the network, when it is not known
+#: src/AdminEndedSessionsPage.tsx
 #, python-brace-format
 msgctxt "adminEndedSessions.network"
 msgid "network {id}"
 msgstr "red {id}"
 
 #. {id} is the start of an identifier
+#: src/AdminEndedSessionsPage.tsx
 #, python-brace-format
 msgctxt "adminEndedSessions.noNickLogged"
 msgid "{id} (no nick logged)"
@@ -634,12 +672,10 @@ msgid "nick changed"
 msgstr "cambio de nick"
 
 #. how the connection was closed: before the reason, "clean — Quit: bye — up 3h"
-#: src/AdminSessionLogTab.tsx
 msgctxt "adminSessionLog.disconnectedClean"
 msgid "clean"
 msgstr "cierre normal"
 
-#: src/AdminSessionLogTab.tsx
 msgctxt "adminSessionLog.disconnectedUnclean"
 msgid "unclean"
 msgstr "cierre brusco"
@@ -911,12 +947,10 @@ msgid "(unknown ip)"
 msgstr "(IP desconocida)"
 
 #. what was counted, in brackets after the sentence above: "[password, per-account]"
-#: src/AdminEventsTab.tsx
 msgctxt "adminEvents.throttlePerAccount"
 msgid "per-account"
 msgstr "por cuenta"
 
-#: src/AdminEventsTab.tsx
 msgctxt "adminEvents.throttlePerAddress"
 msgid "per-address"
 msgstr "por dirección"
@@ -995,14 +1029,14 @@ msgid_plural "Delete network and {n} messages"
 msgstr[0] "Borrar la red y {n} mensaje"
 msgstr[1] "Borrar la red y {n} mensajes"
 
-#. users who still have access to the network: it is taken away in the page of the user
+#. {n} counts registered users and guests together; Sessions is the tab admin.sessions
 #: src/AdminNetworksTab.tsx
 #, python-brace-format
 msgctxt "adminNetworks.deleteBoundCredential"
-msgid "delete ({network}): {n} bound credential — unbind first"
-msgid_plural "delete ({network}): {n} bound credentials — unbind first"
-msgstr[0] "borrado ({network}): {n} usuario aún tiene acceso. Quítale primero el acceso en su página"
-msgstr[1] "borrado ({network}): {n} usuarios aún tienen acceso. Quítales primero el acceso en sus páginas"
+msgid "delete ({network}): {n} user or visitor still has access. If a user, remove the access on their page; if a visitor, delete them in Sessions"
+msgid_plural "delete ({network}): {n} users or visitors still have access. Remove the access of users on their pages, and delete visitors in Sessions"
+msgstr[0] "borrado ({network}): {n} usuario o invitado aún tiene acceso. Si es un usuario, quítale el acceso en su página; si es un invitado, bórralo en Sesiones"
+msgstr[1] "borrado ({network}): {n} usuarios o invitados aún tienen acceso. A los usuarios quítales el acceso en su página; a los invitados bórralos en Sesiones"
 
 #: src/AdminNetworksTab.tsx
 #, python-brace-format
@@ -1483,668 +1517,819 @@ msgid "Enable"
 msgstr "Activar"
 
 #. the lines that end in {error} say what was being done, then the code of the error; they fill {message} of adminStatus.failedClickRefresh
+#: src/AdminUsersTab.tsx
 #, python-brace-format
 msgctxt "adminUsers.create"
 msgid "create: {error}"
 msgstr "creación: {error}"
 
+#: src/AdminUsersTab.tsx
 #, python-brace-format
 msgctxt "adminUsers.toggleAdmin"
 msgid "toggle admin ({user}): {error}"
 msgstr "rol de admin ({user}): {error}"
 
+#: src/AdminUsersTab.tsx
 #, python-brace-format
 msgctxt "adminUsers.rotatePassword"
 msgid "rotate password ({user}): {error}"
 msgstr "cambio de contraseña ({user}): {error}"
 
+#: src/AdminUsersTab.tsx
 #, python-brace-format
 msgctxt "adminUsers.delete"
 msgid "delete ({user}): {error}"
 msgstr "borrado ({user}): {error}"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.refreshUsersList"
 msgid "refresh users list"
 msgstr "actualizar la lista de usuarios"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.createUser"
 msgid "Create user"
 msgstr "Crear un usuario"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.namePlaceholder"
 msgid "name"
 msgstr "nombre"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.nameAria"
 msgid "name"
 msgstr "nombre"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.passwordPlaceholder"
 msgid "password"
 msgstr "contraseña"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.passwordAria"
 msgid "password"
 msgstr "contraseña"
 
 #. a checkbox: the new user will be an administrator
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.adminCheckbox"
 msgid "admin"
 msgstr "admin"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.create2"
 msgid "Create"
 msgstr "Crear"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.noUsers"
 msgid "no users"
 msgstr "no hay usuarios"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.accounts"
 msgid "Accounts"
 msgstr "Cuentas"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.liveSessionsRegistry"
 msgid "live sessions is the Registry count, not a DB column"
 msgstr "las sesiones activas las cuenta el Registry, no salen de la base de datos"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.name"
 msgid "name"
 msgstr "nombre"
 
 #. head of a column; the value is yes or no
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.admin"
 msgid "admin"
 msgstr "admin"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.liveSessions"
 msgid "live sessions"
 msgstr "sesiones activas"
 
 #. when the account was created
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.inserted"
 msgid "inserted"
 msgstr "creado"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.actions"
 msgid "actions"
 msgstr "acciones"
 
+#: src/AdminUsersTab.tsx
 #, python-brace-format
 msgctxt "adminUsers.details"
 msgid "details for {user}"
 msgstr "detalles de {user}"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.yes"
 msgid "yes"
 msgstr "sí"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.no"
 msgid "no"
 msgstr "no"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.networks"
 msgid "Networks"
 msgstr "Redes"
 
 #. the user is no longer an administrator
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.demote"
 msgid "Demote"
 msgstr "Quitar rol de admin"
 
 #. the user becomes an administrator
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.promote"
 msgid "Promote"
 msgstr "Hacer admin"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.rotatePassword2"
 msgid "Rotate password"
 msgstr "Cambiar contraseña"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.delete2"
 msgid "Delete"
 msgstr "Borrar"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.confirmDelete"
 msgid "Confirm delete"
 msgstr "Confirmar borrado"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.columnsTableDrops"
 msgid "the columns the table drops on a phone"
 msgstr "las columnas que no caben en el móvil"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.closeUserDetailsAria"
 msgid "close user details"
 msgstr "cerrar los detalles del usuario"
 
+#: src/AdminUsersTab.tsx
 #, python-brace-format
 msgctxt "adminUsers.rotatePassword3"
 msgid "Rotate password for {user}"
 msgstr "Cambiar la contraseña de {user}"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.cancelPasswordRotationAria"
 msgid "cancel password rotation"
 msgstr "no cambiar la contraseña"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.newPasswordPlaceholder"
 msgid "new password"
 msgstr "contraseña nueva"
 
+#: src/AdminUsersTab.tsx
 #, python-brace-format
 msgctxt "adminUsers.newPasswordAria"
 msgid "new password for {user}"
 msgstr "contraseña nueva para {user}"
 
 #. the button that changes the password
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.rotate"
 msgid "Rotate"
 msgstr "Cambiar"
 
+#: src/AdminUsersTab.tsx
 msgctxt "adminUsers.cancel"
 msgid "Cancel"
 msgstr "Cancelar"
 
 #. {method} is a code, such as sasl; this page does not offer it
+#: src/AdminUserPage.tsx
 #, python-brace-format
 msgctxt "adminUser.setElsewhere"
 msgid "{method} (set elsewhere)"
 msgstr "{method} (definido en otro sitio)"
 
+#: src/AdminUserPage.tsx
 #, python-brace-format
 msgctxt "adminUser.remove"
 msgid "remove {network}: {error}"
 msgstr "quitar {network}: {error}"
 
+#: src/AdminUserPage.tsx
 msgctxt "adminUser.backUsersListAria"
 msgid "back to the users list"
 msgstr "volver a la lista de usuarios"
 
+#: src/AdminUserPage.tsx
 msgctxt "adminUser.users"
 msgid "← Users"
 msgstr "← Usuarios"
 
 #. a badge beside the name of the user
+#: src/AdminUserPage.tsx
 msgctxt "adminUser.admin"
 msgid "admin"
 msgstr "admin"
 
+#: src/AdminUserPage.tsx
 msgctxt "adminUser.networks"
 msgid "Networks"
 msgstr "Redes"
 
 #. CONNECTION and LIVE are the first and the second badge beside the name of each network
+#: src/AdminUserPage.tsx
 msgctxt "adminUser.oneSectionPer"
 msgid "one section per configured network — tick to give this user access; CONNECTION is the DB state, LIVE is the BEAM pid, and they can disagree"
 msgstr "una sección por cada red del servidor: marca la casilla para dar acceso a este usuario. La primera etiqueta es el estado en la base de datos, la segunda el proceso en la BEAM: pueden no coincidir"
 
+#: src/AdminUserPage.tsx
 msgctxt "adminUser.refreshUsersNetworksAria"
 msgid "refresh this user's networks"
 msgstr "actualizar las redes de este usuario"
 
+#: src/AdminUserPage.tsx
 msgctxt "adminUser.refresh"
 msgid "Refresh"
 msgstr "Actualizar"
 
+#: src/AdminUserPage.tsx
 msgctxt "adminUser.noNetworksConfigured"
 msgid "no networks are configured on this server"
 msgstr "en este servidor no hay ninguna red"
 
 #. a checkbox
+#: src/AdminUserPage.tsx
 #, python-brace-format
 msgctxt "adminUser.mayUseAria"
 msgid "{user} may use {network}"
 msgstr "{user} puede usar {network}"
 
 #. a badge: the state of the process of the session
+#: src/AdminUserPage.tsx
 msgctxt "adminUser.beamNoPid"
 msgid "BEAM has no pid"
 msgstr "ningún pid en la BEAM"
 
+#: src/AdminUserPage.tsx
 msgctxt "adminUser.alive"
 msgid "alive"
 msgstr "vivo"
 
+#: src/AdminUserPage.tsx
 msgctxt "adminUser.pidDead"
 msgid "pid dead"
 msgstr "pid muerto"
 
 #. {action} is a code: left_alone, spawned, stopped or not_spawned
+#: src/AdminUserPage.tsx
 #, python-brace-format
 msgctxt "adminUser.session"
 msgid "session: {action}"
 msgstr "sesión: {action}"
 
+#: src/AdminUserPage.tsx
 #, python-brace-format
 msgctxt "adminUser.removesUsersCredential"
 msgid "removes this user's credential for {network} and stops its session"
 msgstr "quita a este usuario el acceso a {network} y detiene su sesión"
 
+#: src/AdminUserPage.tsx
 msgctxt "adminUser.removeAccess"
 msgid "Remove access"
 msgstr "Quitar el acceso"
 
+#: src/AdminUserPage.tsx
 msgctxt "adminUser.cancel"
 msgid "Cancel"
 msgstr "Cancelar"
 
+#: src/AdminUserPage.tsx
 #, python-brace-format
 msgctxt "adminUser.settings"
 msgid "{network} settings"
 msgstr "ajustes de {network}"
 
+#: src/AdminUserPage.tsx
 msgctxt "adminUser.nick"
 msgid "nick"
 msgstr "nick"
 
+#: src/AdminUserPage.tsx
 msgctxt "adminUser.realname"
 msgid "realname"
 msgstr "nombre real"
 
+#: src/AdminUserPage.tsx
 msgctxt "adminUser.saslUser"
 msgid "sasl user"
 msgstr "usuario SASL"
 
+#: src/AdminUserPage.tsx
 msgctxt "adminUser.authMethod"
 msgid "auth method"
 msgstr "autenticación"
 
+#: src/AdminUserPage.tsx
 msgctxt "adminUser.password"
 msgid "password"
 msgstr "contraseña"
 
+#: src/AdminUserPage.tsx
 msgctxt "adminUser.blankLeavesStored"
 msgid "blank leaves the stored one alone"
 msgstr "si la dejas vacía, se queda la guardada"
 
+#: src/AdminUserPage.tsx
 msgctxt "adminUser.save"
 msgid "Save"
 msgstr "Guardar"
 
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.poolVhostsAlways"
 msgid "in-pool vhosts are always generally available"
 msgstr "un vhost del pool siempre es público"
 
 #. the lines that end in {code} say what was being done, then the code of the error; they fill {message} of adminStatus.failedClickRefresh
+#: src/AdminVhostsTab.tsx
 #, python-brace-format
 msgctxt "adminVhosts.create"
 msgid "create: {code}"
 msgstr "creación: {code}"
 
+#: src/AdminVhostsTab.tsx
 #, python-brace-format
 msgctxt "adminVhosts.update"
 msgid "update ({address}): {code}"
 msgstr "modificación ({address}): {code}"
 
+#: src/AdminVhostsTab.tsx
 #, python-brace-format
 msgctxt "adminVhosts.delete"
 msgid "delete ({address}): {code}"
 msgstr "borrado ({address}): {code}"
 
+#: src/AdminVhostsTab.tsx
 #, python-brace-format
 msgctxt "adminVhosts.grant"
 msgid "grant ({address}): {code}"
 msgstr "añadir permiso ({address}): {code}"
 
+#: src/AdminVhostsTab.tsx
 #, python-brace-format
 msgctxt "adminVhosts.revoke"
 msgid "revoke ({address}): {code}"
 msgstr "revocar permiso ({address}): {code}"
 
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.refreshVhostsList"
 msgid "refresh vhosts list"
 msgstr "actualizar la lista de vhosts"
 
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.createVhost"
 msgid "Create vhost"
 msgstr "Crear un vhost"
 
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.addressesComeHosts"
 msgid "addresses come from the host's bindable literals, not free text"
 msgstr "se elige entre las direcciones que este host puede usar: no se escribe a mano"
 
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.addressAria"
 msgid "address"
 msgstr "dirección"
 
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.everyBindableAddress"
 msgid "every bindable address is already configured"
 msgstr "todas las direcciones disponibles ya están en la lista"
 
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.chooseAddress"
 msgid "choose an address"
 msgstr "elige una dirección"
 
 #. a checkbox: the vhost is one of those that a user gets by chance
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.poolCheckbox"
 msgid "in pool"
 msgstr "en el pool"
 
 #. a checkbox: every user may choose the vhost
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.publicCheckbox"
 msgid "public"
 msgstr "público"
 
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.create2"
 msgid "Create"
 msgstr "Crear"
 
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.noVhosts"
 msgid "no vhosts"
 msgstr "no hay vhosts"
 
 #. title of the list of the vhosts
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.pool2"
 msgid "Pool"
 msgstr "Pool"
 
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.eachAddressCarries"
 msgid "each address carries its grants in the row beneath it"
 msgstr "los permisos de cada dirección están en la fila de abajo"
 
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.address"
 msgid "address"
 msgstr "dirección"
 
 #. head of a column; the value is yes or no
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.pool"
 msgid "in pool"
 msgstr "en el pool"
 
 #. head of a column; the value is yes or no
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.public"
 msgid "public"
 msgstr "público"
 
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.actions"
 msgid "actions"
 msgstr "acciones"
 
 #. a checkbox
+#: src/AdminVhostsTab.tsx
 #, python-brace-format
 msgctxt "adminVhosts.poolAria"
 msgid "in pool for {address}"
 msgstr "{address}: en el pool"
 
 #. a checkbox
+#: src/AdminVhostsTab.tsx
 #, python-brace-format
 msgctxt "adminVhosts.publicAria"
 msgid "public for {address}"
 msgstr "{address}: público"
 
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.yes"
 msgid "yes"
 msgstr "sí"
 
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.no"
 msgid "no"
 msgstr "no"
 
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.delete2"
 msgid "Delete"
 msgstr "Borrar"
 
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.confirmDelete"
 msgid "Confirm delete"
 msgstr "Confirmar borrado"
 
 #. who may use a vhost that is not public
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.grants"
 msgid "Grants"
 msgstr "Permisos"
 
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.addGrant"
 msgid "Add grant"
 msgstr "Añadir permiso"
 
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.noGrants"
 msgid "no grants"
 msgstr "no hay permisos"
 
 #. head of a column; its value is a code: user or visitor
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.subjectType"
 msgid "subject type"
 msgstr "tipo"
 
 #. head of a column: the user or the guest who may use the vhost
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.subject"
 msgid "subject"
 msgstr "quién"
 
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.revoke2"
 msgid "Revoke"
 msgstr "Revocar"
 
+#: src/AdminVhostsTab.tsx
 msgctxt "adminVhosts.confirmRevoke"
 msgid "Confirm revoke"
 msgstr "Confirmar revocación"
 
 #. two sizes: "120 MB of 10 GB"
+#: src/AdminUploadsTab.tsx
 #, python-brace-format
 msgctxt "adminUploads.of"
 msgid "{used} of {cap}"
 msgstr "{used} de {cap}"
 
+#: src/AdminUploadsTab.tsx
 #, python-brace-format
 msgctxt "adminUploads.ofPercent"
 msgid "{used} of {cap} ({percent}%)"
 msgstr "{used} de {cap} ({percent} %)"
 
 #. in the column "expires"
+#: src/AdminUploadsTab.tsx
 msgctxt "adminUploads.never"
 msgid "never"
 msgstr "nunca"
 
 #. in the column "state": the file is there
+#: src/AdminUploadsTab.tsx
 msgctxt "adminUploads.live"
 msgid "live"
 msgstr "presente"
 
 #. {time} is a date with its hour: 2026-12-24 01:30
+#: src/AdminUploadsTab.tsx
 #, python-brace-format
 msgctxt "adminUploads.deleted"
 msgid "deleted {time}"
 msgstr "borrado el {time}"
 
+#: src/AdminUploadsTab.tsx
 msgctxt "adminUploads.file"
 msgid "file"
 msgstr "archivo"
 
 #. the name of the file in its address
+#: src/AdminUploadsTab.tsx
 msgctxt "adminUploads.slug"
 msgid "slug"
 msgstr "slug"
 
+#: src/AdminUploadsTab.tsx
 msgctxt "adminUploads.type"
 msgid "type"
 msgstr "tipo"
 
+#: src/AdminUploadsTab.tsx
 msgctxt "adminUploads.size"
 msgid "size"
 msgstr "tamaño"
 
 #. head of a column: the user or the guest who uploaded the file
+#: src/AdminUploadsTab.tsx
 msgctxt "adminUploads.subject"
 msgid "subject"
 msgstr "quién"
 
+#: src/AdminUploadsTab.tsx
 msgctxt "adminUploads.expires"
 msgid "expires"
 msgstr "caducidad"
 
+#: src/AdminUploadsTab.tsx
 msgctxt "adminUploads.state"
 msgid "state"
 msgstr "estado"
 
+#: src/AdminUploadsTab.tsx
 msgctxt "adminUploads.actions"
 msgid "actions"
 msgstr "acciones"
 
 #. what was being done, then the code of the error; it fills {message} of adminStatus.failedClickRefresh
+#: src/AdminUploadsTab.tsx
 #, python-brace-format
 msgctxt "adminUploads.delete"
 msgid "delete ({slug}): {code}"
 msgstr "borrado ({slug}): {code}"
 
+#: src/AdminUploadsTab.tsx
 msgctxt "adminUploads.refreshUploadsList"
 msgid "refresh uploads list"
 msgstr "actualizar la lista de archivos"
 
+#: src/AdminUploadsTab.tsx
 msgctxt "adminUploads.diskBudget"
 msgid "Disk budget"
 msgstr "Espacio en disco"
 
+#: src/AdminUploadsTab.tsx
 msgctxt "adminUploads.liveBytesAgainst"
 msgid "live bytes against the global upload cap — soft-deleted rows no longer count"
 msgstr "el espacio ocupado respecto al límite total: los archivos borrados ya no cuentan"
 
+#: src/AdminUploadsTab.tsx
 msgctxt "adminUploads.noUploads"
 msgid "no uploads"
 msgstr "no hay archivos subidos"
 
 #. title of the list of the files
+#: src/AdminUploadsTab.tsx
 msgctxt "adminUploads.registry"
 msgid "Registry"
 msgstr "Lista de archivos"
 
+#: src/AdminUploadsTab.tsx
 msgctxt "adminUploads.moderatedRowsStay"
 msgid "moderated rows stay listed with their deletion time — this is the audit trail"
 msgstr "los archivos borrados siguen en la lista con la fecha de borrado, para poder comprobarlo"
 
+#: src/AdminUploadsTab.tsx
 msgctxt "adminUploads.delete2"
 msgid "Delete"
 msgstr "Borrar"
 
+#: src/AdminUploadsTab.tsx
 msgctxt "adminUploads.confirmDelete"
 msgid "Confirm delete"
 msgstr "Confirmar borrado"
 
 #. in the list of the delays: the one written in the configuration of the server
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.serverConfig"
 msgid "server config"
 msgstr "configuración del servidor"
 
 #. {time} is "30 seconds", "5 minutes" or "off"
+#: src/AdminSettingsTab.tsx
 #, python-brace-format
 msgctxt "adminSettings.serverConfig2"
 msgid "server config ({time})"
 msgstr "configuración del servidor ({time})"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.imagePerFile"
 msgid "Image per-file cap (MB)"
 msgstr "Límite por imagen (MB)"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.videoPerFile"
 msgid "Video per-file cap (MB)"
 msgstr "Límite por vídeo (MB)"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.documentPerFile"
 msgid "Document per-file cap (MB)"
 msgstr "Límite por documento (MB)"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.audioPerFile"
 msgid "Audio per-file cap (MB)"
 msgstr "Límite por archivo de audio (MB)"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.globalCapGb"
 msgid "Global cap (GB)"
 msgstr "Límite total (GB)"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.videoMaxDuration"
 msgid "Video max duration (s)"
 msgstr "Duración máxima de los vídeos (s)"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.perTransferCap"
 msgid "Per-transfer cap (MiB)"
 msgstr "Límite por transferencia (MiB)"
 
 #. the space for all the files received by DCC
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.spoolBudgetGib"
 msgid "Spool budget (GiB)"
 msgstr "Espacio para los archivos DCC (GiB)"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.mustPositive"
 msgid "must be positive"
 msgstr "debe ser mayor que cero"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.refreshSettings"
 msgid "refresh settings"
 msgstr "actualizar los ajustes"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.settings"
 msgid "Settings"
 msgstr "Ajustes"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.serverWideUpload"
 msgid "Server-wide upload, DCC and auto-away settings"
 msgstr "Archivos, DCC y ausencia automática, para todo el servidor"
 
+#: src/AdminSettingsTab.tsx
 #, python-brace-format
 msgctxt "adminSettings.error"
 msgid "error: {code}"
 msgstr "error: {code}"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.loadingSettings"
 msgid "loading settings…"
 msgstr "cargando los ajustes…"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.uploads"
 msgid "Uploads"
 msgstr "Archivos subidos"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.appliesEveryNetwork"
 msgid "Applies to every network on this server"
 msgstr "Vale para todas las redes de este servidor"
 
 #. where the uploaded files go
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.activeHost"
 msgid "Active host"
 msgstr "Host de los archivos"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.invalidValue"
 msgid "invalid value"
 msgstr "valor no válido"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.embeddedServer"
 msgid "embedded (this server)"
 msgstr "integrado (este servidor)"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.litterboxCatboxMoe"
 msgid "litterbox.catbox.moe"
 msgstr "litterbox.catbox.moe"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.dcc"
 msgid "DCC"
 msgstr "DCC"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.transferCeilingsDcc"
 msgid "Transfer ceilings for the DCC spool"
 msgstr "Límites para los archivos recibidos por DCC"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.autoAway"
 msgid "Auto-away"
 msgstr "Ausencia automática"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.defaultUsersWho"
 msgid "Default for users who have not chosen one"
 msgstr "Para los usuarios que no han elegido una espera"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.defaultDelay"
 msgid "Default delay"
 msgstr "Espera predeterminada"
 
 #. in the list of the delays: no automatic away
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.off"
 msgid "off"
 msgstr "nunca"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.saving"
 msgid "saving…"
 msgstr "guardando…"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.save"
 msgid "save"
 msgstr "guardar"
 
+#: src/AdminSettingsTab.tsx
 msgctxt "adminSettings.saved"
 msgid "saved"
 msgstr "guardado"
@@ -5641,6 +5826,11 @@ msgid "{d}d{h}h"
 msgstr "{d}d{h}h"
 
 #. what something is, or what went wrong, and then its value or its cause
+#: src/AdminUserPage.tsx
+#: src/EncryptedRail.tsx
+#: src/HomePane.tsx
+#: src/PairResults.tsx
+#: src/lib/commands/mode.ts
 #, python-brace-format
 msgctxt "format.colon"
 msgid "{what}: {detail}"
@@ -10619,10 +10809,12 @@ msgid "this grappa server. The URL is public — anyone with it can view the fil
 msgstr "la URL es pública: quien la tenga puede ver el archivo durante el tiempo elegido."
 
 #. every user sees these two, in Settings, in the list of the devices that get notifications
+#: src/lib/userAgent.ts
 msgctxt "userAgent.unknownBrowser"
 msgid "Unknown browser"
 msgstr "Navegador desconocido"
 
+#: src/lib/userAgent.ts
 #, python-brace-format
 msgctxt "userAgent.on"
 msgid "{browser} on {os}"
