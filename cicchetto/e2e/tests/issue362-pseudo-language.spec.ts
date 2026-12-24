@@ -284,6 +284,7 @@ for (const tag of ["", "@webkit "]) {
   test(`${tag}issue 362 — the pseudo-language in an age and a size of the admin pages`, async ({
     page,
   }) => {
+    test.skip(!!process.env.E2E_LANGUAGE, "it reads the marks of the pseudo-language");
     await speakPseudo(page);
     await adminLogin(page, getSeededAdmin());
     // The account itself has no language, so the page announces that it changed
