@@ -1,5 +1,6 @@
 import { type Component, createMemo, createSignal, For, type JSX, Show } from "solid-js";
 import InlineConfirmButton from "./InlineConfirmButton";
+import { t } from "./lib/i18n";
 import type { VhostOption, VhostSettingsView } from "./lib/userSettings";
 
 // #252 — the vhost (source address) settings SUB-PAGE.
@@ -133,12 +134,12 @@ const VhostSettingsPage: Component<Props> = (props) => {
           type="button"
           class="settings-back"
           data-testid="vhost-back"
-          aria-label="back to settings"
+          aria-label={t("vhostSettings.backSettingsAria")}
           onClick={props.onBack}
         >
-          ‹ back
+          {t("vhostSettings.back")}
         </button>
-        <h3>source address (vhost)</h3>
+        <h3>{t("vhostSettings.sourceAddressVhost")}</h3>
       </header>
 
       <label class="vhost-customize-row">
@@ -148,7 +149,7 @@ const VhostSettingsPage: Component<Props> = (props) => {
           checked={customizeOn()}
           onChange={onToggleCustomize}
         />
-        customize your vhost
+        {t("vhostSettings.customizeVhost")}
       </label>
 
       <Show
@@ -156,7 +157,7 @@ const VhostSettingsPage: Component<Props> = (props) => {
         fallback={
           <div class="vhost-random">
             <p class="vhost-random-msg" data-testid="vhost-random-msg">
-              your vhost is chosen randomly on connection from this pool
+              {t("vhostSettings.vhostChosenRandomly")}
             </p>
             <ul class="vhost-pool-readonly" data-testid="vhost-pool-readonly">
               <For each={poolReadonly()}>
@@ -176,9 +177,9 @@ const VhostSettingsPage: Component<Props> = (props) => {
         }
       >
         <div class="vhost-sections">
-          {section("vhost-section-exclusive", "exclusive to you", exclusive)}
-          {section("vhost-section-in-pool", "in pool", inPool)}
-          {section("vhost-section-out-of-pool", "out of pool", outOfPool)}
+          {section("vhost-section-exclusive", t("vhostSettings.exclusive"), exclusive)}
+          {section("vhost-section-in-pool", t("vhostSettings.pool"), inPool)}
+          {section("vhost-section-out-of-pool", t("vhostSettings.outPool"), outOfPool)}
         </div>
       </Show>
 
@@ -195,8 +196,10 @@ const VhostSettingsPage: Component<Props> = (props) => {
           networks so the new source address binds on the fresh upstream. */}
       <footer class="vhost-reconnect-footer">
         <InlineConfirmButton
-          idleLabel={props.reconnecting ? "Reconnecting…" : "Reconnect to apply"}
-          confirmLabel="reconnect now (drops + rejoins)"
+          idleLabel={
+            props.reconnecting ? t("vhostSettings.reconnecting") : t("vhostSettings.reconnectApply")
+          }
+          confirmLabel={t("vhostSettings.reconnectNowDrops")}
           testId="vhost-reconnect"
           extraClass="vhost-reconnect"
           armed={reconnectArmed()}
@@ -206,10 +209,7 @@ const VhostSettingsPage: Component<Props> = (props) => {
             props.onReconnect();
           }}
         />
-        <p class="vhost-reconnect-hint">
-          your source address takes effect on reconnect — you'll briefly drop and rejoin your
-          channels
-        </p>
+        <p class="vhost-reconnect-hint">{t("vhostSettings.sourceAddressTakes")}</p>
         <Show when={props.reconnectError !== null}>
           <p class="vhost-reconnect-error" role="alert" data-testid="vhost-reconnect-error">
             {props.reconnectError}

@@ -1,4 +1,5 @@
 import { type Component, createSignal, Show } from "solid-js";
+import { rich, t } from "./lib/i18n";
 import { createOverlayLock } from "./lib/overlayScrollLock";
 import { acknowledgePrivacy, dismissUpload, privacyModalState } from "./lib/uploadOrchestrator";
 
@@ -63,10 +64,12 @@ const PrivacyModal: Component = () => {
             onClick={(e) => e.stopPropagation()}
             tabIndex={-1}
           >
-            <h2 id="image-upload-modal-title">Upload to {host.displayName}</h2>
+            <h2 id="image-upload-modal-title">{t("privacy.upload", { host: host.displayName })}</h2>
             <p>
-              Files you upload here go to <strong>{host.displayName}</strong> —{" "}
-              {host.retentionStatement} Don't upload anything you wouldn't want a stranger to see.
+              {rich("privacy.filesUploadHere", {
+                host: <strong>{host.displayName}</strong>,
+                statement: host.retentionStatement,
+              })}
             </p>
             <label class="image-upload-modal-remember">
               <input
@@ -74,14 +77,14 @@ const PrivacyModal: Component = () => {
                 checked={remember()}
                 onChange={(e) => setRemember(e.currentTarget.checked)}
               />
-              Don't show this again
+              {t("privacy.dontShowAgain")}
             </label>
             <div class="image-upload-modal-buttons">
               <button type="button" onClick={onCancel}>
-                Cancel
+                {t("privacy.cancel")}
               </button>
               <button type="button" class="primary" onClick={onContinue}>
-                Continue
+                {t("privacy.continue")}
               </button>
             </div>
           </div>

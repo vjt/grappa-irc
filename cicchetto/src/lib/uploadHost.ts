@@ -39,6 +39,7 @@
 // path. UI falls back to indeterminate progress (`<progress>` with
 // no value attribute renders as indeterminate per HTML spec).
 
+import { t } from "./i18n";
 import { serverSettings } from "./serverSettings";
 import {
   AUDIO_MIMES,
@@ -237,13 +238,12 @@ function parseLitterboxResponse(status: number, body: string): string | UploadEr
 export const litterboxHost: UploadHost = {
   id: "litterbox",
   displayName: "litterbox.catbox.moe",
-  retentionStatement:
-    "a public temporary host. Anyone with the URL can view files there for the next 24 hours.",
+  retentionStatement: t("uploadHost.retentionStatement"),
   ttlOptions: [
-    { value: "1h", label: "1 hour", seconds: 3600 },
-    { value: "12h", label: "12 hours", seconds: 43_200 },
-    { value: "24h", label: "24 hours", seconds: 86_400 },
-    { value: "72h", label: "72 hours", seconds: 259_200 },
+    { value: "1h", label: t("uploadHost.ttlOptions"), seconds: 3600 },
+    { value: "12h", label: t("uploadHost.ttlOptions12"), seconds: 43_200 },
+    { value: "24h", label: t("uploadHost.ttlOptions24"), seconds: 86_400 },
+    { value: "72h", label: t("uploadHost.ttlOptions72"), seconds: 259_200 },
   ],
   defaultTtl: "24h",
   acceptedMimeTypes: {
@@ -354,14 +354,13 @@ function parseEmbeddedResponse(status: number, body: string): string | UploadErr
 
 export const embeddedHost: UploadHost = {
   id: "embedded",
-  displayName: "this grappa server",
-  retentionStatement:
-    "this grappa server. The URL is public — anyone with it can view the file for the chosen lifetime.",
+  displayName: t("uploadHost.displayName"),
+  retentionStatement: t("uploadHost.retentionStatementThis"),
   ttlOptions: [
-    { value: "3600", label: "1 hour", seconds: 3600 },
-    { value: "43200", label: "12 hours", seconds: 43_200 },
-    { value: "86400", label: "24 hours", seconds: 86_400 },
-    { value: "259200", label: "72 hours", seconds: 259_200 },
+    { value: "3600", label: t("uploadHost.ttlOptions"), seconds: 3600 },
+    { value: "43200", label: t("uploadHost.ttlOptions12"), seconds: 43_200 },
+    { value: "86400", label: t("uploadHost.ttlOptions24"), seconds: 86_400 },
+    { value: "259200", label: t("uploadHost.ttlOptions72"), seconds: 259_200 },
   ],
   defaultTtl: "86400",
   acceptedMimeTypes: {

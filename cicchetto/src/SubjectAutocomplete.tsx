@@ -1,6 +1,7 @@
 import { type Component, createSignal, For, onCleanup, Show } from "solid-js";
 import { type AdminSubjectSearchResult, adminSearchVhostSubjects } from "./lib/api";
 import { token } from "./lib/auth";
+import { t } from "./lib/i18n";
 
 // #257 — subject autocomplete for the admin vhost-grant form. ONE box over
 // BOTH subject kinds (users + visitors); the operator types a name/nick,
@@ -19,7 +20,7 @@ import { token } from "./lib/auth";
 // shows "account - nick" — a user has no single network, so we don't
 // fabricate one. Exported for vitest.
 export function formatSubjectLabel(r: AdminSubjectSearchResult): string {
-  const prefix = r.type === "visitor" ? (r.network ?? "?") : "account";
+  const prefix = r.type === "visitor" ? (r.network ?? "?") : t("subjectAutocomplete.account");
   return `${prefix} - ${r.nick}`;
 }
 
@@ -46,11 +47,11 @@ const SubjectAutocomplete: Component<Props> = (props) => {
   });
 
   const runSearch = async (q: string): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setLoading(true);
     try {
-      const rows = await adminSearchVhostSubjects(t, q);
+      const rows = await adminSearchVhostSubjects(bearer, q);
       // Drop a stale / out-of-order response: only apply if the input still
       // reflects the query this request was dispatched for (the operator
       // may have kept typing or cleared the box while it was in flight).
@@ -113,7 +114,9 @@ const SubjectAutocomplete: Component<Props> = (props) => {
             <button
               type="button"
               class="subject-autocomplete-clear"
-              aria-label={`clear grant subject for vhost ${props.vhostId}`}
+              aria-label={t("subjectAutocomplete.clearGrantSubjectAria", {
+                vhost: `${props.vhostId}`,
+              })}
               onClick={clear}
               data-testid={`subject-autocomplete-clear-${props.vhostId}`}
             >
@@ -125,12 +128,14 @@ const SubjectAutocomplete: Component<Props> = (props) => {
         <input
           type="text"
           class="subject-autocomplete-input"
-          placeholder="search user or visitor…"
+          placeholder={t("subjectAutocomplete.searchUserVisitorPlaceholder")}
           autocomplete="off"
           value={query()}
           onInput={(e) => onInput((e.currentTarget as HTMLInputElement).value)}
           data-testid={`subject-autocomplete-input-${props.vhostId}`}
-          aria-label={`grant subject search for vhost ${props.vhostId}`}
+          aria-label={t("subjectAutocomplete.grantSubjectSearchAria", {
+            vhost: `${props.vhostId}`,
+          })}
         />
         <Show when={open() && results().length > 0}>
           <ul
@@ -147,7 +152,7 @@ const SubjectAutocomplete: Component<Props> = (props) => {
                     data-testid={`subject-autocomplete-option-${props.vhostId}-${r.type}-${r.id}`}
                   >
                     <span class={`subject-autocomplete-type subject-autocomplete-type-${r.type}`}>
-                      {r.type}
+                      {t(`subjectAutocomplete.rType.${r.type}`)}
                     </span>
                     <span class="subject-autocomplete-label">{formatSubjectLabel(r)}</span>
                   </button>
@@ -165,7 +170,7 @@ const SubjectAutocomplete: Component<Props> = (props) => {
             class="subject-autocomplete-empty muted"
             data-testid={`subject-autocomplete-empty-${props.vhostId}`}
           >
-            no matches
+            {t("subjectAutocomplete.noMatches")}
           </p>
         </Show>
       </Show>

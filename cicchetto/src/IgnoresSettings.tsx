@@ -2,6 +2,7 @@ import { type Component, createSignal, For, onMount, Show } from "solid-js";
 import type { IgnoreEntry, Network } from "./lib/api";
 import { token } from "./lib/auth";
 import { friendlyError } from "./lib/friendlyError";
+import { rich, t } from "./lib/i18n";
 import { addIgnore, delIgnore, ignoresBySlug, refreshIgnores } from "./lib/ignoreList";
 import { networks } from "./lib/networks";
 
@@ -24,7 +25,9 @@ import { networks } from "./lib/networks";
 // The one spelling of an entry in operator-facing text — the settings row
 // and the `/ignore` verb row must not describe the same rule two ways.
 const describeEntry = (entry: IgnoreEntry): string =>
-  entry.text_pattern === null ? entry.mask : `${entry.mask} matching ${entry.text_pattern}`;
+  entry.text_pattern === null
+    ? entry.mask
+    : t("ignoresSettings.matching", { mask: entry.mask, pattern: entry.text_pattern });
 
 const IgnoreNetworkBlock: Component<{ net: Network }> = (props) => {
   const [draft, setDraft] = createSignal("");
@@ -36,21 +39,21 @@ const IgnoreNetworkBlock: Component<{ net: Network }> = (props) => {
   // No broadcast for this list — fetch on open so the block shows the
   // server's current masks, not a stale mirror from an earlier session.
   onMount(() => {
-    const t = token();
-    if (!t) return;
-    void refreshIgnores(t, props.net.slug).catch((err) => setError(friendlyError(err)));
+    const bearer = token();
+    if (!bearer) return;
+    void refreshIgnores(bearer, props.net.slug).catch((err) => setError(friendlyError(err)));
   });
 
   const onAdd = async (e: Event) => {
     e.preventDefault();
-    const t = token();
+    const bearer = token();
     const mask = draft().trim();
     const pattern = patternDraft().trim();
-    if (!t || mask === "" || busy()) return;
+    if (!bearer || mask === "" || busy()) return;
     setError(null);
     setBusy(true);
     try {
-      await addIgnore(t, props.net.slug, mask, pattern === "" ? null : pattern);
+      await addIgnore(bearer, props.net.slug, mask, pattern === "" ? null : pattern);
       setDraft("");
       setPatternDraft("");
     } catch (err) {
@@ -61,11 +64,11 @@ const IgnoreNetworkBlock: Component<{ net: Network }> = (props) => {
   };
 
   const onRemove = async (entry: IgnoreEntry) => {
-    const t = token();
-    if (!t) return;
+    const bearer = token();
+    if (!bearer) return;
     setError(null);
     try {
-      await delIgnore(t, props.net.slug, entry.mask, entry.text_pattern);
+      await delIgnore(bearer, props.net.slug, entry.mask, entry.text_pattern);
     } catch (err) {
       setError(friendlyError(err));
     }
@@ -76,7 +79,11 @@ const IgnoreNetworkBlock: Component<{ net: Network }> = (props) => {
       <h5 class="watchlists-network-slug">{props.net.slug}</h5>
       <Show
         when={entries().length > 0}
-        fallback={<p class="watchlists-empty">nothing ignored on {props.net.slug}.</p>}
+        fallback={
+          <p class="watchlists-empty">
+            {t("ignoresSettings.nothingIgnored", { network: props.net.slug })}
+          </p>
+        }
       >
         <ul class="watchlists-list" data-testid={`ignores-list-${props.net.slug}`}>
           <For each={entries()}>
@@ -86,7 +93,10 @@ const IgnoreNetworkBlock: Component<{ net: Network }> = (props) => {
                 <button
                   type="button"
                   class="watchlists-remove"
-                  aria-label={`Stop ignoring ${describeEntry(entry)} on ${props.net.slug}`}
+                  aria-label={t("ignoresSettings.stopIgnoringAria", {
+                    entry: describeEntry(entry),
+                    network: props.net.slug,
+                  })}
                   onClick={() => void onRemove(entry)}
                 >
                   ×
@@ -102,7 +112,7 @@ const IgnoreNetworkBlock: Component<{ net: Network }> = (props) => {
           autocapitalize="none"
           autocorrect="off"
           spellcheck={false}
-          placeholder="add a nick or nick!user@host"
+          placeholder={t("ignoresSettings.addNickNickPlaceholder")}
           value={draft()}
           data-testid={`ignores-add-${props.net.slug}`}
           onInput={(e) => setDraft(e.currentTarget.value)}
@@ -112,13 +122,13 @@ const IgnoreNetworkBlock: Component<{ net: Network }> = (props) => {
           autocapitalize="none"
           autocorrect="off"
           spellcheck={false}
-          placeholder="text pattern (optional)"
+          placeholder={t("ignoresSettings.textPatternOptionalPlaceholder")}
           value={patternDraft()}
           data-testid={`ignores-add-pattern-${props.net.slug}`}
           onInput={(e) => setPatternDraft(e.currentTarget.value)}
         />
         <button type="submit" class="watchlists-add-btn" disabled={busy()}>
-          add
+          {t("ignoresSettings.add")}
         </button>
       </form>
       <Show when={error()}>{(msg) => <p class="watchlists-error">{msg()}</p>}</Show>
@@ -134,27 +144,32 @@ const IgnoresSettings: Component<{ onBack: () => void }> = (props) => {
           type="button"
           class="settings-back"
           data-testid="ignores-back"
-          aria-label="back to settings"
+          aria-label={t("ignoresSettings.backSettingsAria")}
           onClick={props.onBack}
         >
-          ‹ back
+          {t("ignoresSettings.back")}
         </button>
-        <h3>ignore list</h3>
+        <h3>{t("ignoresSettings.ignoreList")}</h3>
       </header>
 
       <div class="settings-section" data-testid="ignores-section">
-        <h4 class="settings-section-heading">ignored masks</h4>
+        <h4 class="settings-section-heading">{t("ignoresSettings.ignoredMasks")}</h4>
         <p class="settings-section-blurb">
-          messages from these are dropped before they reach you — no scrollback, no badge, no push.
-          a bare nick means <code>nick!*@*</code>; <code>*</code> and <code>?</code> are wildcards.
-          per network, same list as <code>/ignore</code>. add an optional text pattern to drop only
-          the lines whose body matches it — that is how one person behind a relay bot gets ignored
-          without silencing the whole bridge (<code>/ignore relay!*@* &lt;SomeNick&gt;*</code>). the
-          pattern matches the WHOLE line, so wrap it in <code>*</code> to match anywhere.
+          {rich("ignoresSettings.messagesTheseDropped", {
+            mask: <code>{"nick!*@*"}</code>,
+            // Twice in the sentence, and an element has only one place: a getter
+            // makes a new one each time.
+            get star() {
+              return <code>{"*"}</code>;
+            },
+            question: <code>{"?"}</code>,
+            command: <code>{"/ignore"}</code>,
+            example: <code>{"/ignore relay!*@* <SomeNick>*"}</code>,
+          })}
         </p>
         <Show
           when={(networks() ?? []).length > 0}
-          fallback={<p class="watchlists-empty">no networks yet.</p>}
+          fallback={<p class="watchlists-empty">{t("ignoresSettings.noNetworksYet")}</p>}
         >
           <For each={networks() ?? []}>{(net) => <IgnoreNetworkBlock net={net} />}</For>
         </Show>

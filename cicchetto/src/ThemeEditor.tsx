@@ -3,6 +3,7 @@ import { ApiError } from "./lib/api";
 import { token } from "./lib/auth";
 import { applyCustomTheme, getAppliedThemePayload } from "./lib/customTheme";
 import { friendlyApiError } from "./lib/friendlyApiError";
+import { t } from "./lib/i18n";
 import { createOverlayLock } from "./lib/overlayScrollLock";
 import {
   bumpThemesRevision,
@@ -71,9 +72,9 @@ const ThemeEditor: Component = () => {
   // — the upload path still works.
   const [builtins] = createResource(
     () => (themeEditorState() !== null ? token() : false),
-    async (t) => {
+    async (bearer) => {
       try {
-        return await listBuiltinBackgrounds(t);
+        return await listBuiltinBackgrounds(bearer);
       } catch {
         return [];
       }
@@ -89,7 +90,7 @@ const ThemeEditor: Component = () => {
   createOverlayLock(() => themeEditorState() !== null, ".theme-editor-modal", cancel);
 
   const errMessage = (e: unknown): string => {
-    if (!(e instanceof ApiError)) return "something went wrong";
+    if (!(e instanceof ApiError)) return t("themeEditor.somethingWentWrong");
     // #333 — the `(subject_id, name)` unique index surfaces as a
     // `validation_failed`. Ecto attaches the unique-constraint error to the
     // SUBJECT-id field (`user_id` for users, `visitor_id` for visitors), not
@@ -105,7 +106,7 @@ const ThemeEditor: Component = () => {
       fieldErrors?.visitor_id !== undefined ||
       fieldErrors?.name !== undefined;
     if (e.code === "validation_failed" && nameTaken) {
-      return "You already own a theme with this name — pick another.";
+      return t("themeEditor.alreadyOwnTheme");
     }
     return friendlyApiError(e);
   };
@@ -143,11 +144,11 @@ const ThemeEditor: Component = () => {
           setDraft((d) => ({ ...d, background: clearBackground(d.background) }));
 
         const uploadFrom = async (source: { file: File } | { url: string }) => {
-          const t = token();
-          if (t === null) return;
+          const bearer = token();
+          if (bearer === null) return;
           setError(null);
           try {
-            const { image_id } = await uploadBackground(t, source);
+            const { image_id } = await uploadBackground(bearer, source);
             setDraft((d) => ({ ...d, background: setBackgroundUpload(d.background, image_id) }));
           } catch (e) {
             setError(errMessage(e));
@@ -157,17 +158,17 @@ const ThemeEditor: Component = () => {
         const [bgUrl, setBgUrl] = createSignal("");
 
         const save = async () => {
-          const t = token();
-          if (t === null) return;
+          const bearer = token();
+          if (bearer === null) return;
           const trimmed = name().trim();
           if (trimmed === "") {
-            setError("Give the theme a name.");
+            setError(t("themeEditor.giveThemeName"));
             return;
           }
           setSaving(true);
           setError(null);
           try {
-            await persistThemeDraft(t, seed, trimmed, draft());
+            await persistThemeDraft(bearer, seed, trimmed, draft());
             bumpThemesRevision();
             // Saved + activated — keep the applied theme (do NOT restore).
             closeThemeEditor();
@@ -206,11 +207,13 @@ const ThemeEditor: Component = () => {
               tabIndex={-1}
             >
               <header class="theme-editor-header">
-                <h2 id="theme-editor-title">{seed.mode === "edit" ? "edit theme" : "new theme"}</h2>
+                <h2 id="theme-editor-title">
+                  {seed.mode === "edit" ? t("themeEditor.editTheme") : t("themeEditor.newTheme")}
+                </h2>
                 <button
                   type="button"
                   class="theme-editor-close"
-                  aria-label="close editor"
+                  aria-label={t("themeEditor.closeEditorAria")}
                   data-testid="theme-editor-cancel"
                   onClick={cancel}
                 >
@@ -220,7 +223,7 @@ const ThemeEditor: Component = () => {
 
               <div class="theme-editor-body">
                 <label class="theme-editor-field">
-                  <span>name</span>
+                  <span>{t("themeEditor.name")}</span>
                   <input
                     type="text"
                     class="theme-editor-name-input"
@@ -228,29 +231,29 @@ const ThemeEditor: Component = () => {
                     maxlength={60}
                     value={name()}
                     onInput={(e) => setName(e.currentTarget.value)}
-                    placeholder="my theme"
+                    placeholder={t("themeEditor.myThemePlaceholder")}
                   />
                 </label>
 
                 <fieldset class="theme-editor-group">
-                  <legend>base</legend>
+                  <legend>{t("themeEditor.base")}</legend>
                   <For each={EDITOR_BASE_KEYS}>{colorRow}</For>
                 </fieldset>
 
                 <fieldset class="theme-editor-group">
-                  <legend>modes</legend>
+                  <legend>{t("themeEditor.modes")}</legend>
                   <For each={EDITOR_MODE_KEYS}>{colorRow}</For>
                 </fieldset>
 
                 <fieldset class="theme-editor-group">
-                  <legend>nick palette</legend>
+                  <legend>{t("themeEditor.nickPalette")}</legend>
                   <div class="theme-editor-nick-grid">
                     <For each={EDITOR_NICK_KEYS}>{colorRow}</For>
                   </div>
                 </fieldset>
 
                 <label class="theme-editor-field">
-                  <span>font</span>
+                  <span>{t("themeEditor.font")}</span>
                   <select
                     class="theme-editor-font-select"
                     data-testid="theme-editor-font"
@@ -262,10 +265,10 @@ const ThemeEditor: Component = () => {
                 </label>
 
                 <fieldset class="theme-editor-group">
-                  <legend>background</legend>
+                  <legend>{t("themeEditor.background")}</legend>
                   <Show when={(builtins() ?? []).length > 0}>
                     <div class="theme-editor-field">
-                      <span>built-in backgrounds</span>
+                      <span>{t("themeEditor.builtBackgrounds")}</span>
                       <div class="theme-editor-bg-grid" data-testid="theme-editor-bg-builtins">
                         <For each={builtins() ?? []}>
                           {(bg) => (
@@ -278,7 +281,7 @@ const ThemeEditor: Component = () => {
                               }}
                               data-testid={`theme-editor-bg-builtin-${bg.key}`}
                               title={bg.name}
-                              aria-label={`select ${bg.name} background`}
+                              aria-label={t("themeEditor.selectBackgroundAria", { name: bg.name })}
                               aria-pressed={draft().background.builtin === bg.key}
                               style={{ "background-image": `url("${bg.path}")` }}
                               onClick={() => selectBuiltin(bg.key)}
@@ -291,7 +294,7 @@ const ThemeEditor: Component = () => {
                     </div>
                   </Show>
                   <label class="theme-editor-field">
-                    <span>upload image</span>
+                    <span>{t("themeEditor.uploadImage")}</span>
                     <input
                       type="file"
                       accept="image/png,image/jpeg,image/gif,image/webp"
@@ -304,7 +307,7 @@ const ThemeEditor: Component = () => {
                     />
                   </label>
                   <div class="theme-editor-field">
-                    <span>or image URL</span>
+                    <span>{t("themeEditor.imageUrl")}</span>
                     <div class="theme-editor-bg-url-row">
                       <input
                         type="url"
@@ -312,7 +315,7 @@ const ThemeEditor: Component = () => {
                         data-testid="theme-editor-bg-url"
                         value={bgUrl()}
                         onInput={(e) => setBgUrl(e.currentTarget.value)}
-                        placeholder="https://…"
+                        placeholder={t("themeEditor.httpsPlaceholder")}
                       />
                       <button
                         type="button"
@@ -321,7 +324,7 @@ const ThemeEditor: Component = () => {
                         disabled={bgUrl().trim() === ""}
                         onClick={() => void uploadFrom({ url: bgUrl().trim() })}
                       >
-                        fetch
+                        {t("themeEditor.fetch")}
                       </button>
                     </div>
                   </div>
@@ -336,11 +339,13 @@ const ThemeEditor: Component = () => {
                       data-testid="theme-editor-bg-clear"
                       onClick={clearBg}
                     >
-                      remove background
+                      {t("themeEditor.removeBackground")}
                     </button>
                   </Show>
                   <label class="theme-editor-field">
-                    <span>opacity {draft().background.opacity.toFixed(2)}</span>
+                    <span>
+                      {t("themeEditor.opacity", { value: draft().background.opacity.toFixed(2) })}
+                    </span>
                     <input
                       type="range"
                       min="0"
@@ -372,7 +377,7 @@ const ThemeEditor: Component = () => {
                   data-testid="theme-editor-cancel-btn"
                   onClick={cancel}
                 >
-                  cancel
+                  {t("themeEditor.cancel")}
                 </button>
                 <button
                   type="button"
@@ -381,7 +386,7 @@ const ThemeEditor: Component = () => {
                   disabled={saving() || name().trim() === ""}
                   onClick={() => void save()}
                 >
-                  {saving() ? "saving…" : "save"}
+                  {saving() ? t("themeEditor.saving") : t("themeEditor.save")}
                 </button>
               </footer>
             </div>

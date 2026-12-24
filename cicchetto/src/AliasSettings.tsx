@@ -2,6 +2,7 @@ import { type Component, createSignal, For, onMount, Show } from "solid-js";
 import { addAlias, aliases, delAlias, editAlias, refreshAliases } from "./lib/aliasList";
 import { atKey } from "./lib/byKey";
 import { friendlyError } from "./lib/friendlyError";
+import { rich, t } from "./lib/i18n";
 
 // #385 — user-defined command aliases settings SUB-PAGE. Mirrors the #356
 // watch-lists sub-page structure (reuses the shared settings-* + list/add
@@ -110,25 +111,29 @@ const AliasSettings: Component<{ onBack: () => void }> = (props) => {
           type="button"
           class="settings-back"
           data-testid="aliases-back"
-          aria-label="back to settings"
+          aria-label={t("aliasSettings.backSettingsAria")}
           onClick={props.onBack}
         >
-          ‹ back
+          {t("aliasSettings.back")}
         </button>
-        <h3>aliases</h3>
+        <h3>{t("aliasSettings.aliases")}</h3>
       </header>
 
       <div class="settings-section" data-testid="aliases-section">
         <p class="settings-section-blurb">
-          define your own slash-commands. use <code>$1</code>..<code>$9</code> for arguments,{" "}
-          <code>$2-</code> for an argument and everything after it, and <code>$*</code> for all of
-          them; with no placeholder the rest is appended (e.g. <code>/alias wii whois $1 $1</code>,{" "}
-          <code>/alias k kick $1 $2-</code>).
+          {rich("aliasSettings.defineOwnSlash", {
+            first: <code>{"$1"}</code>,
+            last: <code>{"$9"}</code>,
+            from: <code>{"$2-"}</code>,
+            all: <code>{"$*"}</code>,
+            example: <code>{"/alias wii whois $1 $1"}</code>,
+            example2: <code>{"/alias k kick $1 $2-"}</code>,
+          })}
         </p>
         <ul class="watchlists-list" data-testid="aliases-list">
           <Show
             when={names().length > 0}
-            fallback={<li class="watchlists-empty">no aliases yet.</li>}
+            fallback={<li class="watchlists-empty">{t("aliasSettings.noAliasesYet")}</li>}
           >
             <For each={names()}>
               {(name) => (
@@ -145,15 +150,15 @@ const AliasSettings: Component<{ onBack: () => void }> = (props) => {
                         <button
                           type="button"
                           class="aliases-edit"
-                          aria-label={`Edit alias ${name}`}
+                          aria-label={t("aliasSettings.editAliasAria", { name })}
                           onClick={() => startEdit(name)}
                         >
-                          edit
+                          {t("aliasSettings.edit")}
                         </button>
                         <button
                           type="button"
                           class="watchlists-remove"
-                          aria-label={`Remove alias ${name}`}
+                          aria-label={t("aliasSettings.removeAliasAria", { name })}
                           onClick={() => void onRemove(name)}
                         >
                           ×
@@ -169,10 +174,10 @@ const AliasSettings: Component<{ onBack: () => void }> = (props) => {
                         autocapitalize="none"
                         autocorrect="off"
                         spellcheck={false}
-                        placeholder="name"
+                        placeholder={t("aliasSettings.namePlaceholder")}
                         value={editNameDraft()}
                         data-testid="aliases-edit-name"
-                        aria-label={`Edit alias ${name} name`}
+                        aria-label={t("aliasSettings.editAliasNameAria", { name })}
                         onInput={(e) => setEditNameDraft(e.currentTarget.value)}
                       />
                       <input
@@ -180,10 +185,10 @@ const AliasSettings: Component<{ onBack: () => void }> = (props) => {
                         autocapitalize="none"
                         autocorrect="off"
                         spellcheck={false}
-                        placeholder="expansion (e.g. whois $1 $1)"
+                        placeholder={t("aliasSettings.expansionEGPlaceholder")}
                         value={editExpansionDraft()}
                         data-testid="aliases-edit-expansion"
-                        aria-label={`Edit alias ${name} expansion`}
+                        aria-label={t("aliasSettings.editAliasExpansionAria", { name })}
                         onInput={(e) => setEditExpansionDraft(e.currentTarget.value)}
                       />
                       <button
@@ -192,7 +197,7 @@ const AliasSettings: Component<{ onBack: () => void }> = (props) => {
                         data-testid="aliases-edit-save"
                         disabled={busy()}
                       >
-                        save
+                        {t("aliasSettings.save")}
                       </button>
                       <button
                         type="button"
@@ -200,7 +205,7 @@ const AliasSettings: Component<{ onBack: () => void }> = (props) => {
                         data-testid="aliases-edit-cancel"
                         onClick={cancelEdit}
                       >
-                        cancel
+                        {t("aliasSettings.cancel")}
                       </button>
                     </form>
                   </Show>
@@ -215,7 +220,7 @@ const AliasSettings: Component<{ onBack: () => void }> = (props) => {
             autocapitalize="none"
             autocorrect="off"
             spellcheck={false}
-            placeholder="name"
+            placeholder={t("aliasSettings.namePlaceholder")}
             value={nameDraft()}
             data-testid="aliases-name-add"
             onInput={(e) => setNameDraft(e.currentTarget.value)}
@@ -225,13 +230,13 @@ const AliasSettings: Component<{ onBack: () => void }> = (props) => {
             autocapitalize="none"
             autocorrect="off"
             spellcheck={false}
-            placeholder="expansion (e.g. whois $1 $1)"
+            placeholder={t("aliasSettings.expansionEGPlaceholder")}
             value={expansionDraft()}
             data-testid="aliases-expansion-add"
             onInput={(e) => setExpansionDraft(e.currentTarget.value)}
           />
           <button type="submit" class="watchlists-add-btn" disabled={busy()}>
-            add
+            {t("aliasSettings.add")}
           </button>
         </form>
         <Show when={error()}>

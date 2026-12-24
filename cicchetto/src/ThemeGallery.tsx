@@ -21,6 +21,7 @@ import {
   setThemePreviewMode,
 } from "./lib/customTheme";
 import { friendlyApiError } from "./lib/friendlyApiError";
+import { t } from "./lib/i18n";
 import { isAdmin } from "./lib/networks";
 import { newThemeSeedPayload, openThemeEditor, themesRevision } from "./lib/themeEditor";
 import { canManageTheme, dedupeThemesById, nextThemePair, swatchColors } from "./lib/themeGallery";
@@ -88,7 +89,7 @@ const ThemeGallery: Component<Props> = (props) => {
   onCleanup(() => setThemePreviewMode(null));
 
   const errMessage = (e: unknown): string =>
-    e instanceof ApiError ? friendlyApiError(e) : "something went wrong";
+    e instanceof ApiError ? friendlyApiError(e) : t("themeGallery.somethingWentWrong");
 
   // #299 — the gallery view is the published gallery PLUS the caller's owned
   // library (their unpublished copies/creates/saves, which never appear in the
@@ -97,17 +98,17 @@ const ThemeGallery: Component<Props> = (props) => {
   // fetch is the caller's own themes — for BOTH users and visitors: visitors
   // are first-class producers (create/copy/edit/publish their own, #299 item 8).
   const load = async (): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     try {
       // #299 — admins ALSO see unpublished system built-ins (stranded by an
       // unpublish) so they can re-publish them; the existing owner|admin
       // `canManageTheme` gate already renders the publish switch on those rows.
       // Non-admins skip the request (the server would return [] anyway).
       const [gallery, owned, stranded] = await Promise.all([
-        listGallery(t),
-        listMine(t),
-        isAdmin() ? listUnpublishedBuiltins(t) : Promise.resolve([]),
+        listGallery(bearer),
+        listMine(bearer),
+        isAdmin() ? listUnpublishedBuiltins(bearer) : Promise.resolve([]),
       ]);
       setThemes(dedupeThemesById([...gallery, ...owned, ...stranded]));
       setError(null);
@@ -133,13 +134,13 @@ const ThemeGallery: Component<Props> = (props) => {
   // hide the "new theme" entry point rather than fabricate a palette.
   const newSeed = (): TokenPayload | null => newThemeSeedPayload(themes() ?? []);
 
-  const withBusy = async (id: number, fn: (t: string) => Promise<void>): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+  const withBusy = async (id: number, fn: (bearer: string) => Promise<void>): Promise<void> => {
+    const bearer = token();
+    if (bearer === null) return;
     setBusyId(id);
     setError(null);
     try {
-      await fn(t);
+      await fn(bearer);
     } catch (e) {
       setError(errMessage(e));
     } finally {
@@ -155,7 +156,7 @@ const ThemeGallery: Component<Props> = (props) => {
   const selectAndApply = (theme: ThemesWireT): Promise<void> => {
     setSelectedId(theme.id);
     const { light, dark } = nextThemePair(activePair(), isPaired(), targetSlot(), theme.id);
-    return withBusy(theme.id, (t) => activateThemePair(t, light, dark));
+    return withBusy(theme.id, (bearer) => activateThemePair(bearer, light, dark));
   };
 
   // #358 — flip the day/night toggle. ON reveals the slot selector, targets
@@ -171,7 +172,7 @@ const ThemeGallery: Component<Props> = (props) => {
     setPairingOpen(false);
     setThemePreviewMode(null);
     const light = activePair().light;
-    if (light !== null) return withBusy(light, (t) => activateThemePair(t, light, null));
+    if (light !== null) return withBusy(light, (bearer) => activateThemePair(bearer, light, null));
   };
 
   // #358 — pick which slot the next card-tap edits, and preview it live so the
@@ -182,11 +183,11 @@ const ThemeGallery: Component<Props> = (props) => {
   };
 
   const copy = (theme: ThemesWireT): Promise<void> =>
-    withBusy(theme.id, async (t) => {
-      const made = await copyTheme(t, theme.id);
+    withBusy(theme.id, async (bearer) => {
+      const made = await copyTheme(bearer, theme.id);
       // "Copy → set active" (spec): apply the fresh owned copy, and select it
       // so its own card (now owned → manage actions) is revealed after reload.
-      await activateTheme(t, made);
+      await activateTheme(bearer, made);
       setSelectedId(made.id);
       await load();
       // #333 — the copy lands in the "your themes" section (mine === true).
@@ -200,20 +201,20 @@ const ThemeGallery: Component<Props> = (props) => {
     });
 
   const publish = (theme: ThemesWireT): Promise<void> =>
-    withBusy(theme.id, async (t) => {
-      await publishTheme(t, theme.id);
+    withBusy(theme.id, async (bearer) => {
+      await publishTheme(bearer, theme.id);
       await load();
     });
 
   const unpublish = (theme: ThemesWireT): Promise<void> =>
-    withBusy(theme.id, async (t) => {
-      await unpublishTheme(t, theme.id);
+    withBusy(theme.id, async (bearer) => {
+      await unpublishTheme(bearer, theme.id);
       await load();
     });
 
   const remove = (theme: ThemesWireT): Promise<void> =>
-    withBusy(theme.id, async (t) => {
-      await deleteTheme(t, theme.id);
+    withBusy(theme.id, async (bearer) => {
+      await deleteTheme(bearer, theme.id);
       await load();
     });
 
@@ -223,9 +224,9 @@ const ThemeGallery: Component<Props> = (props) => {
   // only the affirmative button runs `remove`.
   const confirmDelete = (theme: ThemesWireT): void =>
     requestConfirm({
-      title: "Delete theme",
-      body: `Delete "${theme.name}"? This can't be undone.`,
-      confirmLabel: "Delete",
+      title: t("themeGallery.deleteTheme"),
+      body: t("themeGallery.deleteCantUndone", { name: theme.name }),
+      confirmLabel: t("themeGallery.delete"),
       onConfirm: () => void remove(theme),
       alternative: null,
       attachments: null,
@@ -239,8 +240,8 @@ const ThemeGallery: Component<Props> = (props) => {
   // server's per-viewer ownership flag (same one `canManageTheme` reads); a
   // copied built-in surfaces in personal while the base stays in the gallery
   // — the fix for the "copy vanished" confusion. Dedup already ran in load().
-  const personalThemes = createMemo(() => (themes() ?? []).filter((t) => t.mine));
-  const galleryThemes = createMemo(() => (themes() ?? []).filter((t) => !t.mine));
+  const personalThemes = createMemo(() => (themes() ?? []).filter((theme) => theme.mine));
+  const galleryThemes = createMemo(() => (themes() ?? []).filter((theme) => !theme.mine));
   let personalSectionEl: HTMLElement | undefined;
 
   // One card, rendered in both the personal + gallery sections (#333). The
@@ -262,7 +263,7 @@ const ThemeGallery: Component<Props> = (props) => {
         type="button"
         class="theme-card-select"
         data-testid={`theme-select-${theme.id}`}
-        aria-label={`apply theme ${theme.name}`}
+        aria-label={t("themeGallery.applyThemeAria", { name: theme.name })}
         disabled={busyId() !== null}
         onClick={() => void selectAndApply(theme)}
       >
@@ -273,11 +274,13 @@ const ThemeGallery: Component<Props> = (props) => {
         </div>
         <div class="theme-card-meta">
           <span class="theme-card-name">{theme.name}</span>
-          <span class="theme-card-author muted">by {theme.author}</span>
+          <span class="theme-card-author muted">
+            {t("themeGallery.by", { author: theme.author })}
+          </span>
           {/* #299 item 9 — real usage: how many subjects have this
               theme active right now (apply_count only counts copies). */}
           <span class="theme-card-count muted" data-testid={`theme-count-${theme.id}`}>
-            {theme.in_use} in use
+            {t("themeGallery.use", { n: `${theme.in_use}` })}
           </span>
           {/* #358 — day/night markers. A single pick (no night slot) keeps
               the #75 "active" label; a pair labels its day + night cards. */}
@@ -286,12 +289,12 @@ const ThemeGallery: Component<Props> = (props) => {
               class="theme-card-active-marker"
               data-testid={`theme-${activePair().dark !== null ? "day" : "active"}-${theme.id}`}
             >
-              {activePair().dark !== null ? "day" : "active"}
+              {activePair().dark !== null ? t("themeGallery.day") : t("themeGallery.active")}
             </span>
           </Show>
           <Show when={activePair().dark === theme.id}>
             <span class="theme-card-active-marker" data-testid={`theme-night-${theme.id}`}>
-              night
+              {t("themeGallery.night")}
             </span>
           </Show>
         </div>
@@ -305,7 +308,7 @@ const ThemeGallery: Component<Props> = (props) => {
             disabled={busyId() !== null}
             onClick={() => void copy(theme)}
           >
-            copy
+            {t("themeGallery.copy")}
           </button>
           <Show when={canManageTheme(theme, isAdmin())}>
             <button
@@ -315,7 +318,7 @@ const ThemeGallery: Component<Props> = (props) => {
               disabled={busyId() !== null}
               onClick={() => openThemeEditor({ mode: "edit", theme })}
             >
-              edit
+              {t("themeGallery.edit")}
             </button>
             <Switch>
               <Match when={theme.published}>
@@ -326,7 +329,7 @@ const ThemeGallery: Component<Props> = (props) => {
                   disabled={busyId() !== null}
                   onClick={() => void unpublish(theme)}
                 >
-                  unpublish
+                  {t("themeGallery.unpublish")}
                 </button>
               </Match>
               <Match when={!theme.published}>
@@ -337,7 +340,7 @@ const ThemeGallery: Component<Props> = (props) => {
                   disabled={busyId() !== null}
                   onClick={() => void publish(theme)}
                 >
-                  publish
+                  {t("themeGallery.publish")}
                 </button>
               </Match>
             </Switch>
@@ -348,7 +351,7 @@ const ThemeGallery: Component<Props> = (props) => {
               disabled={busyId() !== null}
               onClick={() => confirmDelete(theme)}
             >
-              delete
+              {t("themeGallery.delete2")}
             </button>
           </Show>
         </div>
@@ -363,12 +366,12 @@ const ThemeGallery: Component<Props> = (props) => {
           type="button"
           class="settings-back"
           data-testid="themes-back"
-          aria-label="back to settings"
+          aria-label={t("themeGallery.backSettingsAria")}
           onClick={props.onBack}
         >
-          ‹ back
+          {t("themeGallery.back")}
         </button>
-        <h3>themes</h3>
+        <h3>{t("themeGallery.themes")}</h3>
         <Show when={newSeed() !== null}>
           <button
             type="button"
@@ -380,7 +383,7 @@ const ThemeGallery: Component<Props> = (props) => {
               if (seed !== null) openThemeEditor({ mode: "new", basePayload: seed });
             }}
           >
-            new theme
+            {t("themeGallery.newTheme")}
           </button>
         </Show>
       </header>
@@ -404,7 +407,7 @@ const ThemeGallery: Component<Props> = (props) => {
               disabled={busyId() !== null}
               onChange={(e) => void togglePairing(e.currentTarget.checked)}
             />
-            <span>use a different theme at night</span>
+            <span>{t("themeGallery.useDifferentTheme")}</span>
           </label>
           <Show when={isPaired()}>
             <div class="theme-daynight-slots">
@@ -417,7 +420,7 @@ const ThemeGallery: Component<Props> = (props) => {
                 disabled={busyId() !== null}
                 onClick={() => selectSlot("light")}
               >
-                ☀ day
+                {t("themeGallery.day2")}
               </button>
               <button
                 type="button"
@@ -428,7 +431,7 @@ const ThemeGallery: Component<Props> = (props) => {
                 disabled={busyId() !== null}
                 onClick={() => selectSlot("dark")}
               >
-                ☾ night
+                {t("themeGallery.night2")}
               </button>
             </div>
           </Show>
@@ -439,7 +442,7 @@ const ThemeGallery: Component<Props> = (props) => {
         when={themes() !== null}
         fallback={
           <p class="theme-gallery-loading" data-testid="theme-gallery-loading">
-            loading…
+            {t("themeGallery.loading")}
           </p>
         }
       >
@@ -455,7 +458,7 @@ const ThemeGallery: Component<Props> = (props) => {
               personalSectionEl = el;
             }}
           >
-            <h4 class="settings-section-heading">your themes</h4>
+            <h4 class="settings-section-heading">{t("themeGallery.themes2")}</h4>
             <ul class="theme-gallery-list">
               <For each={personalThemes()}>{themeCard}</For>
             </ul>
@@ -464,7 +467,7 @@ const ThemeGallery: Component<Props> = (props) => {
 
         <Show when={galleryThemes().length > 0}>
           <section class="settings-section" data-testid="theme-section-gallery">
-            <h4 class="settings-section-heading">gallery</h4>
+            <h4 class="settings-section-heading">{t("themeGallery.gallery")}</h4>
             <ul class="theme-gallery-list">
               <For each={galleryThemes()}>{themeCard}</For>
             </ul>

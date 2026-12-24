@@ -2,6 +2,7 @@ import { type Component, createSignal, For, onMount, Show } from "solid-js";
 import { getPerform, type Network, putPerform } from "./lib/api";
 import { token } from "./lib/auth";
 import { friendlyError } from "./lib/friendlyError";
+import { rich, t } from "./lib/i18n";
 import { networks } from "./lib/networks";
 
 // #189 — per-network ON-CONNECT PERFORM LIST sub-page. One block per network
@@ -36,9 +37,9 @@ const PerformNetworkBlock: Component<{ net: Network }> = (props) => {
 
   // No server broadcast for the perform list — load it on open.
   onMount(() => {
-    const t = token();
-    if (!t) return;
-    void getPerform(t, props.net.slug)
+    const bearer = token();
+    if (!bearer) return;
+    void getPerform(bearer, props.net.slug)
       .then((view) => {
         setListDraft(view.perform_list ?? "");
         setOperSet(view.oper_pass_set);
@@ -48,8 +49,8 @@ const PerformNetworkBlock: Component<{ net: Network }> = (props) => {
 
   const onSave = async (e: Event) => {
     e.preventDefault();
-    const t = token();
-    if (!t || busy()) return;
+    const bearer = token();
+    if (!bearer || busy()) return;
     setError(null);
     setBusy(true);
     try {
@@ -61,7 +62,7 @@ const PerformNetworkBlock: Component<{ net: Network }> = (props) => {
       const oper = operDraft();
       if (oper !== "") body.oper_pass = oper;
 
-      const view = await putPerform(t, props.net.slug, body);
+      const view = await putPerform(bearer, props.net.slug, body);
       setListDraft(view.perform_list ?? "");
       setOperSet(view.oper_pass_set);
       setOperDraft("");
@@ -82,7 +83,7 @@ const PerformNetworkBlock: Component<{ net: Network }> = (props) => {
           autocapitalize="none"
           autocorrect="off"
           spellcheck={false}
-          placeholder={"# raw IRC lines, one per line\nPRIVMSG NickServ :IDENTIFY $nickserv_pass"}
+          placeholder={t("performSettings.rawIrcLinesPlaceholder")}
           value={listDraft()}
           data-testid={`perform-list-${props.net.slug}`}
           onInput={(e) => {
@@ -97,7 +98,7 @@ const PerformNetworkBlock: Component<{ net: Network }> = (props) => {
             autocapitalize="none"
             autocorrect="off"
             spellcheck={false}
-            placeholder="new oper password (leave blank to keep)"
+            placeholder={t("performSettings.newOperPasswordPlaceholder")}
             value={operDraft()}
             data-testid={`perform-oper-${props.net.slug}`}
             onInput={(e) => {
@@ -106,7 +107,7 @@ const PerformNetworkBlock: Component<{ net: Network }> = (props) => {
             }}
           />
           <span class="perform-secret-status" data-testid={`perform-oper-status-${props.net.slug}`}>
-            {operSet() ? "oper pass: set" : "oper pass: not set"}
+            {operSet() ? t("performSettings.operPassSet") : t("performSettings.operPassNot")}
           </span>
         </div>
         <button
@@ -115,12 +116,12 @@ const PerformNetworkBlock: Component<{ net: Network }> = (props) => {
           disabled={busy()}
           data-testid={`perform-save-${props.net.slug}`}
         >
-          save
+          {t("performSettings.save")}
         </button>
       </form>
       <Show when={saved()}>
         <p class="perform-secret-status" data-testid={`perform-saved-${props.net.slug}`}>
-          saved
+          {t("performSettings.saved")}
         </p>
       </Show>
       <Show when={error()}>
@@ -142,34 +143,43 @@ const PerformSettings: Component<{ onBack: () => void }> = (props) => {
           type="button"
           class="settings-back"
           data-testid="perform-back"
-          aria-label="back to settings"
+          aria-label={t("performSettings.backSettingsAria")}
           onClick={props.onBack}
         >
-          ‹ back
+          {t("performSettings.back")}
         </button>
-        <h3>on-connect commands</h3>
+        <h3>{t("performSettings.connectCommands")}</h3>
       </header>
 
       <div class="settings-section" data-testid="perform-section">
         <p class="settings-section-blurb">
-          Commands run automatically each time you connect, one <strong>raw IRC line</strong> per
-          line, BEFORE channels are joined. These are <strong>not</strong> slash-commands or aliases
-          — <code>/msg</code>, <code>/join</code> and <code>/alias</code> expansions do NOT work
-          here. Write the wire command itself:{" "}
-          <code>PRIVMSG NickServ :IDENTIFY $nickserv_pass</code>,{" "}
-          <code>OPER myname $oper_pass</code>, <code>MODE $nick +x</code>. Use{" "}
-          <code>$nickserv_pass</code> and <code>$oper_pass</code> so passwords stay out of the text.{" "}
-          <code>$oper_pass</code> expands from the write-only field below (leave blank to keep the
-          stored value); <code>$nickserv_pass</code> expands from your{" "}
-          <strong>per-network password</strong> in Settings → General — one field, one stored
-          password. <code>$nick</code> expands to your <strong>configured</strong> nick — not the
-          one you happen to be wearing — so <code>NS IDENTIFY $nick $nickserv_pass</code> still
-          names your account after a nick collision parked you on an alt nick. Lines starting with{" "}
-          <code>#</code> are comments.
+          {rich("performSettings.commandsRunAutomatically", {
+            rawLine: <strong>{t("performSettings.rawLine")}</strong>,
+            not: <strong>{t("performSettings.not")}</strong>,
+            msg: <code>{"/msg"}</code>,
+            join: <code>{"/join"}</code>,
+            alias: <code>{"/alias"}</code>,
+            identify: <code>{"PRIVMSG NickServ :IDENTIFY $nickserv_pass"}</code>,
+            oper: <code>{"OPER myname $oper_pass"}</code>,
+            mode: <code>{"MODE $nick +x"}</code>,
+            // These two are twice in the sentence, and an element has only one
+            // place: a getter makes a new one each time.
+            get nickservPass() {
+              return <code>{"$nickserv_pass"}</code>;
+            },
+            get operPass() {
+              return <code>{"$oper_pass"}</code>;
+            },
+            networkPassword: <strong>{t("performSettings.networkPassword")}</strong>,
+            nick: <code>{"$nick"}</code>,
+            configured: <strong>{t("performSettings.configured")}</strong>,
+            nsIdentify: <code>{"NS IDENTIFY $nick $nickserv_pass"}</code>,
+            hash: <code>{"#"}</code>,
+          })}
         </p>
         <Show
           when={(networks() ?? []).length > 0}
-          fallback={<p class="watchlists-empty">no networks yet.</p>}
+          fallback={<p class="watchlists-empty">{t("performSettings.noNetworksYet")}</p>}
         >
           <For each={networks() ?? []}>{(net) => <PerformNetworkBlock net={net} />}</For>
         </Show>

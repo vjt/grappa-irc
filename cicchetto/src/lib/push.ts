@@ -34,6 +34,7 @@
 
 import { ApiError, readError } from "./api";
 import { formatDurationSince } from "./duration";
+import { t } from "./i18n";
 import { isIos, isStandalonePwa } from "./platform";
 import { deviceDisplayName, parseUserAgent } from "./userAgent";
 
@@ -281,9 +282,9 @@ export async function renamePushDevice(
  */
 export function formatDeviceActivity(device: PushDeviceSummary, nowMs: number): string | null {
   const lastUsed = formatDurationSince(device.last_used_at, nowMs);
-  if (lastUsed !== null) return `last used ${lastUsed} ago`;
+  if (lastUsed !== null) return t("push.lastUsedAgo", { time: lastUsed });
   const added = formatDurationSince(device.created_at, nowMs);
-  return added === null ? null : `added ${added} ago`;
+  return added === null ? null : t("push.addedAgo", { time: added });
 }
 
 /** GET /push/subscriptions — powers the per-device list in B3 settings. */
