@@ -98,7 +98,8 @@ vi.mock("../lib/auth", async (importOriginal) => ({
 // `updateIdentity`, so the api verbs stay mocked to keep a click off the
 // network. `../lib/quit` stays mocked as a guard: any assertion below that
 // the drawer parks something would now be a bug.
-vi.mock("../lib/api", () => ({
+vi.mock("../lib/api", async (importOriginal) => ({
+  ApiError: (await importOriginal<typeof import("../lib/api")>()).ApiError,
   // #211 phase 7 — the identity editor PATCHes /networks/:slug/identity via
   // lib/lifecycle's updateIdentity, which calls api.updateNetworkIdentity.
   // Stub so the click doesn't hit the network + the call is observable.
@@ -115,9 +116,6 @@ vi.mock("../lib/api", () => ({
   // exports explicitly: without the entry the first merged apply dies on
   // "No putNetworkPassword export is defined on the mock".
   putNetworkPassword: vi.fn().mockResolvedValue(undefined),
-  // The drawer imports ApiError for the identity-save catch (instanceof
-  // narrowing). A minimal class stand-in keeps the import resolvable.
-  ApiError: class ApiError extends Error {},
   // #157 / #478 — the drawer derives the delete-account confirm text from
   // displayNick(me) (user) / visitorNetworkNick(selectedNetwork) (visitor).
   // #478 retired the lowest-id "anchor" pick: the visitor's confirm nick is
@@ -412,7 +410,9 @@ vi.mock("../lib/beep", () => ({
   playBeep: vi.fn(),
 }));
 
+import { ApiError } from "../lib/api";
 import { channelKey } from "../lib/channelKey";
+import { t } from "../lib/i18n";
 import { deleteAccountBody } from "../lib/lifecycle";
 import { NOTIFICATION_SOUNDS } from "../lib/notificationSound";
 import { SHARE_SESSION_LABEL } from "../lib/shareModal";
@@ -2220,6 +2220,22 @@ describe("SettingsDrawer (#252 — vhost sub-page nav)", () => {
       expect(userSettings.putVhostSelection).toHaveBeenCalledWith("test-bearer", ["2001:db8::1"]);
     });
   });
+
+  it("says a refused selection in words", async () => {
+    const userSettings = await import("../lib/userSettings");
+    vi.mocked(userSettings.putVhostSelection).mockRejectedValueOnce(
+      new ApiError(422, "forbidden_vhost"),
+    );
+    wrap(true);
+    await waitFor(() => screen.getByTestId("vhost-settings-entry"));
+    fireEvent.click(screen.getByTestId("vhost-settings-entry"));
+    fireEvent.click(await screen.findByTestId("vhost-customize-toggle"));
+    fireEvent.click(screen.getByTestId("vhost-option-2001:db8::1"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("vhost-error")).toHaveTextContent(t("apiError.forbiddenVhost"));
+    });
+  });
 });
 
 describe("SettingsDrawer — IRC keyboard toggle removed (#177)", () => {
@@ -2809,14 +2825,18 @@ describe("SettingsDrawer — auto-away debounce (#348)", () => {
 
   it("surfaces the server's refusal instead of pretending it saved", async () => {
     const store = await import("../lib/autoAway");
-    vi.mocked(store.saveAutoAwayDebounce).mockRejectedValueOnce(new Error("out_of_range"));
+    vi.mocked(store.saveAutoAwayDebounce).mockRejectedValueOnce(
+      new ApiError(422, "validation_failed"),
+    );
 
     wrap(true);
     openSub("general-settings-entry");
     fireEvent.change(screen.getByTestId("auto-away-select"), { target: { value: "1800" } });
 
     await waitFor(() => {
-      expect(screen.getByTestId("auto-away-error")).toHaveTextContent("out_of_range");
+      expect(screen.getByTestId("auto-away-error")).toHaveTextContent(
+        t("apiError.validationFailedThe"),
+      );
     });
   });
 });
@@ -3578,14 +3598,16 @@ describe("SettingsDrawer — ban type (issue 2347)", () => {
 
   it("a refused save names the error and leaves the stored type in place", async () => {
     const api = await import("../lib/userSettings");
-    vi.mocked(api.putBanMaskForm).mockRejectedValueOnce(new Error("validation_failed"));
+    vi.mocked(api.putBanMaskForm).mockRejectedValueOnce(new ApiError(422, "validation_failed"));
     wrap(true);
     openSub("general-settings-entry");
 
     fireEvent.change(select(), { target: { value: "nick" } });
 
     await waitFor(() => {
-      expect(screen.getByTestId("ban-mask-form-error")).toHaveTextContent("validation_failed");
+      expect(screen.getByTestId("ban-mask-form-error")).toHaveTextContent(
+        t("apiError.validationFailedThe"),
+      );
     });
     expect(select().value).toBe("host");
   });

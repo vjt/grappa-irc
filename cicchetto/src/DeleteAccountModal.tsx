@@ -1,5 +1,6 @@
 import { useNavigate } from "@solidjs/router";
 import { type Component, createEffect, createSignal, Show } from "solid-js";
+import { errorMessage } from "./lib/friendlyApiError";
 import { rich, t } from "./lib/i18n";
 import { deleteAccount } from "./lib/lifecycle";
 import { createOverlayLock } from "./lib/overlayScrollLock";
@@ -65,8 +66,7 @@ const DeleteAccountModal: Component<Props> = (props) => {
       await deleteAccount();
       navigate("/login", { replace: true });
     } catch (err) {
-      const code = err instanceof Error ? err.message : t("deleteAccount.deleteFailed");
-      setError(code);
+      setError(errorMessage(err));
       setBusy(false);
     }
   };

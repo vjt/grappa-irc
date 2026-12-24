@@ -27,6 +27,8 @@ vi.mock("../lib/overlayScrollLock", () => ({
 }));
 
 import DeleteAccountModal from "../DeleteAccountModal";
+import { ApiError } from "../lib/api";
+import { t } from "../lib/i18n";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -73,7 +75,7 @@ describe("DeleteAccountModal", () => {
   });
 
   it("a failed wipe surfaces an error and does NOT navigate (account still exists)", async () => {
-    deleteAccountMock.mockRejectedValueOnce(new Error("forbidden"));
+    deleteAccountMock.mockRejectedValueOnce(new ApiError(403, "forbidden"));
     render(() => <DeleteAccountModal open={true} onClose={vi.fn()} confirmationText="vjt" />);
 
     fireEvent.input(screen.getByTestId("delete-account-confirm-input"), {
@@ -82,7 +84,7 @@ describe("DeleteAccountModal", () => {
     fireEvent.click(screen.getByTestId("delete-account-confirm"));
 
     await waitFor(() => {
-      expect(screen.getByTestId("delete-account-error")).toHaveTextContent("forbidden");
+      expect(screen.getByTestId("delete-account-error")).toHaveTextContent(t("apiError.forbidden"));
     });
     expect(navigateMock).not.toHaveBeenCalled();
   });

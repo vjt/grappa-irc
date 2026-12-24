@@ -1508,8 +1508,7 @@ for (const { tag, width } of [
       await expectSettings(page, []);
       await page.locator(`${DRAWER} .vhost-option`).first().click();
       await expect(page.getByTestId("vhost-error")).toBeVisible();
-      // The code of the server, in every language.
-      await expectSettings(page, ["forbidden_vhost"]);
+      await expectSettings(page, []);
     });
 
     subjectTest("the second factor and the passkeys", async ({ page, browserName }) => {
