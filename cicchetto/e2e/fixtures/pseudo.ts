@@ -110,11 +110,16 @@ export async function expectFits(page: Page, root: string, names: string): Promi
           // `.sr-only` is a box of 1 px on purpose.
           .filter((el) => !el.closest(".sr-only"))
           // The count of the "next unread" button hangs over this box's corner on
-          // purpose (issue 280). The buttons in it are still checked.
-          .filter((el) => !el.matches(".scrollback-float-stack"))
+          // purpose (issue 280), and the numbers of the console are one row that
+          // clips, so that it never costs a second line. What is in them is checked.
+          .filter((el) => !el.matches(".scrollback-float-stack, .admin-overview-stats"))
           .filter((el) => {
+            // Two boxes of the console scroll sideways on purpose: the strip of the
+            // tabs, and a table on a desktop. Below 900 px a table must fit.
+            const pan = el.closest(width < 900 ? ".adm-nav" : ".adm-table-wrap");
+            if (el === pan || el.matches(".adm-nav-group-label")) return false;
             const { left, right } = el.getBoundingClientRect();
-            if (left < -1 || right > width + 1) return true;
+            if (pan === null && (left < -1 || right > width + 1)) return true;
             // A field scrolls what is typed in it. Its placeholder has to fit.
             if (el instanceof HTMLInputElement && el.value !== "") return false;
             const shortened = el.matches(names) && getComputedStyle(el).textOverflow === "ellipsis";

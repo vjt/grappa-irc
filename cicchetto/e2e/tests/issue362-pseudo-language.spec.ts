@@ -20,7 +20,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { DECODABLE_VIDEO, silentMp3, TINY_PNG_HEX } from "../fixtures/bytes";
 import {
-  adminFactValue,
   adminLogin,
   adminSessionRowKey,
   bootVisitor,
@@ -278,9 +277,8 @@ for (const tag of ["", "@webkit "]) {
   });
 }
 
-// The page around them is still English (slice 14), so not `expectAllPseudo`:
-// only the two values, an age and a size, which come from the modules that every
-// screen shares.
+// The rest of the console is in issue362-pseudo-console.spec.ts. Here only two
+// values, an age and a size, which come from the modules that every screen shares.
 for (const tag of ["", "@webkit "]) {
   test(`${tag}issue 362 — the pseudo-language in an age and a size of the admin pages`, async ({
     page,
@@ -300,8 +298,9 @@ for (const tag of ["", "@webkit "]) {
     await expect(age).toHaveText(/^\[\d+[^\sa-zA-Z\d]~+\]$/);
     expect(await age.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 
-    const memory = await adminFactValue(await openAdminSessionDetail(page, key), "memory");
-    expect(memory).toMatch(/^\d+ \[[^\sa-zA-Z\d]{2}~+\]$/);
+    // Found by its shape, "50 [ķƀ~]": the label beside it is translated too.
+    const values = (await openAdminSessionDetail(page, key)).locator(".adm-fact dd");
+    await expect(values.filter({ hasText: /^\d+ \[[^\sa-zA-Z\d]{2}~+\]$/ })).toHaveCount(1);
   });
 }
 
@@ -333,7 +332,7 @@ for (const tag of ["", "@webkit "]) {
     await page.getByTestId("admin-tab-vhosts").click();
     const field = page.getByTestId("subject-autocomplete-input-1");
     await expect(field).toBeVisible();
-    // The page around it is still English (slice 14), and lays the field out.
+    // The page around it is in issue362-pseudo-console.spec.ts.
     const expectSearch = () =>
       expectPseudoTexts(page, ".subject-autocomplete", { names: NO_NAMES, values: ["name"] });
     await expectSearch();
@@ -1342,7 +1341,6 @@ const SETTINGS_SAME = [
   "code", // a command, a line for IRC
   ".settings-build-table td", // versions and hashes
   'label:has(input[name="font-size"])', // XS, S, M…
-  ".device-ua-name", // "Firefox on Linux": slice 14
 ].join(", ");
 const VHOST = /\/me\/settings\/vhost$/;
 const FIREFOX = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0";
@@ -1431,7 +1429,7 @@ for (const { tag, width } of [
         await openRailMenu(page);
         await page.getByTestId("rail-mute-picker").selectOption({ index: 1 });
         await openSettings(page);
-        const same = [FIREFOX, "Firefox on Linux"];
+        const same = [FIREFOX, "Firefox", "Linux"];
         await openSection(page, "push", same);
         await expect(page.locator('[data-testid^="pref-muted-until-"]')).toBeVisible();
         await expect(page.getByTestId("devices-list").locator("li")).toHaveCount(3);
