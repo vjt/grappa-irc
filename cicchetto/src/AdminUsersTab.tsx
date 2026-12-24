@@ -21,6 +21,7 @@ import {
 } from "./lib/api";
 import { token } from "./lib/auth";
 import { operatorApiError } from "./lib/friendlyApiError";
+import { t } from "./lib/i18n";
 
 // Admin-panel bucket 5 — Users admin tab.
 //
@@ -107,13 +108,13 @@ const AdminUsersTab: Component = () => {
   const [openUser, setOpenUser] = createSignal<AdminUser | null>(null);
 
   const refresh = async (): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setLoading(true);
     setError(null);
     setConfirmingId(null);
     try {
-      const next = await adminListUsers(t);
+      const next = await adminListUsers(bearer);
       setUsers(next);
     } catch (e) {
       const code = e instanceof ApiError ? e.code : "fetch_failed";
@@ -125,14 +126,14 @@ const AdminUsersTab: Component = () => {
 
   const onCreate = async (e: Event): Promise<void> => {
     e.preventDefault();
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     const form = createForm();
     if (form.name === "" || form.password === "") return;
     setCreating(true);
     setError(null);
     try {
-      const created = await adminCreateUser(t, {
+      const created = await adminCreateUser(bearer, {
         name: form.name,
         password: form.password,
         is_admin: form.is_admin,
@@ -144,21 +145,26 @@ const AdminUsersTab: Component = () => {
       // "now go to the Credentials tab and pick this user out of a select".
       setOpenUser(created);
     } catch (err) {
-      setError(`create: ${operatorApiError(err, "create_failed")}`);
+      setError(t("adminUsers.create", { error: operatorApiError(err, "create_failed") }));
     } finally {
       setCreating(false);
     }
   };
 
   const onToggleAdmin = async (u: AdminUser): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setError(null);
     try {
-      await adminUpdateUserAdmin(t, u.id, !u.is_admin);
+      await adminUpdateUserAdmin(bearer, u.id, !u.is_admin);
       await refresh();
     } catch (err) {
-      setError(`toggle admin (${u.name}): ${operatorApiError(err, "request_failed")}`);
+      setError(
+        t("adminUsers.toggleAdmin", {
+          user: u.name,
+          error: operatorApiError(err, "request_failed"),
+        }),
+      );
     }
   };
 
@@ -173,35 +179,40 @@ const AdminUsersTab: Component = () => {
   };
 
   const onSubmitRotate = async (u: AdminUser): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     const password = passwordInput();
     if (password === "") return;
     setError(null);
     try {
-      await adminUpdateUserPassword(t, u.id, password);
+      await adminUpdateUserPassword(bearer, u.id, password);
       setRotatingId(null);
       setPasswordInput("");
       // Refresh so updated_at flips visibly; live_session_count won't
       // change but the operator sees confirmation via row-state rerender.
       await refresh();
     } catch (err) {
-      setError(`rotate password (${u.name}): ${operatorApiError(err, "request_failed")}`);
+      setError(
+        t("adminUsers.rotatePassword", {
+          user: u.name,
+          error: operatorApiError(err, "request_failed"),
+        }),
+      );
     }
   };
 
   const onDelete = async (u: AdminUser): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setError(null);
     try {
-      await adminDeleteUser(t, u.id);
+      await adminDeleteUser(bearer, u.id);
       const cur = users();
       if (cur !== null) setUsers(cur.filter((x) => x.id !== u.id));
       setConfirmingId(null);
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "request_failed";
-      setError(`delete (${u.name}): ${code}`);
+      setError(t("adminUsers.delete", { user: u.name, error: code }));
       setConfirmingId(null);
     }
   };
@@ -214,7 +225,7 @@ const AdminUsersTab: Component = () => {
       void refresh();
     },
     busy: loading,
-    label: "refresh users list",
+    label: t("adminUsers.refreshUsersList"),
     testId: "admin-users-refresh",
   });
 
@@ -245,7 +256,7 @@ const AdminUsersTab: Component = () => {
             <AdminError message={error() ?? ""} testId="admin-users-error" />
           </Show>
 
-          <AdminCard title="Create user" subtitle="POST /admin/users">
+          <AdminCard title={t("adminUsers.createUser")} subtitle="POST /admin/users">
             <form
               class="admin-users-create-form adm-form-row"
               onSubmit={(e) => {
@@ -254,8 +265,8 @@ const AdminUsersTab: Component = () => {
               data-testid="admin-users-create-form"
             >
               <input
-                placeholder="name"
-                aria-label="name"
+                placeholder={t("adminUsers.namePlaceholder")}
+                aria-label={t("adminUsers.nameAria")}
                 type="text"
                 value={createForm().name}
                 onInput={(e) =>
@@ -268,8 +279,8 @@ const AdminUsersTab: Component = () => {
                 required
               />
               <input
-                placeholder="password"
-                aria-label="password"
+                placeholder={t("adminUsers.passwordPlaceholder")}
+                aria-label={t("adminUsers.passwordAria")}
                 type="password"
                 value={createForm().password}
                 onInput={(e) =>
@@ -295,7 +306,7 @@ const AdminUsersTab: Component = () => {
                   }
                   data-testid="admin-users-create-is-admin"
                 />
-                admin
+                {t("adminUsers.adminCheckbox")}
               </label>
               <button
                 type="submit"
@@ -303,7 +314,7 @@ const AdminUsersTab: Component = () => {
                 disabled={creating() || createForm().name === "" || createForm().password === ""}
                 data-testid="admin-users-create-submit"
               >
-                Create
+                {t("adminUsers.create2")}
               </button>
             </form>
           </AdminCard>
@@ -313,28 +324,28 @@ const AdminUsersTab: Component = () => {
           </Show>
 
           <Show when={users() !== null && (users() ?? []).length === 0}>
-            <AdminEmpty message="no users" testId="admin-users-empty" />
+            <AdminEmpty message={t("adminUsers.noUsers")} testId="admin-users-empty" />
           </Show>
 
           <Show when={users() !== null && (users() ?? []).length > 0}>
             <AdminCard
               hostsRefresh
-              title="Accounts"
-              subtitle="live sessions is the Registry count, not a DB column"
+              title={t("adminUsers.accounts")}
+              subtitle={t("adminUsers.liveSessionsRegistry")}
             >
               <AdminTable data-testid="admin-users-table">
                 <thead>
                   <tr>
-                    <th class="adm-table-grow">name</th>
-                    <th>admin</th>
+                    <th class="adm-table-grow">{t("adminUsers.name")}</th>
+                    <th>{t("adminUsers.admin")}</th>
                     {/* Secondary below 900px — they move into the row's
                       detail panel. See `AdminFacts`. */}
-                    <th class="adm-col-detail">live sessions</th>
-                    <th class="adm-col-detail">inserted</th>
+                    <th class="adm-col-detail">{t("adminUsers.liveSessions")}</th>
+                    <th class="adm-col-detail">{t("adminUsers.inserted")}</th>
                     {/* Visible, like the other migrated tabs: an unlabelled
                       column reads as a rendering bug, and the actions here
                       are destructive enough to deserve naming. */}
-                    <th class="adm-table-sticky-actions">actions</th>
+                    <th class="adm-table-sticky-actions">{t("adminUsers.actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -346,31 +357,31 @@ const AdminUsersTab: Component = () => {
                             <AdminRowName
                               open={detailId() === u.id}
                               onToggle={() => setDetailId(detailId() === u.id ? null : u.id)}
-                              label={`details for ${u.name}`}
+                              label={t("adminUsers.details", { user: u.name })}
                               testId={`admin-user-details-${u.id}`}
                             >
                               {u.name}
                             </AdminRowName>
                           </td>
-                          <td data-label="admin">
+                          <td data-label={t("adminUsers.admin")}>
                             {/* The WORD stays: admin-users.spec.ts reads this
                               cell as text (`td.nth(1)` matching /yes|no/), and
                               it is a yes/no question a colour alone cannot
                               answer. Neutral rather than danger for "no" — a
                               non-admin account is the normal case. */}
                             <AdminBadge tone={u.is_admin ? "ok" : "neutral"}>
-                              {u.is_admin ? "yes" : "no"}
+                              {u.is_admin ? t("adminUsers.yes") : t("adminUsers.no")}
                             </AdminBadge>
                           </td>
-                          <td class="adm-col-detail" data-label="live">
+                          <td class="adm-col-detail" data-label={t("adminUsers.liveSessions")}>
                             {u.live_session_count}
                           </td>
-                          <td class="adm-col-detail" data-label="inserted">
+                          <td class="adm-col-detail" data-label={t("adminUsers.inserted")}>
                             {formatInstant(u.inserted_at)}
                           </td>
                           <td
                             class="admin-users-actions adm-table-sticky-actions"
-                            data-label="actions"
+                            data-label={t("adminUsers.actions")}
                           >
                             <button
                               type="button"
@@ -378,7 +389,7 @@ const AdminUsersTab: Component = () => {
                               onClick={() => setOpenUser(u)}
                               data-testid={`admin-user-networks-${u.id}`}
                             >
-                              Networks
+                              {t("adminUsers.networks")}
                             </button>
                             <button
                               type="button"
@@ -388,7 +399,7 @@ const AdminUsersTab: Component = () => {
                               }}
                               data-testid={`admin-user-toggle-admin-${u.id}`}
                             >
-                              {u.is_admin ? "Demote" : "Promote"}
+                              {u.is_admin ? t("adminUsers.demote") : t("adminUsers.promote")}
                             </button>
                             <button
                               type="button"
@@ -396,11 +407,11 @@ const AdminUsersTab: Component = () => {
                               onClick={() => onArmRotate(u.id)}
                               data-testid={`admin-user-rotate-password-${u.id}`}
                             >
-                              Rotate password
+                              {t("adminUsers.rotatePassword2")}
                             </button>
                             <InlineConfirmButton
-                              idleLabel="Delete"
-                              confirmLabel="Confirm delete"
+                              idleLabel={t("adminUsers.delete2")}
+                              confirmLabel={t("adminUsers.confirmDelete")}
                               armed={confirmingId() === u.id}
                               onArm={() => setConfirmingId(u.id)}
                               onConfirm={() => onDelete(u)}
@@ -412,26 +423,32 @@ const AdminUsersTab: Component = () => {
                         <Show when={detailId() === u.id}>
                           <AdminDetailPanel
                             title={u.name}
-                            subtitle="the columns the table drops on a phone"
+                            subtitle={t("adminUsers.columnsTableDrops")}
                             onClose={() => setDetailId(null)}
-                            closeLabel="close user details"
+                            closeLabel={t("adminUsers.closeUserDetailsAria")}
                             columns={USER_COLUMNS}
                             data-testid={`admin-user-detail-${u.id}`}
                           >
                             <AdminFacts
                               facts={[
-                                { label: "live sessions", value: String(u.live_session_count) },
-                                { label: "inserted", value: formatInstant(u.inserted_at) },
+                                {
+                                  label: t("adminUsers.liveSessions"),
+                                  value: String(u.live_session_count),
+                                },
+                                {
+                                  label: t("adminUsers.inserted"),
+                                  value: formatInstant(u.inserted_at),
+                                },
                               ]}
                             />
                           </AdminDetailPanel>
                         </Show>
                         <Show when={rotatingId() === u.id}>
                           <AdminDetailPanel
-                            title={`Rotate password for ${u.name}`}
+                            title={t("adminUsers.rotatePassword3", { user: u.name })}
                             subtitle="PUT /admin/users/:id/password"
                             onClose={onCancelRotate}
-                            closeLabel="cancel password rotation"
+                            closeLabel={t("adminUsers.cancelPasswordRotationAria")}
                             columns={USER_COLUMNS}
                             data-testid={`admin-user-rotate-form-${u.id}`}
                           >
@@ -443,8 +460,8 @@ const AdminUsersTab: Component = () => {
                               }}
                             >
                               <input
-                                placeholder="new password"
-                                aria-label={`new password for ${u.name}`}
+                                placeholder={t("adminUsers.newPasswordPlaceholder")}
+                                aria-label={t("adminUsers.newPasswordAria", { user: u.name })}
                                 type="password"
                                 value={passwordInput()}
                                 onInput={(e) =>
@@ -460,7 +477,7 @@ const AdminUsersTab: Component = () => {
                                   disabled={passwordInput() === ""}
                                   data-testid={`admin-user-rotate-submit-${u.id}`}
                                 >
-                                  Rotate
+                                  {t("adminUsers.rotate")}
                                 </button>
                                 <button
                                   type="button"
@@ -468,7 +485,7 @@ const AdminUsersTab: Component = () => {
                                   onClick={onCancelRotate}
                                   data-testid={`admin-user-rotate-cancel-${u.id}`}
                                 >
-                                  Cancel
+                                  {t("adminUsers.cancel")}
                                 </button>
                               </div>
                             </form>

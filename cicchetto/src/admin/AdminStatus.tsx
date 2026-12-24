@@ -1,4 +1,5 @@
 import type { Component } from "solid-js";
+import { t } from "../lib/i18n";
 
 // Admin redesign Layer 2 — the 7 byte-identical copies of
 // "failed: … — click ↻ refresh to retry" (and the loading/empty
@@ -13,7 +14,7 @@ export type ErrorProps = {
 
 export const AdminError: Component<ErrorProps> = (props) => (
   <p class="adm-error" role="alert" data-testid={props.testId}>
-    failed: {props.message} — click ↻ refresh to retry
+    {t("adminStatus.failedClickRefresh", { message: props.message })}
   </p>
 );
 
@@ -35,6 +36,6 @@ export type LoadingProps = {
 
 export const AdminLoading: Component<LoadingProps> = (props) => (
   <p class="adm-loading" data-testid={props.testId}>
-    {props.message ?? "loading…"}
+    {props.message ?? t("adminStatus.loading")}
   </p>
 );

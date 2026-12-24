@@ -12,6 +12,7 @@ import AdminVhostsTab from "./AdminVhostsTab";
 import AdminNav, { type AdminNavGroup, type AdminNavTab } from "./admin/AdminNav";
 import { startAdminEventsSubscription, uninstallAdminEvents } from "./lib/adminEvents";
 import { adminOverview } from "./lib/adminOverview";
+import { t } from "./lib/i18n";
 import PaneTopBar, { PaneTopBarRailOpener } from "./PaneTopBar";
 
 // M-7 — Admin console pane. Replaces the channel content in
@@ -93,26 +94,26 @@ type TabKey =
 // language, unlike the mockup which was written for the (Italian-
 // speaking) reviewer.
 const GROUPS: AdminNavGroup[] = [
-  { key: "live", label: "Live" },
-  { key: "config", label: "Configuration" },
-  { key: "diag", label: "Diagnostics" },
+  { key: "live", label: t("admin.live") },
+  { key: "config", label: t("admin.configuration") },
+  { key: "diag", label: t("admin.diagnostics") },
 ];
 
 const TABS: (AdminNavTab & { key: TabKey })[] = [
-  { key: "sessions", label: "Sessions", group: "live" },
-  { key: "events", label: "Events", group: "live" },
-  { key: "session_log", label: "Session Log", group: "live" },
-  { key: "networks", label: "Networks", group: "config" },
-  { key: "vhosts", label: "Vhosts", group: "config" },
-  { key: "users", label: "Users", group: "config" },
+  { key: "sessions", label: t("admin.sessions"), group: "live" },
+  { key: "events", label: t("admin.events"), group: "live" },
+  { key: "session_log", label: t("admin.sessionLog"), group: "live" },
+  { key: "networks", label: t("admin.networks"), group: "config" },
+  { key: "vhosts", label: t("admin.vhosts"), group: "config" },
+  { key: "users", label: t("admin.users"), group: "config" },
   // issue 2288 — Configuration, not Live. The Live group is process state
   // (who is connected, what just happened); the uploads registry is stored
   // rows an operator ACTS on, the same shape as Users and Vhosts. It sits
   // beside Settings on purpose: the cap this tab reports against is set
   // there.
-  { key: "uploads", label: "Uploads", group: "config" },
-  { key: "settings", label: "Settings", group: "config" },
-  { key: "debug", label: "Debug", group: "diag" },
+  { key: "uploads", label: t("admin.uploads"), group: "config" },
+  { key: "settings", label: t("admin.settings"), group: "config" },
+  { key: "debug", label: t("admin.debug"), group: "diag" },
 ];
 
 const AdminPane: Component<Props> = (props) => {
@@ -130,7 +131,7 @@ const AdminPane: Component<Props> = (props) => {
   // (they cost a whole line of a 402px screen), so this is what tells
   // the operator which section they are in: default.css draws an accent
   // stripe along the top of the panel's cards, one colour per group.
-  const currentGroup = (): string => TABS.find((t) => t.key === currentTab())?.group ?? "";
+  const currentGroup = (): string => TABS.find((tab) => tab.key === currentTab())?.group ?? "";
 
   // #215 — `startAdminEventsSubscription` joins `grappa:admin:events` and
   // installs BOTH the admin-events handler AND the session-log handler on
@@ -161,10 +162,13 @@ const AdminPane: Component<Props> = (props) => {
         trailing={
           /* #1697 — passed in rather than baked into the band; see the note on
              the channel bar's identical call. */
-          <PaneTopBarRailOpener onOpenRail={props.onOpenRail} railLabel="open actions" />
+          <PaneTopBarRailOpener
+            onOpenRail={props.onOpenRail}
+            railLabel={t("admin.openActionsAria")}
+          />
         }
       >
-        <h1>admin console</h1>
+        <h1>{t("admin.adminConsole")}</h1>
         {/* #1073 — the live key stats, fed by the `"overview"` push the admin
             channel already carries (`lib/adminOverview.ts`). Read here rather
             than inside the component so the component stays presentation-only

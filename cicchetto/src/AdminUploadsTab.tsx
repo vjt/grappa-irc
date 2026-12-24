@@ -14,6 +14,7 @@ import {
 } from "./lib/api";
 import { token } from "./lib/auth";
 import { formatBytes } from "./lib/formatBytes";
+import { t } from "./lib/i18n";
 
 // issue 2288 — Uploads admin tab. The moderation verb over attachments was
 // already shipped on the server (`GET /admin/uploads` + `DELETE
@@ -75,9 +76,14 @@ export function uploadIsLive(u: AdminUpload): boolean {
  * number that is not one is worse than no number.
  */
 export function budgetLabel(liveBytes: number, capBytes: number): string {
-  const used = `${formatBytes(liveBytes)} of ${formatBytes(capBytes)}`;
-  if (!Number.isFinite(capBytes) || capBytes <= 0) return used;
-  return `${used} (${Math.round((liveBytes / capBytes) * 100)}%)`;
+  const used = formatBytes(liveBytes);
+  const cap = formatBytes(capBytes);
+  if (!Number.isFinite(capBytes) || capBytes <= 0) return t("adminUploads.of", { used, cap });
+  return t("adminUploads.ofPercent", {
+    used,
+    cap,
+    percent: `${Math.round((liveBytes / capBytes) * 100)}`,
+  });
 }
 
 function deleteKey(id: string): string {
@@ -96,24 +102,26 @@ function expiryLabel(u: AdminUpload): string {
   // NULL expiry means the reaper never sweeps it. The column supports an
   // admin pin that no verb sets today, so this is rare — and worth naming
   // rather than rendering as a blank cell.
-  return u.expires_at === null ? "never" : formatInstant(u.expires_at);
+  return u.expires_at === null ? t("adminUploads.never") : formatInstant(u.expires_at);
 }
 
 function stateLabel(u: AdminUpload): string {
   const at = u.deleted_at;
-  return at === null ? "live" : `deleted ${formatInstant(at)}`;
+  return at === null
+    ? t("adminUploads.live")
+    : t("adminUploads.deleted", { time: formatInstant(at) });
 }
 
-const UPLOAD_COLUMNS = [
-  "file",
-  "slug",
-  "type",
-  "size",
-  "subject",
-  "expires",
-  "state",
-  "actions",
-] as const;
+const UPLOAD_COLUMNS: { label: string; class?: string }[] = [
+  { label: t("adminUploads.file"), class: "adm-table-grow" },
+  { label: t("adminUploads.slug") },
+  { label: t("adminUploads.type") },
+  { label: t("adminUploads.size") },
+  { label: t("adminUploads.subject") },
+  { label: t("adminUploads.expires") },
+  { label: t("adminUploads.state") },
+  { label: t("adminUploads.actions"), class: "adm-table-sticky-actions" },
+];
 
 const AdminUploadsTab: Component = () => {
   const [data, setData] = createSignal<AdminUploadsResponse | null>(null);
@@ -124,13 +132,13 @@ const AdminUploadsTab: Component = () => {
   const uploads = (): AdminUpload[] => data()?.uploads ?? [];
 
   const refresh = async (): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setLoading(true);
     setError(null);
     setConfirmingKey(null);
     try {
-      setData(await adminListUploads(t));
+      setData(await adminListUploads(bearer));
     } catch (e) {
       const code = e instanceof ApiError ? e.code : "fetch_failed";
       setError(code);
@@ -140,15 +148,15 @@ const AdminUploadsTab: Component = () => {
   };
 
   const onDelete = async (u: AdminUpload): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setError(null);
     try {
-      await adminDeleteUpload(t, u.id);
+      await adminDeleteUpload(bearer, u.id);
       await refresh();
     } catch (e) {
       const code = e instanceof ApiError ? e.code : "request_failed";
-      setError(`delete (${u.slug}): ${code}`);
+      setError(t("adminUploads.delete", { slug: u.slug, code }));
     } finally {
       setConfirmingKey(null);
     }
@@ -159,7 +167,7 @@ const AdminUploadsTab: Component = () => {
       void refresh();
     },
     busy: loading,
-    label: "refresh uploads list",
+    label: t("adminUploads.refreshUploadsList"),
     testId: "admin-uploads-refresh",
   });
 
@@ -180,8 +188,8 @@ const AdminUploadsTab: Component = () => {
         <Show when={data()}>
           {(d) => (
             <AdminCard
-              title="Disk budget"
-              subtitle="live bytes against the global upload cap — soft-deleted rows no longer count"
+              title={t("adminUploads.diskBudget")}
+              subtitle={t("adminUploads.liveBytesAgainst")}
             >
               <p data-testid="admin-uploads-budget">
                 {budgetLabel(d().live_bytes_sum, d().global_cap_bytes)}
@@ -195,33 +203,19 @@ const AdminUploadsTab: Component = () => {
         </Show>
 
         <Show when={data() !== null && uploads().length === 0}>
-          <AdminEmpty message="no uploads" testId="admin-uploads-empty" />
+          <AdminEmpty message={t("adminUploads.noUploads")} testId="admin-uploads-empty" />
         </Show>
 
         <Show when={uploads().length > 0}>
           <AdminCard
             hostsRefresh
-            title="Registry"
-            subtitle="moderated rows stay listed with their deletion time — this is the audit trail"
+            title={t("adminUploads.registry")}
+            subtitle={t("adminUploads.moderatedRowsStay")}
           >
             <AdminTable data-testid="admin-uploads-table">
               <thead>
                 <tr>
-                  <For each={UPLOAD_COLUMNS}>
-                    {(col) => (
-                      <th
-                        class={
-                          col === "file"
-                            ? "adm-table-grow"
-                            : col === "actions"
-                              ? "adm-table-sticky-actions"
-                              : undefined
-                        }
-                      >
-                        {col}
-                      </th>
-                    )}
-                  </For>
+                  <For each={UPLOAD_COLUMNS}>{(col) => <th class={col.class}>{col.label}</th>}</For>
                 </tr>
               </thead>
               <tbody>
@@ -232,23 +226,23 @@ const AdminUploadsTab: Component = () => {
                       {/* The slug is how a moderator gets from a link in a
                           channel to this row — it is the only shared token
                           between the two, so it is a column and not a title. */}
-                      <td data-label="slug">{u.slug}</td>
-                      <td data-label="type">{u.mime}</td>
-                      <td data-label="size">{formatBytes(u.bytes)}</td>
+                      <td data-label={t("adminUploads.slug")}>{u.slug}</td>
+                      <td data-label={t("adminUploads.type")}>{u.mime}</td>
+                      <td data-label={t("adminUploads.size")}>{formatBytes(u.bytes)}</td>
                       {/* No name resolution: the admin list carries the
                           subject's stable id and nothing else, and inventing
                           a lookup here would be a second source for something
                           the server does not say. */}
-                      <td data-label="subject" title={u.subject_id}>
+                      <td data-label={t("adminUploads.subject")} title={u.subject_id}>
                         {u.subject_kind} · {u.subject_id}
                       </td>
-                      <td data-label="expires">{expiryLabel(u)}</td>
-                      <td data-label="state">{stateLabel(u)}</td>
-                      <td class="adm-table-sticky-actions" data-label="actions">
+                      <td data-label={t("adminUploads.expires")}>{expiryLabel(u)}</td>
+                      <td data-label={t("adminUploads.state")}>{stateLabel(u)}</td>
+                      <td class="adm-table-sticky-actions" data-label={t("adminUploads.actions")}>
                         <Show when={uploadIsLive(u)}>
                           <InlineConfirmButton
-                            idleLabel="Delete"
-                            confirmLabel="Confirm delete"
+                            idleLabel={t("adminUploads.delete2")}
+                            confirmLabel={t("adminUploads.confirmDelete")}
                             armed={confirmingKey() === deleteKey(u.id)}
                             onArm={() => setConfirmingKey(deleteKey(u.id))}
                             onConfirm={() => onDelete(u)}

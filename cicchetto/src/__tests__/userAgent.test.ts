@@ -10,7 +10,7 @@ describe("userAgent.parseUserAgent", () => {
   it("returns UNKNOWN placeholder for null", () => {
     expect(parseUserAgent(null)).toEqual({
       browser: "Unknown browser",
-      os: "Unknown OS",
+      os: null,
       deviceClass: "unknown",
     });
   });
@@ -18,7 +18,7 @@ describe("userAgent.parseUserAgent", () => {
   it("returns UNKNOWN placeholder for empty string", () => {
     expect(parseUserAgent("")).toEqual({
       browser: "Unknown browser",
-      os: "Unknown OS",
+      os: null,
       deviceClass: "unknown",
     });
   });
@@ -96,7 +96,7 @@ describe("userAgent.parseUserAgent", () => {
     });
   });
 
-  it("returns Unknown browser + Unknown OS on a UA carrying no product token", () => {
+  it("returns Unknown browser and no OS on a UA carrying no product token", () => {
     // #1682 note: "HypotheticalBot/9000" used to live here as the
     // never-classified case. It IS a well-formed product token, so it now
     // parses as "HypotheticalBot" — that reclassification is the fix, not a
@@ -104,7 +104,7 @@ describe("userAgent.parseUserAgent", () => {
     // at its head at all.
     expect(parseUserAgent("some free-form nonsense")).toEqual({
       browser: "Unknown browser",
-      os: "Unknown OS",
+      os: null,
       deviceClass: "unknown",
     });
   });
@@ -118,7 +118,7 @@ describe("userAgent.parseUserAgent — third-party clients (#1682)", () => {
   it("names a bare native client from its leading product token", () => {
     expect(parseUserAgent("Resentin/1.2.3")).toEqual({
       browser: "Resentin",
-      os: "Unknown OS",
+      os: null,
       deviceClass: "unknown",
     });
   });
@@ -126,7 +126,7 @@ describe("userAgent.parseUserAgent — third-party clients (#1682)", () => {
   it("names a native client that carries a platform comment it cannot place", () => {
     expect(parseUserAgent("Resentin/1.2 (FreeBSD 14.1; amd64)")).toEqual({
       browser: "Resentin",
-      os: "Unknown OS",
+      os: null,
       deviceClass: "unknown",
     });
   });

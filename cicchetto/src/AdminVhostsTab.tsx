@@ -18,6 +18,7 @@ import {
   adminRevokeVhostGrant,
 } from "./lib/api";
 import { token } from "./lib/auth";
+import { t } from "./lib/i18n";
 import SubjectAutocomplete, { formatSubjectLabel } from "./SubjectAutocomplete";
 
 // #228, #251 — Vhosts admin tab. Operator surface for the per-subject
@@ -90,7 +91,7 @@ export function generallyAvailableLocked(inPool: boolean): boolean {
   return inPool;
 }
 
-const IN_POOL_LOCK_TITLE = "in-pool vhosts are always generally available";
+const IN_POOL_LOCK_TITLE = t("adminVhosts.poolVhostsAlways");
 
 // Admin redesign (2026-08-07 plan, Layer 4) — column count of the vhost
 // table, fed to `AdminExpandRow` so the always-mounted grants row's
@@ -145,13 +146,13 @@ const AdminVhostsTab: Component = () => {
   });
 
   const refresh = async (): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setLoading(true);
     setError(null);
     setConfirmingKey(null);
     try {
-      const next = await adminListVhosts(t);
+      const next = await adminListVhosts(bearer);
       setVhosts(next.vhosts);
       setGrants(next.grants);
       setHostCandidates(next.host_candidates);
@@ -176,14 +177,14 @@ const AdminVhostsTab: Component = () => {
 
   const onCreateVhost = async (e: Event): Promise<void> => {
     e.preventDefault();
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     const address = createAddress().trim();
     if (address === "") return;
     setCreating(true);
     setError(null);
     try {
-      await adminCreateVhost(t, {
+      await adminCreateVhost(bearer, {
         address,
         in_pool: createInPool(),
         generally_available: createGenerallyAvailable(),
@@ -193,62 +194,62 @@ const AdminVhostsTab: Component = () => {
       await refresh();
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "create_failed";
-      setError(`create: ${code}`);
+      setError(t("adminVhosts.create", { code }));
     } finally {
       setCreating(false);
     }
   };
 
   const onToggleInPool = async (v: AdminVhost): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setError(null);
     try {
-      await adminPatchVhost(t, v.id, { in_pool: !v.in_pool });
+      await adminPatchVhost(bearer, v.id, { in_pool: !v.in_pool });
       await refresh();
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "request_failed";
-      setError(`update (${v.address}): ${code}`);
+      setError(t("adminVhosts.update", { address: v.address, code }));
     }
   };
 
   const onToggleGeneral = async (v: AdminVhost): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setError(null);
     try {
-      await adminPatchVhost(t, v.id, { generally_available: !v.generally_available });
+      await adminPatchVhost(bearer, v.id, { generally_available: !v.generally_available });
       await refresh();
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "request_failed";
-      setError(`update (${v.address}): ${code}`);
+      setError(t("adminVhosts.update", { address: v.address, code }));
     }
   };
 
   const onDeleteVhost = async (v: AdminVhost): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setError(null);
     try {
-      await adminDeleteVhost(t, v.id);
+      await adminDeleteVhost(bearer, v.id);
       await refresh();
       setConfirmingKey(null);
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "request_failed";
-      setError(`delete (${v.address}): ${code}`);
+      setError(t("adminVhosts.delete", { address: v.address, code }));
       setConfirmingKey(null);
     }
   };
 
   const onAddGrant = async (v: AdminVhost, e: Event): Promise<void> => {
     e.preventDefault();
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     const f = grantForm[v.id];
     if (f === undefined || f.subject_id.trim() === "") return;
     setError(null);
     try {
-      await adminGrantVhost(t, v.id, {
+      await adminGrantVhost(bearer, v.id, {
         subject_type: f.subject_type,
         subject_id: f.subject_id.trim(),
       });
@@ -260,21 +261,21 @@ const AdminVhostsTab: Component = () => {
       await refresh();
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "request_failed";
-      setError(`grant (${v.address}): ${code}`);
+      setError(t("adminVhosts.grant", { address: v.address, code }));
     }
   };
 
   const onRevokeGrant = async (v: AdminVhost, g: AdminVhostGrant): Promise<void> => {
-    const t = token();
-    if (t === null) return;
+    const bearer = token();
+    if (bearer === null) return;
     setError(null);
     try {
-      await adminRevokeVhostGrant(t, g.id);
+      await adminRevokeVhostGrant(bearer, g.id);
       await refresh();
       setConfirmingKey(null);
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "request_failed";
-      setError(`revoke (${v.address}): ${code}`);
+      setError(t("adminVhosts.revoke", { address: v.address, code }));
       setConfirmingKey(null);
     }
   };
@@ -287,7 +288,7 @@ const AdminVhostsTab: Component = () => {
       void refresh();
     },
     busy: loading,
-    label: "refresh vhosts list",
+    label: t("adminVhosts.refreshVhostsList"),
     testId: "admin-vhosts-refresh",
   });
 
@@ -303,8 +304,8 @@ const AdminVhostsTab: Component = () => {
         </Show>
 
         <AdminCard
-          title="Create vhost"
-          subtitle="addresses come from the host's bindable literals, not free text"
+          title={t("adminVhosts.createVhost")}
+          subtitle={t("adminVhosts.addressesComeHosts")}
         >
           <form
             class="admin-vhosts-create-form adm-form-row"
@@ -314,7 +315,7 @@ const AdminVhostsTab: Component = () => {
             data-testid="admin-vhosts-create-form"
           >
             <select
-              aria-label="address"
+              aria-label={t("adminVhosts.addressAria")}
               value={createAddress()}
               onChange={(e) => setCreateAddress((e.currentTarget as HTMLSelectElement).value)}
               data-testid="vhost-address-select"
@@ -322,8 +323,8 @@ const AdminVhostsTab: Component = () => {
             >
               <option value="">
                 {availableAddresses().length === 0
-                  ? "every bindable address is already configured"
-                  : "choose an address"}
+                  ? t("adminVhosts.everyBindableAddress")
+                  : t("adminVhosts.chooseAddress")}
               </option>
               <For each={availableAddresses()}>
                 {(addr) => <option value={addr}>{addr}</option>}
@@ -336,7 +337,7 @@ const AdminVhostsTab: Component = () => {
                 onChange={(e) => setCreateInPool((e.currentTarget as HTMLInputElement).checked)}
                 data-testid="vhost-create-in-pool"
               />
-              in pool
+              {t("adminVhosts.poolCheckbox")}
             </label>
             <label class="adm-check">
               <input
@@ -349,7 +350,7 @@ const AdminVhostsTab: Component = () => {
                 data-testid="vhost-create-generally-available"
                 title={generallyAvailableLocked(createInPool()) ? IN_POOL_LOCK_TITLE : undefined}
               />
-              public
+              {t("adminVhosts.publicCheckbox")}
             </label>
             <button
               type="submit"
@@ -357,7 +358,7 @@ const AdminVhostsTab: Component = () => {
               disabled={creating() || createAddress().trim() === ""}
               data-testid="vhost-create-submit"
             >
-              Create
+              {t("adminVhosts.create2")}
             </button>
           </form>
         </AdminCard>
@@ -367,22 +368,22 @@ const AdminVhostsTab: Component = () => {
         </Show>
 
         <Show when={vhosts() !== null && (vhosts() ?? []).length === 0}>
-          <AdminEmpty message="no vhosts" testId="admin-vhosts-empty" />
+          <AdminEmpty message={t("adminVhosts.noVhosts")} testId="admin-vhosts-empty" />
         </Show>
 
         <Show when={vhosts() !== null && (vhosts() ?? []).length > 0}>
           <AdminCard
             hostsRefresh
-            title="Pool"
-            subtitle="each address carries its grants in the row beneath it"
+            title={t("adminVhosts.pool2")}
+            subtitle={t("adminVhosts.eachAddressCarries")}
           >
             <AdminTable data-testid="admin-vhosts-table">
               <thead>
                 <tr>
-                  <th class="adm-table-grow">address</th>
-                  <th>in pool</th>
-                  <th>public</th>
-                  <th class="adm-table-sticky-actions">actions</th>
+                  <th class="adm-table-grow">{t("adminVhosts.address")}</th>
+                  <th>{t("adminVhosts.pool")}</th>
+                  <th>{t("adminVhosts.public")}</th>
+                  <th class="adm-table-sticky-actions">{t("adminVhosts.actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -391,7 +392,7 @@ const AdminVhostsTab: Component = () => {
                     <>
                       <tr class="admin-vhosts-row" data-testid={`admin-vhost-row-${v.id}`}>
                         <td class="adm-cell-title">{v.address}</td>
-                        <td data-label="in pool">
+                        <td data-label={t("adminVhosts.pool")}>
                           <label class="adm-check">
                             <input
                               type="checkbox"
@@ -400,12 +401,12 @@ const AdminVhostsTab: Component = () => {
                                 void onToggleInPool(v);
                               }}
                               data-testid={`vhost-in-pool-toggle-${v.id}`}
-                              aria-label={`in pool for ${v.address}`}
+                              aria-label={t("adminVhosts.poolAria", { address: v.address })}
                             />
-                            {v.in_pool ? "yes" : "no"}
+                            {v.in_pool ? t("adminVhosts.yes") : t("adminVhosts.no")}
                           </label>
                         </td>
-                        <td data-label="public">
+                        <td data-label={t("adminVhosts.public")}>
                           <label class="adm-check">
                             <input
                               type="checkbox"
@@ -418,23 +419,23 @@ const AdminVhostsTab: Component = () => {
                                 void onToggleGeneral(v);
                               }}
                               data-testid={`vhost-generally-available-toggle-${v.id}`}
-                              aria-label={`public for ${v.address}`}
+                              aria-label={t("adminVhosts.publicAria", { address: v.address })}
                               title={
                                 generallyAvailableLocked(v.in_pool) ? IN_POOL_LOCK_TITLE : undefined
                               }
                             />
                             {effectiveGenerallyAvailable(v.in_pool, v.generally_available)
-                              ? "yes"
-                              : "no"}
+                              ? t("adminVhosts.yes")
+                              : t("adminVhosts.no")}
                           </label>
                         </td>
                         <td
                           class="admin-vhosts-actions adm-table-sticky-actions"
-                          data-label="actions"
+                          data-label={t("adminVhosts.actions")}
                         >
                           <InlineConfirmButton
-                            idleLabel="Delete"
-                            confirmLabel="Confirm delete"
+                            idleLabel={t("adminVhosts.delete2")}
+                            confirmLabel={t("adminVhosts.confirmDelete")}
                             armed={confirmingKey() === deleteKey(v.id)}
                             onArm={() => setConfirmingKey(deleteKey(v.id))}
                             onConfirm={() => onDeleteVhost(v)}
@@ -498,7 +499,7 @@ const GrantsDisclosure: Component<{
 }> = (props) => {
   return (
     <div class="admin-vhost-grants-disclosure adm-subsection">
-      <h4 class="admin-vhost-grants-title adm-subsection-title">Grants</h4>
+      <h4 class="admin-vhost-grants-title adm-subsection-title">{t("adminVhosts.grants")}</h4>
       <form
         class="admin-vhost-grant-add-form adm-form-row"
         onSubmit={props.onAddGrant}
@@ -527,11 +528,14 @@ const GrantsDisclosure: Component<{
           disabled={props.form.subject_id.trim() === ""}
           data-testid={`admin-vhost-grant-submit-${props.vhost.id}`}
         >
-          Add grant
+          {t("adminVhosts.addGrant")}
         </button>
       </form>
       <Show when={props.grants.length === 0}>
-        <AdminEmpty message="no grants" testId={`admin-vhost-grants-empty-${props.vhost.id}`} />
+        <AdminEmpty
+          message={t("adminVhosts.noGrants")}
+          testId={`admin-vhost-grants-empty-${props.vhost.id}`}
+        />
       </Show>
       <Show when={props.grants.length > 0}>
         <AdminTable
@@ -540,9 +544,9 @@ const GrantsDisclosure: Component<{
         >
           <thead>
             <tr>
-              <th>subject type</th>
-              <th class="adm-table-grow">subject</th>
-              <th>actions</th>
+              <th>{t("adminVhosts.subjectType")}</th>
+              <th class="adm-table-grow">{t("adminVhosts.subject")}</th>
+              <th>{t("adminVhosts.actions")}</th>
             </tr>
           </thead>
           <tbody>
@@ -558,16 +562,16 @@ const GrantsDisclosure: Component<{
                       uuid stays reachable as the title: it is the stable
                       key, the label is display. */}
                   <td
-                    data-label="subject"
+                    data-label={t("adminVhosts.subject")}
                     title={g.subject_id}
                     data-testid={`admin-vhost-grant-subject-${g.id}`}
                   >
                     {g.subject_label ?? g.subject_id}
                   </td>
-                  <td data-label="actions">
+                  <td data-label={t("adminVhosts.actions")}>
                     <InlineConfirmButton
-                      idleLabel="Revoke"
-                      confirmLabel="Confirm revoke"
+                      idleLabel={t("adminVhosts.revoke2")}
+                      confirmLabel={t("adminVhosts.confirmRevoke")}
                       armed={props.confirmingKey === revokeKey(g.id)}
                       onArm={() => props.onArmRevoke(revokeKey(g.id))}
                       onConfirm={() => props.onRevoke(g)}

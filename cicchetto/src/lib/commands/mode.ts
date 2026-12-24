@@ -88,7 +88,7 @@ const noListMessage = (verb: string, letter: string, isupport: IsupportEntry): s
   const cause = isupport.chanmodes.a.includes(letter)
     ? t("cmdMode.grappaCantRead", { letter })
     : t("cmdMode.networkNoList", { letter });
-  return `/${verb}: ${cause} (${available})`;
+  return t("format.colon", { what: `/${verb}`, detail: `${cause} (${available})` });
 };
 
 /**

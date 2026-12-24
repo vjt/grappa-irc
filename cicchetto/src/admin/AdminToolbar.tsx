@@ -1,4 +1,5 @@
 import type { Component, JSX } from "solid-js";
+import { t } from "../lib/i18n";
 
 // Admin redesign Layer 2 — shared page-level toolbar (title + context
 // line + right-aligned actions), absorbing the 8 bespoke
@@ -54,7 +55,7 @@ export const AdminRefreshButton: Component<RefreshButtonProps> = (props) => (
     onClick={props.onClick}
     data-testid={props.testId}
   >
-    {"\u{21BB} refresh"}
+    {t("adminToolbar.refresh")}
   </button>
 );
 
