@@ -295,10 +295,11 @@ export default {
     one: "Delete network and {n} message",
     other: "Delete network and {n} messages",
   },
-  // users who still have access to the network: it is taken away in the page of the user
+  // {n} counts registered users and guests together; Sessions is the tab admin.sessions
   "adminNetworks.deleteBoundCredential": {
-    one: "delete ({network}): {n} bound credential — unbind first",
-    other: "delete ({network}): {n} bound credentials — unbind first",
+    one: "delete ({network}): {n} user or visitor still has access. If a user, remove the access on their page; if a visitor, delete them in Sessions",
+    other:
+      "delete ({network}): {n} users or visitors still have access. Remove the access of users on their pages, and delete visitors in Sessions",
   },
   "adminNetworks.delete": "delete ({network}): {code}",
   "adminNetworks.servers": "servers ({network}): {code}",
