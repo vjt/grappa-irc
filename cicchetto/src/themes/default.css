@@ -9887,8 +9887,8 @@ html.is-ios27-band .shell {
 
 .settings-drawer .devices-list li {
   display: flex;
-  /* Issue 362 — the buttons go under the name when a longer language leaves it
-     no room beside them. */
+  /* Issue 362 — the buttons go under the name, together, when a longer language
+     leaves it no room beside them. In English they stay beside it. */
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
@@ -9896,7 +9896,7 @@ html.is-ios27-band .shell {
 }
 
 .settings-drawer .device-ua {
-  flex: 1 1 12rem;
+  flex: 1 1 6rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -9950,6 +9950,12 @@ html.is-ios27-band .shell {
   color: var(--muted);
   font-size: 0.75rem;
   white-space: normal;
+}
+
+.settings-drawer .device-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 /* #964 — the row's edit mode. Takes the same flex slot the name occupied
