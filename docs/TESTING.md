@@ -279,6 +279,15 @@ anywhere else: numbers and lists in `lib/i18n.ts`, spans and "ago" in
 a text 40 % longer does not fit. It is the only net that sees a single English
 word in code.
 
+**The same scenes can speak a real language.** `E2E_LANGUAGE=de
+scripts/integration.sh --project=chromium tests/issue362-pseudo-language.spec.ts`
+(the `-console` and `-encrypted` specs too) runs them in German and leaves a
+picture of every checked screen in `test-results/look/de/<project>/`. Copy the
+pictures out before the next run: it wipes `test-results`. The fit check does not
+see everything, so look at them after a change to a layout or to the texts. In a
+scene, store `SPOKEN` (`fixtures/pseudo.ts`) and never `"it"`. CI runs the
+pseudo-language only.
+
 **`scripts/bun.sh run build`/`run check` can FALSE-PASS a type error in a
 `src/__tests__/*` file.** `tsc`'s incremental `*.tsbuildinfo` cache (under
 `node_modules/.tmp/`) lets a stale build skip re-checking a changed test
