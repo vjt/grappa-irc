@@ -45,7 +45,12 @@ const isKnown = (code: unknown): code is keyof typeof SENTENCES =>
 export const stateCodeText = (code: unknown, detail: string | null): string | null =>
   isKnown(code) ? SENTENCES[code](detail) : null;
 
-/** Why the network is not connected, or null when nobody said. */
+/**
+ * Why the network is not connected, or null when nobody said. The reason decides
+ * that, not the code: a server rolled back below protocol 70 clears only the reason.
+ */
 export const stateReasonText = (row: Reason): string | null =>
-  stateCodeText(row.connection_state_code, row.connection_state_detail ?? null) ??
-  row.connection_state_reason;
+  row.connection_state_reason === null
+    ? null
+    : (stateCodeText(row.connection_state_code, row.connection_state_detail ?? null) ??
+      row.connection_state_reason);

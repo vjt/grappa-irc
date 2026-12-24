@@ -90,6 +90,20 @@ defmodule Grappa.Networks.ConnectionStateTest do
       assert %{connection_state_reason: "gone fishing", connection_state_code: nil} = reload_credential(cred)
     end
 
+    test "a disconnect with a row read before the link failed leaves nothing of that failure" do
+      {_, port} = IRCServer.start_server(IRCServer.passthrough_handler())
+      {_, _, read_before} = user_with_credential(port, %{})
+      {:ok, _} = Networks.mark_failing(read_before, {:k_line, "G:Lined"})
+
+      {:ok, _} = Networks.disconnect(read_before, "gone fishing")
+
+      assert %{
+               connection_state_reason: "gone fishing",
+               connection_state_code: nil,
+               connection_state_detail: nil
+             } = reload_credential(read_before)
+    end
+
     test "the changeset that takes a client's params does not write it" do
       changes =
         Credential.changeset(%Credential{}, %{connection_state_code: "k_line", connection_state_detail: "x"}).changes

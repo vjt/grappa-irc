@@ -1657,7 +1657,9 @@ defmodule Grappa.Networks do
     do: cred |> state_changeset(new_state, reason) |> write_transition()
 
   # Always the reason, the code and the detail together, so that a code never
-  # outlives the reason it was written for.
+  # outlives the reason it was written for. `force_change`, because the struct
+  # may be older than the last transition of the session, and a nil over a nil
+  # is no change to `cast`: the UPDATE would leave the column as it is.
   @spec state_changeset(Credential.t(), Credential.connection_state(), Credential.state_reason() | nil) ::
           Ecto.Changeset.t()
   defp state_changeset(%Credential{} = cred, new_state, reason) do
@@ -1667,13 +1669,20 @@ defmodule Grappa.Networks do
         _ -> {nil, nil}
       end
 
-    Credential.connection_state_changeset(cred, %{
-      connection_state: new_state,
-      connection_state_reason: reason && reason_text(reason),
-      connection_state_code: code,
-      connection_state_detail: detail,
-      connection_state_changed_at: DateTime.truncate(DateTime.utc_now(), :second)
-    })
+    changeset =
+      Credential.connection_state_changeset(cred, %{
+        connection_state: new_state,
+        connection_state_reason: reason && reason_text(reason),
+        connection_state_code: code,
+        connection_state_detail: detail,
+        connection_state_changed_at: DateTime.truncate(DateTime.utc_now(), :second)
+      })
+
+    Enum.reduce(
+      [:connection_state_reason, :connection_state_code, :connection_state_detail],
+      changeset,
+      &Ecto.Changeset.force_change(&2, &1, Ecto.Changeset.get_field(&2, &1))
+    )
   end
 
   # Issue 362: the English of a reason, for the column, the QUIT and the log.
