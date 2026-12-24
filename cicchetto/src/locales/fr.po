@@ -1302,7 +1302,7 @@ msgstr "⬇ ouvrir"
 
 msgctxt "encryptedChat.startNewIdentity"
 msgid "start a new identity anyway: every other device of this account loses this identity for this network, every contact sees a key alarm and must verify it again, and nothing encrypted to the old identity can be read here"
-msgstr "créer quand même une nouvelle identité : tous les autres appareils de ce compte perdent cette identité sur ce réseau, chaque contact voit une alerte de clé et doit la vérifier de nouveau, et rien de ce qui a été chiffré pour l'ancienne identité ne peut être lu ici"
+msgstr "créer quand même une nouvelle identité : tous les autres appareils de ce compte perdent cette identité sur ce réseau, chaque contact voit une alerte de clé et doit vérifier de nouveau votre clé, et rien de ce qui a été chiffré pour l'ancienne identité ne peut être lu ici"
 
 msgctxt "encryptedChat.noKeys"
 msgid "this browser holds no keys for this account's encryption identity on this network."

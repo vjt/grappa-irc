@@ -107,8 +107,6 @@
         "src/AdminUsersTab.tsx",
         "src/AdminVhostsTab.tsx",
         "src/DiagFloat.tsx",
-        "src/EncryptedChatPane.tsx",
-        "src/EncryptedRail.tsx",
         "src/admin/AdminStatus.tsx"
       ],
       "linter": {

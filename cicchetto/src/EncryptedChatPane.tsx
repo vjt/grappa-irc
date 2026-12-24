@@ -183,37 +183,37 @@ type Props = {
 };
 
 const FAILURE_LABEL: Record<OutFailure, string> = {
-  "own-nick": "that is your own nick",
-  unencodable: "it cannot be encoded",
-  "queue-full": "too many messages are waiting for this peer",
-  "keys-timeout": "no keys came from the peer",
-  "too-long": "it is too long",
-  "no-budget": "the network is not connected yet, so it could not be sized",
-  "key-mismatch": "the peer answered with another key",
-  "nack-from-another-nick": "another nick refused it",
-  "unpinned-key": "it was for a device the peer's key does not vouch for",
-  repinned: "the peer was pinned to another key",
-  "resend-failed": "it could not be sent again",
-  "rekey-throttled": "a new session was started too recently",
-  unreadable: "none of the peer's devices can read it",
-  "no-such-nick": "there is no such nick on the network",
-  "rate-limited": "grappa's queue for this peer is full",
-  "too-large": "it is too large",
+  "own-nick": t("encryptedChat.ownNick"),
+  unencodable: t("encryptedChat.unencodable"),
+  "queue-full": t("encryptedChat.queueFull"),
+  "keys-timeout": t("encryptedChat.keysTimeout"),
+  "too-long": t("encryptedChat.tooLong"),
+  "no-budget": t("encryptedChat.noBudget"),
+  "key-mismatch": t("encryptedChat.mismatch"),
+  "nack-from-another-nick": t("encryptedChat.nackFromAnotherNick"),
+  "unpinned-key": t("encryptedChat.unpinned"),
+  repinned: t("encryptedChat.repinned"),
+  "resend-failed": t("encryptedChat.resendFailed"),
+  "rekey-throttled": t("encryptedChat.rekeyThrottled"),
+  unreadable: t("encryptedChat.unreadable"),
+  "no-such-nick": t("encryptedChat.noSuchNick"),
+  "rate-limited": t("encryptedChat.rateLimited"),
+  "too-large": t("encryptedChat.tooLarge"),
   // `too-late` and `late` only happen to a payload with a deadline, and only
   // an ACK carries one; an ACK has no row. Kept so the map stays total over
   // the reasons the door and the drop push can name.
-  "too-late": "its deadline had passed",
-  "unknown-device": "this device is no longer part of your encryption identity",
-  refused: "grappa refused it",
-  late: "its deadline passed before it could go",
-  "send-failed": "the connection failed while sending it",
-  "session-ended": "the connection to the network ended before it went",
+  "too-late": t("encryptedChat.tooLate"),
+  "unknown-device": t("encryptedChat.unknownDevice"),
+  refused: t("encryptedChat.refused"),
+  late: t("encryptedChat.late"),
+  "send-failed": t("encryptedChat.sendFailed"),
+  "session-ended": t("encryptedChat.sessionEnded"),
 };
 
 /** What a message reads in the ciphertext view when this device kept none of it (issue 2513). */
-export const NO_CIPHERTEXT = "(no ciphertext on this device)";
+export const NO_CIPHERTEXT = t("encryptedChat.noCiphertextDevice");
 /** What one of ours not sent reads there: none anywhere, and the line's state says why. */
-export const UNSENT = "(no ciphertext)";
+export const UNSENT = t("encryptedChat.noCiphertext");
 
 // issue 2513 — a message as the ciphertext view writes it: each payload it
 // crossed IRC as on a line of its own, the verb and msgid its `E2E` lines
@@ -250,7 +250,7 @@ function cardOf(row: Message | undefined, ciphertext: boolean): FileInner | unde
 
 /** issue 2517 — everything an attachment's card says after its name: how big, what type, and when it goes. */
 const fileDetails = (file: FileInner): string =>
-  ` · ${formatBytes(file.size)} · ${file.mime} · expires ${formatDateTime(Date.parse(file.expires_at))}`;
+  ` ${t("encryptedChat.expires", { size: formatBytes(file.size), type: file.mime, time: formatDateTime(Date.parse(file.expires_at)) })}`;
 
 /** issue 2517 — an attachment as its card reads. */
 export function fileCard(file: FileInner): string {
@@ -340,8 +340,8 @@ const Trailer: Component<{ row: Message | undefined; pinned: string | undefined 
             class="e2e-row-alarm"
             data-testid="e2e-row-other-key"
             role="img"
-            aria-label={`written with another key: ${row().ed25519}`}
-            title={`written with another key: ${row().ed25519}`}
+            aria-label={t("encryptedChat.writtenAnotherKeyAria", { key: row().ed25519 })}
+            title={t("encryptedChat.writtenAnotherKeyTitle", { key: row().ed25519 })}
           >
             ⚠
           </span>
@@ -354,10 +354,10 @@ const Trailer: Component<{ row: Message | undefined; pinned: string | undefined 
           {" "}
           <span class="muted" data-testid="e2e-row-state" data-state={row().state}>
             <Switch>
-              <Match when={row().state === "queued"}>waiting for keys</Match>
-              <Match when={row().state === "sending"}>sending</Match>
+              <Match when={row().state === "queued"}>{t("encryptedChat.waitingKeys")}</Match>
+              <Match when={row().state === "sending"}>{t("encryptedChat.sending")}</Match>
               <Match when={row().state === "failed"}>
-                not sent: {FAILURE_LABEL[row().reason ?? "refused"]}
+                {t("encryptedChat.notSent", { reason: FAILURE_LABEL[row().reason ?? "refused"] })}
               </Match>
             </Switch>
           </span>
@@ -413,9 +413,9 @@ const FileTrailer: Component<{ row: Message | undefined; ciphertext: boolean }> 
         if (outcome.error === "cancelled") return;
         setFailure(
           outcome.error === "expired"
-            ? "expired"
+            ? t("encryptedChat.expired")
             : outcome.error === "gone"
-              ? "gone from the server"
+              ? t("encryptedChat.goneServer")
               : outcome.error,
         );
         return;
@@ -458,10 +458,10 @@ const FileTrailer: Component<{ row: Message | undefined; ciphertext: boolean }> 
             class="e2e-file-open"
             data-testid="e2e-file-open"
             disabled={busy()}
-            title={`download ${card().name}`}
+            title={t("encryptedChat.downloadTitle", { file: card().name })}
             onClick={() => void open(card())}
           >
-            {busy() ? "opening…" : "⬇ open"}
+            {busy() ? t("encryptedChat.opening") : t("encryptedChat.open")}
           </button>
           <Show when={failure()}>
             {(why) => (
@@ -477,24 +477,13 @@ const FileTrailer: Component<{ row: Message | undefined; ciphertext: boolean }> 
   );
 };
 
-const REPLACE_CONFIRM =
-  "start a new identity anyway: every other device of this account loses this identity " +
-  "for this network, every contact sees a key alarm and must verify it again, and nothing " +
-  "encrypted to the old identity can be read here";
-
 // issue 2547 — what the card says first: why this browser cannot speak for
 // the identity grappa holds, one sentence per reason the sync found.
 export const ELSEWHERE_WHY: Record<ElsewhereReason, string> = {
-  "no-keys": "this browser holds no keys for this account's encryption identity on this network.",
-  replaced:
-    "this account's encryption identity on this network was replaced on another device: the " +
-    "keys this browser holds belong to the old one.",
-  "left-out":
-    "this browser is no longer one of the devices of this account's encryption identity on " +
-    "this network.",
-  "no-list":
-    "grappa no longer holds the list of this identity's devices, and only the device that made " +
-    "the identity can list them again.",
+  "no-keys": t("encryptedChat.noKeys"),
+  replaced: t("encryptedChat.replaced"),
+  "left-out": t("encryptedChat.leftOut"),
+  "no-list": t("encryptedChat.noList"),
 };
 
 /**
@@ -503,11 +492,12 @@ export const ELSEWHERE_WHY: Record<ElsewhereReason, string> = {
  * (read its inbox) as of `nowMs`. No activity clause when none says.
  */
 export function heldDevicesLine(held: HeldDevices, nowMs: number): string {
-  if (held.listed === 0) return "grappa lists none of your devices";
-  const count = `grappa lists ${held.listed} of your devices`;
+  if (held.listed === 0) return t("encryptedChat.grappaListsNone");
+  const n = `${held.listed}` as const;
   const ago = formatDurationSince(held.lastActive, nowMs);
-  if (ago === null) return count;
-  return held.listed === 1 ? `${count}, active ${ago} ago` : `${count}, one active ${ago} ago`;
+  return ago === null
+    ? t("encryptedChat.grappaListsDevices", { n })
+    : t("encryptedChat.activeAgo", { n, time: ago });
 }
 
 // grappa holds this account's identity for the network and this browser
@@ -546,7 +536,9 @@ const IdentityElsewhere: Component<{ slug: string; reason: ElsewhereReason }> = 
       setReplaceError(
         err instanceof ApiError
           ? friendlyApiError(err)
-          : `could not start a new identity: ${err instanceof Error ? err.message : String(err)}`,
+          : t("encryptedChat.couldNotStart", {
+              reason: err instanceof Error ? err.message : String(err),
+            }),
       );
     } finally {
       setReplacing(false);
@@ -565,18 +557,13 @@ const IdentityElsewhere: Component<{ slug: string; reason: ElsewhereReason }> = 
           </p>
         )}
       </Show>
-      <p data-testid="e2e-identity-pair-how">
-        to use it here, pair this browser with a device that holds it: on that device, open "add a
-        device", and a banner then offers the pairing here; "Pair this browser" takes it.
-      </p>
+      <p data-testid="e2e-identity-pair-how">{t("encryptedChat.useHerePair")}</p>
       <details class="e2e-other-way">
-        <summary data-testid="e2e-identity-other-way">
-          none of your devices can pair this browser
-        </summary>
+        <summary data-testid="e2e-identity-other-way">{t("encryptedChat.noneDevicesCan")}</summary>
         <div class="e2e-step-actions">
           <InlineConfirmButton
-            idleLabel="start a new identity here"
-            confirmLabel={REPLACE_CONFIRM}
+            idleLabel={t("encryptedChat.startNewIdentityHere")}
+            confirmLabel={t("encryptedChat.startNewIdentity")}
             armed={armed()}
             onArm={() => setArmed(true)}
             onConfirm={replace}
@@ -671,40 +658,34 @@ const SasDialog: Component<{
     >
       <div class="e2e-sas">
         <h3 class="e2e-sas-title" id="e2e-sas-title">
-          compare emoji with {props.peer}
+          {t("encryptedChat.compareEmoji", { nick: props.peer })}
         </h3>
         <Switch>
           <Match when={phase() === "waiting"}>
-            <p>
-              waiting for {props.peer} to accept the emoji comparison. A bot never answers: compare
-              the key it prints with theirs here, and verify it instead.
-            </p>
-            <div class="e2e-step-actions">{button("cancel", "cancel")}</div>
+            <p>{t("encryptedChat.waitingAcceptEmoji", { nick: props.peer })}</p>
+            <div class="e2e-step-actions">{button("cancel", t("encryptedChat.cancel"))}</div>
           </Match>
           <Match when={phase() === "asked"}>
-            <p>{props.peer} asks to compare emoji with you.</p>
+            <p>{t("encryptedChat.asksCompareEmoji", { nick: props.peer })}</p>
             <div class="e2e-step-actions">
-              {button("accept", "accept")}
-              {button("cancel", "decline")}
+              {button("accept", t("encryptedChat.accept"))}
+              {button("cancel", t("encryptedChat.decline"))}
             </div>
           </Match>
           <Match when={phase() === "exchanging"}>
-            <p>exchanging keys with {props.peer}…</p>
-            <div class="e2e-step-actions">{button("cancel", "cancel")}</div>
+            <p>{t("encryptedChat.exchangingKeys", { nick: props.peer })}</p>
+            <div class="e2e-step-actions">{button("cancel", t("encryptedChat.cancel"))}</div>
           </Match>
           <Match when={phase() === "elsewhere"}>
-            <p>the emoji comparison is open in another tab.</p>
-            <div class="e2e-step-actions">{button("cancel", "cancel")}</div>
+            <p>{t("encryptedChat.emojiComparisonOpen")}</p>
+            <div class="e2e-step-actions">{button("cancel", t("encryptedChat.cancel"))}</div>
           </Match>
           <Match when={phase() === "confirmed"}>
-            <p>waiting for {props.peer} to confirm the emoji…</p>
-            <div class="e2e-step-actions">{button("cancel", "cancel")}</div>
+            <p>{t("encryptedChat.waitingConfirmEmoji", { nick: props.peer })}</p>
+            <div class="e2e-step-actions">{button("cancel", t("encryptedChat.cancel"))}</div>
           </Match>
           <Match when={phase() === "compare"}>
-            <p>
-              does {props.peer} see these emoji, in this order? Compare them out of band (voice, in
-              person).
-            </p>
+            <p>{t("encryptedChat.doesSeeThese", { nick: props.peer })}</p>
             <ol class="e2e-sas-emoji-list">
               <For each={props.view.emoji ?? []}>
                 {(index) => (
@@ -718,8 +699,8 @@ const SasDialog: Component<{
               </For>
             </ol>
             <div class="e2e-step-actions">
-              {button("match", "they match")}
-              {button("mismatch", "they don't match")}
+              {button("match", t("encryptedChat.theyMatch"))}
+              {button("mismatch", t("encryptedChat.theyDontMatch"))}
             </div>
           </Match>
         </Switch>
@@ -777,20 +758,16 @@ const KeyDialog: Component<{
     >
       <div class="e2e-sas">
         <h3 class="e2e-sas-title" id="e2e-key-title">
-          {props.peer}'s key
+          {t("encryptedChat.sKey", { nick: props.peer })}
         </h3>
         <code class="e2e-key" data-testid="e2e-key-dialog-key">
           {props.peerKey}
         </code>
         <Show
           when={!props.verified}
-          fallback={<p>verified: this is the key {props.peer}'s messages are encrypted to.</p>}
+          fallback={<p>{t("encryptedChat.verifiedKeyS", { nick: props.peer })}</p>}
         >
-          <p>
-            compare it with the key {props.peer} gives you out of band (in person, by voice, or what
-            a bot prints): if it is the same, verify it. Or compare emoji, while {props.peer} is
-            online too.
-          </p>
+          <p>{t("encryptedChat.compareKeyGives", { nick: props.peer })}</p>
         </Show>
         <div class="e2e-step-actions">
           <Show when={!props.verified}>
@@ -807,7 +784,7 @@ const KeyDialog: Component<{
               data-testid="e2e-key-compare"
               onClick={props.onCompare}
             >
-              compare emoji
+              {t("encryptedChat.compareEmoji2")}
             </button>
           </Show>
           <button
@@ -816,7 +793,7 @@ const KeyDialog: Component<{
             data-testid="e2e-key-close"
             onClick={props.onClose}
           >
-            close
+            {t("encryptedChat.close")}
           </button>
         </div>
       </div>
@@ -835,10 +812,19 @@ function checkWhen(at: number): string {
 /** The last identity check, as the top bar's compact signal; the rail says it in full. */
 const CheckChip: Component<{ check: IdentityCheck; slug: string }> = (props) => {
   const look = () => checkLook(props.check);
-  const detail = () =>
-    `last identity check: ${CHECK_LOOK[look()].label}, ` +
-    `${formatDateTime(props.check.at)}, ${checkPlace(props.check, props.slug)}` +
-    (props.check.reason === null ? "" : ` (${CHECK_REASON[props.check.reason]})`);
+  const detail = () => {
+    const said = {
+      result: CHECK_LOOK[look()].label,
+      time: formatDateTime(props.check.at),
+      place: checkPlace(props.check, props.slug),
+    };
+    return props.check.reason === null
+      ? t("encryptedChat.lastIdentityCheck", said)
+      : t("encryptedChat.lastIdentityCheckWhy", {
+          ...said,
+          reason: CHECK_REASON[props.check.reason],
+        });
+  };
   return (
     <span
       class={`e2e-check-chip e2e-check-${look()}`}
@@ -848,7 +834,10 @@ const CheckChip: Component<{ check: IdentityCheck; slug: string }> = (props) => 
       aria-label={detail()}
       role="img"
     >
-      {CHECK_LOOK[look()].glyph} id check {checkWhen(props.check.at)}
+      {t("encryptedChat.idCheck", {
+        mark: CHECK_LOOK[look()].glyph,
+        time: checkWhen(props.check.at),
+      })}
     </span>
   );
 };
@@ -1056,7 +1045,8 @@ const EncryptedChatPane: Component<Props> = (props) => {
       {TRUST_LABEL[trust()]}
     </span>
   );
-  const keyLabel = () => `${TRUST_LABEL[trust()]}: show ${display()}'s key`;
+  const keyLabel = () =>
+    t("encryptedChat.showSKey", { trust: TRUST_LABEL[trust()], nick: display() });
 
   const toggleSearch = () => {
     const open = !searching();
@@ -1069,12 +1059,9 @@ const EncryptedChatPane: Component<Props> = (props) => {
   // close, and the compose store drops what was typed in it (issue 2512).
   const shred = () =>
     requestConfirm({
-      title: "Delete encrypted chat",
-      body:
-        `Delete the messages with ${display()} on this device? ` +
-        `Deleted messages cannot be brought back: grappa never had them. ` +
-        `The key ${display()} is pinned to stays.`,
-      confirmLabel: "Delete",
+      title: t("encryptedChat.deleteEncryptedChat"),
+      body: t("encryptedChat.deleteMessagesDevice", { nick: display() }),
+      confirmLabel: t("encryptedChat.delete"),
       onConfirm: () => {
         void deleteEncryptedChat(props.networkSlug, props.nick).catch((err: unknown) => {
           console.warn(`[e2e] could not delete the encrypted chat with ${props.nick}`, err);
@@ -1128,9 +1115,9 @@ const EncryptedChatPane: Component<Props> = (props) => {
               class="shell-chrome-btn e2e-tool"
               classList={{ active: searching() }}
               data-testid="e2e-search-toggle"
-              aria-label={`search the chat with ${display()}`}
+              aria-label={t("encryptedChat.searchChatAria", { nick: display() })}
               aria-pressed={searching()}
-              title="search this chat"
+              title={t("encryptedChat.searchChatTitle")}
               onClick={toggleSearch}
             >
               <svg
@@ -1152,8 +1139,8 @@ const EncryptedChatPane: Component<Props> = (props) => {
               type="button"
               class="shell-chrome-btn e2e-tool"
               data-testid="e2e-delete-chat"
-              aria-label={`delete the chat with ${display()}`}
-              title="delete this chat"
+              aria-label={t("encryptedChat.deleteChatAria", { nick: display() })}
+              title={t("encryptedChat.deleteChatTitle")}
               disabled={elsewhere()}
               onClick={shred}
             >
@@ -1187,8 +1174,8 @@ const EncryptedChatPane: Component<Props> = (props) => {
               type="search"
               class="e2e-search-input"
               data-testid="e2e-search-input"
-              aria-label={`search the chat with ${display()}`}
-              placeholder="search this chat"
+              aria-label={t("encryptedChat.searchChatAria", { nick: display() })}
+              placeholder={t("encryptedChat.searchChatPlaceholder")}
               autocomplete="off"
               value={query()}
               onInput={(event) => setQuery(event.currentTarget.value)}
@@ -1204,7 +1191,10 @@ const EncryptedChatPane: Component<Props> = (props) => {
                 data-testid="e2e-search-count"
                 aria-live="polite"
               >
-                {shown()?.length ?? 0} of {searchable().length} messages
+                {t("encryptedChat.messages", {
+                  found: `${shown()?.length ?? 0}`,
+                  n: `${searchable().length}`,
+                })}
               </span>
             </Show>
           </div>
@@ -1229,10 +1219,7 @@ const EncryptedChatPane: Component<Props> = (props) => {
                     {(key) => (
                       <>
                         <p class="e2e-error">
-                          {display()} wrote with a key that is not the one pinned, and it was
-                          ignored. If they changed it, take the new key and verify it. If they did
-                          not, someone else may be writing in their name: delete this chat with the
-                          shredder above, and the pinned key stays.
+                          {t("encryptedChat.wroteKeyNot", { nick: display() })}
                         </p>
                         <div class="e2e-step-actions">
                           <button
@@ -1241,28 +1228,17 @@ const EncryptedChatPane: Component<Props> = (props) => {
                             data-testid="e2e-alarm-accept"
                             onClick={() => acceptAlarmKey(props.networkSlug, props.nick, key())}
                           >
-                            take the new key (not verified)
+                            {t("encryptedChat.takeNewKey")}
                           </button>
                         </div>
                       </>
                     )}
                   </Match>
                   <Match when={s() === "no-key"}>
-                    <p>
-                      no keys exchanged with {display()} yet. Send a message: their key is taken
-                      when they answer. A bot answers only once your key is pinned there: the side
-                      panel copies it for its operator. Then compare the key the bot prints with the
-                      one its badge shows, and verify it.
-                    </p>
+                    <p>{t("encryptedChat.noKeysExchanged", { nick: display() })}</p>
                   </Match>
                   <Match when={s() === "unreadable"}>
-                    <p class="e2e-error">
-                      {display()} could not read your last message: none of the devices it was
-                      encrypted to is theirs any more. They may have moved to another server or
-                      started a new encryption identity, or someone else may be using the nick. Ask
-                      for their keys again to start a new key exchange: if their key changed, you
-                      will be asked to check it.
-                    </p>
+                    <p class="e2e-error">{t("encryptedChat.couldNotRead", { nick: display() })}</p>
                     <div class="e2e-step-actions">
                       <button
                         type="button"
@@ -1270,18 +1246,15 @@ const EncryptedChatPane: Component<Props> = (props) => {
                         data-testid="e2e-rekey"
                         onClick={rekey}
                       >
-                        ask for their keys again
+                        {t("encryptedChat.askTheirKeys")}
                       </button>
                     </div>
                   </Match>
                   <Match when={s() === "rekey-asked"}>
-                    <p>waiting for {display()}'s keys…</p>
+                    <p>{t("encryptedChat.waitingSKeys", { nick: display() })}</p>
                   </Match>
                   <Match when={s() === "rekey-unanswered"}>
-                    <p>
-                      {display()} sent no keys: they may have no encryption identity where they are
-                      now, or they are not on IRC. You can ask again later.
-                    </p>
+                    <p>{t("encryptedChat.sentNoKeys", { nick: display() })}</p>
                     <div class="e2e-step-actions">
                       <button
                         type="button"
@@ -1289,7 +1262,7 @@ const EncryptedChatPane: Component<Props> = (props) => {
                         data-testid="e2e-rekey"
                         onClick={rekey}
                       >
-                        ask again
+                        {t("encryptedChat.askAgain")}
                       </button>
                     </div>
                   </Match>
