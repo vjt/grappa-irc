@@ -6,6 +6,8 @@ import { formatLogInstant } from "./admin/formatInstant";
 import { adminEvents } from "./lib/adminEvents";
 import type { WireAdminEvent } from "./lib/api";
 import { assertNever } from "./lib/assertNever";
+import { formatDurationExact } from "./lib/duration";
+import { t } from "./lib/i18n";
 import type {
   AdminEventsWireLoginThrottleDoor,
   AdminEventsWireLoginThrottleScope,
@@ -116,15 +118,15 @@ const AdminEventsTab: Component = () => {
     <div class="admin-events-tab" data-testid="admin-events-tab">
       <div class="adm-scroll">
         <AdminCard
-          title="Admin event stream"
-          subtitle={`live, no refresh — last ${adminEvents().length} event(s), newest first`}
+          title={t("adminEvents.adminEventStream")}
+          subtitle={t("adminEvents.liveNoRefresh", { n: adminEvents().length })}
         >
           <ul class="adm-log">
             <For
               each={adminEvents()}
               fallback={
                 <li>
-                  <AdminEmpty message="no events yet" />
+                  <AdminEmpty message={t("adminEvents.noEventsYet")} />
                 </li>
               }
             >
@@ -148,41 +150,88 @@ const AdminEventsTab: Component = () => {
 function renderEvent(ev: WireAdminEvent): string {
   switch (ev.kind) {
     case "circuit_open":
-      return `circuit OPEN for ${networkLabel(ev.network_slug, ev.network_id)} (threshold=${ev.threshold}, cooldown=${ev.cooldown_ms}ms)`;
+      return t("adminEvents.circuitOpen", {
+        network: networkLabel(ev.network_slug, ev.network_id),
+        threshold: `${ev.threshold}`,
+        cooldown: `${ev.cooldown_ms}`,
+      });
     case "circuit_close":
-      return `circuit closed for ${networkLabel(ev.network_slug, ev.network_id)} (${ev.reason})`;
-    case "capacity_reject":
-      return `${ev.flow} flow rejected on ${networkLabel(ev.network_slug, ev.network_id)} — ${ev.error}${
-        ev.source_ip !== null ? ` (ip ${ev.source_ip})` : ""
-      }`;
+      return t("adminEvents.circuitClose", {
+        network: networkLabel(ev.network_slug, ev.network_id),
+        reason: ev.reason,
+      });
+    case "capacity_reject": {
+      const reject = {
+        flow: ev.flow,
+        network: networkLabel(ev.network_slug, ev.network_id),
+        error: ev.error,
+      };
+      return ev.source_ip === null
+        ? t("adminEvents.capacityReject", reject)
+        : t("adminEvents.capacityRejectIp", { ...reject, ip: ev.source_ip });
+    }
     case "visitor_deleted":
-      return `${visitorLabel(ev.visitor_nick, ev.visitor_id)} deleted${actorSuffix(ev.actor_user_name)}`;
+      return by(
+        t("adminEvents.visitorDeleted", { visitor: visitorLabel(ev.visitor_nick, ev.visitor_id) }),
+        ev.actor_user_name,
+      );
     case "visitor_reaped":
-      return `${visitorLabel(ev.visitor_nick, ev.visitor_id)} reaped (TTL expired)`;
+      return t("adminEvents.visitorReaped", {
+        visitor: visitorLabel(ev.visitor_nick, ev.visitor_id),
+      });
     case "visitor_share_token_minted":
       // #982 — the actor is not optional here (see the server-side
       // constructor), so it is named outright rather than through
-      // `actorSuffix`, which renders nothing when the name is absent.
-      return `share link minted for ${visitorLabel(ev.visitor_nick, ev.visitor_id)} by ${ev.actor_user_name}`;
+      // `by`, which adds nothing when the name is absent.
+      return t("adminEvents.visitorShareTokenMinted", {
+        visitor: visitorLabel(ev.visitor_nick, ev.visitor_id),
+        name: ev.actor_user_name,
+      });
     case "user_share_token_minted":
       // #1306 — no actor to name: this is a self-mint, so "for their own
       // session" is the whole attribution. Worded to be unmistakable
       // against the line above, which names a third party.
-      return `${ev.user_name} minted a share link for their own session`;
+      return t("adminEvents.userShareTokenMinted", { name: ev.user_name });
     case "reaper_swept":
-      return `reaper swept ${ev.count} visitor(s)`;
+      return t("adminEvents.reaperSwept", { n: ev.count });
     case "upload_reaped":
-      return `upload ${ev.slug} reaped (${ev.subject_kind}:${ev.subject_id})`;
+      return t("adminEvents.uploadReaped", {
+        slug: ev.slug,
+        subject: `${ev.subject_kind}:${ev.subject_id}`,
+      });
     case "uploads_swept":
-      return `uploads reaper swept ${ev.count} upload(s)`;
+      return t("adminEvents.uploadsSwept", { n: ev.count });
     case "session_disconnected":
-      return `${ev.subject_kind}:${ev.subject_id} @ ${networkLabel(ev.network_slug, ev.network_id)} disconnected${actorSuffix(ev.actor_user_name)}`;
+      return by(
+        t("adminEvents.sessionDisconnected", {
+          subject: `${ev.subject_kind}:${ev.subject_id}`,
+          network: networkLabel(ev.network_slug, ev.network_id),
+        }),
+        ev.actor_user_name,
+      );
     case "session_terminated":
-      return `${ev.subject_kind}:${ev.subject_id} @ ${networkLabel(ev.network_slug, ev.network_id)} terminated${actorSuffix(ev.actor_user_name)}`;
+      return by(
+        t("adminEvents.sessionTerminated", {
+          subject: `${ev.subject_kind}:${ev.subject_id}`,
+          network: networkLabel(ev.network_slug, ev.network_id),
+        }),
+        ev.actor_user_name,
+      );
     case "network_caps_updated":
-      return `${ev.network_slug} caps: visitorSessions=${capLabel(ev.max_concurrent_visitor_sessions)}, userSessions=${capLabel(ev.max_concurrent_user_sessions)}, perIp=${capLabel(ev.max_per_ip)}${actorSuffix(ev.actor_user_name)}`;
+      return by(
+        t("adminEvents.networkCapsUpdated", {
+          network: ev.network_slug,
+          visitors: capLabel(ev.max_concurrent_visitor_sessions),
+          users: capLabel(ev.max_concurrent_user_sessions),
+          perIp: capLabel(ev.max_per_ip),
+        }),
+        ev.actor_user_name,
+      );
     case "circuit_reset":
-      return `circuit RESET for ${networkLabel(ev.network_slug, ev.network_id)}${actorSuffix(ev.actor_user_name)}`;
+      return by(
+        t("adminEvents.circuitReset", { network: networkLabel(ev.network_slug, ev.network_id) }),
+        ev.actor_user_name,
+      );
     case "cap_counts_changed":
       // Server-side broadcasts this kind but DOES NOT buffer it in the
       // audit ring (live-projection surface consumed by AdminNetworksTab
@@ -191,33 +240,82 @@ function renderEvent(ev: WireAdminEvent): string {
       // `feedback_no_silent_drops_closed`; the human-readable label
       // covers the future case where this kind is ever surfaced in
       // the Events tab (e.g. debug snapshot rerun).
-      return `${networkLabel(ev.network_slug, ev.network_id)} live: visitors=${ev.visitors}/${capLabel(ev.max_concurrent_visitor_sessions)}, users=${ev.users}/${capLabel(ev.max_concurrent_user_sessions)}`;
+      return t("adminEvents.capCountsChanged", {
+        network: networkLabel(ev.network_slug, ev.network_id),
+        visitors: `${ev.visitors}`,
+        visitorsCap: capLabel(ev.max_concurrent_visitor_sessions),
+        users: `${ev.users}`,
+        usersCap: capLabel(ev.max_concurrent_user_sessions),
+      });
     // Admin-panel bucket 4 mutation arms — non-null actor enforced
     // server-side by the `:admin_authn` upstream.
     case "user_created":
-      return `user ${ev.user_name}${ev.is_admin ? " (admin)" : ""} created${actorSuffix(ev.actor_user_name)}`;
+      return by(
+        t(ev.is_admin ? "adminEvents.userCreatedAdmin" : "adminEvents.userCreated", {
+          user: ev.user_name,
+        }),
+        ev.actor_user_name,
+      );
     case "user_updated":
-      return `user ${ev.user_name} is_admin=${ev.is_admin}${actorSuffix(ev.actor_user_name)}`;
+      return by(
+        t("adminEvents.userUpdated", { user: ev.user_name, value: `${ev.is_admin}` }),
+        ev.actor_user_name,
+      );
     case "user_password_changed":
-      return `user ${ev.user_name} password rotated${actorSuffix(ev.actor_user_name)}`;
+      return by(t("adminEvents.userPasswordChanged", { user: ev.user_name }), ev.actor_user_name);
     case "user_deleted":
-      return `user ${ev.user_name} deleted${actorSuffix(ev.actor_user_name)}`;
+      return by(t("adminEvents.userDeleted", { user: ev.user_name }), ev.actor_user_name);
     case "network_created":
-      return `network ${ev.network_slug} created${actorSuffix(ev.actor_user_name)}`;
+      return by(t("adminEvents.networkCreated", { network: ev.network_slug }), ev.actor_user_name);
     case "network_deleted":
-      return `network ${ev.network_slug} deleted${actorSuffix(ev.actor_user_name)}`;
+      return by(t("adminEvents.networkDeleted", { network: ev.network_slug }), ev.actor_user_name);
     case "server_added":
-      return `server ${ev.host}:${ev.port}${ev.tls ? " +tls" : ""} added to ${ev.network_slug}${actorSuffix(ev.actor_user_name)}`;
+      return by(
+        t("adminEvents.serverAdded", {
+          server: `${ev.host}:${ev.port}${ev.tls ? " +tls" : ""}`,
+          network: ev.network_slug,
+        }),
+        ev.actor_user_name,
+      );
     case "server_updated":
-      return `server ${ev.host}:${ev.port}${ev.tls ? " +tls" : ""} updated on ${ev.network_slug}${actorSuffix(ev.actor_user_name)}`;
+      return by(
+        t("adminEvents.serverUpdated", {
+          server: `${ev.host}:${ev.port}${ev.tls ? " +tls" : ""}`,
+          network: ev.network_slug,
+        }),
+        ev.actor_user_name,
+      );
     case "server_removed":
-      return `server ${ev.host}:${ev.port} removed from ${ev.network_slug}${actorSuffix(ev.actor_user_name)}`;
+      return by(
+        t("adminEvents.serverRemoved", {
+          server: `${ev.host}:${ev.port}`,
+          network: ev.network_slug,
+        }),
+        ev.actor_user_name,
+      );
     case "credential_bound":
-      return `${ev.user_name} bound to ${ev.network_slug} as ${ev.nick}${actorSuffix(ev.actor_user_name)}`;
+      return by(
+        t("adminEvents.credentialBound", {
+          user: ev.user_name,
+          network: ev.network_slug,
+          nick: ev.nick,
+        }),
+        ev.actor_user_name,
+      );
     case "credential_updated":
-      return `${ev.user_name}@${ev.network_slug} credential updated (${ev.session_action})${actorSuffix(ev.actor_user_name)}`;
+      return by(
+        t("adminEvents.credentialUpdated", {
+          user: ev.user_name,
+          network: ev.network_slug,
+          action: ev.session_action,
+        }),
+        ev.actor_user_name,
+      );
     case "credential_unbound":
-      return `${ev.user_name} unbound from ${ev.network_slug}${actorSuffix(ev.actor_user_name)}`;
+      return by(
+        t("adminEvents.credentialUnbound", { user: ev.user_name, network: ev.network_slug }),
+        ev.actor_user_name,
+      );
     case "login_throttled":
       // S6 — a credential door's brute-force gate tripped for this source
       // IP. Eight windows across six doors share this event, so the door
@@ -225,11 +323,21 @@ function renderEvent(ev: WireAdminEvent): string {
       // says one account is being hammered from that address, the ceiling
       // says the address is spraying across accounts. Both are additive —
       // a row minted before they existed reads as the bare trip.
-      return `login throttled: ${ev.source_ip ?? "(unknown ip)"} hit ${ev.failures} failures in ${Math.round(ev.window_ms / 60000)}m${throttleAttribution(ev.door, ev.scope)}`;
+      return (
+        t("adminEvents.loginThrottled", {
+          ip: ev.source_ip ?? t("adminEvents.loginThrottledUnknown"),
+          failures: `${ev.failures}`,
+          time: formatDurationExact(ev.window_ms),
+        }) + throttleAttribution(ev.door, ev.scope)
+      );
     case "web_session_severed":
       // #630 — a subject's web session was severed for sustained inbound
       // flooding (socket closed + bearer revoked; IRC session untouched).
-      return `web session severed for flood: ${ev.subject_kind} ${ev.subject_id} hit ${ev.failures} over-budget requests in ${Math.round(ev.window_ms / 1000)}s`;
+      return t("adminEvents.webSessionSevered", {
+        subject: `${ev.subject_kind} ${ev.subject_id}`,
+        failures: `${ev.failures}`,
+        time: formatDurationExact(ev.window_ms),
+      });
     default:
       return assertNever(ev);
   }
@@ -247,8 +355,9 @@ function capLabel(n: number | null): string {
   return n === null ? "∞" : String(n);
 }
 
-function actorSuffix(name: string | null): string {
-  return name !== null ? ` by ${name}` : "";
+/** The whole sentence with who did it, when that is known. */
+function by(event: string, name: string | null): string {
+  return name === null ? event : t("adminEvents.by", { event, name });
 }
 
 // Names the FailureWindow row that shut. `undefined` is the honest
@@ -263,7 +372,7 @@ function throttleAttribution(
 ): string {
   if (door === undefined) return "";
   if (scope === undefined) return ` [${door}]`;
-  return ` [${door}, ${scope === "ip_account" ? "per-account" : "per-address"}]`;
+  return ` [${door}, ${t(scope === "ip_account" ? "adminEvents.throttlePerAccount" : "adminEvents.throttlePerAddress")}]`;
 }
 
 export default AdminEventsTab;

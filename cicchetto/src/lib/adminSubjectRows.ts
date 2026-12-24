@@ -6,6 +6,7 @@ import type {
   AdminVisitor,
   AdminVisitorNetwork,
 } from "./api";
+import { t } from "./i18n";
 
 // #1157 — the row set behind the unified admin sessions view.
 //
@@ -196,9 +197,9 @@ export const DEFAULT_SESSION_SORT: SessionSort = { key: "last_joined", direction
 /** The header labels, here rather than in the tab so the sort control and
  * the thing it sorts cannot drift apart. */
 export const SESSION_SORT_LABEL: Record<SessionSortKey, string> = {
-  last_active: "last active",
-  last_joined: "last joined",
-  last_seen: "last seen",
+  last_active: t("adminSubjectRows.lastActive"),
+  last_joined: t("adminSubjectRows.lastJoined"),
+  last_seen: t("adminSubjectRows.lastSeen"),
 };
 
 const SESSION_SORT_FIELD: Record<SessionSortKey, (row: AdminSubjectRow) => string | null> = {

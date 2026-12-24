@@ -80,7 +80,7 @@ describe("raw texts — the list of exceptions in biome.json", () => {
   it("reads the real list: the last override, with the files that still have texts", () => {
     const real: Biome = JSON.parse(readFileSync("biome.json", "utf8"));
     const listed = real.overrides.at(-1)?.includes ?? [];
-    expect(listed).toContain("src/AdminNetworksTab.tsx");
+    expect(listed).toContain("src/AdminDebugTab.tsx");
     expect(listed).not.toContain("src/Login.tsx");
     expect(hasJsxText(readFileSync("src/Login.tsx", "utf8"), "src/Login.tsx", new Set())).toBe(
       true, // the two names in the logo

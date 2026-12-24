@@ -1,5 +1,6 @@
 import type { AdminSessionLogEntry } from "../lib/api";
 import { formatDurationTight } from "../lib/duration";
+import { t } from "../lib/i18n";
 
 // #1224 — how a lifecycle-log record reads on screen, shared by the two
 // surfaces that render one: the Sessions drill-down (a live row whose
@@ -17,13 +18,15 @@ export const renderDuration = (ms: number): string => formatDurationTight(Math.f
 /** Why it stopped, and whether the stop was orderly. `null` reason is
  * "the log recorded none", which is not the same as a clean exit. */
 export function renderReason(e: AdminSessionLogEntry): string {
-  const clean = e.clean === null ? "" : e.clean ? " (clean)" : " (unclean)";
-  return `${e.reason ?? "no reason recorded"}${clean}`;
+  const reason = e.reason ?? t("sessionLogFormat.noReasonRecorded");
+  if (e.clean === null) return reason;
+  return t(e.clean ? "sessionLogFormat.clean" : "sessionLogFormat.unclean", { reason });
 }
 
 /** The one-line form, for a drill-down fact: reason, cleanliness and how
  * long it had been up. Each part is dropped when the row lacks it. */
 export function renderEnded(e: AdminSessionLogEntry): string {
-  const lasted = e.duration_ms === null ? "" : `, lasted ${renderDuration(e.duration_ms)}`;
-  return `${renderReason(e)}${lasted}`;
+  const ended = renderReason(e);
+  if (e.duration_ms === null) return ended;
+  return t("sessionLogFormat.lasted", { ended, time: renderDuration(e.duration_ms) });
 }

@@ -26,6 +26,7 @@ import PIN from "./raw-texts-pin.json";
 export { PIN };
 
 export const EXCLUSIONS: Exclusions & Readonly<Record<string, { readonly why: string }>> = {
+  "src/AdminNetworksTab.tsx": { count: 1, why: "the address of the API behind the form" },
   "src/AliasSettings.tsx": { count: 2, why: "two commands with their arguments, as they are typed" },
   "src/BanlistModal.tsx": { count: 1, why: "a command with its arguments, as it is typed" },
   "src/ContextMenu.tsx": {

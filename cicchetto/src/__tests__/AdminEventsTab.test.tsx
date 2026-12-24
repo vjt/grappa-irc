@@ -177,7 +177,7 @@ describe("AdminEventsTab — per-kind rendering (closed-union exhaustiveness)", 
     events = [sample({ kind: "reaper_swept", count: 5 } as WireAdminEvent)];
     render(() => <AdminEventsTab />);
     expect(screen.getByTestId("admin-event-reaper_swept").textContent).toContain(
-      "reaper swept 5 visitor(s)",
+      "reaper swept 5 visitors",
     );
   });
 
@@ -201,7 +201,7 @@ describe("AdminEventsTab — per-kind rendering (closed-union exhaustiveness)", 
     events = [sample({ kind: "uploads_swept", count: 3 } as WireAdminEvent)];
     render(() => <AdminEventsTab />);
     expect(screen.getByTestId("admin-event-uploads_swept").textContent).toContain(
-      "uploads reaper swept 3 upload(s)",
+      "uploads reaper swept 3 uploads",
     );
   });
 
