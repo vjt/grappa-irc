@@ -8683,6 +8683,39 @@ describe("ScrollbackPane — the reader's line stays (issue 2803)", () => {
       expect(following()).toBe("off");
     });
 
+    // The phone is turned round: every line has another height, and the browser
+    // may speak of the scroll before it speaks of the box.
+    it.each([true, false])("another width (a scroll event first: %s)", async (scrollFirst) => {
+      await mountUp(300);
+      const before = pane.lineAt(at(116));
+      const position = pane.position();
+      const turn = (width: number, height: number, row: number): void => {
+        pane.widen(width);
+        pane.resize(height);
+        pane.rowHeight("*", row);
+        if (scrollFirst) list().dispatchEvent(new Event("scroll"));
+        boxMoved();
+      };
+      turn(600, 120, 10);
+      expect(pane.lineAt(at(116))).toBe(before);
+      await frames(3);
+      turn(300, 200, 20);
+      expect(pane.lineAt(at(116))).toBe(before);
+      expect(pane.position()).toBe(position);
+      expect(following()).toBe("off");
+    });
+
+    it("a new width under a follower: the newest row, and scrolling goes on", async () => {
+      await mount();
+      pane.widen(600);
+      pane.rowHeight("*", 10);
+      boxMoved();
+      await frames(3);
+      expect(pane.inView(at(140))).toBe(true);
+      pane.scrollTo(-100);
+      expect(following()).toBe("off");
+    });
+
     it("the follower stays at the newest row, and nothing is written", async () => {
       await mount();
       pane.resize(120);

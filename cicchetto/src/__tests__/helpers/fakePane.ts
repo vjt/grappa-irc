@@ -17,6 +17,8 @@ const ROWS = "scrollback-rows";
 export type FakePane = {
   /** Height of the pane's box. */
   resize(px: number): void;
+  /** Width of the pane's box. The heights that follow from it are `rowHeight`'s. */
+  widen(px: number): void;
   /** Height of the rows `match` selects; the last call that matches wins. */
   rowHeight(match: string, px: number): void;
   /** The reader moves the pane to `scrollTop`; the browser clamps and says so. */
@@ -44,6 +46,7 @@ export type FakePaneOptions = {
 
 export function fakePane(options: FakePaneOptions): FakePane {
   let height = options.height;
+  let width = 300;
   let raw = 0;
   let written: number[] = [];
   const heights: { match: string; px: number }[] = [];
@@ -157,6 +160,7 @@ export function fakePane(options: FakePaneOptions): FakePane {
     }));
 
   getter("clientHeight", (el) => (isList(el) ? height : undefined));
+  getter("clientWidth", (el) => (isList(el) ? width : undefined));
   getter("scrollHeight", (el) =>
     isList(el) ? Math.max(height, content() + margin() + reach()) : undefined,
   );
@@ -179,9 +183,9 @@ export function fakePane(options: FakePaneOptions): FakePane {
   patch(HTMLElement.prototype, "getBoundingClientRect", (old) => ({
     writable: true,
     value(this: HTMLElement) {
-      if (isList(this)) return new DOMRect(0, 0, 300, height);
-      if (this === wrapperOf(this)) return new DOMRect(0, wrapperTop(), 300, content());
-      if (isRow(this)) return new DOMRect(0, rowTop(this), 300, heightOf(this));
+      if (isList(this)) return new DOMRect(0, 0, width, height);
+      if (this === wrapperOf(this)) return new DOMRect(0, wrapperTop(), width, content());
+      if (isRow(this)) return new DOMRect(0, rowTop(this), width, heightOf(this));
       return ((old() as PropertyDescriptor).value as () => DOMRect).call(this);
     },
   }));
@@ -198,6 +202,9 @@ export function fakePane(options: FakePaneOptions): FakePane {
   return {
     resize: (px) => {
       height = px;
+    },
+    widen: (px) => {
+      width = px;
     },
     rowHeight: (match, px) => {
       heights.push({ match, px });
