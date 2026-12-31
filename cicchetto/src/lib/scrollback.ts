@@ -24,6 +24,7 @@ import {
   countsAsUnreadEvent,
   countsAsUnreadMessage,
   type UnreadMeasurement,
+  type UnreadRowContext,
   unreadMessagesAfter,
 } from "./unreadCount";
 import { unreadRowContextFor } from "./unreadRowContext";
@@ -270,6 +271,16 @@ const holdsCursor = (rows: ScrollbackMessage[], cursor: number): boolean => {
 // that IS this issue.
 const memberCountFor = (key: ChannelKey): number => (membersByChannel()[key] ?? []).length;
 
+// The EVENTS bucket over rows already known to be unread.
+const countUnreadEvents = (
+  key: ChannelKey,
+  unreadRows: ScrollbackMessage[],
+  ctx: UnreadRowContext,
+): number =>
+  unreadRows.filter(
+    (m) => countsAsUnreadEvent(m, ctx) && presenceRowVisible(key, memberCountFor(key), m),
+  ).length;
+
 // #1538 — exported for its structural contiguity test, and for nothing else:
 // no production caller outside this module. Same reason
 // `shouldRescueUnderfillLoadOlder` is exported from `ScrollbackPane` — the
@@ -313,22 +324,15 @@ export const capScrollbackRing = (
   // compose: `countsAsUnreadEvent` is the population, `presenceRowVisible` is
   // the per-channel UI filter (issue 2071) that the shared module must not
   // reach for itself.
-  const eventCount = unreadRows.filter(
-    (m) => countsAsUnreadEvent(m, ctx) && presenceRowVisible(key, memberCountFor(key), m),
-  ).length;
+  const eventCount = countUnreadEvents(key, unreadRows, ctx);
 
   // Two bounds: #1229's on the unread rows (the same comparison `isFarBehind`
   // makes, so the reload path and this one cannot disagree) and S20's on all.
   //
   // issue 2803 — while either is crossed, a row goes from the end FURTHEST from
-  // the reader. At the tail that is always the oldest, which leaves the newest
-  // page of an over-full unread region. Up in the history it is the newest:
-  // `loadNewer` brings those back, and the rows around the reader stay. The
-  // read cursor is no proxy for where they are (#1538).
-  //
-  // Only the two ends are ever taken, so what is kept is ONE contiguous run
-  // (#1538: a hole inside it is one nothing declares and no paging repairs),
-  // and the reader's own row cannot go.
+  // the reader: the oldest for a reader at the tail, the newest for one up in
+  // the history, where `loadNewer` brings them back. Never from inside: nothing
+  // declares such a hole and no paging repairs it (#1538).
   const unreadFrom = firstUnread === -1 ? rows.length : firstUnread;
   const crossed = (from: number, to: number): boolean =>
     to - Math.max(from, unreadFrom) > UNREAD_RETENTION_CAP || to - from > SCROLLBACK_RING_CAP;
@@ -570,18 +574,16 @@ const exports = identityScopedStore((onIdentityChange) => {
   };
 
   // issue 2803 — "the pane does not hold the TAIL": rows newer than its last one
-  // exist on the server. Present for a window whose newest rows the cap took,
-  // and for one a jump put down on old history. The value is the newest id
-  // KNOWN to exist there.
+  // exist on the server, because the cap took them or a jump landed on old
+  // history. The value is the newest id KNOWN to exist there.
   //
   // While it is set a live row is counted and NOT added: appended after the
-  // last held row it would sit past a hole nothing declares. It ends when the
-  // pane holds that id, or when the server, asked, has nothing more.
+  // last held row it would sit past a hole nothing declares. It ends when
+  // the server answers a forward page that is not full: a full one proves nothing.
   //
-  // Not derived from the high-water mark of `reconnectBackfill`: rows sort by
-  // `server_time`, so one row with a stepped-back clock would leave that mark
-  // above the last held row for good, and the window would silently stop taking
-  // live rows.
+  // Not derived from `reconnectBackfill`'s high-water mark: rows sort by
+  // `server_time`, so one stepped-back clock would leave that mark above the
+  // last held row for good, and live rows would silently stop.
   const [newestUnheldByChannel, setNewestUnheldByChannel] = createSignal<
     Record<ChannelKey, number>
   >({});
@@ -1267,14 +1269,16 @@ const exports = identityScopedStore((onIdentityChange) => {
     });
   });
 
-  // issue 2803 — both jumps go through `leaveTail`: a region that stops short of
-  // the newest row known leaves the tail unheld, or the next live row would be
-  // appended straight after it with the middle never fetched.
-  const leaveTail = (key: ChannelKey, rows: ScrollbackMessage[]): void => {
+  // issue 2803 — both jumps go through `leaveTail`. Only a SHORT page proves that
+  // the server has nothing newer: after a full one the tail is unheld, or the
+  // next live row would be appended past a middle never fetched. A short page
+  // proves it for the moment it was read, so a row that arrived since still counts.
+  const leaveTail = (key: ChannelKey, rows: ScrollbackMessage[], fullPage: boolean): void => {
     const held = scrollbackByChannel()[key] ?? [];
     const known = newestUnheldByChannel()[key] ?? held[held.length - 1]?.id ?? 0;
+    const last = rows[rows.length - 1]?.id ?? 0;
     setScrollbackByChannel((prev) => ({ ...prev, [key]: rows }));
-    markTail(key, known > (rows[rows.length - 1]?.id ?? 0) ? known : null);
+    markTail(key, fullPage || known > last ? Math.max(known, last) : null);
     // There IS history on both sides of the new region.
     loadNewerExhausted.delete(key);
     loadMoreExhausted.delete(key);
@@ -1313,7 +1317,7 @@ const exports = identityScopedStore((onIdentityChange) => {
       // `before(cursor + 1)` is `id <= cursor` — so concat + sort needs no
       // dedupe pass.
       const rows = [...afterPage, ...beforePage].sort(byServerTimeThenId);
-      batch(() => leaveTail(key, rows));
+      batch(() => leaveTail(key, rows, afterPage.length === PAGE_LIMIT));
       // #947 — a FULL page says the unread region did not fit, so the divider
       // about to be un-suppressed cannot count it. Hand it the number we
       // already measured rather than dropping it here and letting the pane
@@ -1375,10 +1379,9 @@ const exports = identityScopedStore((onIdentityChange) => {
   // MERGES, and landing after the swap it would splice the tail into the
   // target region — the silent hole `anchorAtTail` refuses to create.
   //
-  // The carried unread measurement (#947 / issue 2069) is DROPPED on a swap:
-  // it claims the pane is contiguous from its `at`, which the new region
-  // does not honour, and `loadNewer` would go on extending `through` over
-  // rows that are no longer there.
+  // The carried unread measurement (#947 / issue 2069) does not survive a swap:
+  // it claims the pane is contiguous from its `at`, which the new region need
+  // not honour. It is taken anew when the region holds the cursor.
   const jumpToMessage = async (slug: string, name: string, id: number): Promise<boolean> => {
     const t = token();
     if (!t) return false;
@@ -1406,13 +1409,38 @@ const exports = identityScopedStore((onIdentityChange) => {
       const probe = holed && cursor !== null ? await probeGap(t, slug, name, cursor) : null;
       if (identityMoved(t)) return false;
       if (holed && probe === null) return false;
+      // issue 2803 — counted BEFORE the swap: the region may stop short of the
+      // unread rows, and they cannot be counted once they are out of the pane.
+      const ctx = unreadRowContextFor(slug, name);
+      const held = scrollbackByChannel()[key] ?? [];
+      const missed = unreadMessagesAfter(
+        held,
+        cursor ?? 0,
+        null,
+        measuredUnreadByChannel()[key],
+        ctx,
+      );
+      const events = countUnreadEvents(
+        key,
+        held.filter((m) => m.id > (cursor ?? 0)),
+        ctx,
+      );
       batch(() => {
-        leaveTail(key, rows);
+        leaveTail(key, rows, afterPage.length === PAGE_LIMIT);
         clearMeasuredUnread(key);
-        if (probe !== null && cursor !== null) {
-          setFarBehindByChannel((prev) => ({
+        if (cursor === null || farBehindByChannel()[key]) return;
+        const through = rows[rows.length - 1]?.id ?? id;
+        if (probe !== null || (tailUnheld(key) && cursor > through && missed > 0)) {
+          const record = {
+            missed: probe?.messages ?? missed,
+            events: probe?.events ?? events,
+            resumeFrom: cursor,
+          };
+          setFarBehindByChannel((prev) => ({ ...prev, [key]: record }));
+        } else if (tailUnheld(key) && cursor <= through) {
+          setMeasuredUnreadByChannel((prev) => ({
             ...prev,
-            [key]: { missed: probe.messages, events: probe.events, resumeFrom: cursor },
+            [key]: { at: cursor, count: missed, through },
           }));
         }
       });
@@ -1782,7 +1810,7 @@ const exports = identityScopedStore((onIdentityChange) => {
         // since. It is not in this page: one more request.
         again = true;
       }
-      const reachesTail = known !== undefined && !again && (top >= known || drained);
+      const reachesTail = known !== undefined && !again && drained;
       // Empty forward page = the local tail IS the live server tail. Latch
       // so subsequent scroll-to-bottom events (including the auto-follow
       // scroll that fires when a live row appends at the tail) are no-ops.

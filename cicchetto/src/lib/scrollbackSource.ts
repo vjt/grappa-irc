@@ -14,7 +14,9 @@ import {
   measuredUnreadByChannel,
   ownSendSubmitted,
   refreshScrollback,
+  returnToTail,
   scrollbackByChannel,
+  tailUnheld,
 } from "./scrollback";
 import { setCursorIfAdvances } from "./selection";
 
@@ -75,6 +77,8 @@ const grappaHistory = {
   measuredUnread: (key: ChannelKey) => measuredUnreadByChannel()[key],
   jumpToUnread,
   jumpToMessage,
+  tailUnheld,
+  returnToTail,
 };
 
 const NO_SLOTS: LineSlots = { marker: null, trailer: null };

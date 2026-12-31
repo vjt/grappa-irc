@@ -75,6 +75,7 @@ import {
   trailingHiddenAdvanceTarget,
 } from "./lib/presenceFilter";
 import { canonicalQueryNick, openQueryWindowState } from "./lib/queryWindows";
+import { setReaderRow } from "./lib/readerRow";
 import { setReadingAtTailKey } from "./lib/readingAtTail";
 import { replyQuote, replyToMessage } from "./lib/replyQuote";
 import { isSettled, nextFollowMode, resolveIntent, type ScrollIntent } from "./lib/scrollAuthority";
@@ -1910,6 +1911,21 @@ const ScrollbackPane: Component<Props> = (props) => {
   };
 
   const key = () => channelKey(props.networkSlug, props.channelName);
+  // issue 2803 — the tail is the newest row the WINDOW has. While the pane does
+  // not hold it, the bottom of the pane is no tail: a follow armed there would
+  // carry the reader, and the cursor after them, over each page that lands.
+  const atTail = (distance: number): boolean =>
+    distance <= SCROLL_BOTTOM_THRESHOLD_PX && !props.source.history?.tailUnheld(key());
+  // The row the store's cut must keep. A pane that follows needs none: it goes
+  // to the bottom anyway. 0 = above the first row. An encrypted window shares
+  // its key with the plain query, which is not on screen.
+  onCleanup(
+    setReaderRow((k) =>
+      k !== key() || props.source.history === null || followMode() || !listRef
+        ? null
+        : (lastFullyVisibleRowId(listRef) ?? 0),
+    ),
+  );
   const messages = () => props.source.messages(key());
 
   // ---------------------------------------------------------------------
@@ -3284,7 +3300,7 @@ const ScrollbackPane: Component<Props> = (props) => {
           // floating "scroll to bottom" button shows. A near-tail divider (tiny
           // unread) ⇒ true: effectively at the bottom, tail-follow is correct.
           const distance = listRef.scrollHeight - listRef.scrollTop - listRef.clientHeight;
-          const near = distance <= SCROLL_BOTTOM_THRESHOLD_PX;
+          const near = atTail(distance);
           setFollowMode(near);
           setAtBottomNow(near);
         } else if (mode === "preserve-only" || (mode === "marker-or-tail" && jumpPending())) {
@@ -3313,8 +3329,8 @@ const ScrollbackPane: Component<Props> = (props) => {
           // #535 gap e2e case.
         } else {
           scrollToTail(listRef);
-          setFollowMode(true);
-          setAtBottomNow(true);
+          setFollowMode(atTail(0));
+          setAtBottomNow(atTail(0));
         }
         // #981 — every branch above ran INSIDE the rAF×2, i.e. against settled
         // layout: the marker branch read the distance-to-tail, the else branch
@@ -3611,6 +3627,8 @@ const ScrollbackPane: Component<Props> = (props) => {
         if (sent !== key()) return;
         setMarkerActivationPending(false);
         setFollowMode(nextFollowMode(followMode(), "send"));
+        // issue 2803 — the echo is not added past a hole, so the tail comes first.
+        if (props.source.history?.tailUnheld(sent)) void bringTailBack(props.source.history);
       },
       { defer: true },
     ),
@@ -4099,8 +4117,7 @@ const ScrollbackPane: Component<Props> = (props) => {
     if (top === null) return;
     if (listRef.scrollTop !== top) listRef.scrollTop = top;
     lastScrollTop = listRef.scrollTop;
-    const near =
-      listRef.scrollHeight - listRef.scrollTop - listRef.clientHeight <= SCROLL_BOTTOM_THRESHOLD_PX;
+    const near = atTail(listRef.scrollHeight - listRef.scrollTop - listRef.clientHeight);
     setAtBottomNow(near);
     if (near) setFollowMode(nextFollowMode(followMode(), "reach-tail"));
   };
@@ -4177,7 +4194,7 @@ const ScrollbackPane: Component<Props> = (props) => {
     // as a scroll-up the reader never performed. #608's mid-list case is
     // unchanged — a snapshot taken mid-list carries a large distance either way.
     const wasFollowing = snapDistance <= SCROLL_BOTTOM_THRESHOLD_PX;
-    setFollowMode(wasFollowing);
+    setFollowMode(atTail(snapDistance));
     // #1701 — WHERE to put them, once the intent is known. The px is a proxy for
     // a position and it stops being one the moment the viewport it was read
     // through changes size: chrome mounting under the freeze (the docked audio
@@ -4216,8 +4233,7 @@ const ScrollbackPane: Component<Props> = (props) => {
     // stays unmounted, and `readingAtTailKey` keeps telling `selection.ts` to
     // suppress this window's unread badge. Published whether or not a write
     // follows, because the held-position case IS the one that goes stale.
-    const near =
-      listRef.scrollHeight - restoreTo - listRef.clientHeight <= SCROLL_BOTTOM_THRESHOLD_PX;
+    const near = atTail(listRef.scrollHeight - restoreTo - listRef.clientHeight);
     setAtBottomNow(near);
     // issue 2610 (review F3, the orchestrator's call: least surprise) — and the
     // reach-tail edge with it, as `onScroll` and `applyReflowPreserve` take it: a
@@ -4628,7 +4644,7 @@ const ScrollbackPane: Component<Props> = (props) => {
     // followMode edges route through `nextFollowMode` (lib/scrollAuthority, the
     // SSOT transition table): reach-tail→on, scroll-up→off; the untouched
     // middle branch is the table's content-grow no-op.
-    if (distance <= SCROLL_BOTTOM_THRESHOLD_PX) {
+    if (atTail(distance)) {
       setAtBottomNow(true);
       setFollowMode(nextFollowMode(followMode(), "reach-tail"));
     } else if (st < lastScrollTop) {
@@ -4780,10 +4796,53 @@ const ScrollbackPane: Component<Props> = (props) => {
   // scroll — it re-latches only on the next focus acquisition or own send
   // (freeze contract).
   const scrollToBottomGesture = () => {
-    applyOperatorTail();
     setMarkerActivationPending(false);
+    const history = props.source.history;
+    // issue 2803 — the newest rows first: what is at the bottom now is not the
+    // newest line, and must not be marked read as if it were.
+    if (history?.tailUnheld(key())) {
+      setFollowMode(true);
+      void bringTailBack(history).then((held) => {
+        if (held) landOnTail();
+      });
+      return;
+    }
+    landOnTail();
+  };
+  const landOnTail = (): void => {
+    applyOperatorTail();
     settleCursorToVisibleTail();
   };
+
+  // issue 2803 — for a caller that has armed the follow: the rows that arrive
+  // are then followed. Resolves to whether this window's tail is held now; if
+  // the page did not come the follow is disarmed, as at any bottom that is not
+  // the tail.
+  const bringTailBack = async (
+    history: NonNullable<ScrollbackSource["history"]>,
+  ): Promise<boolean> => {
+    const asked = key();
+    await history.returnToTail(props.networkSlug, props.channelName);
+    if (key() !== asked) return false;
+    const held = !history.tailUnheld(asked);
+    if (!held) setFollowMode(false);
+    return held;
+  };
+
+  // issue 2803 — the server had nothing newer after all: the bottom of the pane
+  // is the tail from here on, and no scroll event says so.
+  createEffect(
+    on(
+      () => [key(), props.source.history?.tailUnheld(key()) ?? false] as const,
+      ([k, unheld], prev) => {
+        if (prev === undefined || prev[0] !== k || !prev[1] || unheld) return;
+        if (!listRef || isOverlayFrozen()) return;
+        if (!atTail(listRef.scrollHeight - listRef.scrollTop - listRef.clientHeight)) return;
+        setAtBottomNow(true);
+        setFollowMode(nextFollowMode(followMode(), "reach-tail"));
+      },
+    ),
+  );
 
   // #360 — the floating button's tap handler (replaces the raw
   // `scrollToBottomGesture` onClick). MENTION-AWARE: when own-nick mentions
