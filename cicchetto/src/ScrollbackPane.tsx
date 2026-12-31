@@ -1578,6 +1578,10 @@ const ScrollbackPane: Component<Props> = (props) => {
   let fingerDown = false;
   let restTimer: number | undefined;
   let restFrame: number | undefined;
+  // issue 2803 — the line of a reader who is up, and the width it was read at.
+  // Another width gives every line another height, and the position then names
+  // another place (72 rows away, measured, on a phone turned round).
+  let place: (LineInView & { width: number }) | null = null;
   // #196 / #219-general — where the reader was when a covering overlay opened
   // (any of them: every covering modal and drawer pushes into `overlayCount()`),
   // for the close to put them back. #608: the freeze itself derives from the live
@@ -2855,7 +2859,11 @@ const ScrollbackPane: Component<Props> = (props) => {
         // issue 2803 — the position counts from the bottom of the box, so the
         // browser would keep a reader's BOTTOM line. #253 promised the top one:
         // the marker under their eyes stays when the keyboard opens.
-        else if (moved && height !== null && previous !== null) keepTopLine(height - previous);
+        else if (listRef && height !== null && previous !== null) {
+          if (moved || turned(listRef)) keepTopLine(height - previous);
+          place = null;
+          notePlace(listRef);
+        }
         // issue 2304 — the date pill's band is a px `rootMargin` computed from
         // this same height, and `rootMargin` is fixed at construction. A box
         // change without this leaves the band measuring the OLD pane: on a
@@ -3793,10 +3801,22 @@ const ScrollbackPane: Component<Props> = (props) => {
     else setAtBottomNow(atTail());
   };
 
+  const turned = (list: HTMLDivElement): boolean =>
+    place !== null && place.width !== list.clientWidth;
+
+  // Not at a new width: the observer of the box needs the line read at the old one.
+  const notePlace = (list: HTMLDivElement): void => {
+    if (turned(list)) return;
+    const line = followMode() ? null : lineInView(list);
+    place = line && { ...line, width: list.clientWidth };
+  };
+
   // The box grew by `grown` px (it shrank if negative) under a reader who is up.
+  // With another width the growth says nothing, and the line itself is asked.
   const keepTopLine = (grown: number): void => {
     if (!listRef || followMode()) return;
-    listRef.scrollTop += grown;
+    const shift = place !== null && turned(listRef) ? movedBy(listRef, place) : null;
+    listRef.scrollTop += shift ?? grown;
     lastScrollTop = listRef.scrollTop;
     // Paid here, so the close of an overlay must not pay it again.
     if (isOverlayFrozen() && held) {
@@ -3908,6 +3928,7 @@ const ScrollbackPane: Component<Props> = (props) => {
     // the write would cancel the scroll of a key (End, with a row coming in).
     if (wheeling && line !== null && Math.abs(fromTop(listRef) - line.above) >= TAIL_SUBPIXEL_PX)
       rewrite(listRef);
+    notePlace(listRef);
   };
 
   // #608 (deep-review §6.2) — the W1 overlay-restore applier entrypoint: the
@@ -4262,6 +4283,9 @@ const ScrollbackPane: Component<Props> = (props) => {
     // cursor. Skip all of it; `applyOverlayRestore` owns the reader's position
     // for the overlay's whole lifetime.
     if (isOverlayFrozen()) return;
+    // issue 2803 — the box has another width: this is the browser's scroll and
+    // not the reader's. The observer of the box speaks later in this frame.
+    if (turned(listRef)) return;
     // issue 2311 — the pill's places are geometry, and this is the signal that
     // geometry moved. Coalesced to one pass per frame, over the separators only
     // (one per day among the loaded rows, not one per message).
@@ -4281,6 +4305,7 @@ const ScrollbackPane: Component<Props> = (props) => {
     setAtBottomNow(near);
     if (movedUp) setFollowMode(nextFollowMode(followMode(), "scroll-up"));
     else if (near) setFollowMode(nextFollowMode(followMode(), "reach-tail"));
+    notePlace(listRef);
     // #981 — a scroll event carries a real distance-to-tail read (computed
     // above): whatever `atBottomNow` now says about this window, it says it
     // from measured layout.
