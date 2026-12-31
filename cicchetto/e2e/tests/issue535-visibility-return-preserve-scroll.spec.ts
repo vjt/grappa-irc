@@ -24,7 +24,7 @@
 // ⚠️ AMENDED by issue 2032. #535 shipped that second arm as "land on the
 // re-latched unread divider if one renders, else preserve" — the divider half
 // was a defect (it moves a reader who asked for nothing) and has been removed
-// along with the re-latch that fed it. The mode is now `preserve-only`. The
+// along with the re-latch that fed it. That arm now does nothing. The
 // second test below was rewritten accordingly; the other three are unchanged.
 //
 // This is the "resume ≠ switch" family, one-shot, no latch — the marker branch
@@ -214,8 +214,8 @@ test.describe("#535 — visibility-return preserves the mid-backlog reader's pos
   // `marker-or-preserve` in the divider query on the reading that a re-latched
   // divider always sits at the reader's own position, so landing on it WAS
   // landing where they were; the hide-edge cursor write is forward-only (#233),
-  // so that does not hold for a reader parked above the live cursor. The mode is
-  // now `preserve-only` and the contract below is the one 2032 settled: a
+  // so that does not hold for a reader parked above the live cursor. That
+  // arm now does nothing and the contract below is the one 2032 settled: a
   // visibility-return preserves, divider or no divider. The divider landing that
   // used to be asserted here belongs to DELIBERATE activation only — see
   // issue2032-visibility-return-preserve-position.spec.ts and

@@ -56,14 +56,6 @@ vi.mock("../lib/readCursor", () => ({
     mockSetReadCursor(bearer, slug, chan, id),
 }));
 
-// #1094 — `loadMore` brackets its prepend with a commit seam supplied by the
-// caller (the pane restores the reader's scroll position across it). Cases
-// that are not about the seam pass this: returning `undefined` is the
-// contract's own way of saying "I want neither edge", not a stub.
-const noSeam = (): undefined => undefined;
-// issue 2803 — a pane nobody is scrolling: the page lands as soon as it is here.
-const atRest = (): Promise<void> => Promise.resolve();
-
 beforeEach(() => {
   vi.resetModules();
   localStorage.clear();
@@ -228,7 +220,7 @@ describe("scrollback verbs", () => {
         meta: {},
       },
     ]);
-    await scrollback.loadMore("freenode", "#grappa", noSeam, atRest);
+    await scrollback.loadMore("freenode", "#grappa");
     const key = channelKey("freenode", "#grappa");
     // CP29 R-2: cursor flipped from oldest.server_time (500) to oldest.id (5).
     expect(api.listMessages).toHaveBeenLastCalledWith("tok", "freenode", "#grappa", 5);
@@ -877,8 +869,8 @@ describe("loadMore — B2 concurrency guard + end-of-history latch", () => {
     const scrollback = await import("../lib/scrollback");
     seedOne(scrollback);
     // Fire two loadMore calls back-to-back without awaiting the first.
-    const p1 = scrollback.loadMore("freenode", "#grappa", noSeam, atRest);
-    const p2 = scrollback.loadMore("freenode", "#grappa", noSeam, atRest);
+    const p1 = scrollback.loadMore("freenode", "#grappa");
+    const p2 = scrollback.loadMore("freenode", "#grappa");
     // The second call should resolve immediately (no-op) without
     // adding a second REST request.
     expect(api.listMessages).toHaveBeenCalledTimes(1);
@@ -908,13 +900,13 @@ describe("loadMore — B2 concurrency guard + end-of-history latch", () => {
     const scrollback = await import("../lib/scrollback");
     seedOne(scrollback);
     // First loadMore: REST returns [] → exhausted latch fires.
-    await scrollback.loadMore("freenode", "#grappa", noSeam, atRest);
+    await scrollback.loadMore("freenode", "#grappa");
     expect(api.listMessages).toHaveBeenCalledTimes(1);
     // Second loadMore: latch makes this a no-op (no REST).
-    await scrollback.loadMore("freenode", "#grappa", noSeam, atRest);
+    await scrollback.loadMore("freenode", "#grappa");
     expect(api.listMessages).toHaveBeenCalledTimes(1);
     // Third loadMore: still latched.
-    await scrollback.loadMore("freenode", "#grappa", noSeam, atRest);
+    await scrollback.loadMore("freenode", "#grappa");
     expect(api.listMessages).toHaveBeenCalledTimes(1);
   });
 
@@ -935,7 +927,7 @@ describe("loadMore — B2 concurrency guard + end-of-history latch", () => {
     ]);
     const scrollback = await import("../lib/scrollback");
     seedOne(scrollback);
-    await scrollback.loadMore("freenode", "#grappa", noSeam, atRest);
+    await scrollback.loadMore("freenode", "#grappa");
     expect(api.listMessages).toHaveBeenCalledTimes(1);
     // Fresh page came back non-empty → not exhausted. Second call,
     // serial (in-flight cleared), fires a second REST request.
@@ -951,7 +943,7 @@ describe("loadMore — B2 concurrency guard + end-of-history latch", () => {
         meta: {},
       },
     ]);
-    await scrollback.loadMore("freenode", "#grappa", noSeam, atRest);
+    await scrollback.loadMore("freenode", "#grappa");
     expect(api.listMessages).toHaveBeenCalledTimes(2);
   });
 
@@ -961,165 +953,13 @@ describe("loadMore — B2 concurrency guard + end-of-history latch", () => {
     vi.mocked(api.listMessages).mockRejectedValueOnce(new Error("boom"));
     const scrollback = await import("../lib/scrollback");
     seedOne(scrollback);
-    await scrollback.loadMore("freenode", "#grappa", noSeam, atRest);
+    await scrollback.loadMore("freenode", "#grappa");
     expect(api.listMessages).toHaveBeenCalledTimes(1);
     // Failed call must NOT latch as exhausted — error is transient.
     // User scrolls again; REST retries.
     vi.mocked(api.listMessages).mockResolvedValueOnce([]);
-    await scrollback.loadMore("freenode", "#grappa", noSeam, atRest);
+    await scrollback.loadMore("freenode", "#grappa");
     expect(api.listMessages).toHaveBeenCalledTimes(2);
-  });
-
-  // #1094 — the prepend commit seam.
-  //
-  // `loadMore` used to be a verb with no seam at all: the pane read its
-  // geometry BEFORE calling it and restored the reader's position from the
-  // returned promise's `.then()`. Everything that happens in between — the
-  // operator carrying on scrolling for the length of the fetch, live rows
-  // appending at the tail — moves the very numbers that restore is computed
-  // from, and it never learned about any of it.
-  //
-  // These pin both edges observably, by reading the store's OWN row count
-  // from inside the callbacks: that is the only evidence saying WHEN they ran
-  // relative to the mutation, and it says it without asserting a call
-  // sequence. The pane's half is in `ScrollbackPane.test.tsx`.
-  describe("#1094 — the commit seam brackets the prepend", () => {
-    const older = (id: number): ScrollbackMessage => ({
-      id,
-      network: "freenode",
-      channel: "#grappa",
-      server_time: id * 10,
-      kind: "privmsg",
-      sender: "bob",
-      body: `older ${id}`,
-      meta: {},
-    });
-
-    it("opens before the prepend lands and closes after it, in one task", async () => {
-      localStorage.setItem("grappa-token", "tok");
-      const api = await import("../lib/api");
-      vi.mocked(api.listMessages).mockResolvedValueOnce([older(50), older(40)]);
-      const scrollback = await import("../lib/scrollback");
-      seedOne(scrollback);
-      const key = channelKey("freenode", "#grappa");
-      const count = (): number => (scrollback.scrollbackByChannel()[key] ?? []).length;
-
-      const atOpen: number[] = [];
-      const atClose: number[] = [];
-      // No await between the two edges — the verb invokes the finaliser
-      // itself, in place, rather than scheduling it.
-      let closed = false;
-
-      await scrollback.loadMore(
-        "freenode",
-        "#grappa",
-        () => {
-          atOpen.push(count());
-          return () => {
-            atClose.push(count());
-            closed = true;
-          };
-        },
-        atRest,
-      );
-
-      // Opened with only the seeded row in the pane, closed with the two
-      // older rows already merged.
-      expect(atOpen).toEqual([1]);
-      expect(atClose).toEqual([3]);
-      expect(closed).toBe(true);
-    });
-
-    it("stays shut when the server has no older rows", async () => {
-      localStorage.setItem("grappa-token", "tok");
-      const api = await import("../lib/api");
-      vi.mocked(api.listMessages).mockResolvedValueOnce([]);
-      const scrollback = await import("../lib/scrollback");
-      seedOne(scrollback);
-
-      const opened = vi.fn((): undefined => undefined);
-      await scrollback.loadMore("freenode", "#grappa", opened, atRest);
-
-      // An empty page prepends nothing, so there is no mutation to
-      // compensate for. Firing the seam anyway would have the pane spend a
-      // scroll write on a geometry that never moved.
-      expect(opened).not.toHaveBeenCalled();
-    });
-
-    it("stays shut when the request fails", async () => {
-      localStorage.setItem("grappa-token", "tok");
-      const api = await import("../lib/api");
-      vi.mocked(api.listMessages).mockRejectedValueOnce(new Error("boom"));
-      const scrollback = await import("../lib/scrollback");
-      seedOne(scrollback);
-
-      const opened = vi.fn((): undefined => undefined);
-      await scrollback.loadMore("freenode", "#grappa", opened, atRest);
-
-      expect(opened).not.toHaveBeenCalled();
-    });
-  });
-
-  // issue 2803 — the page waits for a still pane, and every guard looks again
-  // after that wait.
-  describe("issue 2803 — an older page waits for the pane to be at rest", () => {
-    const older = (id: number): ScrollbackMessage => ({
-      id,
-      network: "freenode",
-      channel: "#grappa",
-      server_time: id * 10,
-      kind: "privmsg",
-      sender: "bob",
-      body: `older ${id}`,
-      meta: {},
-    });
-
-    const pageOnHold = async () => {
-      localStorage.setItem("grappa-token", "tok");
-      const api = await import("../lib/api");
-      vi.mocked(api.listMessages).mockResolvedValueOnce([older(50), older(40)]);
-      const scrollback = await import("../lib/scrollback");
-      seedOne(scrollback);
-      const key = channelKey("freenode", "#grappa");
-      const ids = (): number[] => (scrollback.scrollbackByChannel()[key] ?? []).map((m) => m.id);
-      let rest = (): void => {};
-      let asked = (): void => {};
-      const landed = new Promise<void>((resolve) => {
-        asked = resolve;
-      });
-      const done = scrollback.loadMore("freenode", "#grappa", noSeam, () => {
-        asked();
-        return new Promise<void>((resolve) => {
-          rest = resolve;
-        });
-      });
-      await landed;
-      return { api, scrollback, key, ids, done, rest: () => rest() };
-    };
-
-    it("prepends nothing, and asks for nothing more, until the pane is still", async () => {
-      const { api, scrollback, ids, done, rest } = await pageOnHold();
-      const seeded = ids();
-      expect(seeded).toHaveLength(1);
-      expect(scrollback.isLoadingOlder("freenode", "#grappa")).toBe(true);
-
-      await scrollback.loadMore("freenode", "#grappa", noSeam, atRest);
-      expect(api.listMessages).toHaveBeenCalledTimes(1);
-
-      rest();
-      await done;
-      expect(ids()).toEqual([40, 50, ...seeded]);
-      expect(scrollback.isLoadingOlder("freenode", "#grappa")).toBe(false);
-    });
-
-    it("drops the page when the window moved during the wait", async () => {
-      const { scrollback, key, ids, done, rest } = await pageOnHold();
-      scrollback.purgeScrollback(key);
-
-      rest();
-      await done;
-      expect(ids()).toEqual([]);
-    });
   });
 
   // #1094 — the in-flight state the pane's loading affordance renders from.
@@ -1141,7 +981,7 @@ describe("loadMore — B2 concurrency guard + end-of-history latch", () => {
       seedOne(scrollback);
 
       expect(scrollback.isLoadingOlder("freenode", "#grappa")).toBe(false);
-      const inFlight = scrollback.loadMore("freenode", "#grappa", noSeam, atRest);
+      const inFlight = scrollback.loadMore("freenode", "#grappa");
       // Held SYNCHRONOUSLY, before the first await: a flag set one microtask
       // later is one the operator's own next scroll event beats to the draw.
       expect(scrollback.isLoadingOlder("freenode", "#grappa")).toBe(true);
@@ -1162,7 +1002,7 @@ describe("loadMore — B2 concurrency guard + end-of-history latch", () => {
       const scrollback = await import("../lib/scrollback");
       seedOne(scrollback);
 
-      await scrollback.loadMore("freenode", "#grappa", noSeam, atRest);
+      await scrollback.loadMore("freenode", "#grappa");
 
       // The DirectoryPane lesson, restated (`onCommit` clearing the paint on
       // the one path that actually works): an affordance must come down on
@@ -1758,11 +1598,11 @@ describe("purgeScrollback (UX-7-B 2026-05-22)", () => {
 
     // Latch the channel as exhausted via an empty loadMore.
     vi.mocked(api.listMessages).mockResolvedValueOnce([]);
-    await scrollback.loadMore("bahamut", "#bofh", noSeam, atRest);
+    await scrollback.loadMore("bahamut", "#bofh");
     expect(api.listMessages).toHaveBeenCalledTimes(2);
 
     // Subsequent loadMore: exhausted latch short-circuits, no REST.
-    await scrollback.loadMore("bahamut", "#bofh", noSeam, atRest);
+    await scrollback.loadMore("bahamut", "#bofh");
     expect(api.listMessages).toHaveBeenCalledTimes(2);
 
     // After purge + reseed: loadMore can fire again.
@@ -1781,7 +1621,7 @@ describe("purgeScrollback (UX-7-B 2026-05-22)", () => {
     ]);
     await scrollback.loadInitialScrollback("bahamut", "#bofh");
     vi.mocked(api.listMessages).mockResolvedValueOnce([]);
-    await scrollback.loadMore("bahamut", "#bofh", noSeam, atRest);
+    await scrollback.loadMore("bahamut", "#bofh");
     expect(api.listMessages).toHaveBeenCalledTimes(4);
   });
 
@@ -1940,17 +1780,17 @@ describe("appendToScrollback — S20 per-channel ring cap", () => {
     scrollback.appendToScrollback(key, mkRow(1));
     // Latch loadMore as exhausted (server has no older history yet).
     vi.mocked(api.listMessages).mockResolvedValueOnce([]);
-    await scrollback.loadMore("freenode", "#grappa", noSeam, atRest);
+    await scrollback.loadMore("freenode", "#grappa");
     expect(api.listMessages).toHaveBeenCalledTimes(1);
     // Latched: a second loadMore is a no-op.
-    await scrollback.loadMore("freenode", "#grappa", noSeam, atRest);
+    await scrollback.loadMore("freenode", "#grappa");
     expect(api.listMessages).toHaveBeenCalledTimes(1);
     // Grow past the cap so eviction fires → the seed (id 1) is dropped, so
     // there IS older history again → the exhausted latch must clear.
     for (let i = 2; i <= cap + 5; i++) scrollback.appendToScrollback(key, mkRow(i));
     expect(scrollback.scrollbackByChannel()[key]?.some((m) => m.id === 1)).toBe(false);
     vi.mocked(api.listMessages).mockResolvedValueOnce([]);
-    await scrollback.loadMore("freenode", "#grappa", noSeam, atRest);
+    await scrollback.loadMore("freenode", "#grappa");
     expect(api.listMessages).toHaveBeenCalledTimes(2);
   });
 });
@@ -2313,7 +2153,7 @@ describe("issue 2692 — a fetched page never touches the members roster", () =>
     await scrollback.loadInitialScrollback("freenode", "#grappa");
 
     vi.mocked(api.listMessages).mockResolvedValueOnce([staleOp(40)]);
-    await scrollback.loadMore("freenode", "#grappa", noSeam, atRest);
+    await scrollback.loadMore("freenode", "#grappa");
 
     mockGetResumeCursor.mockReturnValue(50);
     vi.mocked(api.listMessagesAfter).mockResolvedValueOnce([staleOp(60)]);

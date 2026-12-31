@@ -177,12 +177,7 @@ describe("issue 2803 — which end the cut takes", () => {
     reader = held()[2] ?? null;
     arrive(10);
     const head = held()[0];
-    await store.loadMore(
-      SLUG,
-      NAME,
-      () => undefined,
-      () => Promise.resolve(),
-    );
+    await store.loadMore(SLUG, NAME);
     const older = held()[0];
     expect(older).toBeLessThan(head ?? 0);
     reader = held()[2] ?? null;
@@ -262,7 +257,7 @@ describe("issue 2803 — the way back down", () => {
 
   it("returnToTail lands on the newest rows and takes live rows again", async () => {
     const { store, arrive, held, expectRun } = await cutWindow();
-    expect(await store.returnToTail(SLUG, NAME)).toBe(true);
+    await store.returnToTail(SLUG, NAME);
     expect(store.tailUnheld(key)).toBe(false);
     expect(held().at(-1)).toBe(server.at(-1)?.id);
     reader = null;

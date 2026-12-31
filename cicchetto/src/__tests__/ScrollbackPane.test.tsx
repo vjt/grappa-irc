@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@solidjs/testing-library";
 import { batch, createSignal, Match, Switch } from "solid-js";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { ScrollbackMessage, WhoisBundle } from "../lib/api";
 import { activeAudio, closeAudio } from "../lib/audioPlayer";
 // #1156 — the REAL compose store: the swipe's whole outcome is what lands in
@@ -128,7 +128,7 @@ const jumpToUnreadSpy = vi.fn((_slug: string, _name: string) => Promise.resolve(
 const dismissFarBehindSpy = vi.fn((_slug: string, _name: string): number | null => 3);
 // issue 2803 — the windows whose newest rows the pane does not hold.
 const [unheld, setUnheld] = createSignal<Record<string, boolean>>({});
-const returnToTailSpy = vi.fn((_slug: string, _name: string) => Promise.resolve(true));
+const returnToTailSpy = vi.fn((_slug: string, _name: string) => Promise.resolve());
 vi.mock("../lib/scrollback", () => ({
   scrollbackByChannel: () => scrollback(),
   tailUnheld: (key: string) => unheld()[key] ?? false,
@@ -392,6 +392,8 @@ import SourcedPane, {
 // issue 2512 — the pane draws whichever source it is handed. Every test here
 // but the last block draws grappa's scrollback, the source Shell hands both
 // mounts: `ScrollbackPane` below is the pane with that source.
+import { type FakePane, type FakePaneOptions, fakePane } from "./helpers/fakePane";
+
 const ScrollbackPane = (props: Omit<PaneProps, "source">) => (
   <SourcedPane source={grappaScrollback} {...props} />
 );
@@ -458,6 +460,30 @@ beforeEach(() => {
   seedIsupport(1, DEFAULT_ISUPPORT);
   mockSetSelectedChannel.mockClear();
 });
+
+// issue 2803 — a pane with a layout, for the length of one test. Ten rows in
+// view unless told otherwise.
+const layout = (options: Partial<FakePaneOptions> = {}): FakePane => {
+  const pane = fakePane({ height: 200, row: 20, reachesHangingRows: false, ...options });
+  onTestFinished(pane.restore);
+  return pane;
+};
+const lines = (channel: string, from: number, to: number): ScrollbackMessage[] =>
+  Array.from({ length: to - from + 1 }, (_, i) => ({
+    id: from + i,
+    network: "freenode",
+    channel,
+    server_time: 1_700_000_000_000 + from + i,
+    kind: "privmsg" as const,
+    sender: "alice",
+    body: `line ${from + i}`,
+    meta: {},
+  }));
+const line = (id: number): string => `[data-msg-id="${id}"]`;
+const frames = async (n: number): Promise<void> => {
+  for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+};
+const theList = (): HTMLDivElement => screen.getByTestId("scrollback") as HTMLDivElement;
 
 describe("ScrollbackPane", () => {
   it("renders an empty placeholder when no messages exist for the channel", () => {
@@ -2045,365 +2071,35 @@ describe("ScrollbackPane", () => {
     });
   });
 
-  // #608 — CHARACTERIZATION of the geometric at-bottom → button contract, ahead
-  // of the `atBottom` → `followMode` + `atBottomNow` split (deep-review §6.1).
-  // jsdom has no layout, but `onScroll`'s distance is pure arithmetic over
-  // scrollTop/scrollHeight/clientHeight, so `defineProperty`'d geometry + a
-  // dispatched `scroll` event exercises the EXACT branches the split touches:
-  // `onScroll`'s at-bottom flip and the floating button's `<Show>` read. The
-  // full scroll physics live in the chromium e2e (issue280/289,
-  // login-advanced-scroll-reachability — webkit ≠ iOS scroll,
-  // feedback_playwright_webkit_not_ios_scroll); this locks the unit-observable
-  // half so the split (which moves the button onto `atBottomNow` and the
-  // tail-follow onto `followMode`) cannot silently regress the button. These
-  // assert CURRENT behavior and MUST stay green verbatim across the split.
+  // #608 — the floating button mirrors WHERE the pane is; the follow is another
+  // signal.
   describe("#608 — floating button tracks the geometric at-bottom state", () => {
-    const overflowing = (list: HTMLDivElement, scrollTop: number): void => {
-      Object.defineProperty(list, "scrollHeight", { value: 5000, configurable: true });
-      Object.defineProperty(list, "clientHeight", { value: 500, configurable: true });
-      Object.defineProperty(list, "scrollTop", {
-        value: scrollTop,
-        writable: true,
-        configurable: true,
-      });
-    };
-
     it("surfaces the button on an operator scroll-up and hides it again at the tail", async () => {
-      setScrollback({ "freenode #grappa": fixture });
+      const pane = layout();
+      setScrollback({ "freenode #grappa": lines("#grappa", 1, 40) });
       render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      const list = screen.getByTestId("scrollback") as HTMLDivElement;
-
-      // At the tail (initial state) → no button.
+      await frames(3);
       expect(screen.queryByTestId("scroll-to-bottom")).toBeNull();
 
-      // Scroll DOWN first (establishes lastScrollTop), then UP: the follow
-      // authority flips false ONLY when scrollTop DECREASES (the #168 guard).
-      overflowing(list, 400);
-      list.dispatchEvent(new Event("scroll"));
-      list.scrollTop = 100; // distance 5000-100-500 = 4400 > 50 AND 100 < 400 → scroll-up
-      list.dispatchEvent(new Event("scroll"));
-      await waitFor(() => {
-        expect(screen.queryByTestId("scroll-to-bottom")).not.toBeNull();
-      });
+      pane.scrollTo(-300);
+      expect(screen.queryByTestId("scroll-to-bottom")).not.toBeNull();
 
-      // Return to the tail → button hides again (distance within threshold).
-      list.scrollTop = 4500; // distance 5000-4500-500 = 0 <= 50 → reach-tail
-      list.dispatchEvent(new Event("scroll"));
-      await waitFor(() => {
-        expect(screen.queryByTestId("scroll-to-bottom")).toBeNull();
-      });
-    });
-
-    it("keeps the button hidden on a content-grow above the fold (scrollTop not decreased — #168)", async () => {
-      setScrollback({ "freenode #grappa": fixture });
-      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      const list = screen.getByTestId("scrollback") as HTMLDivElement;
-
-      // Following the tail (distance 0 → at bottom, button hidden).
-      overflowing(list, 4500);
-      list.dispatchEvent(new Event("scroll"));
-      expect(screen.queryByTestId("scroll-to-bottom")).toBeNull();
-
-      // Older rows PREPEND above the viewport: scrollHeight grows, scrollTop is
-      // unchanged. The scroll event this fires shows a huge distance-to-tail, but
-      // scrollTop did NOT decrease → the follow state must NOT flip (#168), so the
-      // button stays hidden. Were the guard removed, distance>threshold would
-      // surface the button here.
-      Object.defineProperty(list, "scrollHeight", { value: 8000, configurable: true });
-      list.dispatchEvent(new Event("scroll")); // distance 8000-4500-500 = 3000 > 50, but 4500 !< 4500
-      await new Promise((r) => queueMicrotask(() => r(undefined)));
+      pane.scrollTo(0);
       expect(screen.queryByTestId("scroll-to-bottom")).toBeNull();
     });
-  });
 
-  // #608 step 4 (characterization for the applier funnel) — the POST-AWAIT
-  // loadMore preserve (W6). When older rows PREPEND (scrollHeight grows),
-  // scrollTop shifts by the growth so the reader's on-screen row stays fixed:
-  // `newScrollHeight - oldScrollHeight + oldScrollTop`. Pinned in jsdom over
-  // defineProperty'd geometry (the e2e twins are cp14-b2 +
-  // issue230-wheel-underfill-loadmore); this locks the height-delta math
-  // observably BEFORE the applier extracts it into the distinct post-await
-  // `applyPrependPreserve` entrypoint. Asserts CURRENT behavior.
-  describe("#608 — loadMore preserve restores position via the prepend height delta", () => {
-    let origScrollIntoView: typeof Element.prototype.scrollIntoView;
-    beforeEach(() => {
-      // The tail-follow fallback is `scrollTop = scrollHeight` ONLY when
-      // scrollIntoView is absent (jsdom's default). Stub it as a no-op so the
-      // mount tail-follow authority never touches scrollTop — isolating the W6
-      // height-delta restore under test (else the mount rAF×2 tail overwrites
-      // the restore with scrollHeight, since followMode defaults true).
-      origScrollIntoView = Element.prototype.scrollIntoView;
-      Element.prototype.scrollIntoView = vi.fn();
-    });
-    afterEach(() => {
-      Element.prototype.scrollIntoView = origScrollIntoView;
-    });
-
-    it("shifts scrollTop by the prepend height growth, preserving the reader's row", async () => {
-      setScrollback({ "freenode #grappa": fixture });
+    it("keeps the button hidden when rows come in above the fold (#168)", async () => {
+      const pane = layout();
+      setScrollback({ "freenode #grappa": lines("#grappa", 41, 80) });
       render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      const list = screen.getByTestId("scrollback") as HTMLDivElement;
+      await frames(3);
 
-      // Near the top (scrollTop 40 <= LOAD_MORE_THRESHOLD_PX 200) so onScroll
-      // fires maybeLoadOlder; overflowing so distance is large (no tail flip,
-      // and 40 is not a decrease from lastScrollTop 0 → followMode untouched).
-      Object.defineProperty(list, "clientHeight", { value: 300, configurable: true });
-      Object.defineProperty(list, "scrollTop", { value: 40, writable: true, configurable: true });
-      Object.defineProperty(list, "scrollHeight", { value: 1000, configurable: true });
-
-      // loadMore drives the #1094 commit seam AND simulates the prepend
-      // (scrollHeight 1000 → 1500). The arithmetic pinned here is unchanged by
-      // #1094 — only its transport moved: the geometry used to be read by the
-      // pane before the call and spent in a `.then()`, and is now read at the
-      // seam's open edge and spent at its close edge. Nothing moves during
-      // this fetch, so the two readings coincide and the expected px is the
-      // same 540 it always was. (What #1094 changes is the case where they do
-      // NOT coincide — see the describe below.)
-      vi.mocked(loadMore).mockImplementationOnce((_slug, _name, aroundCommit) => {
-        const committed = aroundCommit();
-        Object.defineProperty(list, "scrollHeight", { value: 1500, configurable: true });
-        committed?.();
-        return Promise.resolve();
-      });
-
-      list.dispatchEvent(new Event("scroll"));
-
-      // Restore: 1500 - 1000 + 40 = 540 (the reader's row held).
-      await waitFor(() => expect(list.scrollTop).toBe(540));
-    });
-  });
-
-  // #1094 — the preserve is bound to the COMMIT, not to the verb.
-  //
-  // The pane used to read (scrollHeight, scrollTop) BEFORE calling `loadMore`
-  // and spend them in the returned promise's `.then()`. Both numbers are live
-  // DOM geometry and the fetch is a network round trip, so everything that
-  // happens in between moves them under the snapshot: the operator carries on
-  // scrolling upward past the threshold that armed the fetch, and live rows
-  // keep appending at the tail. The restore then aims at where the reader WAS
-  // when the gesture crossed 200px, not where they are — and the pane visibly
-  // shifts under them, which is the field report on the operator's own
-  // scroll-to-top path ("salire e ripescare messaggi vecchi smuove tutto
-  // l'elenco", 2026-08-23).
-  //
-  // The two cases below are the two axes of that: WHICH geometry is spent, and
-  // WHEN it is spent. Both fail on the pre-#1094 shape.
-  describe("#1094 — the prepend preserve reads the geometry at the commit", () => {
-    let origScrollIntoView: typeof Element.prototype.scrollIntoView;
-    beforeEach(() => {
-      // Same isolation as the #608 block above: stub scrollIntoView so the
-      // mount tail-follow never touches scrollTop and the only write under
-      // test is the preserve.
-      origScrollIntoView = Element.prototype.scrollIntoView;
-      Element.prototype.scrollIntoView = vi.fn();
-    });
-    afterEach(() => {
-      Element.prototype.scrollIntoView = origScrollIntoView;
-    });
-
-    it("ignores the pre-fetch snapshot when the pane moved during the fetch", async () => {
-      setScrollback({ "freenode #grappa": fixture });
-      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      const list = screen.getByTestId("scrollback") as HTMLDivElement;
-
-      // The gesture that arms the fetch: scrollTop 40 (<= 200), height 1000.
-      Object.defineProperty(list, "clientHeight", { value: 300, configurable: true });
-      Object.defineProperty(list, "scrollTop", { value: 40, writable: true, configurable: true });
-      Object.defineProperty(list, "scrollHeight", { value: 1000, configurable: true });
-
-      vi.mocked(loadMore).mockImplementationOnce((_slug, _name, aroundCommit) => {
-        // …and this is the fetch. The operator keeps flicking upward and lands
-        // on the very top (40 → 0), and one live row arrives at the tail
-        // (1000 → 1120). Neither is visible to a snapshot taken before the
-        // call, and BOTH are terms in the restore.
-        list.scrollTop = 0;
-        Object.defineProperty(list, "scrollHeight", { value: 1120, configurable: true });
-
-        const committed = aroundCommit();
-        Object.defineProperty(list, "scrollHeight", { value: 1620, configurable: true });
-        committed?.();
-        return Promise.resolve();
-      });
-
-      list.dispatchEvent(new Event("scroll"));
-
-      // Only the 500px the PREPEND added is compensated, onto where the reader
-      // actually is: 1620 - 1120 + 0 = 500. The pre-fetch snapshot would have
-      // answered 1620 - 1000 + 40 = 660 — 160px of pane yanked out from under
-      // them, of which 120 is a live append the prepend never caused.
-      await waitFor(() => expect(list.scrollTop).toBe(500));
-    });
-
-    it("has already compensated by the time the verb resolves", async () => {
-      setScrollback({ "freenode #grappa": fixture });
-      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      const list = screen.getByTestId("scrollback") as HTMLDivElement;
-
-      Object.defineProperty(list, "clientHeight", { value: 300, configurable: true });
-      Object.defineProperty(list, "scrollTop", { value: 40, writable: true, configurable: true });
-      Object.defineProperty(list, "scrollHeight", { value: 1000, configurable: true });
-
-      // The verb commits the prepend, then keeps going — the store's own
-      // `loadMore` has bookkeeping after its merge, and a future one may grow
-      // more. A restore chained to the RESOLUTION inherits however many awaits
-      // that turns out to be; a restore chained to the commit inherits none.
-      // Here the resolution is deferred by a whole macrotask, which is a frame
-      // the browser is free to paint with the content shifted and scrollTop
-      // untouched.
-      vi.mocked(loadMore).mockImplementationOnce((_slug, _name, aroundCommit) => {
-        const committed = aroundCommit();
-        Object.defineProperty(list, "scrollHeight", { value: 1500, configurable: true });
-        committed?.();
-        return new Promise<void>((resolve) => setTimeout(resolve, 0));
-      });
-
-      list.dispatchEvent(new Event("scroll"));
-
-      // NOT awaited: the assertion is that the write already happened, in the
-      // same task as the mutation. `await waitFor` here would pass on the old
-      // shape too — it is exactly the frame this issue is about.
-      expect(list.scrollTop).toBe(540);
-    });
-  });
-
-  // issue 2803 — a position written while a finger or a coasting scroll moves
-  // the pane does not hold on iOS, so the store is told when the pane is still.
-  // jsdom sends no `scrollend` of its own: each case sends what the browser would.
-  describe("issue 2803 — the pane says when it is at rest", () => {
-    const touch = (on: HTMLElement, type: string, finger: number): void => {
-      const e = new Event(type, { bubbles: true, cancelable: true });
-      const point = { identifier: finger, clientY: 100 };
-      Object.defineProperty(e, "touches", { value: type === "touchend" ? [] : [point] });
-      Object.defineProperty(e, "changedTouches", { value: [point] });
-      on.dispatchEvent(e);
-    };
-
-    // Scrolls to the top band of an overflowing pane, by a flick that is still
-    // coasting or by something else than a finger, and answers `paneAtRest`.
-    const armed = (by: "flick" | "wheel") => {
-      setScrollback({ "freenode #grappa": fixture });
-      const view = render(() => (
-        <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />
-      ));
-      const list = screen.getByTestId("scrollback") as HTMLDivElement;
-      Object.defineProperty(list, "clientHeight", { value: 300, configurable: true });
-      Object.defineProperty(list, "scrollTop", { value: 40, writable: true, configurable: true });
-      Object.defineProperty(list, "scrollHeight", { value: 1000, configurable: true });
-      vi.mocked(loadMore).mockClear();
-      if (by === "flick") {
-        touch(list, "touchstart", 1);
-        touch(list, "touchmove", 1);
-        touch(list, "touchend", 1);
-      }
-      list.dispatchEvent(new Event("scroll"));
-      const paneAtRest = vi.mocked(loadMore).mock.calls[0]?.[3];
-      if (!paneAtRest) throw new Error("the scroll to the top asked for no page");
-      const rested = async (): Promise<() => boolean> => {
-        let done = false;
-        void paneAtRest().then(() => {
-          done = true;
-        });
-        await Promise.resolve();
-        return () => done;
-      };
-      const flush = (): Promise<void> => Promise.resolve();
-      return { list, view, rested, flush };
-    };
-
-    it("waits for the end of the scroll", async () => {
-      const { list, rested, flush } = armed("flick");
-      const done = await rested();
-      expect(done()).toBe(false);
-
-      list.dispatchEvent(new Event("scrollend"));
-      await flush();
-      expect(done()).toBe(true);
-    });
-
-    it("does not wait for a scroll no finger began", async () => {
-      // A wheel or a key keeps what is written. A scroll made by the layout has
-      // no `scrollend` in Chromium and Firefox: nothing would end this wait.
-      const { rested } = armed("wheel");
-      expect((await rested())()).toBe(true);
-    });
-
-    it("waits for the last finger to lift, also when the scroll has ended", async () => {
-      const { list, rested, flush } = armed("flick");
-      touch(list, "touchstart", 1);
-      touch(list, "touchstart", 2);
-      list.dispatchEvent(new Event("scrollend"));
-      const done = await rested();
-      expect(done()).toBe(false);
-
-      touch(list, "touchend", 1);
-      await flush();
-      expect(done()).toBe(false);
-
-      touch(list, "touchend", 2);
-      await flush();
-      expect(done()).toBe(true);
-    });
-
-    it("hears the finger lift when the row it touched has left the DOM", async () => {
-      // A re-render under the finger: the browser still sends `touchend` to the
-      // row the touch began on, and from there it no longer bubbles to the pane.
-      const { list, rested, flush } = armed("flick");
-      const row = list.querySelector<HTMLElement>("[data-msg-id]");
-      if (!row) throw new Error("no row in the pane");
-      touch(row, "touchstart", 1);
-      list.dispatchEvent(new Event("scrollend"));
-      const done = await rested();
-      row.remove();
-      expect(done()).toBe(false);
-
-      touch(row, "touchend", 1);
-      await flush();
-      expect(done()).toBe(true);
-    });
-
-    it("does not wait on a pane with nothing to scroll", async () => {
-      // `touch-action: none` there: the finger moves nothing (#230).
-      const { list, rested } = armed("flick");
-      touch(list, "touchstart", 1);
-      Object.defineProperty(list, "scrollHeight", { value: 300, configurable: true });
-      expect((await rested())()).toBe(true);
-    });
-
-    it("ends the wait when the pane goes away", async () => {
-      const { view, rested, flush } = armed("flick");
-      const done = await rested();
-      view.unmount();
-      await flush();
-      expect(done()).toBe(true);
-    });
-
-    it("ends the wait when the pane turns to another window", async () => {
-      setScrollback({ "freenode #grappa": fixture, "freenode #other": fixture });
-      const [channel, setChannel] = createSignal("#grappa");
-      render(() => (
-        <ScrollbackPane networkSlug="freenode" channelName={channel()} kind="channel" />
-      ));
-      const list = screen.getByTestId("scrollback") as HTMLDivElement;
-      Object.defineProperty(list, "clientHeight", { value: 300, configurable: true });
-      Object.defineProperty(list, "scrollTop", { value: 40, writable: true, configurable: true });
-      Object.defineProperty(list, "scrollHeight", { value: 1000, configurable: true });
-      list.scrollTo = vi.fn(); // jsdom has none, and a window switch calls it
-      vi.mocked(loadMore).mockClear();
-      touch(list, "touchstart", 1);
-      list.dispatchEvent(new Event("scroll"));
-      let done = false;
-      void vi
-        .mocked(loadMore)
-        .mock.calls[0]?.[3]()
-        .then(() => {
-          done = true;
-        });
-      await Promise.resolve();
-      expect(done).toBe(false);
-
-      setChannel("#other");
-      await Promise.resolve();
-      expect(done).toBe(true);
+      setScrollback({ "freenode #grappa": lines("#grappa", 1, 80) });
+      theList().dispatchEvent(new Event("scroll"));
+      await frames(1);
+      expect(screen.queryByTestId("scroll-to-bottom")).toBeNull();
+      expect(theList().dataset.follow).toBe("on");
+      expect(pane.inView(line(80))).toBe(true);
     });
   });
 
@@ -2435,10 +2131,8 @@ describe("ScrollbackPane", () => {
     it("keeps the affordance OUT of the scroll container", async () => {
       // The decision this pins (see DESIGN_NOTES 2026-08-24): the spinner
       // floats over the pane instead of occupying a slot above the first row.
-      // An in-flow slot is a second height change on the exact quantity
-      // `applyPrependPreserve` compensates — one at mount (uncompensated by
-      // anything, so the cure would open a new jump at t=0) and one at unmount
-      // that has to land in the same flush as the prepend or leave a residue.
+      // An in-flow slot changes the height of the list twice: once at mount and
+      // once at unmount.
       // Containment is what makes that structurally impossible: an element
       // outside `.scrollback` cannot be in its `scrollHeight`. The pane made
       // the same call for the #133 WHOIS/WHOWAS/LUSERS cards, for the same
@@ -2482,68 +2176,23 @@ describe("ScrollbackPane", () => {
     });
   });
 
-  // #608 step 3 (characterization for the applier funnel) — the W8 mention-jump.
-  // Tapping the floating button when a mention sits below the fold smooth-scrolls
-  // the anchor into view (`scrollIntoView({behavior:"smooth", block:"center"})`)
-  // instead of jumping to the tail. Pinned here BEFORE the applier routes it
-  // through a `mention-jump` one-shot intent. jsdom has no layout, so the mention
-  // row's offsetTop is faked (readMentionGeom reads offsetTop) — the REAL
-  // mentionsBelowViewport / mentionJumpTargetId then classify it below the fold,
-  // no shared-mock swap needed.
+  // #608 — a tap on the floating button with a mention below the fold goes to the
+  // mention (an animated jump), not to the tail.
   describe("#608 — mention-jump smooth-scrolls the anchor (W8)", () => {
     it("smooth-scrolls the mention anchor into view on a tap with a mention below", async () => {
+      const pane = layout();
       setUserNick("vjt");
-      // A peer privmsg mentioning "vjt" gets .scrollback-mention; it is the LAST
-      // row, so mentionJumpTargetId returns its own id (anchor = the mention row).
-      setScrollback({
-        "freenode #grappa": [
-          {
-            id: 1,
-            network: "freenode",
-            channel: "#grappa",
-            server_time: 1,
-            kind: "privmsg",
-            sender: "alice",
-            body: "hi",
-            meta: {},
-          },
-          {
-            id: 2,
-            network: "freenode",
-            channel: "#grappa",
-            server_time: 2,
-            kind: "privmsg",
-            sender: "bob",
-            body: "hey vjt",
-            meta: {},
-          },
-        ],
-      });
+      // The mention is the LAST row, so it is its own anchor.
+      const last = { ...(lines("#grappa", 40, 40)[0] as ScrollbackMessage), body: "hey vjt" };
+      setScrollback({ "freenode #grappa": [...lines("#grappa", 1, 39), last] });
       render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      const list = screen.getByTestId("scrollback") as HTMLDivElement;
-
-      // Overflowing; the mention row (id 2) sits far below the fold (offsetTop
-      // 1500 >> viewportBottom). scrollTop starts at 400 for the scroll-up below.
-      Object.defineProperty(list, "clientHeight", { value: 100, configurable: true });
-      Object.defineProperty(list, "scrollHeight", { value: 2000, configurable: true });
-      Object.defineProperty(list, "scrollTop", { value: 400, writable: true, configurable: true });
-      const mentionRow = list.querySelector<HTMLElement>('.scrollback-line[data-msg-id="2"]');
+      await frames(3);
+      pane.scrollTo(-300);
+      const mentionRow = theList().querySelector<HTMLElement>(line(40));
       if (mentionRow === null) throw new Error("mention row not rendered");
-      Object.defineProperty(mentionRow, "offsetTop", { value: 1500, configurable: true });
       const scrollIntoViewSpy = vi.fn();
       mentionRow.scrollIntoView = scrollIntoViewSpy;
 
-      // Scroll DOWN (establishes lastScrollTop) then UP → atBottomNow false, so
-      // the floating button renders. followMode also flips false, so the mount
-      // tail-follow bails (never touches the spied row).
-      list.dispatchEvent(new Event("scroll"));
-      list.scrollTop = 200;
-      list.dispatchEvent(new Event("scroll"));
-      await waitFor(() => expect(screen.queryByTestId("scroll-to-bottom")).not.toBeNull());
-      scrollIntoViewSpy.mockClear();
-
-      // Tap the button → mention path: viewportBottom = 200+100 = 300, the
-      // mention (offsetTop 1500) is below it → smooth-scroll the anchor.
       screen.getByTestId("scroll-to-bottom").click();
 
       expect(scrollIntoViewSpy).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
@@ -2565,16 +2214,9 @@ describe("ScrollbackPane", () => {
   // the cure must gate on WHO scrolled, never on the thresholds themselves, so
   // the identical frame sequence with an operator behind it must still page.
   describe("issue 2091 — a programmatic jump does not drive the scroll pager", () => {
-    const ROWS = 400;
-    const SCROLL_HEIGHT = 4000;
-    let origScrollIntoView: typeof Element.prototype.scrollIntoView;
-
-    beforeEach(() => {
-      origScrollIntoView = Element.prototype.scrollIntoView;
-    });
-    afterEach(() => {
-      Element.prototype.scrollIntoView = origScrollIntoView;
-    });
+    const ROWS = 200;
+    // The oldest row at the top of the view: 200 rows of 20px, 100px in view.
+    const TOP = -3900;
 
     const seedRows = (n: number): ScrollbackMessage[] =>
       Array.from({ length: n }, (_, i) => ({
@@ -2590,53 +2232,36 @@ describe("ScrollbackPane", () => {
         meta: {},
       }));
 
-    // A real browser emits ONE native `scroll` per animation frame; jsdom emits
-    // none. Replaying the frames by hand is what puts the animation's re-entry
-    // into `onScroll` under test at all.
-    const animate = (list: HTMLDivElement, from: number, to: number, frames: number): void => {
-      for (let f = 1; f <= frames; f++) {
-        list.scrollTop = Math.round(from + ((to - from) * f) / frames);
-        list.dispatchEvent(new Event("scroll"));
-      }
+    // A real browser emits ONE native `scroll` per animation frame. Replaying the
+    // frames is what puts the animation's re-entry into `onScroll` under test.
+    const animate = (pane: FakePane, from: number, to: number, steps: number): void => {
+      for (let f = 1; f <= steps; f++) pane.scrollTo(Math.round(from + ((to - from) * f) / steps));
     };
 
-    // Overflowing pane, scrolled up (so the floating button renders), with the
-    // mention below the fold and its anchor near the LOADED tail — the #156
-    // shape, where the forward pager's band actually sits.
-    const mountScrolledUp = async (startTop: number): Promise<HTMLDivElement> => {
+    // A pane scrolled up (so the floating button renders), with the mention below
+    // the fold and its anchor at the LOADED tail — the #156 shape, where the
+    // forward pager's band actually sits.
+    const mountScrolledUp = async (start: number): Promise<FakePane> => {
+      const pane = layout({ height: 100 });
       setUserNick("vjt");
       setScrollback({ "freenode #grappa": seedRows(ROWS) });
       render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      const list = screen.getByTestId("scrollback") as HTMLDivElement;
-      Object.defineProperty(list, "clientHeight", { value: 100, configurable: true });
-      Object.defineProperty(list, "scrollHeight", { value: SCROLL_HEIGHT, configurable: true });
-      Object.defineProperty(list, "scrollTop", {
-        value: startTop + 50,
-        writable: true,
-        configurable: true,
-      });
-      const mention = list.querySelector<HTMLElement>(
-        `.scrollback-line[data-msg-id="${ROWS - 1}"]`,
-      );
-      const anchor = list.querySelector<HTMLElement>(`.scrollback-line[data-msg-id="${ROWS}"]`);
-      if (mention === null || anchor === null) throw new Error("mention rows not rendered");
-      Object.defineProperty(mention, "offsetTop", { value: 3800, configurable: true });
-      Object.defineProperty(anchor, "offsetTop", { value: 3810, configurable: true });
-      // Scroll DOWN (establishes lastScrollTop) then UP → the button renders.
-      list.dispatchEvent(new Event("scroll"));
-      list.scrollTop = startTop;
-      list.dispatchEvent(new Event("scroll"));
-      await waitFor(() => expect(screen.queryByTestId("scroll-to-bottom")).not.toBeNull());
-      return list;
+      await frames(3);
+      pane.scrollTo(start);
+      expect(screen.queryByTestId("scroll-to-bottom")).not.toBeNull();
+      return pane;
+    };
+    const jumpIs = (run: () => void): void => {
+      HTMLElement.prototype.scrollIntoView = run;
     };
 
     it("does not forward-page while the mention-jump animation sweeps the tail band", async () => {
-      const list = await mountScrolledUp(1000);
+      const pane = await mountScrolledUp(TOP + 1000);
       vi.mocked(loadMore).mockClear();
       vi.mocked(loadNewer).mockClear();
-      Element.prototype.scrollIntoView = () => {
-        animate(list, 1000, SCROLL_HEIGHT - 100, 60);
-      };
+      jumpIs(() => {
+        animate(pane, TOP + 1000, 0, 60);
+      });
 
       screen.getByTestId("scroll-to-bottom").click();
 
@@ -2648,11 +2273,11 @@ describe("ScrollbackPane", () => {
     // scroll-to-top band on its first frames, so the backfill needs the same
     // gate — without this case that leg of the cure ships untested.
     it("does not backfill while the animation leaves the scroll-to-top band", async () => {
-      const list = await mountScrolledUp(100);
+      const pane = await mountScrolledUp(TOP + 100);
       vi.mocked(loadMore).mockClear();
-      Element.prototype.scrollIntoView = () => {
-        animate(list, 100, SCROLL_HEIGHT - 100, 60);
-      };
+      jumpIs(() => {
+        animate(pane, TOP + 100, 0, 60);
+      });
 
       screen.getByTestId("scroll-to-bottom").click();
 
@@ -2660,38 +2285,38 @@ describe("ScrollbackPane", () => {
     });
 
     it("still backfills when a HUMAN scrolls into the scroll-to-top band", async () => {
-      const list = await mountScrolledUp(1000);
+      const pane = await mountScrolledUp(TOP + 1000);
       vi.mocked(loadMore).mockClear();
 
-      list.dispatchEvent(new WheelEvent("wheel", { deltaY: -120 }));
-      animate(list, 1000, 0, 30);
+      theList().dispatchEvent(new WheelEvent("wheel", { deltaY: -120 }));
+      animate(pane, TOP + 1000, TOP, 30);
 
       expect(vi.mocked(loadMore)).toHaveBeenCalled();
     });
 
     it("still forward-pages when a HUMAN scrolls through the same band", async () => {
-      const list = await mountScrolledUp(1000);
+      const pane = await mountScrolledUp(TOP + 1000);
       vi.mocked(loadMore).mockClear();
       vi.mocked(loadNewer).mockClear();
 
       // The operator's own wheel stamps `lastInputEventAtMs`; the frames that
       // follow are the SAME ones the animation replays above.
-      list.dispatchEvent(new WheelEvent("wheel", { deltaY: 120 }));
-      animate(list, 1000, SCROLL_HEIGHT - 100, 60);
+      theList().dispatchEvent(new WheelEvent("wheel", { deltaY: 120 }));
+      animate(pane, TOP + 1000, 0, 60);
 
       expect(vi.mocked(loadNewer)).toHaveBeenCalled();
     });
 
     it("resumes paging when the operator takes over mid-animation", async () => {
-      const list = await mountScrolledUp(1000);
+      const pane = await mountScrolledUp(TOP + 1000);
       vi.mocked(loadNewer).mockClear();
-      Element.prototype.scrollIntoView = () => {
+      jumpIs(() => {
         // Half the animation, then the operator grabs the pane and drives the
         // rest themselves — from there on the pager is theirs again.
-        animate(list, 1000, 3400, 30);
-        list.dispatchEvent(new WheelEvent("wheel", { deltaY: 120 }));
-        animate(list, 3400, SCROLL_HEIGHT - 100, 30);
-      };
+        animate(pane, TOP + 1000, -500, 30);
+        theList().dispatchEvent(new WheelEvent("wheel", { deltaY: 120 }));
+        animate(pane, -500, 0, 30);
+      });
 
       screen.getByTestId("scroll-to-bottom").click();
 
@@ -2717,52 +2342,35 @@ describe("ScrollbackPane", () => {
   // (`a resize WHILE a covering overlay is open does NOT snap to the tail`),
   // which post-refactor exercise `applyActivation`'s overlay-freeze gate.
   describe("#608 — activation call-sites fire the activation scroll (W2/W3)", () => {
-    let scrollIntoViewSpy: ReturnType<typeof vi.fn>;
-    beforeEach(() => {
-      scrollIntoViewSpy = vi.fn();
-      // biome-ignore lint/suspicious/noExplicitAny: jsdom Element type compat
-      (Element.prototype as any).scrollIntoView = scrollIntoViewSpy;
-    });
-    // rAF drain — scrollToActivation schedules its scroll inside a double-rAF
-    // (geometry-after-layout idiom); mirrors the #219-general block's helper.
-    const flushRaf = async (): Promise<void> => {
-      await new Promise((r) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => r(undefined))),
-      );
+    const mount = async (channel: string): Promise<void> => {
+      render(() => <ScrollbackPane networkSlug="freenode" channelName={channel} kind="channel" />);
+      await frames(3);
     };
 
-    it("a channel switch fires the arriving pane's activation tail scroll", async () => {
+    it("a channel switch brings the arriving pane to its newest row", async () => {
+      const pane = layout();
       const [chan, setChan] = createSignal("#a");
-      setScrollback({ "freenode #a": fixture, "freenode #b": fixture });
+      // Same number of rows on both sides, so the length-effect does not fire:
+      // only the activation of the switch can move the arriving pane.
+      setScrollback({ "freenode #a": lines("#a", 1, 40), "freenode #b": lines("#b", 1, 40) });
       render(() => <ScrollbackPane networkSlug="freenode" channelName={chan()} kind="channel" />);
-      const list = screen.getByTestId("scrollback") as HTMLDivElement;
-      // jsdom leaves scrollTo undefined; the W9 key-change interrupt effect
-      // (interruptSmoothScroll) calls it on the switch. Stub a no-op so the
-      // switch completes (the .scrollback node is stable across the switch).
-      list.scrollTo = vi.fn();
-      await flushRaf();
-      // #b has the SAME row count as #a → rows().length unchanged → the
-      // length-effect does NOT fire; only the key-effect activation moves the
-      // arriving pane. Isolates the W2/W3 call-site from the length-effect funnel.
-      scrollIntoViewSpy.mockClear();
+      theList().scrollTo = vi.fn();
+      await frames(3);
+      pane.scrollTo(-300);
 
       setChan("#b");
-      await flushRaf();
+      await frames(3);
 
-      // No cursor on #b → no divider → the marker-or-tail activation tails.
-      expect(scrollIntoViewSpy).toHaveBeenCalledWith({ block: "end" });
+      expect(pane.inView(line(40))).toBe(true);
     });
 
     it("a cold mount into an unread window jumps to the frozen divider (#168 marker branch)", async () => {
-      // Cursor mid-list (id 1) → ids 2,3 unread → the rows() memo injects the
-      // divider, and the cold-mount marker-or-tail activation scrolls to it
-      // (block: "start"), NOT the tail.
-      seedReadCursor("freenode", "#grappa", 1);
-      setScrollback({ "freenode #grappa": fixture });
-      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      await flushRaf();
+      const pane = layout();
+      seedReadCursor("freenode", "#grappa", 10);
+      setScrollback({ "freenode #grappa": lines("#grappa", 1, 40) });
+      await mount("#grappa");
 
-      expect(scrollIntoViewSpy).toHaveBeenCalledWith({ block: "start" });
+      expect(pane.lineAt('[data-testid="unread-marker"]')).toBe(0);
     });
 
     // issue 2377 — the deferred leg of a marker activation must re-check the
@@ -2774,42 +2382,22 @@ describe("ScrollbackPane", () => {
     // Measured in e2e (`issue2031-…` iPhone, 1 of 2): ONE write after the send,
     // `scrollIntoView({block:"start"})` at +39ms, pane parked 91px short.
     it("an own send inside the activation's rAF×2 revokes the divider jump, and the echo is followed (issue 2377)", async () => {
-      seedReadCursor("freenode", "#grappa", 1);
-      setScrollback({ "freenode #grappa": fixture });
+      const pane = layout();
+      seedReadCursor("freenode", "#grappa", 10);
+      setScrollback({ "freenode #grappa": lines("#grappa", 1, 40) });
       render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      const list = screen.getByTestId("scrollback") as HTMLDivElement;
-      // Pre-state: the divider is rendered, so the queued leg HAS a node to
-      // jump to — the jump is withheld by the revocation, not by its absence.
+      // The divider is rendered, so the queued leg HAS a node to jump to: the
+      // jump is withheld by the revocation, not by its absence.
       expect(screen.queryByTestId("unread-marker")).not.toBeNull();
-      Object.defineProperty(list, "scrollHeight", { value: 5000, configurable: true });
-      Object.defineProperty(list, "clientHeight", { value: 500, configurable: true });
-      Object.defineProperty(list, "scrollTop", { value: 100, writable: true, configurable: true });
 
       // Enter pressed while the cold-mount activation's rAF×2 is still queued.
       pushOwnSendSubmitted("freenode #grappa");
-      await Promise.resolve();
-      await flushRaf();
+      await frames(3);
+      expect(theList().dataset.follow).toBe("on");
 
-      expect(scrollIntoViewSpy).not.toHaveBeenCalledWith({ block: "start" });
-      scrollIntoViewSpy.mockClear();
-
-      // The echo lands and lays out: follow survived, so the applier tails.
-      const proto = fixture[0];
-      if (!proto) throw new Error("fixture[0] missing");
-      setScrollback({
-        "freenode #grappa": [
-          ...fixture,
-          { ...proto, id: 4, server_time: 1_700_000_003_000, sender: "vjt", body: "my echo" },
-        ],
-      });
-      Object.defineProperty(list, "scrollHeight", { value: 5200, configurable: true });
-      Object.defineProperty(list.lastElementChild as HTMLElement, "offsetHeight", {
-        value: 20,
-        configurable: true,
-      });
-      await flushRaf();
-      await flushRaf();
-      expect(scrollIntoViewSpy).toHaveBeenCalledWith({ block: "end" });
+      setScrollback({ "freenode #grappa": lines("#grappa", 1, 41) });
+      await frames(3);
+      expect(pane.inView(line(41))).toBe(true);
     });
 
     // #1229 — the content-change gate and the deferred write read the divider
@@ -2824,405 +2412,132 @@ describe("ScrollbackPane", () => {
     // left the list. Entering far-behind promises the reader "you stay where you
     // are, here is jump-back"; the pane must not contradict the affordance it
     // just rendered, so the intent is denied rather than re-aimed.
-    it("a rows change that arms far-behind fires NO activation scroll (#1229)", async () => {
+    it("a rows change that arms far-behind leaves the reader's line (#1229)", async () => {
+      const pane = layout();
       seedReadCursor("freenode", "#grappa", 1);
-      setScrollback({ "freenode #grappa": fixture });
-      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      const list = screen.getByTestId("scrollback") as HTMLDivElement;
-      await flushRaf();
-      // Pre-state, asserted rather than assumed: the divider IS mounted (so the
-      // gate has a node to admit the intent on) and the latch is still armed —
-      // nothing here is operator input or an own send.
+      setScrollback({ "freenode #grappa": lines("#grappa", 1, 40) });
+      await mount("#grappa");
+      // The divider IS mounted, so the gate has a node to admit the intent on,
+      // and the latch is still armed: nothing here is an input or an own send.
       expect(screen.queryByTestId("unread-marker")).not.toBeNull();
 
-      // The reader scrolls UP into their history: followMode goes false, so a
-      // tail-follow intent cannot be what moves the pane below.
-      Object.defineProperty(list, "scrollHeight", { value: 5000, configurable: true });
-      Object.defineProperty(list, "clientHeight", { value: 500, configurable: true });
-      Object.defineProperty(list, "scrollTop", { value: 400, writable: true, configurable: true });
-      list.dispatchEvent(new Event("scroll"));
-      list.scrollTop = 100;
-      list.dispatchEvent(new Event("scroll"));
-      await waitFor(() => expect(screen.queryByTestId("scroll-to-bottom")).not.toBeNull());
-      await flushRaf();
-      scrollIntoViewSpy.mockClear();
+      pane.scrollTo(-300);
+      pane.scrollTo(-400);
+      await frames(3);
+      const before = pane.lineAt(line(15));
 
-      // Crossing the ceiling: one row lands AND the window enters far-behind in
-      // the same commit.
-      const proto = fixture[0];
-      if (!proto) throw new Error("fixture[0] missing");
-      // ONE flush, mirroring the store: `appendPageToScrollback` publishes the
-      // pruned rows and the far-behind flag inside a single `batch`, pinned by
-      // "publishes the pruned rows and the far-behind flag in ONE flush" in
-      // scrollback.test.ts. Two separate writes here would drive the pane
-      // through a state the store cannot produce.
+      // ONE flush, as the store does it (`appendPageToScrollback`, pinned in
+      // scrollback.test.ts): two writes would drive the pane through a state the
+      // store cannot produce.
       batch(() => {
-        setScrollback({
-          "freenode #grappa": [
-            ...fixture,
-            { ...proto, id: 4, server_time: 1_700_000_003_000, sender: "peer", body: "crossing" },
-          ],
-        });
+        setScrollback({ "freenode #grappa": lines("#grappa", 1, 41) });
         setFarBehind({ "freenode #grappa": { missed: 201, resumeFrom: 1 } });
       });
-      await flushRaf();
+      await frames(3);
 
-      expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+      expect(pane.lineAt(line(15))).toBe(before);
     });
   });
 
-  // #608 STEP 5 (RED-GREEN behaviour change) — the SEND submit path ARMS the
-  // follow INTENT; it does NOT synchronously scroll to a non-existent node. The
-  // WS echo row is not in the DOM at submit (scrollback.ts publishes
-  // ownSendSubmitted SYNC before the POST — no optimistic append), so the old
-  // scrollToBottom() read PRE-append geometry and scrolled to the STALE tail
-  // (the #608 §5 off-by-one). Reshaped: submit sets followMode via nextFollowMode
-  // "send" (+ releases the marker latch); the applier tail-follows when the echo
-  // row mounts. followMode/atBottomNow first DIVERGE here — followMode is armed at
-  // submit; atBottomNow only flips once the echo lays out. e2e twin:
-  // issue580-send-snap-independent-of-post (asserts the end-state snap after the
-  // WS echo, which this reshape preserves — the follow-arm is independent of the
-  // POST, the tail fires on the WS echo).
+  // #608 — the submit ARMS the follow and scrolls nothing: the echo is not in the
+  // DOM yet (scrollback.ts publishes `ownSendSubmitted` before the POST, with no
+  // optimistic append), so a write there would go to the stale tail. e2e twin:
+  // issue580-send-snap-independent-of-post.
   describe("#608 — send arms followMode without scrolling the pre-echo tail (STEP 5)", () => {
-    let origScrollIntoView: typeof Element.prototype.scrollIntoView;
-    let scrollIntoViewSpy: ReturnType<typeof vi.fn>;
-    beforeEach(() => {
-      origScrollIntoView = Element.prototype.scrollIntoView;
-      scrollIntoViewSpy = vi.fn();
-      // biome-ignore lint/suspicious/noExplicitAny: jsdom Element type compat
-      (Element.prototype as any).scrollIntoView = scrollIntoViewSpy;
-    });
-    afterEach(() => {
-      Element.prototype.scrollIntoView = origScrollIntoView;
-    });
-    const overflowing = (list: HTMLDivElement, scrollTop: number): void => {
-      Object.defineProperty(list, "scrollHeight", { value: 5000, configurable: true });
-      Object.defineProperty(list, "clientHeight", { value: 500, configurable: true });
-      Object.defineProperty(list, "scrollTop", {
-        value: scrollTop,
-        writable: true,
-        configurable: true,
-      });
-    };
-    const flushRaf = async (): Promise<void> => {
-      await new Promise((r) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => r(undefined))),
-      );
-    };
-
-    it("submit does NOT scroll the stale pre-echo tail; it arms followMode so the applier tails when the echo mounts", async () => {
-      setScrollback({ "freenode #grappa": fixture });
-      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      const list = screen.getByTestId("scrollback") as HTMLDivElement;
-
-      // Operator scrolls UP → followMode flips false (scroll DOWN then UP; the
-      // #168 guard: followMode leaves the tail only when scrollTop DECREASES).
-      overflowing(list, 400);
-      list.dispatchEvent(new Event("scroll"));
-      list.scrollTop = 100;
-      list.dispatchEvent(new Event("scroll"));
-      await waitFor(() => expect(screen.queryByTestId("scroll-to-bottom")).not.toBeNull());
-      await flushRaf();
-      scrollIntoViewSpy.mockClear();
-
-      // SUBMIT — no echo row appended yet (WS-driven render; ownSendSubmitted is
-      // published SYNC before the POST in production).
-      pushOwnSendSubmitted("freenode #grappa");
-      await Promise.resolve();
-      await flushRaf();
-
-      // Reshaped: no scroll to the stale tail at submit. (RED pre-reshape: the
-      // submit effect's scrollToBottom() fired scrollIntoView on the OLD tail.)
-      expect(scrollIntoViewSpy).not.toHaveBeenCalled();
-
-      // The WS echo lands (rows 3 → 4) AND lays out (the extent grows + the new
-      // tail row gains a box). followMode was ARMED at submit, so the applier's
-      // length-effect tail-follows once the measured settle holds (#608 STEP 6).
-      const proto = fixture[0];
-      if (!proto) throw new Error("fixture[0] missing");
-      setScrollback({
-        "freenode #grappa": [
-          ...fixture,
-          { ...proto, id: 4, server_time: 1_700_000_003_000, sender: "vjt", body: "my echo" },
-        ],
-      });
-      Object.defineProperty(list, "scrollHeight", { value: 5200, configurable: true });
-      Object.defineProperty(list.lastElementChild as HTMLElement, "offsetHeight", {
-        value: 20,
-        configurable: true,
-      });
-      await flushRaf();
-      expect(scrollIntoViewSpy).toHaveBeenCalledWith({ block: "end" });
-    });
-  });
-
-  // #608 STEP 5b (characterization for the gesture migration) — the explicit
-  // scroll-to-bottom GESTURE (floating button / #243 re-tap) performs an INSTANT
-  // tail scrollIntoView. It is about to be routed through an operator-tail applier
-  // intent (the write moved into `dispatchScrollWrite` so no raw scrollIntoView
-  // lives OUTSIDE the applier surface). This pins the CURRENT sync tail write
-  // observably BEFORE the extraction; behaviour-identical (mirrors the W8
-  // mention-jump migration — a single-intent one-shot, fired unconditionally).
-  // Driven via the #243 re-tap command — the SAME `scrollToBottomGesture` the
-  // floating button's onClick invokes (jsdom's zero-geometry keeps the button
-  // unmounted, so the command is the harness for the shared gesture).
-  describe("#608 — scroll-to-bottom gesture performs an operator-tail write (STEP 5b)", () => {
-    let origScrollIntoView: typeof Element.prototype.scrollIntoView;
-    let scrollIntoViewSpy: ReturnType<typeof vi.fn>;
-    beforeEach(() => {
-      origScrollIntoView = Element.prototype.scrollIntoView;
-      scrollIntoViewSpy = vi.fn();
-      // biome-ignore lint/suspicious/noExplicitAny: jsdom Element type compat
-      (Element.prototype as any).scrollIntoView = scrollIntoViewSpy;
-    });
-    afterEach(() => {
-      Element.prototype.scrollIntoView = origScrollIntoView;
-    });
-
-    it("the #243 re-tap gesture instant-scrolls the tail into view", async () => {
-      setScrollback({ "freenode #grappa": fixture });
-      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      await waitFor(() => expect(screen.getAllByTestId("scrollback-line")).toHaveLength(3));
-      // Drain the mount tail-follow so only the gesture's write is observed.
-      await new Promise((r) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => r(undefined))),
-      );
-      scrollIntoViewSpy.mockClear();
-
-      // THE GESTURE — the #243 re-tap command the floating button's onClick shares.
-      requestScrollToBottom();
-      await Promise.resolve();
-
-      expect(scrollIntoViewSpy).toHaveBeenCalledWith({ block: "end" });
-    });
-  });
-
-  // #2031 — the tail write's SECOND step, which has no other coverage anywhere.
-  //
-  // `scrollIntoView({block:"end"})` aligns the tail ROW's bottom with the
-  // scrollport's bottom EDGE and leaves the scroller's own `padding-bottom`
-  // unscrolled, so the pane stops ~7px short of its tail and the just-sent row
-  // sits flush against the edge with a fraction of a pixel clipped. The cure
-  // finishes the write against `scrollHeight - clientHeight`.
-  //
-  // Why this belongs in jsdom and not only in the e2e: the e2e measures the
-  // OUTCOME in a real layout, but it cannot construct the one input that makes
-  // the down-only guard matter — a `scrollHeight` read that is STALE, which is
-  // the UX-8(a3) condition the native walk exists to survive. Here that input is
-  // just a `defineProperty`. Without these two, the guard is an untested branch.
-  //
-  // The whole jsdom suite is otherwise blind to the top-up: `scrollHeight` and
-  // `clientHeight` both default to 0, so `max` is 0 and the write never fires
-  // unless a test defines geometry BEFORE the tail write — measured, which is
-  // why the W6 loadMore-preserve block above (which defines its geometry after
-  // `render`) is untouched by this change.
-  describe("#2031 — the tail write finishes at the scroller's own maximum", () => {
-    let origScrollIntoView: typeof Element.prototype.scrollIntoView;
-    beforeEach(() => {
-      // jsdom has no `scrollIntoView`. Stub it to a NO-OP so the assertion below
-      // measures the top-up alone: in a real engine the walk would already have
-      // moved the pane most of the way, and what is under test is the remainder.
-      origScrollIntoView = Element.prototype.scrollIntoView;
-      Element.prototype.scrollIntoView = vi.fn();
-    });
-    afterEach(() => {
-      Element.prototype.scrollIntoView = origScrollIntoView;
-    });
-
-    const geometry = (list: HTMLDivElement, scrollHeight: number, scrollTop: number): void => {
-      Object.defineProperty(list, "scrollHeight", { value: scrollHeight, configurable: true });
-      Object.defineProperty(list, "clientHeight", { value: 300, configurable: true });
-      Object.defineProperty(list, "scrollTop", {
-        value: scrollTop,
-        writable: true,
-        configurable: true,
-      });
-    };
-
-    it("tops the pane up to scrollHeight - clientHeight, not to the tail row's edge", async () => {
-      setScrollback({ "freenode #grappa": fixture });
-      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      await waitFor(() => expect(screen.getAllByTestId("scrollback-line")).toHaveLength(3));
-      const list = screen.getByTestId("scrollback") as HTMLDivElement;
-      // A pane parked above the tail, with a real extent. 1000 - 300 = 700.
-      geometry(list, 1000, 120);
-
-      // The operator tail — the same `scrollToBottomGesture` the floating button
-      // invokes, and the shortest path to the shared write.
-      requestScrollToBottom();
-      await Promise.resolve();
-
-      expect(list.scrollTop).toBe(700);
-    });
-
-    it("never scrolls UP: a stale, too-small maximum leaves the native walk's position alone", async () => {
-      setScrollback({ "freenode #grappa": fixture });
-      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      await waitFor(() => expect(screen.getAllByTestId("scrollback-line")).toHaveLength(3));
-      const list = screen.getByTestId("scrollback") as HTMLDivElement;
-      // The UX-8(a3) shape: `scrollHeight` reads SMALLER than where the pane
-      // actually is, because the bookkeeping is mid-update. max = 700 < 900.
-      // Writing that maximum would drag the reader 200px back UP and undo the
-      // very walk the first step performed — and, since the pane leaves the tail
-      // only when scrollTop DECREASES (#168), it would also drop followMode.
-      geometry(list, 1000, 900);
-
-      requestScrollToBottom();
-      await Promise.resolve();
-
-      expect(list.scrollTop).toBe(900);
-    });
-  });
-
-  // #608 STEP 6 (RED-GREEN behaviour change) — the tail-follow write waits for a
-  // MEASURED settle (isSettled: the new tail row has a laid-out box AND the pane
-  // sits below its true tail — issue 2382) before scrolling, instead
-  // of a fixed rAF×2 — which is not a layout flush on iOS WebKit and scrolled to
-  // the STALE pre-layout tail (the #608 §5 off-by-one). The pure isSettled core
-  // is unit-tested in scrollAuthority.test.ts; this pins the WIRING: no scroll on
-  // stale geometry, then a scroll the frame the row lays out. e2e wiring =
-  // chromium bug7-ios-own-msg-visible (STRENGTHENED); real-iOS = device verify.
-  describe("#608 — tail-follow waits for measured settle before scrolling (STEP 6)", () => {
-    let origScrollIntoView: typeof Element.prototype.scrollIntoView;
-    let scrollIntoViewSpy: ReturnType<typeof vi.fn>;
-    beforeEach(() => {
-      // The module-level readCursorStore is NOT reset by the global beforeEach,
-      // so a prior test's seeded cursor leaks in; on a clean-cursor pane it would
-      // render an unread marker and the echo append below would fire a
-      // marker-activation scroll (block:"start"), polluting the "no scroll on
-      // stale geometry" assertion. Reset it here (mirrors the #219-general block's
-      // own resetOverlayLock) so this test owns a no-cursor baseline.
+    it("submit moves nothing; the echo is shown when it mounts", async () => {
+      const pane = layout();
       setReadCursorStore({});
-      // Same class: the far-behind map is a module singleton too, and the #1229
-      // case above leaves `#grappa` far behind — which suppresses the divider
-      // the issue 2382 case below needs on screen.
       setFarBehind({});
-      origScrollIntoView = Element.prototype.scrollIntoView;
-      scrollIntoViewSpy = vi.fn();
-      // biome-ignore lint/suspicious/noExplicitAny: jsdom Element type compat
-      (Element.prototype as any).scrollIntoView = scrollIntoViewSpy;
-    });
-    afterEach(() => {
-      Element.prototype.scrollIntoView = origScrollIntoView;
-    });
-    const oneFrame = async (): Promise<void> => {
-      await new Promise((r) => requestAnimationFrame(() => r(undefined)));
-    };
-    const flushFrames = async (n: number): Promise<void> => {
-      for (let i = 0; i < n; i += 1) await oneFrame();
-    };
-    const setBox = (el: Element | null, px: number): void => {
-      if (el) Object.defineProperty(el, "offsetHeight", { value: px, configurable: true });
-    };
-
-    it("does not tail-follow on stale pre-layout geometry; scrolls once the row has a box below the tail", async () => {
-      setScrollback({ "freenode #grappa": fixture });
+      setScrollback({ "freenode #grappa": lines("#grappa", 1, 40) });
       render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      const list = screen.getByTestId("scrollback") as HTMLDivElement;
+      await frames(3);
+      pane.scrollTo(-300);
+      expect(theList().dataset.follow).toBe("off");
+      const before = pane.lineAt(line(20));
 
-      // Baseline: the pane sits at its true tail with a laid-out tail row.
-      let height = 1000;
-      Object.defineProperty(list, "clientHeight", { value: 500, configurable: true });
-      Object.defineProperty(list, "scrollHeight", { get: () => height, configurable: true });
-      Object.defineProperty(list, "scrollTop", { value: 500, writable: true, configurable: true });
-      setBox(list.lastElementChild, 18);
-      await flushFrames(3);
-      scrollIntoViewSpy.mockClear();
+      pushOwnSendSubmitted("freenode #grappa");
+      await frames(3);
+      expect(pane.lineAt(line(20))).toBe(before);
 
-      // Echo appends (rows 3 → 4). Simulate iOS: the new row is COMMITTED but not
-      // laid out — scrollHeight is STALE (still 1000) and the new tail's box is 0.
-      const proto = fixture[0];
-      if (!proto) throw new Error("fixture[0] missing");
-      setScrollback({
-        "freenode #grappa": [
-          ...fixture,
-          { ...proto, id: 4, server_time: 1_700_000_003_000, sender: "vjt", body: "echo" },
-        ],
-      });
-      await flushFrames(3);
+      setScrollback({ "freenode #grappa": lines("#grappa", 1, 41) });
+      await frames(3);
+      expect(pane.inView(line(41))).toBe(true);
+    });
+  });
 
-      // NOT settled (zero box) → no scroll.
-      // RED pre-STEP-6: the fixed rAF×2 scrolled here regardless of layout.
-      expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+  // #608, #2031 — the explicit gesture (floating button, #243 re-tap) goes to the
+  // very end of the pane, at once: an animation on the shared node would survive
+  // a window switch.
+  describe("#608 — scroll-to-bottom gesture performs an operator-tail write (STEP 5b)", () => {
+    it("the #243 re-tap gesture is at the end of the pane in the same task", async () => {
+      const pane = layout();
+      setScrollback({ "freenode #grappa": lines("#grappa", 1, 40) });
+      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
+      await frames(3);
+      pane.scrollTo(-300);
 
-      // The box lands but the extent is still stale: the pane still reads as at
-      // its tail, so there is nothing below the fold to follow yet.
-      setBox(list.lastElementChild, 18);
-      await flushFrames(3);
-      expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+      requestScrollToBottom();
 
-      // Layout lands: the extent grows, the row sits below the tail → one scroll.
-      height = 1018;
-      await flushFrames(3);
+      expect(pane.position()).toBe(0);
+      expect(pane.inView(line(40))).toBe(true);
+    });
+  });
 
-      expect(scrollIntoViewSpy).toHaveBeenCalledWith({ block: "end" });
-      expect(list.scrollTop).toBe(height - 500);
+  // #608 STEP 6 — a row that is laid out late (iOS WebKit) used to be missed by a
+  // write that ran before its box existed. The tail is the origin of the pane
+  // now: no write is needed, so none can come too early.
+  describe("#608 — a followed row is shown whenever it is laid out (STEP 6)", () => {
+    beforeEach(() => {
+      // Module singletons that no global reset reaches.
+      setReadCursorStore({});
+      setFarBehind({});
+    });
+
+    it("a row with no box when it comes in is shown once it has one", async () => {
+      const pane = layout();
+      setScrollback({ "freenode #grappa": lines("#grappa", 1, 40) });
+      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
+      await frames(3);
+
+      pane.rowHeight(line(41), 0);
+      setScrollback({ "freenode #grappa": lines("#grappa", 1, 41) });
+      await frames(3);
+      pane.rowHeight(line(41), 20);
+      await frames(3);
+
+      expect(pane.inView(line(41))).toBe(true);
+      expect(theList().dataset.follow).toBe("on");
     });
 
     // issue 2382 — the send's two halves arrive on two connections, in either
-    // order. When the POST resolves FIRST, the divider collapses (the list
-    // shrinks by its height) and the echo lands after it, growing the list by
-    // a row no taller than the divider was. Settling on "the extent grew since
-    // the last tail write" compared the echo against an extent that still held
-    // the divider, saw no growth, and left the write to the fail-safe — which
-    // skipped it, because a row is shorter than the 50px at-tail slack. The
-    // sent row stayed entirely under the compose.
+    // order. When the POST resolves FIRST the divider collapses (the list shrinks
+    // by its height) and the echo, no taller than the divider was, lands after it.
     it("follows the echo when the POST resolves first and the divider collapses before it lands (issue 2382)", async () => {
+      const pane = layout();
       setUserNick("vjt");
-      seedReadCursor("freenode", "#grappa", 1);
-      setScrollback({ "freenode #grappa": fixture });
+      seedReadCursor("freenode", "#grappa", 35);
+      setScrollback({ "freenode #grappa": lines("#grappa", 1, 40) });
       render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      const list = screen.getByTestId("scrollback") as HTMLDivElement;
-      expect(screen.queryByTestId("unread-marker")).not.toBeNull();
-      await flushFrames(3);
-      // The operator has touched the pane: the activation latch is handed back,
-      // so live appends are tail-followed rather than re-asserted to the divider.
-      list.dispatchEvent(new Event("pointerdown", { bubbles: true }));
-
-      const CLIENT = 500;
-      const DIVIDER = 24;
-      const ROW = 22;
-      let height = 1000;
-      Object.defineProperty(list, "clientHeight", { value: CLIENT, configurable: true });
-      Object.defineProperty(list, "scrollHeight", { get: () => height, configurable: true });
-      Object.defineProperty(list, "scrollTop", { value: 0, writable: true, configurable: true });
-
-      // A peer line arrives and is tail-followed with the divider still on
-      // screen: the last tail write happened at an extent that includes it.
-      const proto = fixture[0];
-      if (!proto) throw new Error("fixture[0] missing");
-      const peer = { ...proto, id: 4, server_time: 1_700_000_003_000, sender: "alice", body: "hi" };
-      setScrollback({ "freenode #grappa": [...fixture, peer] });
-      setBox(list.lastElementChild, ROW);
-      await flushFrames(3);
-      expect(list.scrollTop).toBe(height - CLIENT);
+      await frames(3);
+      // The operator has touched the pane: the activation latch is handed back.
+      theList().dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      pane.scrollTo(0);
       expect(screen.queryByTestId("unread-marker")).not.toBeNull();
 
-      // Enter. The POST resolves before the echo: the cursor advances past every
-      // loaded row and the divider collapses. The pane stays at its (new) tail.
-      scrollIntoViewSpy.mockClear();
+      setScrollback({ "freenode #grappa": lines("#grappa", 1, 41) });
+      await frames(3);
+      expect(pane.inView(line(41))).toBe(true);
+
       pushOwnSendSubmitted("freenode #grappa");
-      seedReadCursor("freenode", "#grappa", 5);
+      seedReadCursor("freenode", "#grappa", 42);
       pushOwnSend("freenode #grappa");
-      await waitFor(() => {
-        expect(screen.queryByTestId("unread-marker")).toBeNull();
-      });
-      height -= DIVIDER;
-      list.scrollTop = height - CLIENT;
-      await flushFrames(2);
+      await waitFor(() => expect(screen.queryByTestId("unread-marker")).toBeNull());
 
-      // The echo lands, inside the collapse's settle window, one row tall.
-      const echo = { ...proto, id: 5, server_time: 1_700_000_004_000, sender: "vjt", body: "mine" };
-      setScrollback({ "freenode #grappa": [...fixture, peer, echo] });
-      height += ROW;
-      setBox(list.lastElementChild, ROW);
-      await flushFrames(35);
-
-      // The sent row is fully above the bottom edge: the pane is at its true tail.
-      expect(list.scrollHeight - list.scrollTop - list.clientHeight).toBe(0);
-      // …reached by ONE tail write (#625): the collapse's poll found the pane at
-      // its tail and wrote nothing, before the echo or at its fail-safe.
-      expect(scrollIntoViewSpy.mock.calls.filter(([arg]) => arg?.block === "end")).toHaveLength(1);
+      const echo = { ...(lines("#grappa", 42, 42)[0] as ScrollbackMessage), sender: "vjt" };
+      setScrollback({ "freenode #grappa": [...lines("#grappa", 1, 41), echo] });
+      await frames(3);
+      expect(pane.position()).toBe(0);
+      expect(pane.inView(line(42))).toBe(true);
     });
   });
 
@@ -6147,144 +5462,71 @@ describe("ScrollbackPane", () => {
     });
   });
 
-  // UX-4 bucket K (2026-05-19) — canonical window-activation scroll.
-  // Two activation triggers (selectedChannel change + visibility false→
-  // true) converge on the same `scrollToActivation` routine: marker
-  // present → scrollIntoView({block: "center"}); no marker → snap to
-  // tail. The selectedChannel-change branch is already exercised
-  // indirectly by other tests via initial render; this block focuses
-  // on the new visibility-return trigger.
+  // UX-4 bucket K — the way back to the tab is an activation: a follower a little
+  // short of the end (a nudge that ended within reach) is taken to it. The other
+  // edges of the same signal move nothing.
   describe("scroll-on-activate canonical (bucket K)", () => {
-    // jsdom does not implement Element.prototype.scrollIntoView; the
-    // production code optional-chains the call (`?.({block:...})`) but
-    // tests need a spy on the property to verify the routine fired.
-    // Polyfill + restore per test so the spy doesn't leak between
-    // tests in the suite.
-    let scrollIntoViewSpy: ReturnType<typeof vi.fn>;
-
-    beforeEach(() => {
-      scrollIntoViewSpy = vi.fn();
-      // Element.prototype assignment so every node (including
-      // dynamically-rendered <For> children) inherits the spy.
-      // biome-ignore lint/suspicious/noExplicitAny: jsdom Element type compat
-      (Element.prototype as any).scrollIntoView = scrollIntoViewSpy;
-    });
-
-    it("visibility false→true on a window with NO unread marker snaps scrollTop to scrollHeight", async () => {
-      setScrollback({
-        "freenode #grappa": [
-          {
-            id: 1,
-            network: "freenode",
-            channel: "#grappa",
-            server_time: 1,
-            kind: "privmsg",
-            sender: "alice",
-            body: "hello",
-            meta: {},
-          },
-        ],
-      });
+    const nudged = async (): Promise<FakePane> => {
+      const pane = layout();
+      setReadCursorStore({});
+      setFarBehind({});
+      setScrollback({ "freenode #grappa": lines("#grappa", 1, 40) });
       render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
+      await frames(3);
+      pane.scrollTo(-10);
+      pane.scrollEnd();
+      expect(theList().dataset.follow).toBe("on");
+      return pane;
+    };
 
-      // Initial mount: prev === undefined, no visibility-trigger fire.
-      // Drive false then true so the createEffect sees a real
-      // false→true transition and calls scrollToActivation.
+    it("visibility false→true takes a follower to the newest row", async () => {
+      const pane = await nudged();
       setDocVisible(false);
       setDocVisible(true);
-
-      // queueMicrotask delays the DOM read+write; wait for it to flush.
-      await new Promise((r) => queueMicrotask(() => r(undefined)));
-
-      // No marker → the routine's tail path, which since #2031 is the shared
-      // `scrollToTail` and no longer an inline `scrollTop = scrollHeight` branch.
-      //
-      // ⚠️ What this assertion actually pins is WEAKER than the title says, and
-      // it pre-dates #2031: `scrollToActivation` defers into rAF×2 while this
-      // waits ONE microtask, so a green here means "nothing has been written
-      // YET" rather than "the tail path was taken instead of the marker's".
-      // Named rather than rewritten — correcting it is a change to what this
-      // test measures, and it does not ride in on #2031's back.
-      expect(scrollIntoViewSpy).not.toHaveBeenCalled();
-      // atBottom branch sets atBottom=true → scroll-to-bottom button hidden.
+      await frames(3);
+      expect(pane.position()).toBe(0);
       expect(screen.queryByTestId("scroll-to-bottom")).toBeNull();
     });
 
-    it("visibility true→true (no transition) does NOT re-fire the activation routine", async () => {
-      setScrollback({
-        "freenode #grappa": [
-          {
-            id: 1,
-            network: "freenode",
-            channel: "#grappa",
-            server_time: 1,
-            kind: "privmsg",
-            sender: "alice",
-            body: "hello",
-            meta: {},
-          },
-        ],
-      });
-      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-
-      // Same value: createEffect's `on(isDocumentVisible, ...)` only
-      // fires when the tracked signal actually changes. Solid de-dupes
-      // identical values; re-setting true is a no-op.
-      setDocVisible(true);
-      await new Promise((r) => queueMicrotask(() => r(undefined)));
-
-      expect(scrollIntoViewSpy).not.toHaveBeenCalled();
-    });
-
-    it("initial mount does NOT trigger the visibility-activation routine (prev === undefined guard)", async () => {
-      setScrollback({
-        "freenode #grappa": [
-          {
-            id: 1,
-            network: "freenode",
-            channel: "#grappa",
-            server_time: 1,
-            kind: "privmsg",
-            sender: "alice",
-            body: "hello",
-            meta: {},
-          },
-        ],
-      });
-      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      await new Promise((r) => queueMicrotask(() => r(undefined)));
-
-      // On initial mount, `on(isDocumentVisible, (visible, prev) =>
-      // { if (prev === undefined) return; ... })` short-circuits.
-      // The length-effect handles initial render scroll; the
-      // visibility-activation effect is dormant until a real
-      // transition fires.
-      expect(scrollIntoViewSpy).not.toHaveBeenCalled();
-    });
-
-    it("visibility true→false does NOT trigger the routine (only false→true edge fires)", async () => {
-      setScrollback({
-        "freenode #grappa": [
-          {
-            id: 1,
-            network: "freenode",
-            channel: "#grappa",
-            server_time: 1,
-            kind: "privmsg",
-            sender: "alice",
-            body: "hello",
-            meta: {},
-          },
-        ],
-      });
-      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      // Drive an explicit true→false transition. selection.ts owns
-      // this edge (cursor settle); ScrollbackPane's activation effect
-      // is silent here.
+    it("visibility false→true leaves a reader who is up on their line (#535)", async () => {
+      const pane = await nudged();
+      pane.scrollTo(-300);
+      const before = pane.lineAt(line(20));
       setDocVisible(false);
-      await new Promise((r) => queueMicrotask(() => r(undefined)));
+      setDocVisible(true);
+      await frames(3);
+      expect(pane.lineAt(line(20))).toBe(before);
+    });
 
-      expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+    it("visibility false→true never hides the pane of a reader who is up", async () => {
+      const pane = await nudged();
+      pane.scrollTo(-300);
+      setDocVisible(false);
+      setDocVisible(true);
+      for (let i = 0; i < 4; i++) {
+        expect(theList().style.visibility).toBe("visible");
+        await frames(1);
+      }
+    });
+
+    it.each([
+      ["true→true (no transition)", true],
+      ["true→false", false],
+    ])("visibility %s moves nothing", async (_name, visible) => {
+      const pane = await nudged();
+      setDocVisible(visible);
+      await frames(3);
+      expect(pane.position()).toBe(-10);
+    });
+
+    it("the initial mount is no return to the tab (prev === undefined guard)", async () => {
+      const { refreshScrollback } = await import("../lib/scrollback");
+      vi.mocked(refreshScrollback).mockClear();
+      await nudged();
+      expect(refreshScrollback).not.toHaveBeenCalled();
+      setDocVisible(false);
+      setDocVisible(true);
+      expect(refreshScrollback).toHaveBeenCalledTimes(1);
     });
 
     // #130 — content flicker on window activation. The activation scroll
@@ -6587,14 +5829,7 @@ describe("ScrollbackPane", () => {
       // scrolls); only the wheel path can rescue the operator.
       list.dispatchEvent(new WheelEvent("wheel", { deltaY: -120, bubbles: true }));
 
-      await waitFor(() =>
-        expect(loadMore).toHaveBeenCalledWith(
-          "freenode",
-          "#grappa",
-          expect.any(Function),
-          expect.any(Function),
-        ),
-      );
+      await waitFor(() => expect(loadMore).toHaveBeenCalledWith("freenode", "#grappa"));
     });
 
     it("wheel-DOWN on a non-overflowing pane does NOT call loadMore", async () => {
@@ -6625,48 +5860,17 @@ describe("ScrollbackPane", () => {
     });
 
     it("wheel-UP on an OVERFLOWING pane does NOT call loadMore (onScroll owns that path)", async () => {
-      // Review fix (#230): the wheel rescue must fire ONLY when the pane is
-      // NOT natively scrollable (underfill). On an overflowing pane a
-      // wheel-UP produces a native `scroll` event, so `onScroll` already
-      // owns loadMore — with the CORRECT post-scroll geometry for the
-      // scroll-position restore. If `onWheel` also fired loadMore, it would
-      // run one tick EARLIER than the native scroll and capture a STALE
-      // pre-scroll `scrollTop`; its post-fetch `.then` would then win the
-      // in-flight race and restore to the wrong anchor, landing the viewport
-      // ~wheel-delta px lower — partially undoing the operator's scroll. So
-      // the wheel path must stay OUT when the pane can natively scroll.
-      //
-      // jsdom has no layout (all geometry reads 0), so we force the
-      // overflowing shape via defineProperty: scrollHeight > clientHeight.
-      const rows: ScrollbackMessage[] = Array.from({ length: 3 }, (_, i) => ({
-        id: i + 1,
-        network: "freenode",
-        channel: "#grappa",
-        server_time: i + 1,
-        kind: "privmsg",
-        sender: "alice",
-        body: `row ${i + 1}`,
-        meta: {},
-      }));
-      setScrollback({ "freenode #grappa": rows });
+      // There the wheel moves the pane, and the browser's own `scroll` event is
+      // what asks for the older page.
+      const pane = layout();
+      setScrollback({ "freenode #grappa": lines("#grappa", 1, 40) });
+      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
+      await frames(3);
+      pane.scrollTo(-570);
+      vi.mocked(loadMore).mockClear();
 
-      const { container } = render(() => (
-        <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />
-      ));
-      const list = container.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
-      if (!list) throw new Error("scrollback DOM not found");
+      theList().dispatchEvent(new WheelEvent("wheel", { deltaY: -120, bubbles: true }));
 
-      // Force the natively-scrollable shape: content taller than the
-      // container, operator near (but not at) the top.
-      Object.defineProperty(list, "scrollHeight", { value: 5000, configurable: true });
-      Object.defineProperty(list, "clientHeight", { value: 500, configurable: true });
-      Object.defineProperty(list, "scrollTop", { value: 30, writable: true, configurable: true });
-
-      list.dispatchEvent(new WheelEvent("wheel", { deltaY: -120, bubbles: true }));
-
-      // Settle window; the wheel path must NOT fire loadMore — the native
-      // `scroll` event (dispatched by the browser, not simulated here) is
-      // what drives loadMore on an overflowing pane.
       await new Promise((r) => setTimeout(r, 100));
       expect(loadMore).not.toHaveBeenCalled();
     });
@@ -6864,69 +6068,50 @@ describe("ScrollbackPane", () => {
   // 25px `.compose-box-error` mounting after the tail write left the pane 32px
   // short of the tail with the just-sent row clipped under it.
   describe("#778 — a container box change re-pins a follower to the tail", () => {
-    const flushRaf = async (): Promise<void> => {
-      await new Promise((r) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => r(undefined))),
-      );
-    };
-
-    const renderWithFakeRO = async (): Promise<{
-      pane: HTMLDivElement;
-      fire: () => void;
-      scrollIntoViewSpy: ReturnType<typeof vi.fn>;
-    }> => {
+    // A follower a little short of the end: a nudge that ended within reach.
+    const nudged = async (): Promise<{ pane: FakePane; fire: () => void }> => {
       let roCallback: ResizeObserverCallback | undefined;
-      class FakeResizeObserver {
-        constructor(cb: ResizeObserverCallback) {
-          roCallback = cb;
-        }
-        observe(): void {}
-        unobserve(): void {}
-        disconnect(): void {}
-      }
-      vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-      const scrollIntoViewSpy = vi.fn();
-      // biome-ignore lint/suspicious/noExplicitAny: jsdom Element type compat
-      (Element.prototype as any).scrollIntoView = scrollIntoViewSpy;
-      setScrollback({ "freenode #grappa": fixture });
-      const { container } = render(() => (
-        <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />
-      ));
-      const pane = container.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
-      if (!pane) throw new Error("scrollback DOM not found");
-      // No read cursor → no divider → the cold-mount activation tails and arms
-      // followMode from the (jsdom 0/0 ⇒ at-bottom) geometry.
-      await flushRaf();
-      scrollIntoViewSpy.mockClear();
-      return { pane, fire: () => roCallback?.([], {} as ResizeObserver), scrollIntoViewSpy };
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(cb: ResizeObserverCallback) {
+            roCallback = cb;
+          }
+          observe(): void {}
+          unobserve(): void {}
+          disconnect(): void {}
+        },
+      );
+      onTestFinished(() => {
+        vi.unstubAllGlobals();
+      });
+      const pane = layout();
+      setScrollback({ "freenode #grappa": lines("#grappa", 1, 40) });
+      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
+      await frames(3);
+      pane.scrollTo(-10);
+      pane.scrollEnd();
+      expect(theList().dataset.follow).toBe("on");
+      return { pane, fire: () => roCallback?.([], {} as ResizeObserver) };
     };
 
     it("re-pins the tail when the container SHRINKS under a follower", async () => {
-      try {
-        const { pane, fire, scrollIntoViewSpy } = await renderWithFakeRO();
-        // The shell chrome grew below the pane: same content, shorter box.
-        Object.defineProperty(pane, "scrollHeight", { value: 1650, configurable: true });
-        Object.defineProperty(pane, "clientHeight", { value: 187, configurable: true });
-        fire();
-        await flushRaf();
-        expect(scrollIntoViewSpy).toHaveBeenCalledWith({ block: "end" });
-      } finally {
-        vi.unstubAllGlobals();
-      }
+      const { pane, fire } = await nudged();
+      // The shell chrome grew below the pane: same content, shorter box.
+      pane.resize(175);
+      fire();
+      await frames(3);
+      expect(pane.position()).toBe(0);
     });
 
-    it("does NOT scroll when the box did not change (the observe() baseline callback)", async () => {
-      try {
-        const { fire, scrollIntoViewSpy } = await renderWithFakeRO();
-        // ResizeObserver delivers a callback on observe() with the CURRENT size;
-        // a width-only change fires one too. Neither moved the fold, and
-        // tail-snapping on them would fight the cold-mount marker activation.
-        fire();
-        await flushRaf();
-        expect(scrollIntoViewSpy).not.toHaveBeenCalled();
-      } finally {
-        vi.unstubAllGlobals();
-      }
+    it("moves nothing when the box did not change (the observe() baseline callback)", async () => {
+      const { pane, fire } = await nudged();
+      // A callback on observe() carries the CURRENT size, and a width-only change
+      // fires one too: neither moved the fold, and a tail write there would fight
+      // the cold-mount marker activation.
+      fire();
+      await frames(3);
+      expect(pane.position()).toBe(-10);
     });
   });
 
@@ -7019,8 +6204,6 @@ describe("ScrollbackPane", () => {
         value: clientYs.map((clientY) => ({ clientY })),
         configurable: true,
       });
-      const changed = clientYs.map((clientY, identifier) => ({ clientY, identifier }));
-      Object.defineProperty(ev, "changedTouches", { value: changed });
       el.dispatchEvent(ev);
     };
 
@@ -7041,14 +6224,7 @@ describe("ScrollbackPane", () => {
       fireTouch(list, "touchstart", 100);
       fireTouch(list, "touchmove", 260);
 
-      await waitFor(() =>
-        expect(loadMore).toHaveBeenCalledWith(
-          "freenode",
-          "#grappa",
-          expect.any(Function),
-          expect.any(Function),
-        ),
-      );
+      await waitFor(() => expect(loadMore).toHaveBeenCalledWith("freenode", "#grappa"));
     });
 
     it("finger drag UP on an underfilled pane does NOT call loadMore", async () => {
@@ -7068,22 +6244,15 @@ describe("ScrollbackPane", () => {
     });
 
     it("finger drag DOWN on an OVERFLOWING pane does NOT call loadMore (onScroll owns it)", async () => {
-      setScrollback({ "freenode #grappa": shortRows() });
-      const { container } = render(() => (
-        <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />
-      ));
-      const list = container.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
-      if (!list) throw new Error("scrollback DOM not found");
+      const pane = layout();
+      setScrollback({ "freenode #grappa": lines("#grappa", 1, 40) });
+      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
+      await frames(3);
+      pane.scrollTo(-570);
+      vi.mocked(loadMore).mockClear();
 
-      // Force the natively-scrollable shape (content taller than the container).
-      // A touch drag then produces a native `scroll`, so onScroll owns loadMore
-      // with the correct post-scroll geometry — the touch rescue must stay out.
-      Object.defineProperty(list, "scrollHeight", { value: 5000, configurable: true });
-      Object.defineProperty(list, "clientHeight", { value: 500, configurable: true });
-      Object.defineProperty(list, "scrollTop", { value: 30, writable: true, configurable: true });
-
-      fireTouch(list, "touchstart", 100);
-      fireTouch(list, "touchmove", 260);
+      fireTouch(theList(), "touchstart", 100);
+      fireTouch(theList(), "touchmove", 260);
 
       await new Promise((r) => setTimeout(r, 100));
       expect(loadMore).not.toHaveBeenCalled();
@@ -7108,527 +6277,210 @@ describe("ScrollbackPane", () => {
     });
   });
 
-  // freeze the pane's scroll for its whole lifetime. #219 gated the freeze
-  // on the media-viewer snapshot only; the generalization keys it on the
-  // shared overlay refcount (`overlayScrollLock.overlayCount()`), which
-  // every covering modal/drawer already pushes into (the media viewer is
-  // just one participant). A resize while an overlay is open — the exact
-  // authority a mobile fullscreen modal fires via visualViewport — must
-  // NOT snap the pane to the tail.
+  // #219-general — a covering overlay freezes the pane for its whole lifetime.
+  // The freeze is keyed on the shared refcount (`overlayScrollLock`) that every
+  // covering modal or drawer pushes into, and is DERIVED from it (#608): nothing
+  // has to be cleared for the thaw.
   //
-  // jsdom has no layout, so we assert via the tail `scrollIntoView` the
-  // resize→scrollToActivation("tail-only") path calls when NOT frozen.
-  // Pre-fix (media-only gate) a plain overlay push does not freeze → the
-  // tail scrollIntoView fires. Post-fix it is suppressed while the
-  // refcount is non-zero, and resumes once the overlay closes.
+  // The reader here follows from 10 px above the end (a nudge that ended within
+  // reach), so that a resize which is heard has something to move: it takes them
+  // to the end, and one that is not heard leaves them where they are.
   describe("#219-general — covering overlay freezes the pane (any overlay, not just media)", () => {
-    let scrollIntoViewSpy: ReturnType<typeof vi.fn>;
-
     beforeEach(() => {
       resetOverlayLock();
-      scrollIntoViewSpy = vi.fn();
-      // biome-ignore lint/suspicious/noExplicitAny: jsdom Element type compat
-      (Element.prototype as any).scrollIntoView = scrollIntoViewSpy;
+      setReadCursorStore({});
+      setFarBehind({});
     });
-
     afterEach(() => {
       resetOverlayLock();
     });
 
-    const seedRows = (): void => {
-      setScrollback({
-        "freenode #grappa": Array.from({ length: 20 }, (_, i) => ({
-          id: i + 1,
-          network: "freenode",
-          channel: "#grappa",
-          server_time: i + 1,
-          kind: "privmsg" as const,
-          sender: "alice",
-          body: `row ${i + 1}`,
-          meta: {},
-        })),
-      });
+    const rowsUpTo = (n: number): void => {
+      setScrollback({ "freenode #grappa": lines("#grappa", 1, n) });
     };
-
-    // rAF drain — scrollToActivation schedules the tail scrollIntoView
-    // inside a double-rAF (geometry-after-layout idiom).
-    const flushRaf = async (): Promise<void> => {
-      await new Promise((r) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => r(undefined))),
-      );
-    };
-
-    it("a resize with NO overlay open snaps to the tail (baseline — the authority fires)", async () => {
-      seedRows();
+    const mount = async (): Promise<FakePane> => {
+      const pane = layout();
+      rowsUpTo(40);
       render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      await flushRaf();
-      scrollIntoViewSpy.mockClear();
-
+      await frames(3);
+      return pane;
+    };
+    const nudged = async (): Promise<FakePane> => {
+      const pane = await mount();
+      pane.scrollTo(-10);
+      pane.scrollEnd();
+      expect(theList().dataset.follow).toBe("on");
+      return pane;
+    };
+    const resize = async (): Promise<void> => {
       window.dispatchEvent(new Event("resize"));
-      await flushRaf();
+      await frames(3);
+    };
 
-      // No overlay → not frozen → the tail-snap authority scrolls.
-      expect(scrollIntoViewSpy).toHaveBeenCalled();
+    it("a resize with NO overlay open goes to the tail (baseline — the authority fires)", async () => {
+      const pane = await nudged();
+      await resize();
+      expect(pane.position()).toBe(0);
     });
 
-    it("a resize WHILE a covering overlay is open does NOT snap to the tail (frozen)", async () => {
-      seedRows();
-      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      await flushRaf();
-
-      // Open a covering overlay via the shared refcount (any modal does
-      // this — Confirm/Names/Who/Archive/DeleteAccount/TopicBar). No media
-      // viewer involved: this is the case #219's media-only gate missed.
+    it("a resize WHILE a covering overlay is open moves nothing (frozen)", async () => {
+      const pane = await nudged();
       pushOverlay(null);
-      await flushRaf();
-      scrollIntoViewSpy.mockClear();
-
-      window.dispatchEvent(new Event("resize"));
-      await flushRaf();
-
-      // Covered pane is frozen → the tail-snap authority is gated out.
-      expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+      await frames(3);
+      await resize();
+      expect(pane.position()).toBe(-10);
     });
 
     it("after the overlay closes, the pane resumes normal activation (thaw)", async () => {
-      seedRows();
-      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      await flushRaf();
-
+      const pane = await nudged();
       pushOverlay(null);
-      await flushRaf();
+      await frames(3);
       popOverlay(null);
-      await flushRaf();
-      scrollIntoViewSpy.mockClear();
-
-      window.dispatchEvent(new Event("resize"));
-      await flushRaf();
-
-      // Overlay gone → freeze lifted → the authority scrolls again.
-      expect(scrollIntoViewSpy).toHaveBeenCalled();
+      await frames(3);
+      await resize();
+      expect(pane.position()).toBe(0);
     });
 
-    // #608 step 2 — the freeze is DERIVED from the live overlay refcount, not a
-    // separately-cleared latch. The thaw must follow the count→0 edge the same
-    // tick it happens, independent of whether the deferred snapshot-clear rAF
-    // has run. Pre-fix (`isOverlayFrozen` = `overlayScrollSnapshot !== null`)
-    // the pane stayed frozen until the clear rAF fired — and a leaked / never-
-    // firing clear stranded it FOREVER (the field bug root). Post-fix
-    // `isOverlayFrozen` = `overlayCount() > 0`, so a resize snaps to the tail
-    // the instant the last overlay closes, with no reliance on the clear.
-    it("thaws the instant count→0, without awaiting the deferred snapshot clear (live-derived freeze)", async () => {
-      seedRows();
-      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      await flushRaf();
-
+    it("thaws the instant count→0, without awaiting a frame (live-derived freeze)", async () => {
+      const pane = await nudged();
       pushOverlay(null);
-      await flushRaf();
-
-      // Close the last overlay, then IMMEDIATELY resize — NO flushRaf between,
-      // so the deferred snapshot-clear rAF has NOT run. The live-derived freeze
-      // must already read false because `overlayCount() === 0`.
+      await frames(3);
       popOverlay(null);
-      scrollIntoViewSpy.mockClear();
-
-      window.dispatchEvent(new Event("resize"));
-      await flushRaf();
-
-      expect(scrollIntoViewSpy).toHaveBeenCalled();
+      await resize();
+      expect(pane.position()).toBe(0);
     });
 
-    // #608 step 3 (characterization for the applier funnel) — a message
-    // arriving WHILE a covering overlay is up must NOT tail-follow the covered
-    // pane: the length-effect re-asserts the held snapshot (a `scrollTop`
-    // write), it never tails (`scrollIntoView`). This pins the
-    // overlay-freeze ▸ tail-follow precedence AT the length-effect — the exact
-    // branch order about to be routed through the pure `resolveIntent` core. The
-    // e2e twin is issue196-preview-scroll-live-arrival; this is the
-    // jsdom-observable half (the scrollIntoView spy).
-    it("a message arriving while an overlay is up does NOT tail-follow the covered pane (frozen)", async () => {
-      seedRows();
-      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      await flushRaf();
-
+    it("puts the reader back where they were if something moves the covered pane", async () => {
+      const pane = await mount();
+      pane.scrollTo(-250);
       pushOverlay(null);
-      await flushRaf();
-      scrollIntoViewSpy.mockClear();
-
-      // A new message lands (rows length 20 → 21) → the length-effect runs.
-      setScrollback({
-        "freenode #grappa": Array.from({ length: 21 }, (_, i) => ({
-          id: i + 1,
-          network: "freenode",
-          channel: "#grappa",
-          server_time: i + 1,
-          kind: "privmsg" as const,
-          sender: "alice",
-          body: `row ${i + 1}`,
-          meta: {},
-        })),
-      });
-      await flushRaf();
-
-      // Frozen → the length-effect re-asserts the snapshot; it does not tail.
-      expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+      theList().scrollTop = 0;
+      await frames(3);
+      expect(pane.position()).toBe(-250);
     });
 
-    // #608 step 3 (characterization for the applier funnel) — the W1 overlay
-    // RESTORE write. When a covering overlay opens the pane's scrollTop is
-    // captured; if the ref-keyed <For> then resets it to 0 under the overlay (a
-    // message arriving beneath a modal), the overlay effect re-asserts the
-    // captured px across rAF×2. This pins that restore write observably BEFORE
-    // the applier extracts it into its own `applyOverlayRestore` entrypoint (W1
-    // restores on BOTH refcount edges, so it can't reuse the commit-frame
-    // overlay-freeze dispatch which requires `isOverlayFrozen()`). scrollIntoView
-    // is spied no-op by the block's beforeEach, so the mount tail-follow can't
-    // overwrite the restore.
-    it("re-asserts the captured scrollTop across the overlay edge (the W1 restore)", async () => {
-      seedRows();
-      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      const list = screen.getByTestId("scrollback") as HTMLDivElement;
-      await flushRaf();
-
-      // Reader parked at 250px.
-      Object.defineProperty(list, "scrollTop", { value: 250, writable: true, configurable: true });
-
-      // Overlay opens → the effect captures scrollTop (250) on the open edge.
+    // One modal closes as another opens in the same tick: the close must not
+    // thaw a pane that is covered again.
+    it("a rapid close→reopen (refcount 1→0→1) keeps the pane frozen", async () => {
+      const pane = await nudged();
       pushOverlay(null);
-      // The ref-keyed <For> resets scrollTop to 0 under the overlay.
-      list.scrollTop = 0;
-      await flushRaf();
-
-      // The overlay restore re-asserts the captured 250 (same key).
-      expect(list.scrollTop).toBe(250);
-    });
-
-    // Regression (review PLAUSIBLE): a rapid close→reopen of a covering
-    // overlay (refcount 1→0→1) — one modal closing as another opens in the
-    // same tick, e.g. /names dismissed by a nick-click that opens a query
-    // that itself surfaces a modal — must NOT leave the pane thawed while an
-    // overlay is still up. The close transition's snapshot-clear must not
-    // null the snapshot the reopen transition just re-armed. After the
-    // dust settles with the refcount back at 1, a resize must still be frozen.
-    it("a rapid close→reopen (refcount 1→0→1) keeps the pane frozen (snapshot not stale-cleared)", async () => {
-      seedRows();
-      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      await flushRaf();
-
-      // First overlay up.
-      pushOverlay(null);
-      await flushRaf();
-
-      // Close then immediately reopen — the two transitions' effects + rAFs
-      // interleave. Refcount ends at 1 (an overlay IS open).
+      await frames(3);
       popOverlay(null);
       pushOverlay(null);
-      await flushRaf();
-      await flushRaf();
-      scrollIntoViewSpy.mockClear();
-
-      // An overlay is still open → the pane must be frozen.
-      window.dispatchEvent(new Event("resize"));
-      await flushRaf();
-
-      expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+      await frames(5);
+      await resize();
+      expect(pane.position()).toBe(-10);
     });
 
-    // #608 (regression, media-viewer close snap) — the freeze holds the reader's
-    // position for the overlay's whole lifetime, but the follow INTENT could be
-    // left stale. When the reader is scrolled up (snapshot mid-list) but
-    // `followMode` is still true — the scroll-up onScroll edge dropped by the
-    // freeze bail (a scroll racing the freeze engaging) — the close edge restores
-    // the mid position AND a lingering `tailFollowWhenSettled` poll (which gates
-    // only on `followMode`/`isConnected`, not the freeze) fail-safe-tailed the
-    // pane the instant the overlay closed: the reader was yanked to the bottom on
-    // close (the #219 media-viewer report, e2e issue219-overlay-scroll-hold). The
-    // fix reconciles `followMode` with the RESTORED geometry on the overlay edges
-    // (the snapshot is the reader's trusted position): mid-list snapshot ⇒
-    // `followMode=false`, so a later content-change never tails. Derived from
-    // geometry — no separately-cleared latch. The e2e twin drives the real resize
-    // authority; this is the jsdom-observable half (the scrollIntoView spy).
-    it("reconciles followMode to a mid-list snapshot on overlay close (a later resize does NOT snap)", async () => {
-      seedRows();
-      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
-      const list = screen.getByTestId("scrollback") as HTMLDivElement;
-      await flushRaf();
-
-      // A tall, genuinely-scrollable pane with the reader parked mid-list. No
-      // scroll event is dispatched, so `followMode` stays at its stale mount value
-      // (true) — the exact stuck-follow state the freeze/onScroll race produces
-      // (the scroll-up onScroll edge dropped by the freeze bail). This is the
-      // inverse of the thaw case above (whose snapshot sits at the tail → the
-      // resize legitimately re-pins): here the reader is mid-list, so the follow
-      // intent must be reconciled OFF and the resize must be a no-op.
-      Object.defineProperty(list, "scrollHeight", { value: 2000, configurable: true });
-      Object.defineProperty(list, "clientHeight", { value: 500, configurable: true });
-      Object.defineProperty(list, "scrollTop", { value: 750, writable: true, configurable: true });
-
-      // Overlay opens at the mid position (snapshot=750) then closes.
+    // #608 — a move up whose event the freeze swallowed leaves the follow on; the
+    // position held at the open edge is the reader's, and ends it.
+    it("reconciles followMode to a mid-list position on overlay close (a later resize does NOT snap)", async () => {
+      const pane = await mount();
+      theList().scrollTop = -300;
       pushOverlay(null);
-      await flushRaf();
+      await frames(3);
       popOverlay(null);
-      await flushRaf();
-      scrollIntoViewSpy.mockClear();
-
-      // A resize fires after the close (the e2e's real authority). Reader was
-      // mid-list → followMode reconciled false → onResize's follow gate is off →
-      // no tail snap. Pre-fix followMode was stale-true → the resize snapped.
-      window.dispatchEvent(new Event("resize"));
-      await flushRaf();
-
-      expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+      await frames(3);
+      expect(theList().dataset.follow).toBe("off");
+      await resize();
+      expect(pane.position()).toBe(-300);
     });
 
-    // #1121 — the close edge must answer TWO questions, and they live in TWO
-    // DIFFERENT epochs:
-    //
-    //   * the follow INTENT — "was the reader following when the freeze began?"
-    //     — is a fact about the OPEN edge;
-    //   * the GEOMETRY (`atBottomNow`) — "is the pane at the tail right now?" —
-    //     is a fact about the CLOSE edge.
-    //
-    // `applyOverlayRestore` computed ONE number for both and spent it on the
-    // intent alone: `scrollHeight` read NOW minus `target` captured on the OPEN
-    // edge. Content arriving under the overlay grows `scrollHeight` by Δ, so for
-    // a reader who was sitting exactly AT the tail that number reads Δ — "the
-    // reader is Δ above the tail" — and `followMode` was reconciled OFF for
-    // someone who never moved. The geometry was not republished at all: the pane
-    // never moved while frozen, so `scrollTop === target`, the restore's no-op
-    // early-return fires, no `scroll` event is emitted, and `atBottomNow` stays
-    // stale-TRUE.
-    //
-    // Two signals, three field symptoms (the reporter's, testnet, 3 runs): the
-    // dead intent hides every message arriving after the close, and the stale
-    // geometry hides BOTH rescue affordances — the floating button is
-    // `<Show when={!atBottomNow()}>`, and `readingAtTailKey` (published from the
-    // same `atBottomNow`) is what `selection.ts` uses to SUPPRESS the unread
-    // badge. The button and the badge are ONE signal with two consumers by
-    // design (see `readingAtTail`), which is why two mutants — not three — cover
-    // this block.
-    //
-    // Same site as the #608 reconciliation above and it must not undo it: a
-    // mid-list snapshot still reconciles the intent OFF. The distinction is the
-    // EPOCH the distance is measured in, not the presence of the reconciliation.
+    // #1121 — the close edge answers TWO questions of two different moments: "was
+    // the reader following when the freeze began?" is a fact about the OPEN edge,
+    // "is the pane at the tail right now?" one about the CLOSE edge. Rows that
+    // came in underneath change the second and not the first. The button and the
+    // unread badge both read the second (`readingAtTail`).
     describe("#1121 — closing an overlay over a tail reader must not strand them", () => {
-      // The field scenario: a reader MEASURED at the tail, an overlay opened
-      // over them, three lines arriving underneath (rows land AND the extent
-      // grows while the freeze holds scrollTop), then the close.
-      //
-      // The scroll event before the overlay is load-bearing, not decoration: it
-      // is what sets `tailGeometryMeasured`. Without it `readingAtTailKey`
-      // withholds its answer and publishes `null` regardless, so the badge
-      // assertion below would pass on the unfixed code — a vacuous test.
-      const strandATailReader = async (): Promise<HTMLDivElement> => {
-        seedRows();
-        render(() => (
-          <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />
-        ));
-        const list = screen.getByTestId("scrollback") as HTMLDivElement;
-        await flushRaf();
-
-        Object.defineProperty(list, "scrollHeight", { value: 2000, configurable: true });
-        Object.defineProperty(list, "clientHeight", { value: 500, configurable: true });
-        Object.defineProperty(list, "scrollTop", {
-          value: 1500,
-          writable: true,
-          configurable: true,
-        });
-        // distance = 2000 - 1500 - 500 = 0 → at the tail, and MEASURED.
-        list.dispatchEvent(new Event("scroll"));
-        await flushRaf();
+      const strandATailReader = async (): Promise<FakePane> => {
+        const pane = await mount();
+        // MEASURED at the tail: without a scroll event `readingAtTailKey` is
+        // withheld, and the badge assertion below would say nothing.
+        pane.scrollTo(-10);
+        pane.scrollTo(0);
+        expect(readingAtTailKey()).toBe("freenode #grappa");
 
         pushOverlay(null);
-        await flushRaf();
-
-        // Three lines land underneath. 400px of growth — the reporter's three
-        // chat lines are already well past the 50px threshold.
-        Object.defineProperty(list, "scrollHeight", { value: 2400, configurable: true });
-        setScrollback({
-          "freenode #grappa": Array.from({ length: 23 }, (_, i) => ({
-            id: i + 1,
-            network: "freenode",
-            channel: "#grappa",
-            server_time: i + 1,
-            kind: "privmsg" as const,
-            sender: "alice",
-            body: `row ${i + 1}`,
-            meta: {},
-          })),
-        });
-        await flushRaf();
-
+        await frames(3);
+        rowsUpTo(43);
+        await frames(3);
         popOverlay(null);
-        await flushRaf();
-        return list;
+        await frames(3);
+        return pane;
       };
 
       it("keeps the follow intent alive, so a message arriving after the close is tailed", async () => {
-        const list = await strandATailReader();
-        scrollIntoViewSpy.mockClear();
-
-        // A fourth line arrives with no overlay in the way. A reader who was
-        // following must be tailed onto it. Pre-fix `followMode` was reconciled
-        // false by the mixed-epoch read, so the length-effect never armed
-        // tail-follow and the line stayed below the fold indefinitely — the
-        // reporter's "continuo a non vedere un cazzo".
-        Object.defineProperty(list, "scrollHeight", { value: 2500, configurable: true });
-        setScrollback({
-          "freenode #grappa": Array.from({ length: 24 }, (_, i) => ({
-            id: i + 1,
-            network: "freenode",
-            channel: "#grappa",
-            server_time: i + 1,
-            kind: "privmsg" as const,
-            sender: "alice",
-            body: `row ${i + 1}`,
-            meta: {},
-          })),
-        });
-        // The tail-follow settle poll is frame-budgeted (SETTLE_MAX_FRAMES = 30)
-        // and jsdom never lays out, so `isSettled` can never hold: the write
-        // arrives on the fail-safe frame. Drain past the budget.
-        for (let i = 0; i < 20; i++) await flushRaf();
-
-        expect(scrollIntoViewSpy).toHaveBeenCalled();
+        const pane = await strandATailReader();
+        rowsUpTo(44);
+        await frames(3);
+        expect(pane.inView(line(44))).toBe(true);
       });
 
       it("republishes the geometry, so the floating scroll-to-bottom button appears", async () => {
         await strandATailReader();
-
-        // The pane is parked 400px above the tail. Pre-fix the restore wrote
-        // nothing (position already held), no scroll event fired, `atBottomNow`
-        // stayed stale-true and the button stayed unmounted — the reporter's
-        // "non c'e' nessun bottone di scroll".
         expect(screen.queryByTestId("scroll-to-bottom")).not.toBeNull();
       });
 
       it("stops claiming the reader is at the tail, so the unread badge is not suppressed", async () => {
         await strandATailReader();
-
-        // Same stale `atBottomNow`, second consumer: the pane publishes
-        // `readingAtTailKey`, and `selection.ts` suppresses this window's unread
-        // count while it names it. Parked above the tail, the honest answer is
-        // `null` — every unknown collapses to "show the badge".
         expect(readingAtTailKey()).toBeNull();
       });
     });
 
-    // #1701 — the CONTAINER axis of the defect #1121 closed on the CONTENT axis,
-    // at the same site and for the same reason: the freeze holds ONE number, a
-    // scrollTop, and a scrollTop only names the position it was captured at
-    // while the box it was measured in is the same box. #1121's box was steady
-    // and the CONTENT grew under it; here the content is steady and the BOX
-    // shortens.
-    //
-    // The field path is the docked audio player. It is tuned from the rail's
-    // station picker, the picker is a `createOverlayLock` surface, and picking
-    // deliberately does NOT close it (RailRadio: "Auditioning stations is the
-    // second kind, so the picker stays up") — so the bar mounts between
-    // `.scrollback-pane` and `.compose-box` WHILE the freeze is up. The #778
-    // ResizeObserver re-pin that exists for exactly this class ("chrome growing
-    // inside the shell shrinks THIS box with no event at all") is gated out by
-    // `isOverlayFrozen()`, correctly — a mid-list reader under an overlay must
-    // not be yanked — and no overlay edge fires again until the close. So the
-    // restore replays a px that is short of the tail by the bar's height and the
-    // reader is left looking at a pane whose last lines sit below the fold: the
-    // reported "opening the player does not push the scrollback up".
-    //
-    // The cure is derived from the CAPTURED clientHeight, not from the observer,
-    // so it holds whether or not the RO fired — which matters, because the field
-    // report does not say which of the two suppressed paths ran and this test
-    // cannot settle that either.
+    // #1701 — here the content is steady and the BOX shortens under the overlay
+    // (the docked audio player, mounted while the station picker is still up).
+    // The #778 re-pin is gated out by the freeze, rightly; the close edge owes the
+    // answer, and takes it from the height held, so it does not depend on whether
+    // the observer fired.
     describe("#1701 — chrome mounting under an overlay strands a tail reader", () => {
-      // `.audio-mini-player`: a 2.5rem control (35px at this app's 14px root)
-      // plus 0.4rem block padding either side and a 1px top border.
       const BAR_PX = 47;
-      const VIEWPORT_PX = 500;
-      const EXTENT_PX = 2000;
 
-      afterEach(() => {
-        vi.unstubAllGlobals();
-      });
-
-      const mountChromeUnderOverlay = async (scrollTop: number): Promise<HTMLDivElement> => {
+      const mountChromeUnderOverlay = async (position: number): Promise<FakePane> => {
         let roCallback: ResizeObserverCallback | undefined;
-        class FakeResizeObserver {
-          constructor(cb: ResizeObserverCallback) {
-            roCallback = cb;
-          }
-          observe(): void {}
-          unobserve(): void {}
-          disconnect(): void {}
-        }
-        vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-
-        seedRows();
-        render(() => (
-          <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />
-        ));
-        const list = screen.getByTestId("scrollback") as HTMLDivElement;
-        await flushRaf();
-
-        Object.defineProperty(list, "scrollHeight", { value: EXTENT_PX, configurable: true });
-        Object.defineProperty(list, "clientHeight", { value: VIEWPORT_PX, configurable: true });
-        Object.defineProperty(list, "scrollTop", {
-          value: scrollTop,
-          writable: true,
-          configurable: true,
+        vi.stubGlobal(
+          "ResizeObserver",
+          class {
+            constructor(cb: ResizeObserverCallback) {
+              roCallback = cb;
+            }
+            observe(): void {}
+            unobserve(): void {}
+            disconnect(): void {}
+          },
+        );
+        onTestFinished(() => {
+          vi.unstubAllGlobals();
         });
-        // MEASURED, not merely set — same load-bearing scroll event as #1121's
-        // helper: without it `tailGeometryMeasured` is unset and the geometry the
-        // restore republishes is withheld.
-        list.dispatchEvent(new Event("scroll"));
-        await flushRaf();
-
+        const pane = await mount();
+        pane.scrollTo(position);
+        pane.scrollEnd();
         pushOverlay(null);
-        await flushRaf();
-        scrollIntoViewSpy.mockClear();
-
-        // The bar takes its space. The scroll list loses height; the CONTENT is
-        // untouched, which is what separates this from #1121.
-        Object.defineProperty(list, "clientHeight", {
-          value: VIEWPORT_PX - BAR_PX,
-          configurable: true,
-        });
+        await frames(3);
+        pane.resize(200 - BAR_PX);
         roCallback?.([], {} as ResizeObserver);
-        await flushRaf();
-
-        return list;
+        await frames(3);
+        return pane;
       };
 
       it("drops the #778 re-pin while the overlay is up (the freeze eats it, as designed)", async () => {
-        const list = await mountChromeUnderOverlay(EXTENT_PX - VIEWPORT_PX);
-
-        // Characterization, not a defect: the freeze outranking the re-pin is
-        // what keeps a mid-list reader still. It is the CLOSE edge that owes the
-        // tail reader an honest answer, and the test below is where that is due.
-        expect(scrollIntoViewSpy).not.toHaveBeenCalled();
-        expect(list.scrollTop).toBe(EXTENT_PX - VIEWPORT_PX);
+        const pane = await mountChromeUnderOverlay(-10);
+        expect(pane.position()).toBe(-10);
       });
 
       it("lands a tail reader ON the tail when the overlay closes, not on the stale px", async () => {
-        const list = await mountChromeUnderOverlay(EXTENT_PX - VIEWPORT_PX);
-
+        const pane = await mountChromeUnderOverlay(-10);
         popOverlay(null);
-        await flushRaf();
-
-        // The tail of a 2000px buffer seen through a 453px box is 1547 — not the
-        // 1500 that was the tail of the 500px box the snapshot was taken in.
-        // Pre-fix the restore replayed 1500 and the last 47px, two chat lines,
-        // stayed under the bar for as long as the reader kept reading.
-        expect(list.scrollTop).toBe(EXTENT_PX - (VIEWPORT_PX - BAR_PX));
+        await frames(3);
+        expect(pane.position()).toBe(0);
+        expect(pane.inView(line(40))).toBe(true);
       });
 
       it("still holds a MID-LIST reader across the same shrink (the #608 posture is not widened)", async () => {
-        const list = await mountChromeUnderOverlay(750);
-
+        const pane = await mountChromeUnderOverlay(-300);
+        // The top of the view, 200 px tall when the overlay opened: row 16.
         popOverlay(null);
-        await flushRaf();
-
-        // distance 2000-750-500 = 750, far past the tail band: this reader asked
-        // for a position, not for the tail, and a shorter box does not change
-        // what they asked for. Guards the fix against becoming "always tail".
-        expect(list.scrollTop).toBe(750);
+        await frames(3);
+        expect(pane.lineAt(line(16))).toBe(0);
       });
     });
   });
@@ -8839,18 +7691,11 @@ describe("issue 2577 — messages on their way to the window", () => {
     render(() => (
       <SourcedPane source={source} networkSlug="freenode" channelName={name} kind="encrypted" />
     ));
-  const rowsOf = (list: HTMLElement) => Array.from(list.children) as HTMLElement[];
+  const rowsOf = () => Array.from(theList().querySelectorAll<HTMLElement>(".scrollback-rows > *"));
 
-  let origScrollIntoView: typeof Element.prototype.scrollIntoView;
   beforeEach(() => {
     setLines([line(1, "uno"), line(2, "due")]);
     setArriving([]);
-    origScrollIntoView = Element.prototype.scrollIntoView;
-    // biome-ignore lint/suspicious/noExplicitAny: jsdom Element type compat
-    (Element.prototype as any).scrollIntoView = vi.fn();
-  });
-  afterEach(() => {
-    Element.prototype.scrollIntoView = origScrollIntoView;
   });
 
   it("draws each arrival after every line, in the order they began, with its sender and no message id", () => {
@@ -8859,11 +7704,10 @@ describe("issue 2577 — messages on their way to the window", () => {
       { id: "AaZaARRDyBk-m2", nick: "bob", at: 1_700_000_011_000 },
     ]);
     renderDevice();
-    const list = screen.getByTestId("scrollback");
     const shown = screen.getAllByTestId("scrollback-arriving");
 
     expect(shown).toHaveLength(2);
-    expect(rowsOf(list).slice(-2)).toEqual(shown);
+    expect(rowsOf().slice(-2)).toEqual(shown);
     expect(shown.map((row) => row.dataset.nick)).toEqual(["bob", "bob"]);
     expect(shown[0]?.querySelector(".scrollback-time")?.textContent).toBe(
       formatTime(1_700_000_010_000),
@@ -8883,50 +7727,33 @@ describe("issue 2577 — messages on their way to the window", () => {
   });
 
   it("a line landing in place of its arrival is followed to the tail, one row in and one out", async () => {
+    const pane = layout({ height: 50 });
+    pane.rowHeight('[data-msg-id="3"]', 66);
     setArriving([{ id: "AaZaARRDyBk-m3", nick: "bob", at: 1_700_000_010_000 }]);
     renderDevice();
-    const list = screen.getByTestId("scrollback") as HTMLDivElement;
-    const oneFrame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
-    const flushFrames = async (n: number): Promise<void> => {
-      for (let i = 0; i < n; i += 1) await oneFrame();
-    };
-    await flushFrames(3);
+    await frames(3);
     // The operator has touched the pane: the divider's activation is handed
-    // back, so what moves the pane below can only be the tail-follow.
-    list.dispatchEvent(new Event("pointerdown", { bubbles: true }));
-
-    const CLIENT = 500;
-    let height = 1000;
-    Object.defineProperty(list, "clientHeight", { value: CLIENT, configurable: true });
-    Object.defineProperty(list, "scrollHeight", { get: () => height, configurable: true });
-    Object.defineProperty(list, "scrollTop", {
-      value: height - CLIENT,
-      writable: true,
-      configurable: true,
-    });
-    Object.defineProperty(list.lastElementChild, "offsetHeight", { value: 36, configurable: true });
-    // Past the mount's own settle poll (at most SETTLE_MAX_FRAMES, 30): a poll
-    // still running when the line lands would catch the growth by itself and
-    // tail the pane whether or not the landing re-ran the tail-follow.
-    await flushFrames(40);
-    const before = rowsOf(list).length;
-    // Pre-state: following, at the tail, the arrival the last row.
-    expect(list.scrollTop).toBe(height - CLIENT);
-    expect(list.lastElementChild?.getAttribute("data-testid")).toBe("scrollback-arriving");
+    // back, so what moves the pane below can only be the tail-follow. A nudge
+    // that ended within reach leaves them a little short of the end.
+    theList().dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    pane.scrollTo(0);
+    pane.scrollTo(-10);
+    pane.scrollEnd();
+    const before = rowsOf().length;
+    expect(theList().dataset.follow).toBe("on");
+    expect(rowsOf().at(-1)?.dataset.testid).toBe("scrollback-arriving");
 
     // The message lands, and wraps: taller than the cloud it replaces.
     batch(() => {
       setLines([line(1, "uno"), line(2, "due"), line(3, "a message long enough to wrap")]);
       setArriving([]);
     });
-    height += 30;
-    Object.defineProperty(list.lastElementChild, "offsetHeight", { value: 66, configurable: true });
-    await flushFrames(3);
+    await frames(3);
 
-    expect(rowsOf(list)).toHaveLength(before);
+    expect(rowsOf()).toHaveLength(before);
     expect(screen.queryByTestId("scrollback-arriving")).toBeNull();
-    expect(list.lastElementChild?.getAttribute("data-testid")).toBe("scrollback-line");
-    expect(list.scrollTop).toBe(height - CLIENT);
+    expect(rowsOf().at(-1)?.dataset.testid).toBe("scrollback-line");
+    expect(pane.position()).toBe(0);
   });
 });
 
@@ -8935,132 +7762,92 @@ describe("issue 2577 — messages on their way to the window", () => {
 // tail, and nothing may treat it as such.
 describe("ScrollbackPane — a window whose tail is not held (issue 2803)", () => {
   const KEY = "freenode #grappa" as ChannelKey;
-  const CLIENT = 300;
-  let origScrollIntoView: typeof Element.prototype.scrollIntoView;
 
   beforeEach(() => {
     setReadCursorStore({});
     setFarBehind({});
     setMeasuredUnread({});
-    returnToTailSpy.mockImplementation(() => Promise.resolve(true));
-    origScrollIntoView = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = vi.fn();
-  });
-  afterEach(() => {
-    Element.prototype.scrollIntoView = origScrollIntoView;
+    returnToTailSpy.mockImplementation(() => Promise.resolve());
   });
 
-  const rowsUpTo = (n: number): ScrollbackMessage[] =>
-    Array.from({ length: n }, (_, i) => ({
-      id: i + 1,
-      network: "freenode",
-      channel: "#grappa",
-      server_time: i + 1,
-      kind: "privmsg" as const,
-      sender: "alice",
-      body: `line ${i + 1}`,
-      meta: {},
-    }));
-  const frames = async (n: number): Promise<void> => {
-    for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(() => r(undefined)));
-  };
-  const scrollTo = (list: HTMLDivElement, top: number): void => {
-    list.scrollTop = top;
-    list.dispatchEvent(new Event("scroll"));
-  };
-  const following = (list: HTMLDivElement): string | undefined => list.dataset.follow;
+  const rowsUpTo = (n: number): ScrollbackMessage[] => lines("#grappa", 1, n);
+  const following = (): string | undefined => theList().dataset.follow;
 
   // Ten rows of 100 px in a box of 300, the reader at the top: up.
+  const TOP = -700;
   const mountUp = async () => {
+    const pane = layout({ height: 300, row: 100 });
     setScrollback({ [KEY]: rowsUpTo(10) });
     const view = render(() => (
       <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />
     ));
-    const list = screen.getByTestId("scrollback") as HTMLDivElement;
-    Object.defineProperty(list, "clientHeight", { value: CLIENT, configurable: true });
-    Object.defineProperty(list, "scrollHeight", {
-      get: () => list.querySelectorAll(".scrollback-line").length * 100,
-      configurable: true,
-    });
-    Object.defineProperty(list, "scrollTop", { value: 700, writable: true, configurable: true });
-    list.querySelectorAll(".scrollback-line").forEach((row, i) => {
-      Object.defineProperty(row, "offsetTop", { value: i * 100, configurable: true });
-      Object.defineProperty(row, "offsetHeight", { value: 100, configurable: true });
-    });
-    // Past the mount's own activation and settle poll.
-    await frames(40);
-    scrollTo(list, 700);
-    scrollTo(list, 0);
-    expect(following(list)).toBe("off");
+    await frames(3);
+    pane.scrollTo(TOP);
+    expect(following()).toBe("off");
     mockSetCursorIfAdvances.mockClear();
-    return { list, ...view };
+    return { pane, ...view };
   };
 
   it("the bottom of the held rows does not arm the follow", async () => {
-    const { list } = await mountUp();
+    const { pane } = await mountUp();
     setUnheld({ [KEY]: true });
-    scrollTo(list, 700);
-    expect(following(list)).toBe("off");
+    pane.scrollTo(0);
+    expect(following()).toBe("off");
     expect(readingAtTailKey()).toBeNull();
     expect(screen.queryByTestId("scroll-to-bottom")).not.toBeNull();
   });
 
   it("the page that lands there leaves the reader and their cursor where they are", async () => {
-    const { list } = await mountUp();
+    const { pane } = await mountUp();
     setUnheld({ [KEY]: true });
-    scrollTo(list, 700);
+    pane.scrollTo(0);
     setScrollback({ [KEY]: rowsUpTo(30) });
-    // Laid out: without a box the tail-follow would never write, armed or not.
-    Object.defineProperty(list.lastElementChild, "offsetHeight", {
-      value: 100,
-      configurable: true,
-    });
     await frames(5);
-    expect(list.scrollTop).toBe(700);
+    expect(pane.lineAt(line(10))).toBe(200);
     expect(mockSetCursorIfAdvances).not.toHaveBeenCalledWith("freenode", "#grappa", 30);
   });
 
   it("learning that nothing is missing arms it, with no scroll event to say so", async () => {
-    const { list } = await mountUp();
+    const { pane } = await mountUp();
     setUnheld({ [KEY]: true });
-    scrollTo(list, 700);
-    expect(following(list)).toBe("off");
+    pane.scrollTo(0);
+    expect(following()).toBe("off");
     setUnheld({});
-    expect(following(list)).toBe("on");
+    expect(following()).toBe("on");
     expect(readingAtTailKey()).toBe(KEY);
   });
 
   it("learning it while up arms nothing", async () => {
-    const { list } = await mountUp();
+    await mountUp();
     setUnheld({ [KEY]: true });
     setUnheld({});
-    expect(following(list)).toBe("off");
+    expect(following()).toBe("off");
   });
 
   it("an overlay that closes over the bottom of the held rows does not arm it", async () => {
-    const { list } = await mountUp();
+    const { pane } = await mountUp();
     setUnheld({ [KEY]: true });
-    scrollTo(list, 700);
+    pane.scrollTo(0);
     pushOverlay(null);
     await frames(3);
     popOverlay(null);
     await frames(3);
-    expect(following(list)).toBe("off");
+    expect(following()).toBe("off");
     expect(readingAtTailKey()).toBeNull();
   });
 
   it("an own send brings the tail back, and only when it is missing", async () => {
-    const { list } = await mountUp();
+    await mountUp();
     pushOwnSendSubmitted(KEY);
     expect(returnToTailSpy).not.toHaveBeenCalled();
     setUnheld({ [KEY]: true });
     pushOwnSendSubmitted(KEY);
     expect(returnToTailSpy).toHaveBeenCalledWith("freenode", "#grappa");
-    expect(following(list)).toBe("on");
+    expect(following()).toBe("on");
   });
 
   it("the way to the bottom waits for the newest rows before it calls them read", async () => {
-    const { list } = await mountUp();
+    const { pane } = await mountUp();
     setUnheld({ [KEY]: true });
     let land = (): void => {};
     returnToTailSpy.mockImplementation(
@@ -9071,7 +7858,7 @@ describe("ScrollbackPane — a window whose tail is not held (issue 2803)", () =
               setScrollback({ [KEY]: rowsUpTo(30).slice(15) });
               setUnheld({});
             });
-            resolve(true);
+            resolve();
           };
         }),
     );
@@ -9082,19 +7869,19 @@ describe("ScrollbackPane — a window whose tail is not held (issue 2803)", () =
     await waitFor(() =>
       expect(mockSetCursorIfAdvances).toHaveBeenCalledWith("freenode", "#grappa", 30),
     );
-    expect(following(list)).toBe("on");
-    expect(list.scrollTop).toBe(15 * 100 - CLIENT);
+    expect(following()).toBe("on");
+    expect(pane.inView(line(30))).toBe(true);
   });
 
   it("a tail that does not come leaves the reader where they are, not following", async () => {
-    const { list } = await mountUp();
+    const { pane } = await mountUp();
     setUnheld({ [KEY]: true });
-    returnToTailSpy.mockImplementation(() => Promise.resolve(false));
+    returnToTailSpy.mockImplementation(() => Promise.resolve());
     requestScrollToBottom();
     await frames(3);
     expect(returnToTailSpy).toHaveBeenCalledTimes(1);
-    expect(following(list)).toBe("off");
-    expect(list.scrollTop).toBe(0);
+    expect(following()).toBe("off");
+    expect(pane.position()).toBe(TOP);
     expect(mockSetCursorIfAdvances).not.toHaveBeenCalled();
   });
 
@@ -9102,37 +7889,38 @@ describe("ScrollbackPane — a window whose tail is not held (issue 2803)", () =
     setScrollback({ [KEY]: rowsUpTo(10), "freenode #other": rowsUpTo(4) });
     const [name, setName] = createSignal("#grappa");
     render(() => <ScrollbackPane networkSlug="freenode" channelName={name()} kind="channel" />);
-    await frames(40);
+    await frames(3);
     // The key change stops any smooth scroll with it; jsdom has none.
-    (screen.getByTestId("scrollback") as HTMLDivElement).scrollTo = vi.fn();
+    theList().scrollTo = vi.fn();
     setUnheld({ [KEY]: true });
-    let resolve: (ok: boolean) => void = () => {};
+    let resolve: () => void = () => {};
     returnToTailSpy.mockImplementation(() => new Promise((r) => (resolve = r)));
     requestScrollToBottom();
     setName("#other");
     await frames(3);
     mockSetCursorIfAdvances.mockClear();
     setUnheld({});
-    resolve(true);
+    resolve();
     await Promise.resolve();
     await Promise.resolve();
     expect(mockSetCursorIfAdvances).not.toHaveBeenCalled();
   });
 
   it("tells the store which row the reader is on, and only while they are up", async () => {
-    const { list, unmount } = await mountUp();
+    const { pane, unmount } = await mountUp();
     expect(readerRow(KEY)).toBe(3);
     expect(readerRow("freenode #other" as ChannelKey)).toBeNull();
-    scrollTo(list, 700);
-    expect(following(list)).toBe("on");
+    pane.scrollTo(0);
+    expect(following()).toBe("on");
     expect(readerRow(KEY)).toBeNull();
-    scrollTo(list, 200);
+    pane.scrollTo(-500);
     expect(readerRow(KEY)).toBe(5);
     unmount();
     expect(readerRow(KEY)).toBeNull();
   });
 
   it("an encrypted window, which shares the key of the plain query, says nothing", async () => {
+    const pane = layout({ height: 300, row: 100 });
     setScrollback({ [KEY]: rowsUpTo(10) });
     render(() => (
       <SourcedPane
@@ -9142,14 +7930,371 @@ describe("ScrollbackPane — a window whose tail is not held (issue 2803)", () =
         source={{ ...grappaScrollback, history: null }}
       />
     ));
-    const list = screen.getByTestId("scrollback") as HTMLDivElement;
-    Object.defineProperty(list, "clientHeight", { value: CLIENT, configurable: true });
-    Object.defineProperty(list, "scrollHeight", { value: 1000, configurable: true });
-    Object.defineProperty(list, "scrollTop", { value: 700, writable: true, configurable: true });
-    await frames(40);
-    scrollTo(list, 700);
-    scrollTo(list, 0);
-    expect(following(list)).toBe("off");
+    await frames(3);
+    pane.scrollTo(TOP);
+    expect(following()).toBe("off");
     expect(readerRow(KEY)).toBeNull();
+  });
+});
+
+// issue 2803 — the pane counts from its newest row, so rows added above the
+// reader move nothing, and what comes in below them hangs under the end until
+// they get there. Said here in lines and where they stand, over a pane that has
+// a layout (`helpers/fakePane`).
+describe("ScrollbackPane — the reader's line stays (issue 2803)", () => {
+  // A channel for each test: the row a /topic leaves lives in a store that no
+  // reset reaches, and would stand below the messages of the next one.
+  let channel = "";
+  let tests = 0;
+  let KEY: ChannelKey;
+  const OTHER = "freenode #other" as ChannelKey;
+  let pane: FakePane;
+
+  beforeEach(() => {
+    channel = `#line-${++tests}`;
+    KEY = channelKey("freenode", channel);
+    localStorage.clear();
+    resetOverlayLock();
+    setReadCursorStore({});
+    setFarBehind({});
+    setMeasuredUnread({});
+    returnToTailSpy.mockImplementation(() => Promise.resolve());
+    // Ten rows in view.
+    pane = fakePane({ height: 200, row: 20, reachesHangingRows: false });
+  });
+  afterEach(() => {
+    resetOverlayLock();
+    pane.restore();
+  });
+
+  const at = (id: number): string => `[data-msg-id="${id}"]`;
+  const rows = (from: number, to: number, name = channel): ScrollbackMessage[] =>
+    Array.from({ length: to - from + 1 }, (_, i) => ({
+      id: from + i,
+      network: "freenode",
+      channel: name,
+      server_time: 1_700_000_000_000 + from + i,
+      kind: "privmsg" as const,
+      sender: "alice",
+      body: `line ${from + i}`,
+      meta: {},
+    }));
+  const frames = async (n: number): Promise<void> => {
+    for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+  };
+  const list = (): HTMLDivElement => screen.getByTestId("scrollback") as HTMLDivElement;
+  const following = (): string | undefined => list().dataset.follow;
+  const button = (): HTMLElement | null => screen.queryByTestId("scroll-to-bottom");
+  // The input that ends the activation's hold on the pane.
+  const takeOver = (): void => {
+    list().dispatchEvent(new Event("pointerdown", { bubbles: true }));
+  };
+  const mount = async (from = 101, to = 140) => {
+    setScrollback({ [KEY]: rows(from, to), [OTHER]: rows(1, 40, "#other") });
+    const [name, setName] = createSignal(channel);
+    render(() => <ScrollbackPane networkSlug="freenode" channelName={name()} kind="channel" />);
+    await frames(3);
+    list().scrollTo = vi.fn();
+    takeOver();
+    expect(pane.inView(at(to))).toBe(true);
+    expect(following()).toBe("on");
+    pane.writes();
+    return { setName };
+  };
+  // Up by `px`, the movement over.
+  const mountUp = async (px: number) => {
+    const view = await mount();
+    pane.scrollTo(-px);
+    pane.scrollEnd();
+    pane.writes();
+    mockSetCursorIfAdvances.mockClear();
+    return view;
+  };
+
+  it.each([
+    ["with nothing on the pane", false],
+    ["with a finger down", true],
+  ])("a page above moves nothing and writes nothing, %s", async (_name, finger) => {
+    await mountUp(300);
+    if (finger) {
+      const down = new Event("touchstart", { bubbles: true });
+      Object.defineProperty(down, "touches", { value: [{ identifier: 1, clientY: 100 }] });
+      Object.defineProperty(down, "changedTouches", { value: [{ identifier: 1, clientY: 100 }] });
+      list().dispatchEvent(down);
+    }
+    const before = pane.lineAt(at(120));
+    setScrollback({ [KEY]: rows(61, 140) });
+    await frames(3);
+    expect(pane.lineAt(at(120))).toBe(before);
+    expect(pane.writes()).toEqual([]);
+  });
+
+  it.each([
+    ["a message", () => setScrollback({ [KEY]: rows(101, 141) })],
+    ["the divider", () => seedReadCursor("freenode", channel, 135)],
+    [
+      "a line that is no message",
+      () => appendTopicShow(KEY, channel, { text: "t", set_by: null, set_at: null }),
+    ],
+  ])("%s that comes in below hangs, and the button shows", async (_name, comes) => {
+    await mountUp(100);
+    expect(button()).not.toBeNull();
+    const before = pane.lineAt(at(125));
+    const count = list().querySelectorAll(".scrollback-rows > *").length;
+    comes();
+    await frames(3);
+    expect(list().querySelectorAll(".scrollback-rows > *")).toHaveLength(count + 1);
+    expect(pane.lineAt(at(125))).toBe(before);
+    expect(pane.writes()).toEqual([]);
+    expect(button()).not.toBeNull();
+  });
+
+  it("a movement of less than a pixel is the rounding of a write, and is not held", async () => {
+    await mountUp(100);
+    pane.rowHeight(at(141), 0.4);
+    setScrollback({ [KEY]: rows(101, 141) });
+    await frames(3);
+    expect(list().querySelector<HTMLElement>(".scrollback-rows")?.style.marginBottom).toBe("");
+  });
+
+  it.each([
+    ["not reachable", false],
+    ["reachable, as in WebKit", true],
+  ])("at the edge the hanging rows join the pane, %s", async (_name, reachesHangingRows) => {
+    pane.restore();
+    pane = fakePane({ height: 200, row: 20, reachesHangingRows });
+    await mountUp(100);
+    setScrollback({ [KEY]: rows(101, 145) });
+    const before = pane.lineAt(at(130));
+    pane.scrollTo(0);
+    expect(pane.lineAt(at(130))).toBe(before - 100);
+    expect(following()).toBe("off");
+    pane.scrollTo(0);
+    expect(pane.inView(at(145))).toBe(true);
+    expect(following()).toBe("on");
+    expect(button()).toBeNull();
+  });
+
+  it("a reader who stands at the edge gets no scroll event, and is let in all the same", async () => {
+    await mount();
+    setUnheld({ [KEY]: true });
+    pane.scrollTo(-100);
+    pane.scrollTo(0);
+    expect(following()).toBe("off");
+    const before = pane.lineAt(at(135));
+    setScrollback({ [KEY]: rows(101, 160) });
+    expect(pane.lineAt(at(135))).toBe(before);
+    pane.scrollTo(0);
+    expect(pane.inView(at(160))).toBe(true);
+  });
+
+  it("a row that comes in while they are moving away does not take them back", async () => {
+    await mount();
+    pane.scrollTo(-10);
+    expect(following()).toBe("off");
+    const before = pane.lineAt(at(135));
+    setScrollback({ [KEY]: rows(101, 141) });
+    await frames(3);
+    expect(pane.lineAt(at(135))).toBe(before);
+    expect(pane.writes()).toEqual([]);
+  });
+
+  it("a nudge that has ended within reach of the tail follows again", async () => {
+    await mountUp(10);
+    expect(following()).toBe("on");
+    expect(pane.position()).toBe(-10);
+    setScrollback({ [KEY]: rows(101, 141) });
+    await frames(3);
+    expect(pane.inView(at(141))).toBe(true);
+  });
+
+  it("the end of a movement further up arms nothing", async () => {
+    await mountUp(100);
+    expect(following()).toBe("off");
+  });
+
+  it("the bounce past the end is no movement away", async () => {
+    pane.restore();
+    pane = fakePane({ height: 200, row: 20, reachesHangingRows: false });
+    await mount();
+    let raw = 20;
+    Object.defineProperty(list(), "scrollTop", { get: () => raw, configurable: true });
+    list().dispatchEvent(new Event("scroll"));
+    raw = 0;
+    list().dispatchEvent(new Event("scroll"));
+    expect(following()).toBe("on");
+  });
+
+  it("one short row that hangs is not the tail: the button shows, the cursor stays", async () => {
+    await mount();
+    pane.scrollTo(-10);
+    setScrollback({ [KEY]: rows(101, 141) });
+    pane.scrollEnd();
+    expect(following()).toBe("off");
+    expect(button()).not.toBeNull();
+    mockSetCursorIfAdvances.mockClear();
+    setDocVisible(false);
+    expect(mockSetCursorIfAdvances).toHaveBeenCalled();
+    for (const call of mockSetCursorIfAdvances.mock.calls) expect(call[2]).toBeLessThan(140);
+  });
+
+  it("rows cut below leave the line, and their space goes at the last row held", async () => {
+    await mountUp(400);
+    const before = pane.lineAt(at(115));
+    batch(() => {
+      setUnheld({ [KEY]: true });
+      setScrollback({ [KEY]: rows(101, 130) });
+    });
+    await frames(3);
+    expect(pane.lineAt(at(115))).toBe(before);
+    expect(pane.writes()).toEqual([]);
+    // The last row held at the bottom of the pane: ten rows lower than its space.
+    pane.scrollTo(-200);
+    expect(pane.position()).toBe(0);
+    expect(pane.inView(at(130))).toBe(true);
+    expect(following()).toBe("off");
+  });
+
+  it("the way to the bottom shows the newest row over whatever hangs", async () => {
+    await mountUp(100);
+    setScrollback({ [KEY]: rows(101, 145) });
+    requestScrollToBottom();
+    expect(pane.inView(at(145))).toBe(true);
+    expect(following()).toBe("on");
+  });
+
+  it("a follower keeps their line under an overlay, and is followed after it", async () => {
+    await mount();
+    pushOverlay(null);
+    await frames(3);
+    const before = pane.lineAt(at(135));
+    setScrollback({ [KEY]: rows(101, 145) });
+    await frames(3);
+    expect(pane.lineAt(at(135))).toBe(before);
+    popOverlay(null);
+    await frames(3);
+    expect(pane.lineAt(at(135))).toBe(before);
+    expect(button()).not.toBeNull();
+    expect(following()).toBe("on");
+    setScrollback({ [KEY]: rows(101, 146) });
+    await frames(3);
+    expect(pane.inView(at(146))).toBe(true);
+  });
+
+  it("what came in under an overlay can be scrolled to once it closes", async () => {
+    await mount();
+    pushOverlay(null);
+    await frames(3);
+    setScrollback({ [KEY]: rows(101, 145) });
+    await frames(3);
+    popOverlay(null);
+    await frames(3);
+    expect(pane.inView(at(145))).toBe(false);
+    pane.scrollTo(0);
+    expect(pane.inView(at(145))).toBe(true);
+  });
+
+  // On its divider, far from the tail: going to the tail would take the margin
+  // off by itself.
+  it("a window switch leaves nothing hanging behind", async () => {
+    const { setName } = await mountUp(100);
+    seedReadCursor("freenode", "#other", 10);
+    setScrollback({ [KEY]: rows(101, 145), [OTHER]: rows(1, 40, "#other") });
+    setName("#other");
+    await frames(3);
+    expect(pane.inView(at(11))).toBe(true);
+    expect(pane.inView(at(40))).toBe(false);
+    expect(list().querySelector<HTMLElement>(".scrollback-rows")?.style.marginBottom).toBe("");
+  });
+
+  it("an activation that ends at the bottom of a window without its tail does not follow", async () => {
+    setUnheld({ [KEY]: true });
+    setScrollback({ [KEY]: rows(101, 140) });
+    render(() => <ScrollbackPane networkSlug="freenode" channelName={channel} kind="channel" />);
+    await frames(3);
+    expect(pane.inView(at(140))).toBe(true);
+    expect(following()).toBe("off");
+  });
+
+  // #253 — the keyboard opens while the reader is up: the marker stays put.
+  describe("the box changes height", () => {
+    let boxMoved: () => void = () => {};
+    beforeEach(() => {
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(callback: ResizeObserverCallback) {
+            boxMoved = () => callback([], this as unknown as ResizeObserver);
+          }
+          observe(): void {}
+          unobserve(): void {}
+          disconnect(): void {}
+        },
+      );
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("the reader who is up keeps their top line, down and back", async () => {
+      await mountUp(300);
+      const before = pane.lineAt(at(120));
+      pane.resize(120);
+      boxMoved();
+      expect(pane.lineAt(at(120))).toBe(before);
+      pane.resize(200);
+      boxMoved();
+      expect(pane.lineAt(at(120))).toBe(before);
+      expect(following()).toBe("off");
+    });
+
+    it("the follower stays at the newest row, and nothing is written", async () => {
+      await mount();
+      pane.resize(120);
+      boxMoved();
+      await frames(3);
+      expect(pane.inView(at(140))).toBe(true);
+      expect(pane.writes()).toEqual([]);
+    });
+
+    it("a follower who moves up before the tail write is not taken back", async () => {
+      await mount();
+      pane.resize(120);
+      boxMoved();
+      pane.scrollTo(-100);
+      const before = pane.lineAt(at(130));
+      await frames(3);
+      expect(pane.lineAt(at(130))).toBe(before);
+      expect(pane.writes()).toEqual([]);
+      expect(following()).toBe("off");
+    });
+
+    it("under an overlay too, whether or not the box said so", async () => {
+      await mountUp(300);
+      pushOverlay(null);
+      await frames(3);
+      const before = pane.lineAt(at(120));
+      pane.resize(120);
+      popOverlay(null);
+      await frames(3);
+      expect(pane.lineAt(at(120))).toBe(before);
+    });
+
+    // The keyboard goes as the menu opens, and the menu's entry draws every line
+    // anew (issue 2583): the box has been paid for by the time it closes.
+    it("under an overlay, a change of the box followed by a re-render is counted once", async () => {
+      await mountUp(300);
+      pushOverlay(null);
+      await frames(3);
+      const before = pane.lineAt(at(120));
+      pane.resize(120);
+      boxMoved();
+      setScrollback({ [KEY]: rows(101, 140).map((m) => ({ ...m, body: `again ${m.id}` })) });
+      await frames(3);
+      expect(pane.lineAt(at(120))).toBe(before);
+      popOverlay(null);
+      await frames(3);
+      expect(pane.lineAt(at(120))).toBe(before);
+    });
   });
 });

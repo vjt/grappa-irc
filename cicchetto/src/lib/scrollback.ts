@@ -396,40 +396,6 @@ export const capScrollbackRing = (
 // same predicate to drop a stale RESPONSE; this module uses it one step
 // earlier, to refuse a stale REQUEST.
 
-/**
- * #1094 — the synchronous seam `loadMore` wraps around its prepend.
- *
- * Called with no arguments IMMEDIATELY BEFORE the store write that prepends
- * the older page, and the function it returns (when it returns one) called
- * IMMEDIATELY AFTER that write, with nothing awaited in between.
- *
- * Why a seam and not a return value the caller acts on. What the pane has to
- * preserve across a prepend is GEOMETRY — the container's `scrollHeight` and
- * `scrollTop` — and geometry is only true at an instant. Read before the verb
- * is called it is stale by a whole network round trip: the operator carries on
- * scrolling past the threshold that armed the fetch, and live rows keep
- * appending at the tail, so BOTH terms of the height-delta correction move
- * under the snapshot and the pane restores the reader to where they were
- * rather than where they are. Read after the verb RESOLVES it is correct but
- * late by however many awaits the verb happens to have left, which is not a
- * number the caller can know and not one that stays fixed as the verb grows.
- * Bracketing the mutation is the only reading that is neither.
- *
- * `lib/scrollback.ts` stays DOM-free: the store says WHEN, the pane reads
- * WHAT. Returning nothing is legitimate — a caller that only wants the "about
- * to prepend" edge (or neither) says so by returning `undefined`.
- */
-export type PrependCommitSeam = () => (() => void) | undefined;
-
-/**
- * issue 2803 — resolves when nothing but the page moves the pane: no finger on
- * it, no scroll running. `loadMore` waits for it between the fetch and the
- * prepend, because a position written into a moving scroller does not hold on
- * iOS: the finger or the coasting puts its own back. Asked once per page, and
- * the pane answers it, for the same reason as the seam above.
- */
-export type PaneAtRest = () => Promise<void>;
-
 const exports = identityScopedStore((onIdentityChange) => {
   const loadedChannels = new Set<ChannelKey>();
   // issue 2333 — the cold load currently running per key, so `jumpToMessage`
@@ -1102,19 +1068,18 @@ const exports = identityScopedStore((onIdentityChange) => {
 
   // issue 2803 — the reader asked for the bottom of a window whose tail is not
   // held (the button, an own send). The unread records stay as they are: what
-  // was not read is still not read. False = the page did not come, and the pane
-  // is untouched.
-  const returnToTail = async (slug: string, name: string): Promise<boolean> => {
+  // was not read is still not read. If the page does not come the pane is
+  // untouched, and `tailUnheld` still says so.
+  const returnToTail = async (slug: string, name: string): Promise<void> => {
     const t = token();
-    if (!t) return false;
+    if (!t) return;
     try {
-      if (!(await replaceWithTail(t, slug, name))) return false;
+      if (!(await replaceWithTail(t, slug, name))) return;
     } catch (err) {
       console.error("[scrollback] returnToTail failed", slug, name, err);
-      return false;
+      return;
     }
     if (tailUnheld(channelKey(slug, name))) await loadNewer(slug, name);
-    return true;
   };
 
   // #693 — the DECISION is measured at the anchor the resume was about to use
@@ -1669,12 +1634,7 @@ const exports = identityScopedStore((onIdentityChange) => {
     }
   };
 
-  const loadMore = async (
-    slug: string,
-    name: string,
-    aroundCommit: PrependCommitSeam,
-    paneAtRest: PaneAtRest,
-  ): Promise<void> => {
+  const loadMore = async (slug: string, name: string): Promise<void> => {
     const t = token();
     if (!t) return;
     const key = channelKey(slug, name);
@@ -1700,9 +1660,6 @@ const exports = identityScopedStore((onIdentityChange) => {
     // a `messages.id` value, eliminating same-ms ties that straddled
     // page boundaries pre-flip.
     const page = await fetchOlderPage(t, slug, name, oldest.id);
-    // Before the guards, not after: the window can move during this wait as it
-    // can during the fetch.
-    await paneAtRest();
     // Past a rotation the identity reset already emptied the in-flight set, so
     // releasing here would unlock a fetch belonging to whoever replaced us.
     if (identityMoved(t)) return;
@@ -1724,20 +1681,12 @@ const exports = identityScopedStore((onIdentityChange) => {
       if (page === null) return;
       // CP14 B2: empty page from the server means there's no older
       // history to load. Latch the channel so subsequent scroll-to-
-      // top events don't re-fetch. No prepend, so the seam stays shut —
-      // there is no mutation for the pane to compensate for.
+      // top events don't re-fetch.
       if (page.length === 0) {
         loadMoreExhausted.add(key);
         return;
       }
-      // #1094 — the commit seam, wrapped tight around the ONE store write
-      // that prepends the page. Solid flushes a signal write's render effects
-      // and user effects before the setter returns, so `settled` runs with the
-      // new rows already in the DOM, in this same task, with no frame between
-      // it and the mutation. See `PrependCommitSeam`.
-      const settled = aroundCommit();
       mergeIntoScrollback(key, page);
-      settled?.();
     } finally {
       releaseLoadMoreInFlight(key);
     }

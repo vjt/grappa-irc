@@ -69,6 +69,7 @@ import { nickEquals } from "./lib/nickEquals";
 import { bindNickLongPress } from "./lib/nickLongPress";
 import type { BanMenuTarget } from "./lib/opsMenu";
 import { overlayCount } from "./lib/overlayScrollLock";
+import { fromTail, fromTop, hanging, hold, letIn, release, toTail } from "./lib/paneGeometry";
 import {
   channelPresenceVisible,
   presenceRowVisible,
@@ -78,7 +79,7 @@ import { canonicalQueryNick, openQueryWindowState } from "./lib/queryWindows";
 import { setReaderRow } from "./lib/readerRow";
 import { setReadingAtTailKey } from "./lib/readingAtTail";
 import { replyQuote, replyToMessage } from "./lib/replyQuote";
-import { isSettled, nextFollowMode, resolveIntent, type ScrollIntent } from "./lib/scrollAuthority";
+import { nextFollowMode, resolveIntent, type ScrollIntent } from "./lib/scrollAuthority";
 import { grappaScrollback, type ScrollbackSource } from "./lib/scrollbackSource";
 import {
   LOAD_MORE_THRESHOLD_PX,
@@ -264,15 +265,6 @@ const SCROLL_KEYS = new Set<string>([
 // fast and a slower settle. Belt-and-suspenders on top of the fail-open base.
 const SETTLE_REMEASURE_DELAYS_MS = [150, 500] as const;
 
-// #608 STEP 6 — bounded-wait cap for the measured-settle tail-follow. Each frame
-// forces a reflow and re-checks `isSettled`; if nothing laid out below the fold
-// ever shows up (an in-place rows change — e.g. a marker-row toggle — or a tail
-// row whose box never lands), the poll gives up after this many frames and tails
-// once if the pane is behind its true tail, so a tail is never stranded waiting
-// on a settle that will not come. ~30 frames ≈ 500ms @60fps: generous headroom for a slow
-// iOS layout flush, still a hard bound (condition-based-waiting: bounded).
-const SETTLE_MAX_FRAMES = 30;
-
 // #230 — the pure underfill-rescue DECISION seam, shared by the desktop wheel
 // path and the mobile touch path (implement-once). Both detect an operator
 // intent to reveal OLDER history on a pane that has NO native scroll (content
@@ -407,8 +399,8 @@ const lastFullyVisibleRowId = (listRef: HTMLDivElement): number | null => {
   // makes the strict `>` test fire on the last row → the loop `break`s
   // BEFORE assigning it → the cursor lands one message short and the
   // channel keeps a phantom "1 unread" that re-appears on every leave.
-  // Derive the SAME pane-level distance-to-bottom the authoritative
-  // `atBottomNow` geometry uses (onScroll, below) — robust by construction
+  // Ask the SAME pane-level question the authoritative `atBottomNow` geometry
+  // asks (`nearTail`) — robust by construction
   // against the rounding a per-row epsilon can't fix — and return the
   // DOM true-tail id directly. The true tail is always >= the geometric-
   // walk id, so the forward-only `setCursorIfAdvances` gate is preserved
@@ -416,8 +408,7 @@ const lastFullyVisibleRowId = (listRef: HTMLDivElement): number | null => {
   // pure fn so all four settle feed paths (onCleanup unmount, onScroll
   // snapshot, 500ms scroll-settle, visibility-hide) inherit the fix with
   // no per-caller duplication.
-  const distanceToBottom = listRef.scrollHeight - listRef.scrollTop - listRef.clientHeight;
-  if (distanceToBottom <= SCROLL_BOTTOM_THRESHOLD_PX) {
+  if (nearTail(listRef)) {
     for (let i = rows.length - 1; i >= 0; i--) {
       const id = rows[i]?.dataset.msgId;
       if (id) return Number.parseInt(id, 10);
@@ -426,7 +417,8 @@ const lastFullyVisibleRowId = (listRef: HTMLDivElement): number | null => {
   }
 
   // Not pinned to the bottom: the last fully-visible row is the highest
-  // whose bottom edge is at-or-above the viewport bottom.
+  // whose bottom edge is at-or-above the viewport bottom. `offsetTop` counts
+  // from the same origin as `scrollTop`, whichever end that is.
   const viewportBottom = listRef.scrollTop + listRef.clientHeight;
   let candidate: number | null = null;
   for (const row of rows) {
@@ -437,52 +429,44 @@ const lastFullyVisibleRowId = (listRef: HTMLDivElement): number | null => {
   return candidate;
 };
 
-// issue 2610 — where the reader is, said in LINES: at the tail, or the first
-// line in view (partly is enough) with how far its top sits from the top of the
-// view, negative when it is cut off above. A pixel offset names a place only
-// while every line keeps its height, and an in-place re-render (the encrypted
-// window's ciphertext view, issue 2513) changes them all at once. `top` is the
-// position to read it at: the live `scrollTop`, or the px an overlay freeze
-// holds. "In view" means more than `TAIL_SUBPIXEL_PX` of the line shows: a
-// sliver of the line above is not the line being read. Null when none is.
-type ReadingAnchor = { kind: "tail" } | { kind: "line"; id: number; offset: number };
+// issue 2803 — where the reader is, said in a LINE: the first one in view
+// (partly is enough) and how far its top sits from the top of the view, negative
+// when it is cut off above. A scroll position names a place only while every
+// line keeps its height and nothing comes in between it and the end it is
+// counted from. "In view" means more than `TAIL_SUBPIXEL_PX` of the line shows:
+// a sliver of the line above is not the line being read. Null when none is.
+//
+// From the rects and not `offsetTop`: that is snapped to whole pixels, while a
+// line above can stick out by a fraction and pass for the line in view.
+type LineInView = { id: string; offset: number };
 
-// A line's box in the list's own content coordinates. From the rects and not
-// `offsetTop`/`offsetHeight`: those are snapped to whole pixels while a scroll
-// position need not be (a line above can stick out by a fraction and pass for
-// the line in view), and they are relative to whichever ancestor is positioned,
-// which a theme makes the list itself (`theme-has-bg`).
-const lineBox = (list: HTMLDivElement, row: HTMLElement): { y: number; height: number } => {
-  const box = row.getBoundingClientRect();
-  const origin = list.getBoundingClientRect().top + list.clientTop - list.scrollTop;
-  return { y: box.top - origin, height: box.height };
-};
+const viewTop = (list: HTMLDivElement): number => list.getBoundingClientRect().top + list.clientTop;
 
-const readingAnchor = (list: HTMLDivElement, top: number): ReadingAnchor | null => {
-  if (list.scrollHeight - top - list.clientHeight <= SCROLL_BOTTOM_THRESHOLD_PX) {
-    return { kind: "tail" };
-  }
+const lineInView = (list: HTMLDivElement): LineInView | null => {
+  const top = viewTop(list);
   for (const row of list.querySelectorAll<HTMLElement>(".scrollback-line")) {
-    const { y, height } = lineBox(list, row);
+    const box = row.getBoundingClientRect();
     const id = row.dataset.msgId;
-    if (y + height > top + TAIL_SUBPIXEL_PX && id) {
-      return { kind: "line", id: Number.parseInt(id, 10), offset: y - top };
-    }
+    if (box.bottom > top + TAIL_SUBPIXEL_PX && id) return { id, offset: box.top - top };
   }
   return null;
 };
 
-// The `scrollTop` that puts the reader back at `anchor` in the list as it is
-// laid out now, or null when its line is gone. A line cut off above by more
-// than it is now tall would leave the view entirely: it shows from its top.
-const anchoredTop = (list: HTMLDivElement, anchor: ReadingAnchor): number | null => {
-  if (anchor.kind === "tail") return list.scrollHeight - list.clientHeight;
-  const row = list.querySelector<HTMLElement>(`.scrollback-line[data-msg-id="${anchor.id}"]`);
+// How far down the line has moved since it was read, or null when it is gone. A
+// line cut off above by more than it is now tall (issue 2610) would leave the
+// view entirely: it is owed its top.
+const movedBy = (list: HTMLDivElement, { id, offset }: LineInView): number | null => {
+  const row = list.querySelector<HTMLElement>(`.scrollback-line[data-msg-id="${id}"]`);
   if (row === null) return null;
-  const { y, height } = lineBox(list, row);
-  const top = y - anchor.offset;
-  return y + height > top + TAIL_SUBPIXEL_PX ? top : y;
+  const box = row.getBoundingClientRect();
+  const wanted = box.height + offset > TAIL_SUBPIXEL_PX ? offset : 0;
+  return box.top - viewTop(list) - wanted;
 };
+
+// Is the reader at the newest row held? A row that hangs under the end is not in
+// the pane yet, however short it is: with one there they are not.
+const nearTail = (list: HTMLDivElement): boolean =>
+  hanging(list) === 0 && fromTail(list) <= SCROLL_BOTTOM_THRESHOLD_PX;
 
 // #360 — per-row geometry read for the mention-aware scroll-to-bottom badge.
 // Mirrors `lastFullyVisibleRowId`'s offsetTop-based walk (cheap, layout-cached
@@ -503,51 +487,6 @@ const readMentionGeom = (listRef: HTMLDivElement): ScrollbackLineGeom[] => {
     });
   }
   return out;
-};
-
-// THE tail write, shared by the appliers that mean "put the pane at the tail":
-// activation's no-marker branch, the settle-wait's tail-follow, the operator
-// tail, and (issue 2610) a re-render's reader at the tail. One function because
-// the first three were three VERBATIM copies of the same five lines (measured:
-// one md5 once indentation is stripped), so the defect below had to be found
-// three times and fixed three times.
-//
-// Two steps, and both are load-bearing:
-//
-//  1. The native walk. UX-8(a3) chose `lastElementChild.scrollIntoView` over
-//     `scrollTop = scrollHeight` math because the browser scrolls the container
-//     from the element's real box — layout-aware even while scrollHeight
-//     bookkeeping is mid-update (the channel-back path: a cached window whose
-//     scrollback store reload races the key-effect even after rAF×2). It also
-//     walks scrollable ANCESTORS, which the setter does not. Both kept: this is
-//     the step that must NOT be traded away, and trading it away is exactly what
-//     "just use the setter, it reaches the real tail" would have done.
-//
-//  2. #2031 — but that walk aligns the ROW's bottom with the scrollport's bottom
-//     EDGE, and that is not the tail. `.scrollback` carries
-//     `padding: 0.5rem 1rem`, so the scroller's own 8px of bottom padding is
-//     left unscrolled: the row lands FLUSH against the edge with a fraction of a
-//     pixel clipped. Nothing repairs it afterwards, because ~7px is well inside
-//     `SCROLL_BOTTOM_THRESHOLD_PX` and so every "am I at the tail" reader — the
-//     #625 fail-safe included — answers yes and skips its write. Finish the job
-//     against the scroller's own maximum.
-//
-// The maximum is spelled `scrollHeight - clientHeight` rather than leaning on
-// the browser to clamp `scrollTop = scrollHeight`, which is the call #1121
-// already made for `restoreTo`: a number that has to be clamped before it is
-// true cannot be measured against.
-//
-// The top-up only ever scrolls DOWN, and that guard is step 1's insurance rather
-// than generic caution — a stale `scrollHeight` is the precise condition the
-// native walk exists to survive, so writing a stale maximum over a good walk
-// would undo it. `max <= scrollTop` means the read cannot be trusted (or we are
-// already there) and the walk stands. Down-only also keeps `followMode` out of
-// it: the pane leaves the tail only when scrollTop DECREASES (the #168 guard).
-const scrollToTail = (list: HTMLDivElement): void => {
-  const tail = list.lastElementChild as HTMLElement | null;
-  tail?.scrollIntoView?.({ block: "end" });
-  const max = list.scrollHeight - list.clientHeight;
-  if (max > list.scrollTop) list.scrollTop = max;
 };
 
 // Wire-shape source-of-truth: the server's `Grappa.Scrollback.Message.kind()`
@@ -1614,88 +1553,23 @@ const ScrollbackPane: Component<Props> = (props) => {
   // channel switch doesn't fire a stale settle for the previous
   // window.
   let scrollSettleTimer: number | undefined;
-  // #168 — last observed scrollTop, so onScroll can tell an operator scroll
-  // UP (scrollTop decreased → leave the tail) from a programmatic content-
-  // grow above the viewport (scrollTop unchanged → keep following).
+  // #168 — the last position, so that onScroll can tell a movement UP. Whoever
+  // writes the position moves this with it.
   let lastScrollTop = 0;
-  // issue 2803 — does a finger own the position? One is on the pane, or the
-  // scroll it began has not ended (coasting, the bounce past the end). A
-  // `scrollTop` written meanwhile does not hold on iOS, so an older page waits
-  // here for the pane to be still: see `paneAtRest`. Only a scroll that follows
-  // a drag counts: Chromium and Firefox send no `scrollend` for one the layout
-  // made, and nothing would end the wait.
-  const fingers = new Set<number>();
-  let dragged = false;
-  let dragScrolling = false;
-  let restWaiters: (() => void)[] = [];
-  const releaseRestWaiters = (): void => {
-    const waiters = restWaiters;
-    restWaiters = [];
-    for (const resolve of waiters) resolve();
-  };
-  // A pane with nothing to scroll is always still: a finger does not move it
-  // (`touch-action: none`, #230).
-  const isAtRest = (): boolean =>
-    (fingers.size === 0 && !dragScrolling) ||
-    !listRef ||
-    listRef.scrollHeight <= listRef.clientHeight;
-  const paneAtRest = (): Promise<void> =>
-    isAtRest() ? Promise.resolve() : new Promise((resolve) => restWaiters.push(resolve));
-  const releaseIfAtRest = (): void => {
-    if (isAtRest()) releaseRestWaiters();
-  };
-  const onScrollEnd = (): void => {
-    dragged = false;
-    dragScrolling = false;
-    releaseIfAtRest();
-  };
-  // #196 / #219-general — scrollTop snapshot captured when ANY covering
-  // overlay opens, re-asserted across the overlay's open/close so a covered
-  // pane never strands the reader (see the effect near the activation block
-  // below). #196 introduced this for the media viewer; #219-general widens the
-  // trigger from the media-viewer signal to the shared overlay refcount
-  // (`overlayCount()`) — every covering modal/drawer already pushes into it,
-  // so a single derived predicate ("a covering overlay is open") drives the
-  // freeze instead of one flag per modal. #608 (deep-review §6.2): this is now
-  // ONLY the px to restore — the freeze itself derives from the live
-  // `overlayCount()` in `isOverlayFrozen`, NOT from this being non-null — so it
-  // is captured on each open edge and left harmlessly stale after close (no
-  // clear). Plain let — pure mutation, no Solid reactivity. issue 2610: and it
-  // is re-anchored when the lines re-render in place under the freeze (see
-  // `applyScrollForContentChange`) — the px it held named a line, and the
-  // same px names another once every line has changed height.
-  let overlayScrollSnapshot: number | null = null;
-  // #219-general — the channel key the overlay snapshot was captured on. The
-  // pane instance survives channel↔query switches (shared non-keyed Match), so
-  // a covering modal that switches the window on close (nick-click in /names,
-  // /who) must not restore the leaving channel's offset onto the arriving one.
-  // Both the freeze gate and the restore require this === key(); a switched-to
-  // window activates normally. `null` when no overlay snapshot is held.
-  let overlaySnapshotKey: string | null = null;
-  // #1121 — the distance-to-tail measured at the same instant as
-  // `overlayScrollSnapshot`, and the reason it must be captured rather than
-  // recomputed. The restore reconciles the follow INTENT, which is a fact about
-  // the OPEN edge ("was the reader following when the freeze began?"), but it
-  // runs on the CLOSE edge, where `scrollHeight` has already absorbed whatever
-  // arrived underneath. Recomputing the distance there mixes an open-edge
-  // scrollTop with a close-edge extent and reads back the GROWTH — so a reader
-  // pinned to the tail looked like a reader who had scrolled up by exactly the
-  // messages they missed, and lost tail-follow for it. Captured with the px,
-  // spent on the intent; the geometry signal is measured fresh instead.
-  let overlaySnapshotDistance: number | null = null;
-  // #1701 — the height of the BOX the px above was measured in, captured at the
-  // same instant for the same reason #1121 captured the distance. A scrollTop is
-  // meaningless on its own: it names a position only relative to the viewport it
-  // was read through. Chrome mounting UNDER the freeze — the docked audio player
-  // is the reported case, tuned from a rail picker that deliberately stays open
-  // after a station is picked — shortens `.scrollback` while the snapshot is
-  // held, and the #778 ResizeObserver re-pin that exists for exactly that class
-  // is gated out by `isOverlayFrozen()` (correctly: a mid-list reader must not be
-  // yanked). No overlay edge fires again until the close, so without this the
-  // restore replays a px that is short of the tail by the bar's height. Comparing
-  // it against the LIVE clientHeight makes the correction event-independent —
-  // it holds whether or not the observer fired. `null` when no snapshot is held.
-  let overlaySnapshotClientHeight: number | null = null;
+  // #196 / #219-general — where the reader was when a covering overlay opened
+  // (any of them: every covering modal and drawer pushes into `overlayCount()`),
+  // for the close to put them back. #608: the freeze itself derives from the live
+  // count in `isOverlayFrozen`, not from this being set, so it is captured on
+  // each open edge and left harmlessly stale after the close.
+  //   * `key` — the pane instance survives a window switch, and a modal can
+  //     switch the window as it closes (a nick click in /names): the position of
+  //     the window left behind must not land on the one switched to.
+  //   * `atTail` — whether they were following is a fact about the OPEN edge
+  //     (#1121): asked at the close it would count what arrived underneath as a
+  //     scroll-up the reader never made.
+  //   * `height` — the box the position was read through (#1701). Chrome that
+  //     mounts under the overlay changes it, and with it what the position means.
+  let held: { key: ChannelKey; top: number; atTail: boolean; height: number } | null = null;
   // #608 (deep-review §6.1) — the overloaded `atBottom` split into its two
   // independent concerns, the PRIMARY reshape of the single-scroll-authority
   // work:
@@ -1703,11 +1577,11 @@ const ScrollbackPane: Component<Props> = (props) => {
   //     tail-follow (the length-effect gate), the resize re-anchor gate, and
   //     the visibility-return gate. Transitions ONLY via `nextFollowMode`
   //     edges (lib/scrollAuthority): an operator scroll-up turns it OFF;
-  //     reaching the tail or an own send turns it back ON; a programmatic
-  //     content-grow above the fold leaves it unchanged (the #168 distinction —
-  //     a prepend is not a leave).
-  //   * `atBottomNow` — the GEOMETRIC measurement (within threshold of the
-  //     tail). Drives ONLY the floating scroll-to-bottom button (`!atBottomNow`).
+  //     reaching the tail or an own send turns it back ON. Rows that come in
+  //     above or below move nothing, so they never read as a leave (#168).
+  //   * `atBottomNow` — the GEOMETRIC measurement (`atTail`: within threshold of
+  //     the newest row, with nothing hanging under the end). Drives ONLY the
+  //     floating scroll-to-bottom button (`!atBottomNow`).
   // Conflating the two was the source of the R-B/R-C races the leave-arm
   // documents as "atBottom unreliable here". Both default true (a fresh pane
   // follows the tail; the button is hidden). Until the send/settle reshapes
@@ -1744,7 +1618,7 @@ const ScrollbackPane: Component<Props> = (props) => {
   // comment), which is necessarily AFTER the browser has painted the
   // swapped-in content at the OLD preserved scrollTop. That paint-then-
   // snap is the visible jump. While `true`, the scrollback container is
-  // hidden (visibility, NOT display — layout/scrollHeight stay readable
+  // hidden (visibility, NOT display — the layout stays readable
   // for the deferred geometry read); set synchronously at activation
   // (pre-paint) and cleared once the deferred scroll has settled, so the
   // wrong-scroll frame is never shown. Cold/empty windows skip the hide
@@ -1914,8 +1788,8 @@ const ScrollbackPane: Component<Props> = (props) => {
   // issue 2803 — the tail is the newest row the WINDOW has. While the pane does
   // not hold it, the bottom of the pane is no tail: a follow armed there would
   // carry the reader, and the cursor after them, over each page that lands.
-  const atTail = (distance: number): boolean =>
-    distance <= SCROLL_BOTTOM_THRESHOLD_PX && !props.source.history?.tailUnheld(key());
+  const atTail = (): boolean =>
+    listRef !== undefined && nearTail(listRef) && !props.source.history?.tailUnheld(key());
   // The row the store's cut must keep. A pane that follows needs none: it goes
   // to the bottom anyway. 0 = above the first row. An encrypted window shares
   // its key with the plain query, which is not on screen.
@@ -2071,10 +1945,9 @@ const ScrollbackPane: Component<Props> = (props) => {
   // #219-general / #608 (deep-review §6.2) — "is THIS pane frozen under a
   // covering overlay?" DERIVED from the LIVE overlay refcount, not a separately-
   // cleared latch: a covering overlay is up NOW (`overlayCount() > 0`) and the
-  // snapshot belongs to the channel it was captured on (`overlaySnapshotKey ===
-  // key()`). Both scroll authorities (scrollToActivation + the length-effect)
-  // bail on this so no authority moves a covered pane; the overlay-snapshot
-  // effect owns the single restore.
+  // position held belongs to the window on screen (`held.key === key()`). Both
+  // scroll authorities (scrollToActivation + the length-effect) bail on this so
+  // no authority moves a covered pane; `applyOverlayRestore` owns the restore.
   //
   // Pre-#608 this read `overlayScrollSnapshot !== null` — a latch cleared
   // separately inside the overlay effect's rAF (gated on `overlayCount() === 0`).
@@ -2089,7 +1962,7 @@ const ScrollbackPane: Component<Props> = (props) => {
   // /names or /who opens a query + dismisses the modal) is not frozen — it
   // activates normally. `overlayCount()` is reactive but read imperatively here
   // (from inside the authorities), not in a tracking scope.
-  const isOverlayFrozen = (): boolean => overlayCount() > 0 && overlaySnapshotKey === key();
+  const isOverlayFrozen = (): boolean => overlayCount() > 0 && held?.key === key();
   // Per-network IRC nick for self-highlight + JOIN-banner + ownModes —
   // single-source via `ownNickForNetwork(net, me)` so account-name vs
   // IRC-nick drift cannot misfire highlights or own-action detection.
@@ -2539,27 +2412,26 @@ const ScrollbackPane: Component<Props> = (props) => {
   // the traffic was for another window.
   const rows = createMemo(projectRows, undefined, { equals: sameRows });
 
-  // issue 2610 — the reader's place before an in-place re-render, read while
-  // the OLD lines are still in the DOM, for the length-effect to restore once
-  // the new ones are (`applyScrollForContentChange`). A pure computation and
-  // not an effect, because of WHEN it runs: Solid runs every memo and computed
-  // of an update before any effect, and the `<For>` swaps the line nodes in a
-  // render effect, so here the list is still laid out as the reader saw it,
-  // and by the length-effect it no longer is. Nothing else holds that reading
-  // once the lines are gone. Read only on a re-render of the same lines in the
-  // same window (a switch of window is the activation's, and a load, an
-  // arrival or a divider moving keep their own rules), at the px the reader is
-  // held at: the freeze's while a covering overlay holds the pane.
-  let reflowAnchor: { key: string; anchor: ReadingAnchor } | null = null;
+  // issue 2803 — the reader's line before the rows change, read while the OLD
+  // lines are still in the DOM, for the length-effect to hold once the new ones
+  // are (`keepLine`). A pure computation and not an effect, because of WHEN it
+  // runs: Solid runs every memo and computed of an update before any effect, and
+  // the `<For>` swaps the line nodes in a render effect, so here the list is
+  // still laid out as the reader saw it, and by the length-effect it no longer
+  // is. Not read where there is no line to hold: a follower goes to the newest
+  // row, a reader at the tail of lines re-rendered in place (issue 2610) stays
+  // there by itself, and a switch of window is the activation's.
+  let lineBefore: (LineInView & { rerendered: boolean }) | null = null;
   createComputed(
     on(
       [rows, key],
       ([next, k], prev) => {
-        reflowAnchor = null;
-        if (!listRef || prev === undefined || prev[1] !== k || !sameLines(prev[0], next)) return;
-        const held = isOverlayFrozen() ? overlayScrollSnapshot : null;
-        const anchor = readingAnchor(listRef, held ?? listRef.scrollTop);
-        reflowAnchor = anchor === null ? null : { key: k, anchor };
+        lineBefore = null;
+        if (!listRef || prev === undefined || prev[1] !== k) return;
+        const rerendered = sameLines(prev[0], next);
+        if (rerendered ? atTail() : followMode() && !isOverlayFrozen()) return;
+        const line = lineInView(listRef);
+        lineBefore = line && { ...line, rerendered };
       },
       // Not deferred: `on` records the previous input only on a run it does
       // not skip, so a deferred first run would leave the first change after
@@ -2570,11 +2442,10 @@ const ScrollbackPane: Component<Props> = (props) => {
   // #360 — refresh the mention badge after every rows() recreation (a live
   // message, the switch-time `refreshScrollback` catch-up, a cross-device
   // read-cursor hydration). The ref-keyed `<For>` rebuilds the list DOM on
-  // every rows change and resets scrollTop, so the settle scroll usually fires
-  // onScroll (which recomputes) — but a rows change that lands the geometry
-  // without a scroll event would leave the badge stale; the rAF read here
-  // (after the browser lays out the recreated list) closes that gap. Tracks
-  // rows() only; recompute reads geometry imperatively, no other deps.
+  // every rows change, and rows that come in move nothing, so no scroll event
+  // says that there is one more below: without this the badge would be stale. The
+  // rAF read here (after the browser lays out the recreated list) closes that
+  // gap. Tracks rows() only; recompute reads geometry imperatively, no other deps.
   createEffect(
     on(rows, () => {
       requestAnimationFrame(() => recomputeMentionsBelow());
@@ -2623,24 +2494,7 @@ const ScrollbackPane: Component<Props> = (props) => {
   // (keyboard open/close shrinks the scrollback). Measured in a
   // microtask after the layout settles via queueMicrotask.
   //
-  // Append-time + initial-mount measurement: overflow class only,
-  // never touches scrollTop. Scroll position is owned by the
-  // post-append effect (~:1062) or by `scrollToActivation`.
-  //
-  // UX-6 D9 (2026-05-21) — resize-driven scroll restoration is
-  // delegated to the existing `scrollToActivation` routine (see
-  // ~:976, the canonical UX-4-K marker-or-tail path). D7's
-  // re-pin-to-bottom + D8's preserve-distance-from-bottom math
-  // both reinvented behavior that scrollToActivation already
-  // encodes correctly: marker present → scroll-into-view({block:
-  // "center"}); no marker → scroll to scrollHeight. One source
-  // of truth, no new math, no rAF-coalesce primitive.
-  //
-  // The same routine fires on channel switch + visibility-return
-  // + (D9) every vv.resize. iOS keyboard slide-in's intermediate
-  // resize fires are tolerated naturally — each microtask reads
-  // current scrollHeight + clientHeight, ends at the right place.
-  // Eight failed attempts cost: see docs/DESIGN_NOTES.md UX-6-D.
+  // Only the class: the scroll position is never touched here.
   const measureOverflow = (): void => {
     if (!listRef) return;
     // Same microtask-vs-layout race as scrollToActivation: scrollHeight
@@ -2721,9 +2575,8 @@ const ScrollbackPane: Component<Props> = (props) => {
     //     the tail (a shrinking viewport keeps the bottom visible) =
     //     resume family → TAIL, never the divider (#46), one-shot, no
     //     latch.
-    //   * followMode() false → PRESERVE their scrollTop: do nothing, the
-    //     browser holds scrollTop across the clientHeight change (a
-    //     shrink never clamps; content still overflows).
+    //   * followMode() false → they keep their top line: `keepTopLine`, from the
+    //     ResizeObserver, which hears every change of the box.
     // #608 — the resize gate reads the follow INTENT (`followMode`), not the
     // geometric `atBottomNow`: it turns false ONLY on a real operator scroll-UP
     // (onScroll), so it is an honest "parked above the tail" signal HERE —
@@ -2789,15 +2642,8 @@ const ScrollbackPane: Component<Props> = (props) => {
     let touchStartY: number | null = null;
     const onTouchStartEl = (e: TouchEvent): void => {
       touchStartY = e.touches[0]?.clientY ?? null;
-      for (const t of e.changedTouches) fingers.add(t.identifier);
-      // On the touched node and not on the pane: a re-render can take the row
-      // out from under the finger, and its `touchend` then reaches only the row.
-      const touched = e.target as HTMLElement | null;
-      touched?.addEventListener("touchend", onTouchEndEl, { passive: true });
-      touched?.addEventListener("touchcancel", onTouchEndEl, { passive: true });
     };
     const onTouchMoveEl = (e: TouchEvent): void => {
-      dragged = true;
       setLastInputEventAtMs(Date.now());
       if (!listRef) return;
       // Single-finger drag only — a two-finger pinch is not a page-up intent
@@ -2812,7 +2658,7 @@ const ScrollbackPane: Component<Props> = (props) => {
         shouldRescueUnderfillLoadOlder({
           scrollHeight: listRef.scrollHeight,
           clientHeight: listRef.clientHeight,
-          scrollTop: listRef.scrollTop,
+          scrollTop: fromTop(listRef),
           revealOlderIntent: dragDy > 0,
           thresholdPx: LOAD_MORE_THRESHOLD_PX,
         })
@@ -2821,14 +2667,14 @@ const ScrollbackPane: Component<Props> = (props) => {
         maybeLoadOlder();
       }
     };
-    const onTouchEndEl = (e: TouchEvent): void => {
+    const onTouchEndEl = (): void => {
       touchStartY = null;
-      for (const t of e.changedTouches) fingers.delete(t.identifier);
-      releaseIfAtRest();
     };
     if (listRef) {
       listRef.addEventListener("touchstart", onTouchStartEl, { passive: true });
       listRef.addEventListener("touchmove", onTouchMoveEl, { passive: false });
+      listRef.addEventListener("touchend", onTouchEndEl, { passive: true });
+      listRef.addEventListener("touchcancel", onTouchEndEl, { passive: true });
     }
 
     // #1067 — the message gestures (left→right swipe = reply, hold = menu),
@@ -2970,9 +2816,14 @@ const ScrollbackPane: Component<Props> = (props) => {
         // pane on each wrapped line. The rAF×2 correction lands two frames later
         // with no intervening reader-visible wrong-scroll state to hide.
         const height = listRef?.clientHeight ?? null;
-        const moved = lastContainerHeight !== null && height !== lastContainerHeight;
+        const previous = lastContainerHeight;
+        const moved = previous !== null && height !== previous;
         lastContainerHeight = height;
         if (moved && followMode()) applyActivation("tail-only", false);
+        // issue 2803 — the position counts from the bottom of the box, so the
+        // browser would keep a reader's BOTTOM line. #253 promised the top one:
+        // the marker under their eyes stays when the keyboard opens.
+        else if (moved && height !== null && previous !== null) keepTopLine(height - previous);
         // issue 2304 — the date pill's band is a px `rootMargin` computed from
         // this same height, and `rootMargin` is fixed at construction. A box
         // change without this leaves the band measuring the OLD pane: on a
@@ -2999,11 +2850,12 @@ const ScrollbackPane: Component<Props> = (props) => {
     );
 
     onCleanup(() => {
-      releaseRestWaiters();
       window.removeEventListener("resize", onResize);
       window.visualViewport?.removeEventListener("resize", onResize);
       listRef?.removeEventListener("touchstart", onTouchStartEl);
       listRef?.removeEventListener("touchmove", onTouchMoveEl);
+      listRef?.removeEventListener("touchend", onTouchEndEl);
+      listRef?.removeEventListener("touchcancel", onTouchEndEl);
       for (const t of settleTimers) window.clearTimeout(t);
       overflowObserver?.disconnect();
       // issue 2304 — the pill's band observer and its linger timer, torn down
@@ -3047,49 +2899,27 @@ const ScrollbackPane: Component<Props> = (props) => {
   // modal in one gesture. The ScrollbackPane instance persists across
   // channel↔query (Shell bundles them in one non-keyed Match), so a blind
   // restore would write the OLD channel's scrollTop onto the switched-to
-  // window. Pin the snapshot to the channel key it was captured on:
-  // `overlaySnapshotKey`. The gate (scrollToActivation + length-effect) and
-  // this restore both require `overlaySnapshotKey === key()`, so a window
-  // switched-to while an overlay is up activates normally and is never
-  // corrupted by the leaving channel's held offset.
+  // window. The gate (scrollToActivation + length-effect) and the restore both
+  // require `held.key === key()`, so a window switched-to while an overlay is
+  // up activates normally and is never corrupted by the leaving channel's held offset.
   createEffect(
     on(
       () => overlayCount() > 0,
       (open) => {
         if (!listRef) return;
         if (open) {
-          overlayScrollSnapshot = listRef.scrollTop;
-          overlaySnapshotKey = key();
-          // #1121 — same instant, same epoch as the px above. See its
-          // declaration for why the restore cannot recompute this later.
-          overlaySnapshotDistance = listRef.scrollHeight - listRef.scrollTop - listRef.clientHeight;
-          // #1701 — same instant again, and the third member of one snapshot:
-          // position, what it meant, and the box it meant it in.
-          overlaySnapshotClientHeight = listRef.clientHeight;
+          held = {
+            key: key(),
+            top: listRef.scrollTop,
+            atTail: nearTail(listRef),
+            height: listRef.clientHeight,
+          };
         }
-        const target = overlayScrollSnapshot;
-        const snapKey = overlaySnapshotKey;
-        const snapDistance = overlaySnapshotDistance;
-        const snapClientHeight = overlaySnapshotClientHeight;
-        if (target === null || snapKey === null || snapDistance === null) return;
-        if (snapClientHeight === null) return;
+        if (held === null) return;
         // Re-assert across rAF×2 (matching scrollToActivation's frame budget so
-        // it lands after the overlay's layout commits) via the applier's W1
-        // restore entrypoint — the single owner of this write, key-guarded there.
-        //
-        // #608 (deep-review §6.2) — NO snapshot clear. The freeze is DERIVED from
-        // the live `overlayCount()` (see `isOverlayFrozen`), so the snapshot no
-        // longer doubles as the freeze flag; it is only the px to restore,
-        // harmlessly stale once the count hits 0 and re-captured on the next open
-        // edge. Dropping the clear removes the separately-cleared latch that could
-        // drift from the count — the review's PLAUSIBLE stale-clear race (a
-        // close→reopen nulling a just-re-armed snapshot) is now structurally
-        // impossible, as is the field-bug "frozen forever under a leaked count".
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() =>
-            applyOverlayRestore(target, snapKey, snapDistance, snapClientHeight),
-          ),
-        );
+        // it lands after the overlay's layout commits) via the applier's restore
+        // entrypoint — the single owner of this write, key-guarded there.
+        requestAnimationFrame(() => requestAnimationFrame(applyOverlayRestore));
       },
       { defer: true },
     ),
@@ -3124,17 +2954,15 @@ const ScrollbackPane: Component<Props> = (props) => {
   //      re-opened (the effect below tracks `isDocumentVisible` false→true).
   //      GATED on the follow-state at hide time (#535), no latch: resume ≠
   //      switch (#46). followMode() true → "tail-only" (the reader was following
-  //      live). followMode() false → "preserve-only" (the reader had
-  //      deliberately scrolled up; hold their scrollTop — never tail-snap them,
-  //      and since issue 2032 never divider-snap them either).
+  //      live). followMode() false → nothing at all (the reader had
+  //      deliberately scrolled up: never tail-snap them, and since issue 2032
+  //      never divider-snap them either).
   //
   // Single source of truth for the DOM read/scroll mechanics: any future
   // activation trigger plugs into `scrollToActivation` and picks its mode.
   // No ad-hoc scrollTop preserve/restore lives anywhere else in this
-  // component for the activation path — `onScroll`'s `loadMore` block has its
-  // own preservation but that's pagination-prepend bookkeeping, semantically
-  // distinct (operator IS scrolling up, we keep their reading position stable
-  // while older rows PREPEND from REST).
+  // component for the activation path. A reader's line through a change of rows
+  // is another matter: `keepLine`.
   //
   // #168 (2026-07-02) collapsed scroll to one always-bottom authority to
   // kill a send-time race (the #163/#161/#156 scroll-to-marker branch was a
@@ -3158,28 +2986,10 @@ const ScrollbackPane: Component<Props> = (props) => {
   //     visibility-return. Never the divider; `followMode`/`atBottomNow=true`; no
   //     latch (the length-effect's `followMode` tail-follow already re-establishes
   //     the tail).
-  //   * "preserve-only" — the scrolled-up arm of visibility-return (#535, then
-  //     issue 2032). Writes NOTHING: no tail, no divider. It does not read the
-  //     marker node at all, and its sibling arm no longer re-latches
-  //     `markerCursorId`, so `rows()` is not recomputed and the ref-keyed
-  //     `<For>` never recreates the list — scrollTop is untouched by
-  //     construction rather than by luck. The sibling `refreshScrollback` (fired
-  //     one line before this) is an ASYNC co-trigger that CAN recompute `rows()`
-  //     later by appending rows missed while hidden, but a TAIL append preserves
-  //     a scrolled-up reader's position (the length-effect's `followMode` gate
-  //     does nothing + browser scroll anchoring holds the viewport) —
-  //     empirically pinned by the #535 "messages missed while hidden" e2e case,
-  //     not just asserted here. No latch (one-shot resume).
-  //
-  //     ⚠️ This REVERSES the second half of #535 (DESIGN_NOTES 2026-07-30).
-  //     That entry read vjt's ruling — "l'unico caso in cui scrolliamo to bottom
-  //     è quando si scrive un messaggio nella finestra attiva" — as "everything
-  //     else preserves the reader's position OR LANDS ON THE DIVIDER", and put
-  //     this mode in the divider query on that authority. vjt's words constrain
-  //     scroll-to-BOTTOM only; the divider clause was the entry's own gloss, and
-  //     it made the mode's name a lie. issue 2032 is the owner ruling that
-  //     settles it: a visibility-return is a RESUME, and only a DELIBERATE
-  //     window change lands on the divider (#168, 2026-07-03).
+  // The scrolled-up arm of visibility-return never comes here (#535, issue 2032):
+  // a resume is no DELIBERATE window change, so it lands neither at the tail nor
+  // on the divider. The `refreshScrollback` beside it may append what was missed;
+  // `keepLine` holds the reader's line through that.
   // Post-send / live-append stay at the BOTTOM via the length-effect: the send
   // ARMS `followMode` (#608 STEP 5, clearing the marker latch first) and the
   // applier tail-follows the echo when it mounts. The divider still RENDERS at
@@ -3195,10 +3005,7 @@ const ScrollbackPane: Component<Props> = (props) => {
   // rows-recreation reset happens in the SAME frame and the rAF×2 corrects it
   // pre-paint, so the intermediate scrollTop=0 is never painted — no hide
   // needed, and toggling `activating` on every rows change would itself flicker.
-  const scrollToActivation = (
-    mode: "marker-or-tail" | "tail-only" | "preserve-only",
-    withHide: boolean,
-  ): void => {
+  const scrollToActivation = (mode: "marker-or-tail" | "tail-only", withHide: boolean): void => {
     if (!listRef) return;
     // #219 / #219-general — while a covering overlay is up, the pane's scroll is
     // frozen by the overlay-snapshot capture/restore below (`isOverlayFrozen()`
@@ -3224,9 +3031,8 @@ const ScrollbackPane: Component<Props> = (props) => {
     }
     if (withHide) setActivating(true);
     // Double rAF: queueMicrotask flushes BEFORE the browser's layout
-    // pass, so listRef.scrollHeight reads stale geometry when called
-    // immediately after a channel switch (Solid commits the new rows,
-    // but their box heights aren't yet included in scrollHeight). First
+    // pass, so the geometry is stale when read immediately after a channel
+    // switch (Solid commits the new rows, but they have no box yet). First
     // rAF lands inside the next frame's pre-layout phase; second rAF
     // guarantees layout has completed. Standard "read DOM geometry
     // after the browser has settled" idiom.
@@ -3235,15 +3041,6 @@ const ScrollbackPane: Component<Props> = (props) => {
     // window where the scrollback store reload races the key-effect),
     // skip — the length-effect below catches the bottom-snap on the
     // first non-empty length transition.
-    //
-    // UX-8(a3): the tail write is `scrollToTail`, and the reason it walks the
-    // element's box instead of doing `scrollTop = scrollHeight` math lives with
-    // it — the browser scrolls the container natively, which is layout-aware
-    // even when scrollHeight bookkeeping is mid-update (channel-back path:
-    // query → #bofh cached, scrollback store reload races key-effect even
-    // after rAF×2). That property is exactly why #2031 COMPLETED that write
-    // rather than swapping it for the setter, which would have reached the true
-    // tail and lost the walk.
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         // #130 — reveal in EVERY exit path so the pane is never stranded
@@ -3270,15 +3067,20 @@ const ScrollbackPane: Component<Props> = (props) => {
         // was then never followed and the sent row stayed under the compose
         // (measured: one `block:"start"` write 39ms after the send, pane 91px
         // short — the third return of the #168 / #2031 family).
-        if (mode === "marker-or-tail" && !markerActivationPending()) {
+        //
+        // issue 2803 — and a "tail-only" leg the follow it was scheduled under: a
+        // reader who has begun to move away since is not taken back.
+        if (
+          (mode === "marker-or-tail" && !markerActivationPending()) ||
+          (mode === "tail-only" && !followMode())
+        ) {
           if (withHide) setActivating(false);
           return;
         }
         // #168 + issue 2032 — the DELIBERATE activations (channel-SWITCH and
         // cold-mount, both "marker-or-tail") jump to the RENDERED frozen unread
-        // divider when one exists. Every RESUME does not: "tail-only" (resize,
-        // follow-live return) goes to the tail, "preserve-only" (scrolled-up
-        // return) goes nowhere. Read the marker's DOM node the `rows()` memo
+        // divider when one exists. A RESUME does not: "tail-only" (resize,
+        // follow-live return) goes to the tail. Read the marker's DOM node the `rows()` memo
         // already injected (same data-testid the render emits) — do NOT recompute
         // the cursor geometry a second way. Its ABSENCE (fully-read channel, or a
         // cold switch whose rows haven't landed) naturally falls to the tail.
@@ -3299,46 +3101,23 @@ const ScrollbackPane: Component<Props> = (props) => {
           // tail-follow does not race this jump) AND `atBottomNow` off so the
           // floating "scroll to bottom" button shows. A near-tail divider (tiny
           // unread) ⇒ true: effectively at the bottom, tail-follow is correct.
-          const distance = listRef.scrollHeight - listRef.scrollTop - listRef.clientHeight;
-          const near = atTail(distance);
+          lastScrollTop = listRef.scrollTop;
+          const near = atTail();
           setFollowMode(near);
           setAtBottomNow(near);
-        } else if (mode === "preserve-only" || (mode === "marker-or-tail" && jumpPending())) {
-          // issue 2333 — a requested message still being fetched lands HERE too:
-          // hold, rather than tail-snap and then jump. The rows change that
+        } else if (mode === "marker-or-tail" && jumpPending()) {
+          // issue 2333 — the requested message is still being fetched: hold,
+          // rather than go to the tail and then jump. The rows change that
           // brings it re-asserts through the latch (`applyScrollForContentChange`).
-          // #535 + issue 2032 — the scrolled-up arm of visibility-return.
-          // PRESERVE the reader's position UNCONDITIONALLY: do not tail-snap, do
-          // not jump to a divider, and leave `followMode`/`atBottomNow` false
-          // (they are still parked above the tail). Nothing to scroll here.
-          //
-          // #535 shipped this branch reachable ONLY when no divider rendered, on
-          // the reasoning that the sibling re-latch had by then moved the divider
-          // ONTO the reader's own position, so landing on it WAS landing where
-          // they were. That reasoning holds only while the hide-edge cursor write
-          // reaches the reader's row, and `setCursorIfAdvances` is forward-only
-          // (#233): a reader parked ABOVE the live cursor leaves it untouched, so
-          // the divider sits somewhere else and `scrollIntoView` moves them.
-          // issue 2032 removed BOTH halves — this mode no longer reads the
-          // divider node, and the visibility arm no longer re-latches — so
-          // `rows()` is not recomputed and scrollTop is genuinely untouched
-          // rather than incidentally so.
-          //
-          // A later async `refreshScrollback` append can still recompute `rows()`,
-          // but a tail append preserves a scrolled-up viewport — guarded by the
-          // #535 gap e2e case.
         } else {
-          scrollToTail(listRef);
-          setFollowMode(atTail(0));
-          setAtBottomNow(atTail(0));
+          showTail(listRef);
+          setFollowMode(atTail());
+          setAtBottomNow(atTail());
         }
         // #981 — every branch above ran INSIDE the rAF×2, i.e. against settled
-        // layout: the marker branch read the distance-to-tail, the else branch
-        // placed the pane AT the tail, and `preserve-only` deliberately
-        // left the reader where they were (above the tail). All three are
-        // answers about THIS window's geometry, so the suppression may act on
-        // `atBottomNow` from here on. The early returns above are not: they
-        // leave the flag false and the badge shown.
+        // layout, so the suppression may act on `atBottomNow` from here on. The
+        // early returns above are not: they leave the flag false and the badge
+        // shown.
         setTailGeometryMeasured(true);
         // Scroll has settled at the correct position — reveal.
         if (withHide) setActivating(false);
@@ -3454,9 +3233,6 @@ const ScrollbackPane: Component<Props> = (props) => {
         // Programmatic activation `scrollIntoView` in scrollToActivation
         // must not inherit the leaving pane's timestamp.
         setLastInputEventAtMs(null);
-        // issue 2803 — a page of the window being left is not drawn here, so it
-        // has no still pane to wait for.
-        releaseRestWaiters();
 
         // 2026-06-01 (scroll-contamination fix): re-arm auto-follow on
         // every window activation. The `[data-testid="scrollback"]`
@@ -3484,6 +3260,8 @@ const ScrollbackPane: Component<Props> = (props) => {
         // the arriving window. Withhold the badge suppression until the
         // activation below (or the next scroll) measures the real distance.
         setTailGeometryMeasured(false);
+        // issue 2803 — what hung under the end belongs to the window left.
+        if (listRef) release(listRef);
 
         // CP29 R-4: capture the boundary as the highest message id present
         // RIGHT NOW. `messages()` is the same store the rows memo reads;
@@ -3533,11 +3311,8 @@ const ScrollbackPane: Component<Props> = (props) => {
   //     MATERIALISES a divider that was not on screen before the app switch,
   //     which the reader never asked for. (2) A re-latch that MOVES the
   //     cursor recomputes `rows()`, and every row is a fresh object under a
-  //     ref-keyed `<For>`, so the whole list is recreated and scrollTop
-  //     collapses to 0 — a reset the old divider jump happened to paper over
-  //     by scrolling somewhere immediately afterwards. Remove the jump alone
-  //     and the reader lands at the TOP of the buffer, which is worse than
-  //     the bug being fixed. A resume is not a focus acquisition, so the
+  //     ref-keyed `<For>`, so the whole list is recreated under a
+  //     reader who changed nothing. A resume is not a focus acquisition, so the
   //     honest fix is that neither boundary moves: the divider stays frozen
   //     exactly where the reader left it. It still re-latches on a deliberate
   //     switch, on cold-mount and on an own send.
@@ -3576,18 +3351,12 @@ const ScrollbackPane: Component<Props> = (props) => {
         // only a channel activation (switch / cold-mount) latches a re-asserted
         // marker jump (#168, 2026-07-03).
         //   * followMode() true  → the reader was following live → TAIL (#46).
-        //   * followMode() false → the reader deliberately scrolled up mid-backlog
-        //     → PRESERVE their scrollTop, full stop. NEVER tail-snap them (the
-        //     pre-#535 bug: the unconditional "tail-only" here dropped a
-        //     mid-backlog reader at the tail on every return from an external
-        //     link) and never divider-snap them either (issue 2032: #535's
-        //     replacement traded the tail yank for a divider yank, which is the
-        //     same class of defect pointing the other way).
-        if (followMode()) {
-          applyActivation("tail-only", true);
-        } else {
-          applyActivation("preserve-only", true);
-        }
+        //   * followMode() false → the reader deliberately scrolled up: nothing.
+        //     Not the tail (the pre-#535 bug: it dropped a mid-backlog reader at
+        //     the tail on every return from an external link), not the divider
+        //     (issue 2032: the same class of defect the other way), and no #130
+        //     hide of a pane that is not going to move.
+        if (followMode()) applyActivation("tail-only", true);
       }
     }),
   );
@@ -3897,107 +3666,85 @@ const ScrollbackPane: Component<Props> = (props) => {
       reason,
       geometry: {
         scrollTop: listRef.scrollTop,
-        scrollHeight: listRef.scrollHeight,
+        fromTail: fromTail(listRef),
         clientHeight: listRef.clientHeight,
       },
     });
   };
 
-  // #608 STEP 6 — the tail-follow's MEASURED-settle wait. Replaces the fixed
-  // rAF×2 (not a layout flush on iOS WebKit — it read the just-committed node's
-  // pre-layout geometry and scrolled to the PREVIOUS tail, the #608 §5
-  // off-by-one). Each frame forces a synchronous reflow (reading `scrollHeight` +
-  // the tail's `offsetHeight` are layout properties) and re-checks the pure
-  // `isSettled` core: the tail row has a laid-out box AND the pane sits below its
-  // TRUE tail (issue 2382 — read fresh each frame, never against a carried
-  // baseline). Scrolls the frame that holds. Bounded by `SETTLE_MAX_FRAMES`
-  // (fail-safe: a tail row that never reports a box still tails once IF the pane
-  // is behind the tail — never strands; but #625: it does NOT fire when already
-  // at the tail, else a follow-on rows change on a single send double-scrolls).
-  // Re-checks `followMode()`/`listRef` each frame (the operator may scroll up, or
-  // the pane unmount, mid-wait). condition-based-waiting: wait for the real
-  // layout state, not two guessed frames.
-  const tailFollowWhenSettled = (): void => {
-    let frame = 0;
-    const step = (): void => {
-      // Stop if the pane unmounted mid-wait: `listRef` is not nulled on cleanup,
-      // so gate on DOM attachment — otherwise a poll outliving the component
-      // keeps firing on the detached node (and, since scrollIntoView is a
-      // prototype method, would pollute a later-mounted pane's spy under test).
-      if (!listRef?.isConnected) return;
-      if (!followMode()) return;
-      // #608 — a DEFERRED settle poll must re-validate the freeze precedence each
-      // frame, not just at dispatch time. tail-follow only wins `resolveIntent`
-      // when nothing higher is active, but this poll can outlive that decision by
-      // up to SETTLE_MAX_FRAMES: if a covering overlay opens mid-poll,
-      // overlay-freeze now outranks tail-follow, so the poll must YIELD rather
-      // than write through the freeze. Keeps the single-writer precedence holding
-      // across the poll's whole lifetime (same class as the followMode/isConnected
-      // re-checks above), not just the frame it was scheduled.
-      if (isOverlayFrozen()) return;
-      const tail = listRef.lastElementChild as HTMLElement | null;
-      const distanceToTail = listRef.scrollHeight - listRef.scrollTop - listRef.clientHeight;
-      const targetNodeHeight = tail?.offsetHeight ?? 0;
-      if (isSettled({ distanceToTail, targetNodeHeight }) || frame >= SETTLE_MAX_FRAMES) {
-        // #625 — the fail-safe must NOT fire a redundant DELAYED write. A single
-        // send fires MORE THAN ONE `rows().length` change (the echo append, then
-        // a follow-on change: the marker collapse / cursor advance), each with a
-        // poll of its own. The one that finds the row below the fold tails it; the
-        // other finds the pane already at its true tail, never settles, and would
-        // otherwise spend its whole budget and fire a second `scrollIntoView`
-        // ~0.5s AFTER the send ("the scroll resets after a while", the
-        // #608-regression double-scroll). So the fail-safe writes only while the
-        // pane is genuinely BEHIND the tail (a tail row whose box never landed).
-        //
-        // issue 2382 — "behind" is the TRUE tail, not `SCROLL_BOTTOM_THRESHOLD_PX`.
-        // Asked with the 50px reader slack, a sent row shorter than 50px was
-        // "already at the tail" and was left under the compose.
-        if (distanceToTail > TAIL_SUBPIXEL_PX) scrollToTail(listRef);
-        return;
+  // THE tail write. Every programmatic write moves the baseline `onScroll`
+  // compares against, or its own event would read as the reader moving.
+  const showTail = (list: HTMLDivElement): void => {
+    toTail(list);
+    lastScrollTop = list.scrollTop;
+  };
+
+  // issue 2803 — what hangs under the end joins the pane once the reader is
+  // exactly at the edge, where the pane cannot go on: from there they can only
+  // be shown the rows, not have them pushed under their eyes. Asked at a scroll
+  // and after a hold, since a reader who STANDS at the edge sends no event.
+  const letInAtEdge = (list: HTMLDivElement): void => {
+    if (list.scrollTop < Math.min(0, hanging(list))) return;
+    letIn(list);
+    lastScrollTop = list.scrollTop;
+  };
+
+  // issue 2803 — the reader's line stays through a change of rows. One rule for
+  // all that comes in or goes away below them, message or not (a divider, a day,
+  // an answer to a command): what is held is the movement itself, so nothing has
+  // to be named or counted. Rows above the line move nothing, and nothing is
+  // written for them.
+  //
+  // Lines re-rendered in place (issue 2610) are not rows that came in: there the
+  // position is written, and a line brought within reach of the tail follows
+  // from there, as `onScroll` would have it. What hangs changed height with the
+  // rest, so its margin says nothing any more: it joins the pane first.
+  const keepLine = (list: HTMLDivElement, line: LineInView & { rerendered: boolean }): void => {
+    if (line.rerendered) release(list);
+    const shift = movedBy(list, line);
+    if (shift === null) release(list);
+    else if (Math.abs(shift) >= TAIL_SUBPIXEL_PX) {
+      if (!line.rerendered) hold(list, shift);
+      else {
+        list.scrollTop += shift;
+        lastScrollTop = list.scrollTop;
       }
-      frame += 1;
-      requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
+    }
+    if (isOverlayFrozen()) {
+      // Read back and not worked out: shorter lines clamp the position before
+      // anything is written.
+      if (line.rerendered && held) held = { ...held, top: list.scrollTop };
+      return;
+    }
+    letInAtEdge(list);
+    setAtBottomNow(atTail());
+    if (line.rerendered && atTail()) setFollowMode(nextFollowMode(followMode(), "reach-tail"));
+  };
+
+  // The box grew by `grown` px (it shrank if negative) under a reader who is up.
+  const keepTopLine = (grown: number): void => {
+    if (!listRef || followMode()) return;
+    listRef.scrollTop += grown;
+    lastScrollTop = listRef.scrollTop;
+    // Paid here, so the close of an overlay must not pay it again.
+    if (isOverlayFrozen() && held) {
+      held = { ...held, top: listRef.scrollTop, height: listRef.clientHeight };
+    }
   };
 
   // Perform the winning intent's DOM write. Each kind keeps the exact timing its
   // pre-applier writer used (rAF×2 / instant where geometry must settle after the
-  // <For> commit; tail-follow now uses the measured-settle wait above). The
-  // caller guarantees `listRef` is non-null on entry, but the deferred rAF
-  // bodies re-check it (it can null on unmount between frames).
+  // <For> commit). The caller guarantees `listRef` is non-null on entry.
   const dispatchScrollWrite = (winner: ScrollIntent): void => {
     switch (winner.kind) {
-      case "overlay-freeze": {
-        // W4 — re-assert the held snapshot px. The ref-keyed <For> has just
-        // recreated the list DOM, resetting scrollTop to 0; re-assert SYNC (no
-        // transient-0 frame for a reader to catch) then AGAIN across rAF×2 as
-        // belt-and-braces for any late layout shift. Re-check `isOverlayFrozen()`
-        // in the rAF: the overlay may have closed, in which case the overlay
-        // effect's close restore owns it.
-        const snapNow = overlayScrollSnapshot;
-        if (listRef && snapNow !== null && listRef.scrollTop !== snapNow) {
-          listRef.scrollTop = snapNow;
-        }
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => {
-            const snap = overlayScrollSnapshot;
-            if (listRef && isOverlayFrozen() && snap !== null) {
-              listRef.scrollTop = snap;
-            }
-          }),
-        );
-        return;
-      }
       case "marker-activation": {
         // W2/W3 — jump to the rendered unread divider (or the tail if none).
         // `scrollToActivation` owns the rAF×2 + the frozen bail (unreachable
         // here: overlay-freeze outranks marker-activation, so we only dispatch
         // marker-activation when not frozen).
         //
-        // #1089 — SYNC leg first, then the deferred one, exactly as the
-        // overlay-freeze case above does and for the same reason ("no transient
-        // frame for a reader to catch"). This dispatch reacts to a rows change,
+        // #1089 — SYNC leg first, then the deferred one: no transient frame for
+        // a reader to catch. This dispatch reacts to a rows change,
         // and the rows change has ALREADY mutated the DOM by the time the
         // applier runs — we are post-commit, pre-paint. Deferring the whole
         // correction to `scrollToActivation`'s rAF×2 therefore concedes one
@@ -4013,15 +3760,15 @@ const ScrollbackPane: Component<Props> = (props) => {
         // distance) and corrects any pre-layout inaccuracy of this leg.
         const anchor = activationAnchor();
         anchor?.el.scrollIntoView?.({ block: anchor.block });
+        lastScrollTop = listRef.scrollTop;
         scrollToActivation("marker-or-tail", false);
         return;
       }
       case "tail-follow":
-        // W5 — stick to the tail via the MEASURED-settle wait (#608 STEP 6),
-        // replacing the fixed rAF×2 which is not a layout flush on iOS WebKit and
-        // scrolled to the STALE pre-layout tail (the #608 §5 off-by-one). See
-        // `tailFollowWhenSettled` — it re-checks `followMode()` each frame.
-        tailFollowWhenSettled();
+        // W5 — the follower's rows come in at the bottom by themselves. This is
+        // for one who is not exactly there: an own send while up, a nudge.
+        showTail(listRef);
+        setAtBottomNow(atTail());
         return;
       case "operator-tail": {
         // W7 — the explicit operator tail (scroll-to-bottom button / #243 re-tap /
@@ -4030,19 +3777,17 @@ const ScrollbackPane: Component<Props> = (props) => {
         // node would survive a window switch and race the arriving pane's
         // activation, stranding scrollTop at a stale offset (vjt prod report). The
         // rows are already in the DOM at gesture time (the operator taps after
-        // content exists), so `lastElementChild` is the true tail — no settle
-        // needed. Re-arm follow + geometry, exactly as the former scrollToBottom()
-        // helper did; running SYNC keeps the caller's post-scroll
-        // `lastFullyVisibleRowId` read on the pinned tail.
-        scrollToTail(listRef);
+        // content exists), so there is nothing to settle. Re-arm
+        // follow + geometry, exactly as the former scrollToBottom() helper did;
+        // running SYNC keeps the caller's post-scroll `lastFullyVisibleRowId` read on the pinned tail.
+        showTail(listRef);
         setFollowMode(true);
         setAtBottomNow(true);
         return;
       }
       default:
-        // mention-jump (applyMentionJump), prepend-preserve (applyPrependPreserve)
-        // and reflow-preserve (applyReflowPreserve) own dedicated entrypoints and
-        // never reach dispatchScrollWrite, so this arm stays unreachable.
+        // mention-jump (applyMentionJump) and the three that hold a line
+        // (`keepLine`) own dedicated entrypoints and never reach this.
         return;
     }
   };
@@ -4053,22 +3798,15 @@ const ScrollbackPane: Component<Props> = (props) => {
   const applyScrollForContentChange = (): void => {
     if (!listRef) return;
     const k = key();
-    // issue 2610 — the reading the computed above took before the lines were
-    // replaced, if this change is an in-place re-render of this window. Spent
-    // here, whoever wins: it describes this change and no later one.
-    const reflow = reflowAnchor?.key === k ? reflowAnchor.anchor : null;
-    reflowAnchor = null;
+    // The reading the computed above took before the rows changed. Spent here,
+    // whoever wins: it describes this change and no later one.
+    const line = lineBefore;
+    lineBefore = null;
     const intents: ScrollIntent[] = [];
-    if (isOverlayFrozen()) {
-      // The freeze holds a px, and the re-render just gave that px to another
-      // line: what it held was the reader's place, so it holds that place in
-      // the new layout, now and at the close edge's restore, which replays it.
-      const reanchored = reflow === null ? null : anchoredTop(listRef, reflow);
-      if (reanchored !== null) overlayScrollSnapshot = reanchored;
-      intents.push({ kind: "overlay-freeze", key: k, lifetime: "sticky" });
-    }
-    if (reflow !== null) {
-      intents.push({ kind: "reflow-preserve", key: k, lifetime: "one-shot" });
+    if (isOverlayFrozen()) intents.push({ kind: "overlay-freeze", key: k, lifetime: "sticky" });
+    if (line !== null) {
+      const kind = line.rerendered ? "reflow-preserve" : "hold-line";
+      intents.push({ kind, key: k, lifetime: "one-shot" });
     }
     // #1229 — this DOM probe is what keeps a suppressed divider from being
     // activated: crossing the unread ceiling drops the divider (`injectMarker`),
@@ -4086,73 +3824,14 @@ const ScrollbackPane: Component<Props> = (props) => {
     }
     const { winner, reason } = resolveIntent(intents, k);
     logScrollDecision("content-change", intents, winner, reason);
-    if (winner?.kind === "reflow-preserve" && reflow !== null) applyReflowPreserve(reflow);
-    else if (winner) dispatchScrollWrite(winner);
-  };
-
-  // issue 2610 — the reflow-preserve write: the reader back at their line (or
-  // the tail) in the re-rendered layout. SYNC, as the overlay-freeze and
-  // marker-activation legs are and for their reason: the lines were swapped
-  // before this ran and nothing has been painted since, so no frame shows the
-  // other lines the old px now points at. Reading the boxes lays the new
-  // lines out first. A line that is gone writes nothing. The tail is THE tail
-  // write, then the tail-follow's measured settle (#608), which writes again
-  // only if an engine laid the new lines out after this read.
-  //
-  // A line is then published as `onScroll` would publish it, for the two cases
-  // `onScroll` cannot: a restore that writes nothing fires no scroll event, so
-  // the bottom coming within reach (shorter lines below) is seen here or not at
-  // all — #1121's republish, for the same reason; and a restore that LOWERS
-  // `scrollTop` fires one that would read as the reader scrolling up, turning
-  // off the follow of a reader the lock left above new lines (#168's class), so
-  // the baseline `onScroll` compares against moves with the write.
-  const applyReflowPreserve = (anchor: ReadingAnchor): void => {
-    if (!listRef) return;
-    if (anchor.kind === "tail") {
-      scrollToTail(listRef);
-      tailFollowWhenSettled();
-      return;
-    }
-    const top = anchoredTop(listRef, anchor);
-    if (top === null) return;
-    if (listRef.scrollTop !== top) listRef.scrollTop = top;
-    lastScrollTop = listRef.scrollTop;
-    const near = atTail(listRef.scrollHeight - listRef.scrollTop - listRef.clientHeight);
-    setAtBottomNow(near);
-    if (near) setFollowMode(nextFollowMode(followMode(), "reach-tail"));
-  };
-
-  // #608 (deep-review §6.4) — the prepend-preserve applier entrypoint. An older
-  // page is fetched, PREPENDED, and the reader's on-screen row must stay put
-  // across that mutation. It is a DISTINCT entrypoint (not `resolveIntent` at
-  // the commit frame) because the restore needs a BEFORE and an AFTER reading
-  // of the same geometry, which a single commit-frame pass cannot give it — the
-  // length-effect already ran for that same rows() change and, per the
-  // followMode gate, left a scrolled-up reader in place. `prepend-preserve` is
-  // the LOWEST precedence in the array: it never fights a higher authority
-  // because it fires only on the operator's own scroll-to-top / #230
-  // underfill-rescue, when nothing higher is arming. The single owner of the W6
-  // write; logs via the shared dev-log.
-  //
-  // #1094 — `oldScrollHeight` / `oldScrollTop` are read at the store's commit
-  // seam, one statement before the prepend lands; this runs one statement
-  // after it, in the same task. They used to be a pre-await snapshot spent in
-  // the verb's `.then()`, which is what this issue removed — see
-  // `maybeLoadOlder`. The arithmetic is unchanged; only its two instants are.
-  const applyPrependPreserve = (oldScrollHeight: number, oldScrollTop: number): void => {
-    if (!listRef) return;
-    const intent: ScrollIntent = { kind: "prepend-preserve", key: key(), lifetime: "one-shot" };
-    const newScrollHeight = listRef.scrollHeight;
-    if (newScrollHeight === oldScrollHeight) {
-      // No growth (empty / already-exhausted page) — nothing prepended, nothing
-      // to preserve.
-      logScrollDecision("prepend-preserve", [intent], null, "no-growth");
-      return;
-    }
-    logScrollDecision("prepend-preserve", [intent], intent, "prepend-preserve");
-    // The prepended rows sit ABOVE the viewport, so shifting scrollTop by the
-    // growth keeps the row the reader was looking at in the same on-screen spot.
-    listRef.scrollTop = newScrollHeight - oldScrollHeight + oldScrollTop;
+    if (winner === null) return;
+    if (
+      winner.kind === "overlay-freeze" ||
+      winner.kind === "reflow-preserve" ||
+      winner.kind === "hold-line"
+    ) {
+      if (line !== null) keepLine(listRef, line);
+    } else dispatchScrollWrite(winner);
   };
 
   // #608 (deep-review §6.2) — the W1 overlay-restore applier entrypoint: the
@@ -4162,98 +3841,33 @@ const ScrollbackPane: Component<Props> = (props) => {
   // requires `isOverlayFrozen()` (count>0) — it must NOT gate on the live freeze:
   // on the close edge the count is already 0. It gates only on the KEY (a
   // mid-overlay channel switch owns its own activation; never stamp the leaving
-  // channel's px onto it) and skips a no-op write. `target` is the px captured on
-  // the open edge; `snapKey` the channel it was captured on.
-  const applyOverlayRestore = (
-    target: number,
-    snapKey: string,
-    snapDistance: number,
-    snapClientHeight: number,
-  ): void => {
-    if (!listRef || snapKey !== key()) return;
-    // #608 (regression fix) — reconcile the follow INTENT with the reader's
-    // trusted position. The snapshot is the authoritative position across the
-    // overlay's whole lifetime, so `followMode` must match whether it sits at the
-    // tail. Without this, a reader who scrolled up (snapshot mid-list) whose
-    // scroll-up `onScroll` edge was DROPPED by the freeze bail (a scroll racing
-    // the freeze engaging) is left with `followMode` stale-true; the deferred
-    // `tailFollowWhenSettled` poll — which gates on `followMode`, not the freeze —
-    // then fail-safe-tails the pane the instant the overlay closes, yanking the
-    // reader to the bottom (the #219 media-viewer close snap; e2e
-    // issue219-overlay-scroll-hold). Derived from the restored geometry — one-shot
-    // per overlay edge, NO separately-cleared latch (the freeze stays derived from
-    // the live `overlayCount()`). Runs even when the position is already held
-    // (`scrollTop === target`), so a scrolled-up reader whose px never moved still
-    // gets the stale intent corrected.
-    //
-    // #1121 — the intent is reconciled against `snapDistance`, the distance
-    // measured WITH the snapshot, not one recomputed here. Both readings answer
-    // "where is the reader relative to the tail", but only the captured one
-    // answers it for the epoch the intent belongs to: recomputed on the close
-    // edge it also counts every line that arrived under the overlay, which reads
-    // as a scroll-up the reader never performed. #608's mid-list case is
-    // unchanged — a snapshot taken mid-list carries a large distance either way.
-    const wasFollowing = snapDistance <= SCROLL_BOTTOM_THRESHOLD_PX;
-    setFollowMode(atTail(snapDistance));
-    // #1701 — WHERE to put them, once the intent is known. The px is a proxy for
-    // a position and it stops being one the moment the viewport it was read
-    // through changes size: chrome mounting under the freeze (the docked audio
-    // player, tuned from a picker that stays open) shortens the box, so the same
-    // scrollTop now sits the bar's height ABOVE the tail. Restore the INTENT
-    // instead of the proxy when the two have come apart — and only then. Gated on
-    // the box, NOT on the extent: content arriving underneath is #1121's axis and
-    // its ruling stands (a held position is not a scroll-up the reader never
-    // performed), so a steady box still replays the px whatever landed under it.
-    // A mid-list reader asked for a position, not for the tail, and a shorter box
-    // does not change what they asked for — `wasFollowing` is the whole
-    // difference, and it is the SAME predicate the intent above is set from
-    // rather than a second one free to drift from it.
-    const boxMoved = listRef.clientHeight !== snapClientHeight;
-    // The bottom of the scrollable range, spelled out rather than leaning on the
-    // browser clamping `scrollTop = scrollHeight`: this value is also what the
-    // geometry below is published from, and a number that has to be clamped
-    // before it is true cannot be measured against.
-    const restoreTo =
-      wasFollowing && boxMoved ? listRef.scrollHeight - listRef.clientHeight : target;
-    // #1121 — and the GEOMETRY is republished for the close edge, where it
-    // belongs. It is the SAME expression the intent used to be computed from —
-    // current extent against the restored position — because that expression was
-    // never wrong, only misaddressed: it answers "is the pane at the tail now",
-    // which is `atBottomNow`'s question, not `followMode`'s. Measured against
-    // `restoreTo` rather than the live `scrollTop`: both exits below leave the
-    // pane there, so this is the position the reader is about to be looking from.
-    // (#1701 renamed the operand from `target`; on the unchanged-box path the two
-    // ARE the same number, and on the corrected path the old one would publish a
-    // staleness the write on the next line is about to remove.)
-    //
-    // This is the only place the pane can learn that the tail moved away from it
-    // while it was held: nothing scrolled, so no `scroll` event fires and
-    // `onScroll` never re-measures. Both consumers of a stale-true `atBottomNow`
-    // then lie in the same direction — the floating scroll-to-bottom button
-    // stays unmounted, and `readingAtTailKey` keeps telling `selection.ts` to
-    // suppress this window's unread badge. Published whether or not a write
-    // follows, because the held-position case IS the one that goes stale.
-    const near = atTail(listRef.scrollHeight - restoreTo - listRef.clientHeight);
-    setAtBottomNow(near);
-    // issue 2610 (review F3, the orchestrator's call: least surprise) — and the
-    // reach-tail edge with it, as `onScroll` and `applyReflowPreserve` take it: a
-    // reader the hold leaves within reach of the tail (a re-render under it made
-    // the lines below shorter) follows from there, whichever door they came in
-    // by. It only ever turns the follow ON, so #1121's intent above — lines that
-    // arrived underneath are no scroll-up — is untouched.
-    if (near) setFollowMode(nextFollowMode(followMode(), "reach-tail"));
-    if (listRef.scrollTop !== restoreTo) {
-      const intent: ScrollIntent = { kind: "overlay-freeze", key: snapKey, lifetime: "sticky" };
+  // channel's px onto it) and skips a no-op write.
+  const applyOverlayRestore = (): void => {
+    if (!listRef || held === null || held.key !== key()) return;
+    // #608 / #1121 — the follow is reconciled with where the reader was at the
+    // OPEN edge: a scroll-up whose event the freeze dropped has ended it, and
+    // rows that arrived underneath have not.
+    setFollowMode(held.atTail && !props.source.history?.tailUnheld(held.key));
+    // #1701 — the box may have changed height under the overlay, with or without
+    // an event that said so. A reader at the tail asked for the tail; one who was
+    // up keeps their top line (#253), and the position counts from the bottom.
+    const grown = listRef.clientHeight - held.height;
+    if (held.atTail && grown !== 0) toTail(listRef);
+    else if (listRef.scrollTop !== held.top + grown) {
+      const intent: ScrollIntent = { kind: "overlay-freeze", key: held.key, lifetime: "sticky" };
       logScrollDecision("overlay-restore", [intent], intent, "overlay-restore");
-      listRef.scrollTop = restoreTo;
+      listRef.scrollTop = held.top + grown;
     }
-    // issue 2610 (review F1) — `onScroll` skipped every event while the hold
-    // lasted, so its baseline is still where the reader was before it. A
-    // re-render under the hold re-anchors them lower (`scrollTop` in the new
-    // layout), and against the stale baseline their next small scroll DOWN read
-    // as a scroll up and turned the follow off. Read back rather than
-    // `restoreTo`: a browser clamps a position past the end.
+    // Also when nothing was written: `onScroll` skipped every event of the hold.
     lastScrollTop = listRef.scrollTop;
+    // On the open edge the rows go on hanging: the reader is still held.
+    if (isOverlayFrozen()) return;
+    letInAtEdge(listRef);
+    // #1121 — the only place the pane can learn that the tail moved away while it
+    // was held: nothing scrolled, so no event says it.
+    setAtBottomNow(atTail());
+    // issue 2610 — a reader the hold leaves within reach of the tail follows.
+    if (atTail()) setFollowMode(nextFollowMode(followMode(), "reach-tail"));
   };
 
   // #608 — the applier's smooth-scroll INTERRUPT (W9). The mention-jump is the
@@ -4296,11 +3910,11 @@ const ScrollbackPane: Component<Props> = (props) => {
     //
     // The claim was first tried at `dispatchScrollWrite`, to cover the whole
     // dispatch surface in one place rather than one example of it. MEASURED, it
-    // moved 3 previously-green specs (#608 + #1094, the `applyPrependPreserve`
-    // cases) and the cause is the claim's LIFETIME, not its breadth: those cases
-    // dispatch a bare `scroll` with no preceding input event, so a mount-time
-    // tail-follow write left a claim standing that swallowed the operator's very
-    // next scroll-to-top. Covering the dispatch surface therefore needs the claim
+    // moved 3 previously-green specs (#608 + #1094, the older-page cases) and
+    // the cause is the claim's LIFETIME, not its breadth: those cases dispatch a
+    // bare `scroll` with no preceding input event, so a mount-time tail-follow
+    // write left a claim standing that swallowed the operator's very next
+    // scroll-to-top. Covering the dispatch surface therefore needs the claim
     // correlated to the write that made it, not a time window — more than the one
     // clear exception that would have been worth it here. Narrowed back to the
     // animated writer, which is the only one that sweeps a band at all.
@@ -4315,24 +3929,21 @@ const ScrollbackPane: Component<Props> = (props) => {
   // resolves precedence and logs the decision. Behaviour-IDENTICAL to the
   // pre-STEP-3 direct calls: `scrollToActivation` already bails on
   // `isOverlayFrozen()` (= overlay-freeze precedence) and still owns the
-  // marker-or-tail / tail-only / preserve-only write mechanics + the #130
+  // marker-or-tail / tail-only write mechanics + the #130
   // flicker hide (`withHide`) + the follow/geometry signals — this only moves the
   // DECISION into the pure `resolveIntent` core, making `scrollToActivation` an
   // applier-internal write routine (reached ONLY here and from
   // `dispatchScrollWrite`'s marker-activation case).
   //
   // The activation kind maps by mode: "tail-only" is the tail-follow intent
-  // (resize resume + the follow-live visibility arm); "marker-or-tail" and
-  // "preserve-only" are marker-activation. The intent is UNCONDITIONAL per mode — NOT gated on
+  // (resize resume + the follow-live visibility arm); "marker-or-tail" is
+  // marker-activation. The intent is UNCONDITIONAL per mode — NOT gated on
   // the marker latch — because a direct `scrollToActivation` always ran when not
   // frozen; gating it would be a behaviour change. When overlay-freeze outranks
   // the activation intent we skip the delegate: `scrollToActivation`'s own frozen
   // bail produced the identical no-op, so no activation authority moves a covered
   // pane (the #219 / #219-general freeze), and the decision is now logged.
-  const applyActivation = (
-    mode: "marker-or-tail" | "tail-only" | "preserve-only",
-    withHide: boolean,
-  ): void => {
+  const applyActivation = (mode: "marker-or-tail" | "tail-only", withHide: boolean): void => {
     if (!listRef) return;
     const k = key();
     const intents: ScrollIntent[] = [];
@@ -4340,14 +3951,6 @@ const ScrollbackPane: Component<Props> = (props) => {
       intents.push({ kind: "overlay-freeze", key: k, lifetime: "sticky" });
     }
     intents.push({
-      // issue 2032 — "preserve-only" keeps declaring `marker-activation` even
-      // though it writes nothing. The kind is a PRECEDENCE CLASS, not a
-      // description of the write, and this one must outrank `tail-follow`
-      // (rank 4) or a concurrent tail-follow would snap the resuming reader to
-      // the tail — precisely the #535 defect. `prepend-preserve`, the only
-      // other preserve-shaped kind, sits BELOW tail-follow and would reinstate
-      // it. No new kind was minted: the union + PRECEDENCE array are shared
-      // with the whole applier, so widening them is a separate change.
       kind: mode === "tail-only" ? "tail-follow" : "marker-activation",
       key: k,
       lifetime: "sticky",
@@ -4417,12 +4020,6 @@ const ScrollbackPane: Component<Props> = (props) => {
   // yields and never races that jump back to the tail. The frozen divider
   // renders in place (DESIGN_NOTES 2026-06-08) for every trigger; this effect
   // just never scrolls to it.
-  //
-  // The `followMode` gate stays honest through the #156 anchored initial load
-  // (which prepends the read-context page above the tail while following)
-  // because `onScroll` only flips `followMode` false on a real scroll UP
-  // (scrollTop decreases) — a content-grow-above keeps scrollTop put, so the
-  // spurious scroll event it fires no longer lies "left the bottom" (#168).
   createEffect(
     on(
       () => rows()?.length ?? 0,
@@ -4499,53 +4096,24 @@ const ScrollbackPane: Component<Props> = (props) => {
   };
 
   // #230 — load older history when the operator is at/near the top of the
-  // buffer, preserving their on-screen position across the prepend. Shared
-  // by BOTH `onScroll` (native scroll-to-top) and `onWheel` (the underfill
-  // rescue below) so the loadMore call + scroll-position math live in ONE
-  // place (CLAUDE.md implement-once). The `scrollTop <= threshold` gate is
-  // trivially satisfied when content underfills (scrollTop is 0), which is
-  // exactly the #230 case. `loadMore` is idempotent under burst (per-key
+  // buffer. Shared by BOTH `onScroll` (native scroll-to-top) and `onWheel` (the
+  // underfill rescue below) so the loadMore call lives in ONE place (CLAUDE.md
+  // implement-once). The `fromTop` gate is trivially satisfied when content
+  // underfills (the rows start below the top), which is exactly the #230 case. `loadMore` is idempotent under burst (per-key
   // in-flight Set) and forward-latched on empty pages (exhausted Set), so
   // fire-and-forget is safe — no guard needed here.
   //
-  // Scroll-position preservation: REST returns older rows that get PREPENDED
-  // to the merged list. Without restoration, the user's viewport would either
-  // jump to the new top (scrollTop=0 stays pinned) — where they were already
-  // looking — or stay numerically pinned to scrollTop=N relative to the OLD
-  // scrollHeight, which is now a different position relative to the new
-  // content. The #608 applier's `applyPrependPreserve` restores the reader's
-  // row via the height delta (see its doc). DOM mutation lives here in the
-  // component; lib/scrollback.ts stays DOM-free.
-  //
-  // #1094 — the geometry is read at the verb's COMMIT SEAM, not before the
-  // call. It used to be captured here and spent in the returned promise's
-  // `.then()`, which made both terms of the delta a round trip old: the
-  // operator goes on scrolling past the 200px that armed the fetch, and live
-  // rows go on appending at the tail, so the restore aimed at where the reader
-  // WAS and dragged the pane out from under them by the difference (vjt, from
-  // the field, on the ordinary scroll-to-top gesture). See `PrependCommitSeam`.
+  // Nothing restores the reader's position: rows added above them do not move
+  // it (issue 2803).
   const maybeLoadOlder = (): void => {
     const history = props.source.history;
     if (!listRef || history === null) return;
-    if (listRef.scrollTop > LOAD_MORE_THRESHOLD_PX) return;
+    if (fromTop(listRef) > LOAD_MORE_THRESHOLD_PX) return;
     // See the length-effect for how an active marker activation is kept from
     // yanking this (it re-asserts ONLY when a marker exists; a no-marker latch
     // falls through to the followMode tail-follow, which preserves here because the
     // operator scrolled UP).
-    void history.loadMore(
-      props.networkSlug,
-      props.channelName,
-      () => {
-        // Re-read the ref rather than closing over the one the guard above
-        // proved: this runs a round trip later and the pane can have unmounted.
-        const list = listRef;
-        if (!list) return undefined;
-        const oldScrollHeight = list.scrollHeight;
-        const oldScrollTop = list.scrollTop;
-        return () => applyPrependPreserve(oldScrollHeight, oldScrollTop);
-      },
-      paneAtRest,
-    );
+    void history.loadMore(props.networkSlug, props.channelName);
   };
 
   const onWheel = (e: WheelEvent): void => {
@@ -4567,13 +4135,9 @@ const ScrollbackPane: Component<Props> = (props) => {
     //
     // The `scrollHeight <= clientHeight` guard is load-bearing, not just an
     // optimization: on an OVERFLOWING pane the browser DOES emit a native
-    // `scroll` event, so `onScroll` already owns loadMore — with the CORRECT
-    // post-scroll geometry for the scroll-position restore. `wheel` fires one
-    // tick BEFORE the native scroll is applied, so a wheel-path loadMore would
-    // capture a STALE pre-scroll `scrollTop`, then win the in-flight race and
-    // restore to the wrong anchor (jerking the viewport ~wheel-delta px). So
-    // the wheel path stays OUT whenever the pane can natively scroll; onScroll
-    // is the single authority there.
+    // `scroll` event, so `onScroll` already owns loadMore, at the position the
+    // wheel has led to: `wheel` fires one tick BEFORE the scroll is applied. So
+    // the wheel path stays OUT whenever the pane can natively scroll.
     //
     // No preventDefault: `.scrollback` is the SOLE scroll container — every
     // ancestor (.scrollback-pane / .shell-main / .shell) is overflow:visible,
@@ -4591,7 +4155,7 @@ const ScrollbackPane: Component<Props> = (props) => {
       shouldRescueUnderfillLoadOlder({
         scrollHeight: listRef.scrollHeight,
         clientHeight: listRef.clientHeight,
-        scrollTop: listRef.scrollTop,
+        scrollTop: fromTop(listRef),
         revealOlderIntent: e.deltaY < 0,
         thresholdPx: LOAD_MORE_THRESHOLD_PX,
       })
@@ -4608,53 +4172,34 @@ const ScrollbackPane: Component<Props> = (props) => {
 
   const onScroll = () => {
     if (!listRef) return;
-    // Older Safari (before 26.2) has no `scrollend`: nothing would clear it.
-    if (dragged && "onscrollend" in window) dragScrolling = true;
-    // #196 (reopen) — while a covering overlay freezes the pane, EVERY scroll
-    // event is an artifact of the ref-keyed <For> recreating the list DOM on a
-    // rows() change (a message arriving under the overlay resets scrollTop to
-    // 0), NOT operator intent: the modal + backdrop cover the pane, so the
-    // reader cannot scroll it. Acting on these artifacts flips the follow +
-    // geometry signals, spuriously fires loadMore/loadNewer (whose prepend would STALE the
-    // absolute-pixel freeze snapshot → wrong close-edge restore), snapshots a
-    // bogus visible-tail, and advances the read cursor. Skip all of it; the
-    // length-effect re-assert + the overlay-snapshot close restore own the
-    // reader's position for the overlay's whole lifetime.
+    // #196 (reopen) — while a covering overlay freezes the pane, NO scroll event
+    // is the reader's: the modal + backdrop cover the pane, so they cannot scroll
+    // it. Acting on one would flip the follow + geometry signals, fire
+    // loadMore/loadNewer, snapshot a bogus visible-tail and advance the read
+    // cursor. Skip all of it; `applyOverlayRestore` owns the reader's position
+    // for the overlay's whole lifetime.
     if (isOverlayFrozen()) return;
     // issue 2311 — the pill's places are geometry, and this is the signal that
     // geometry moved. Coalesced to one pass per frame, over the separators only
     // (one per day among the loaded rows, not one per message).
     scheduleDayMeasure();
+    // issue 2803 — the follow INTENT ends as soon as the reader moves up, not at
+    // a distance: a row that comes in meanwhile must not take them back. Only a
+    // reader (or a write, which moves the baseline with it) changes the position
+    // now, since rows above and below leave it alone (#168), and the bounce past
+    // the tail comes back from above 0. Reaching the tail arms it again, and so
+    // does a movement that ENDS within reach of it (`onScrollEnd`).
     const st = listRef.scrollTop;
-    const distance = listRef.scrollHeight - st - listRef.clientHeight;
-    // #168 / #608 — the follow INTENT (`followMode`) flips FALSE only on an
-    // operator scroll UP (scrollTop DECREASES); the GEOMETRIC `atBottomNow`
-    // tracks the same edges but drives only the button. Reaching the tail
-    // (distance within threshold) re-arms both. A programmatic content-grow
-    // ABOVE the viewport — the #156 anchored read-context page, or the WS
-    // join-ok `refreshScrollback` prepend, both landing while the pane is
-    // following — fires a `scroll` event whose geometry shows a huge
-    // distance-to-tail (older rows now sit above) even though scrollTop did
-    // NOT decrease. Treating that as "the operator left the bottom" killed the
-    // always-bottom follow, stranding the pane mid-buffer on window open (P0
-    // regression; ~1056px above the tail). Gating the false-flip on
-    // `st < lastScrollTop` keeps a prepend from lying about intent — only a
-    // real upward scroll (operator OR the programmatic scroll-to-top a loadMore
-    // test performs, both of which DECREASE scrollTop) leaves the tail. The
-    // followMode edges route through `nextFollowMode` (lib/scrollAuthority, the
-    // SSOT transition table): reach-tail→on, scroll-up→off; the untouched
-    // middle branch is the table's content-grow no-op.
-    if (atTail(distance)) {
-      setAtBottomNow(true);
-      setFollowMode(nextFollowMode(followMode(), "reach-tail"));
-    } else if (st < lastScrollTop) {
-      setAtBottomNow(false);
-      setFollowMode(nextFollowMode(followMode(), "scroll-up"));
-    }
+    const movedUp = st < lastScrollTop && st < -TAIL_SUBPIXEL_PX;
     lastScrollTop = st;
+    letInAtEdge(listRef);
+    const near = atTail();
+    setAtBottomNow(near);
+    if (movedUp) setFollowMode(nextFollowMode(followMode(), "scroll-up"));
+    else if (near) setFollowMode(nextFollowMode(followMode(), "reach-tail"));
     // #981 — a scroll event carries a real distance-to-tail read (computed
-    // above), including the untouched middle branch: whatever `atBottomNow`
-    // now says about this window, it says it from measured layout.
+    // above): whatever `atBottomNow` now says about this window, it says it
+    // from measured layout.
     setTailGeometryMeasured(true);
 
     // BUGHUNT-2 B7: snapshot the current visible-tail for the CURRENT
@@ -4690,8 +4235,7 @@ const ScrollbackPane: Component<Props> = (props) => {
 
     // CP14 B2: scroll-up triggers loadMore. Delegated to the shared
     // `maybeLoadOlder` closure (also used by the #230 wheel-underfill path)
-    // — the top-of-buffer gate + loadMore call + scroll-position preservation
-    // on prepend all live there (CLAUDE.md implement-once).
+    // — the top-of-buffer gate + loadMore call live there (implement-once).
     // issue 2091 — skipped while the scroll is ours. NOT a threshold change: the
     // gate is on WHO scrolled, so the operator's own scroll-to-top through the
     // same band pages exactly as before.
@@ -4702,17 +4246,14 @@ const ScrollbackPane: Component<Props> = (props) => {
     // channel with > 200 unread loads only [cursor .. cursor+200]; the
     // newest rows stay unreachable until the operator scrolls down into
     // them. Fire `loadNewer` when the pane nears the bottom of the LOADED
-    // content (`distance` = px from the tail, computed above; same 200px
-    // threshold as loadMore, mirrored). The verb gates burst + the
+    // content (`fromTail`; same 200px threshold as loadMore, mirrored). The verb gates burst + the
     // growing-tail latch, so fire-and-forget: at the genuine live tail one
     // empty forward page latches and further scrolls are no-ops (no fetch
-    // storm). NO scroll-position restore — forward rows APPEND below the
-    // viewport, so the operator's view doesn't shift (loadMore prepends
-    // above the viewport, which is why it needs the height-delta correction
-    // and this does not).
+    // storm). NO scroll-position restore: `keepLine` holds the reader's line
+    // through the page, as through any row that comes in below.
     // issue 2091 — same gate as loadMore above, same reason: an animated jump
     // sweeping into this band is not the operator arriving at the tail.
-    if (!programmatic && distance <= LOAD_MORE_THRESHOLD_PX) {
+    if (!programmatic && fromTail(listRef) <= LOAD_MORE_THRESHOLD_PX) {
       // loadNewer appends below the fold and preserves the view. We do NOT clear
       // the marker latch here (unlike loadMore): this BOTTOM boundary is hit by
       // a cold-mount's own tail scroll before the cursor hydrates, and clearing
@@ -4751,8 +4292,8 @@ const ScrollbackPane: Component<Props> = (props) => {
     // issue 2304 — the date pill rides the SAME gate, and that is the whole of
     // "hidden when the pane is pinned to the bottom and idle". The pill is a
     // reading aid for someone moving through the buffer; the scrolls this gate
-    // rejects are the pane's own (the activation park, the tail-follow write,
-    // a prepend correction), and every one of them would otherwise flash a
+    // rejects are the pane's own (the activation park, the tail-follow write, a
+    // let-in), and every one of them would otherwise flash a
     // date across the top of a window the operator just opened. No separate
     // at-the-bottom condition is needed: a pane at rest arms nothing.
     armDatePill();
@@ -4761,6 +4302,16 @@ const ScrollbackPane: Component<Props> = (props) => {
       window.clearTimeout(scrollSettleTimer);
     }
     scrollSettleTimer = window.setTimeout(settleCursorToVisibleTail, SCROLL_SETTLE_DEBOUNCE_MS);
+  };
+
+  // #2382 — a nudge that ends within reach of the tail is no departure: the next
+  // row is followed. Nothing is written, so an end sent in the middle of a
+  // coasting does no harm: the next event upward ends the follow again. Safari
+  // before 26.2 sends no `scrollend`; there the follow comes back at the next
+  // move down.
+  const onScrollEnd = (): void => {
+    if (isOverlayFrozen() || !atTail()) return;
+    setFollowMode(nextFollowMode(followMode(), "reach-tail"));
   };
 
   // #310 — the scroll-to-bottom GESTURE, shared by the floating button's
@@ -4836,8 +4387,7 @@ const ScrollbackPane: Component<Props> = (props) => {
       () => [key(), props.source.history?.tailUnheld(key()) ?? false] as const,
       ([k, unheld], prev) => {
         if (prev === undefined || prev[0] !== k || !prev[1] || unheld) return;
-        if (!listRef || isOverlayFrozen()) return;
-        if (!atTail(listRef.scrollHeight - listRef.scrollTop - listRef.clientHeight)) return;
+        if (isOverlayFrozen() || !atTail()) return;
         setAtBottomNow(true);
         setFollowMode(nextFollowMode(followMode(), "reach-tail"));
       },
@@ -5144,12 +4694,9 @@ const ScrollbackPane: Component<Props> = (props) => {
 
           FLOATING, not a slot above the first row, and that is the whole
           design decision (DESIGN_NOTES 2026-08-24). An in-flow slot is a
-          second height change on the exact quantity `applyPrependPreserve`
-          compensates, and it has TWO edges, not one: it grows the list the
-          moment the fetch starts — which nothing compensates, so the cure for
-          a jump at t=RTT would open a new one at t=0 — and it shrinks it again
-          at the commit, where it only cancels out if it lands in the very same
-          flush as the prepend. Floating has neither edge by construction: it
+          height change of the list, with TWO edges: it grows the list the moment
+          the fetch starts and shrinks it again at the commit. Floating has
+          neither edge by construction: it
           is not inside `.scrollback`, so it is not in its `scrollHeight`. This
           pane already made the same call once, for the same reason, and paid
           for the in-flow version first — see the `.scrollback-overlay` comment
@@ -5226,7 +4773,11 @@ const ScrollbackPane: Component<Props> = (props) => {
         // the boolean it mirrors, so it compresses nothing.
         data-follow={followMode() ? "on" : "off"}
       >
-        {/* #270 — peer-away banner as an IN-FLOW top row. Persistent +
+        {/* issue 2803 — the pane counts from its newest row (`column-reverse`),
+            and this holds the rows in their normal order. Its bottom margin is
+            what `paneGeometry` hangs rows with. */}
+        <div class="scrollback-rows">
+          {/* #270 — peer-away banner as an IN-FLOW top row. Persistent +
             DM-contextual (unlike the ephemeral WHOIS / WHOWAS / LUSERS
             overlay cards above), so it reserves its own space at the top of
             the scroll list instead of floating over the y=0 first row.
@@ -5240,197 +4791,200 @@ const ScrollbackPane: Component<Props> = (props) => {
             entry exists for (slug, peer) — the "peer" is the channelName for
             query windows. Rendered before the `rows()` block so it stays at
             the top even in an empty DM (the "no messages yet" fallback). */}
-        <Show when={props.kind === "query"}>
-          <PeerAwayBanner networkSlug={props.networkSlug} peer={props.channelName} />
-        </Show>
-        <Show
-          when={rows().length > 0}
-          fallback={<p class="muted scrollback-empty">{t("chat.noMessagesYet")}</p>}
-        >
-          {/* C7.1 + C7.3 + invite-ack (2026-06-01): render mixed rows
+          <Show when={props.kind === "query"}>
+            <PeerAwayBanner networkSlug={props.networkSlug} peer={props.channelName} />
+          </Show>
+          <Show
+            when={rows().length > 0}
+            fallback={<p class="muted scrollback-empty">{t("chat.noMessagesYet")}</p>}
+          >
+            {/* C7.1 + C7.3 + invite-ack (2026-06-01): render mixed rows
               (separator | unread-marker | message | invite-ack). The
               invite-ack arm replaces the prior sibling-after-`<For>`
               mount of `<InviteAckRows>` which visually pinned acks to
               the bottom of the scrollback regardless of subsequent
               server-message arrivals. Now interleaved by wallclock
               `at` inside the `rows()` memo. */}
-          <For each={rows()}>
-            {(row) => {
-              if (row.type === "separator") {
-                const at = row.at;
-                return (
-                  <div
-                    class="scrollback-day-separator"
-                    data-testid="day-separator"
-                    // issue 2304 — the floating pill watches these, and only
-                    // these: the day can change nowhere else, so one element
-                    // per day stands in for a per-row read.
-                    ref={(el) => observeDaySeparator(el, at)}
-                  >
-                    <span class="scrollback-day-separator-line" />
-                    <span class="scrollback-day-separator-label">{row.label}</span>
-                    <span class="scrollback-day-separator-line" />
-                  </div>
-                );
-              }
-              if (row.type === "unread-marker") {
-                // Frozen divider (freeze-display contract, DESIGN_NOTES
-                // 2026-06-08). No PERSISTENT ref — the REV-G H23 stale-ref
-                // machinery stays dead. It renders at its frozen position for
-                // every activation trigger; on a deliberate channel-SWITCH the
-                // activation routine reads this node ONCE by data-testid to
-                // scroll to it (#168 regression fix, 2026-07-03), so the
-                // `scrollToActivation` marker-or-tail branch owns the lookup —
-                // there is no long-lived pointer to go stale.
-                return (
-                  <div class="scrollback-unread-marker" data-testid="unread-marker">
-                    <span class="scrollback-unread-marker-line" />
-                    <span class="scrollback-unread-marker-label">
-                      {t("chat.unreadMessage", { n: `${row.count}` })}
-                    </span>
-                    <span class="scrollback-unread-marker-line" />
-                  </div>
-                );
-              }
-              if (row.type === "invite-ack") {
-                return (
-                  <div class="invite-ack-row" data-testid="invite-ack-row">
-                    <span class="invite-ack-arrow">→</span>
-                    <span class="invite-ack-text">
-                      {rich("chat.invited2", {
-                        nick: <NickText nick={row.entry.peer} extraClass="invite-ack-peer" />,
-                        channel: <span class="invite-ack-channel">{row.channel}</span>,
-                      })}
-                    </span>
-                  </div>
-                );
-              }
-              if (row.type === "topic-join") {
-                // #237 — the on-JOIN inline topic line. An accent+bold
-                // "Topic for <#chan>:" label (the status-line affordance) then
-                // the FULL topic in readable foreground via the shared MircBody
-                // renderer (mIRC formatting, like TopicBar + the on-change
-                // `:topic` row); optional irssi-style setter/time suffix in
-                // muted. The label sits OUTSIDE `.scrollback-body` so its accent
-                // colour actually renders (`.scrollback-body` forces --fg).
-                // Presentational (own data-testid, NOT scrollback-line) so it
-                // stays out of the unread/cursor math and row counts.
-                return (
-                  <div
-                    class="scrollback-topic-join"
-                    data-testid="topic-join-line"
-                    data-kind="topic-join"
-                  >
-                    <span class="scrollback-topic-join-label">
-                      {t("chat.topic", { channel: row.line.channel })}
-                    </span>{" "}
-                    <span class="scrollback-body">
-                      <MircBody body={row.line.text} emphasis />
-                    </span>
-                    <Show when={row.line.meta}>
-                      <span class="scrollback-topic-join-meta"> — {row.line.meta}</span>
-                    </Show>
-                  </div>
-                );
-              }
-              if (row.type === "command-output") {
-                // #162 — a slash verb's answer, one line per row. Wears the
-                // join line's classes for the same reason the `/topic` answer
-                // does: an informational line the operator asked for, kept out
-                // of the unread/cursor math by its own testid.
-                return (
-                  <div
-                    class="scrollback-topic-join"
-                    classList={{ "scrollback-command-output-indent": row.indent }}
-                    data-testid="command-output-line"
-                    data-kind="command-output"
-                  >
-                    <Show when={row.label !== null}>
-                      <span class="scrollback-topic-join-label">{row.label}</span>{" "}
-                    </Show>
-                    <span class="scrollback-body">{row.text}</span>
-                  </div>
-                );
-              }
-              if (row.type === "e2e-request") {
-                return <E2eRequestCard networkSlug={props.networkSlug} peer={props.channelName} />;
-              }
-              if (row.type === "arriving") {
-                // issue 2577 — the sender, and in place of the text a cloud of
-                // squares: a message on its way, not one being typed. Its own
-                // class, not `.scrollback-line`: the line queries (the visible
-                // tail, the gestures) are about messages, and this is none.
-                return (
-                  <div
-                    class="scrollback-arriving"
-                    data-testid="scrollback-arriving"
-                    data-nick={row.nick}
-                  >
-                    <span class="scrollback-time">{formatTime(row.at)}</span>{" "}
-                    <span class="scrollback-arriving-sender">
-                      <NickText nick={row.nick} />
-                    </span>{" "}
-                    <span
-                      class="scrollback-arriving-cloud"
-                      role="img"
-                      aria-label={t("chat.encryptedMessageArrivingAria", { nick: row.nick })}
+            <For each={rows()}>
+              {(row) => {
+                if (row.type === "separator") {
+                  const at = row.at;
+                  return (
+                    <div
+                      class="scrollback-day-separator"
+                      data-testid="day-separator"
+                      // issue 2304 — the floating pill watches these, and only
+                      // these: the day can change nowhere else, so one element
+                      // per day stands in for a per-row read.
+                      ref={(el) => observeDaySeparator(el, at)}
                     >
-                      <For each={ARRIVING_SQUARES}>{() => <i />}</For>
-                    </span>
-                  </div>
-                );
-              }
-              if (row.type === "topic-show") {
-                // #1914 — the `/topic` answer. Wears the join line's classes on
-                // purpose: it is the same fact, and an operator who has seen one
-                // should not have to learn a second look for the other. Its own
-                // testid keeps the two separable in tests and, like the join
-                // line, keeps it out of the unread/cursor math and row counts.
-                // `text: null` is the "no topic set" answer — printed, because
-                // the operator ASKED and silence would read as a broken verb.
-                return (
-                  <div
-                    class="scrollback-topic-join"
-                    data-testid="topic-show-line"
-                    data-kind="topic-show"
-                  >
-                    <Show
-                      when={row.line.text !== null}
-                      fallback={
-                        <span class="scrollback-topic-join-label">
-                          {t("chat.noTopicSet", { channel: row.line.channel })}
-                        </span>
-                      }
+                      <span class="scrollback-day-separator-line" />
+                      <span class="scrollback-day-separator-label">{row.label}</span>
+                      <span class="scrollback-day-separator-line" />
+                    </div>
+                  );
+                }
+                if (row.type === "unread-marker") {
+                  // Frozen divider (freeze-display contract, DESIGN_NOTES
+                  // 2026-06-08). No PERSISTENT ref — the REV-G H23 stale-ref
+                  // machinery stays dead. It renders at its frozen position for
+                  // every activation trigger; on a deliberate channel-SWITCH the
+                  // activation routine reads this node ONCE by data-testid to
+                  // scroll to it (#168 regression fix, 2026-07-03), so the
+                  // `scrollToActivation` marker-or-tail branch owns the lookup —
+                  // there is no long-lived pointer to go stale.
+                  return (
+                    <div class="scrollback-unread-marker" data-testid="unread-marker">
+                      <span class="scrollback-unread-marker-line" />
+                      <span class="scrollback-unread-marker-label">
+                        {t("chat.unreadMessage", { n: `${row.count}` })}
+                      </span>
+                      <span class="scrollback-unread-marker-line" />
+                    </div>
+                  );
+                }
+                if (row.type === "invite-ack") {
+                  return (
+                    <div class="invite-ack-row" data-testid="invite-ack-row">
+                      <span class="invite-ack-arrow">→</span>
+                      <span class="invite-ack-text">
+                        {rich("chat.invited2", {
+                          nick: <NickText nick={row.entry.peer} extraClass="invite-ack-peer" />,
+                          channel: <span class="invite-ack-channel">{row.channel}</span>,
+                        })}
+                      </span>
+                    </div>
+                  );
+                }
+                if (row.type === "topic-join") {
+                  // #237 — the on-JOIN inline topic line. An accent+bold
+                  // "Topic for <#chan>:" label (the status-line affordance) then
+                  // the FULL topic in readable foreground via the shared MircBody
+                  // renderer (mIRC formatting, like TopicBar + the on-change
+                  // `:topic` row); optional irssi-style setter/time suffix in
+                  // muted. The label sits OUTSIDE `.scrollback-body` so its accent
+                  // colour actually renders (`.scrollback-body` forces --fg).
+                  // Presentational (own data-testid, NOT scrollback-line) so it
+                  // stays out of the unread/cursor math and row counts.
+                  return (
+                    <div
+                      class="scrollback-topic-join"
+                      data-testid="topic-join-line"
+                      data-kind="topic-join"
                     >
                       <span class="scrollback-topic-join-label">
                         {t("chat.topic", { channel: row.line.channel })}
                       </span>{" "}
                       <span class="scrollback-body">
-                        <MircBody body={row.line.text ?? ""} emphasis />
+                        <MircBody body={row.line.text} emphasis />
                       </span>
                       <Show when={row.line.meta}>
                         <span class="scrollback-topic-join-meta"> — {row.line.meta}</span>
                       </Show>
-                    </Show>
-                  </div>
+                    </div>
+                  );
+                }
+                if (row.type === "command-output") {
+                  // #162 — a slash verb's answer, one line per row. Wears the
+                  // join line's classes for the same reason the `/topic` answer
+                  // does: an informational line the operator asked for, kept out
+                  // of the unread/cursor math by its own testid.
+                  return (
+                    <div
+                      class="scrollback-topic-join"
+                      classList={{ "scrollback-command-output-indent": row.indent }}
+                      data-testid="command-output-line"
+                      data-kind="command-output"
+                    >
+                      <Show when={row.label !== null}>
+                        <span class="scrollback-topic-join-label">{row.label}</span>{" "}
+                      </Show>
+                      <span class="scrollback-body">{row.text}</span>
+                    </div>
+                  );
+                }
+                if (row.type === "e2e-request") {
+                  return (
+                    <E2eRequestCard networkSlug={props.networkSlug} peer={props.channelName} />
+                  );
+                }
+                if (row.type === "arriving") {
+                  // issue 2577 — the sender, and in place of the text a cloud of
+                  // squares: a message on its way, not one being typed. Its own
+                  // class, not `.scrollback-line`: the line queries (the visible
+                  // tail, the gestures) are about messages, and this is none.
+                  return (
+                    <div
+                      class="scrollback-arriving"
+                      data-testid="scrollback-arriving"
+                      data-nick={row.nick}
+                    >
+                      <span class="scrollback-time">{formatTime(row.at)}</span>{" "}
+                      <span class="scrollback-arriving-sender">
+                        <NickText nick={row.nick} />
+                      </span>{" "}
+                      <span
+                        class="scrollback-arriving-cloud"
+                        role="img"
+                        aria-label={t("chat.encryptedMessageArrivingAria", { nick: row.nick })}
+                      >
+                        <For each={ARRIVING_SQUARES}>{() => <i />}</For>
+                      </span>
+                    </div>
+                  );
+                }
+                if (row.type === "topic-show") {
+                  // #1914 — the `/topic` answer. Wears the join line's classes on
+                  // purpose: it is the same fact, and an operator who has seen one
+                  // should not have to learn a second look for the other. Its own
+                  // testid keeps the two separable in tests and, like the join
+                  // line, keeps it out of the unread/cursor math and row counts.
+                  // `text: null` is the "no topic set" answer — printed, because
+                  // the operator ASKED and silence would read as a broken verb.
+                  return (
+                    <div
+                      class="scrollback-topic-join"
+                      data-testid="topic-show-line"
+                      data-kind="topic-show"
+                    >
+                      <Show
+                        when={row.line.text !== null}
+                        fallback={
+                          <span class="scrollback-topic-join-label">
+                            {t("chat.noTopicSet", { channel: row.line.channel })}
+                          </span>
+                        }
+                      >
+                        <span class="scrollback-topic-join-label">
+                          {t("chat.topic", { channel: row.line.channel })}
+                        </span>{" "}
+                        <span class="scrollback-body">
+                          <MircBody body={row.line.text ?? ""} emphasis />
+                        </span>
+                        <Show when={row.line.meta}>
+                          <span class="scrollback-topic-join-meta"> — {row.line.meta}</span>
+                        </Show>
+                      </Show>
+                    </div>
+                  );
+                }
+                const slots = props.source.slots(row.msg);
+                return (
+                  <ScrollbackLine
+                    msg={row.msg}
+                    userNick={userNick()}
+                    networkSlug={props.networkSlug}
+                    onNickClick={handleNickClick}
+                    onNickContextMenu={handleNickContextMenu}
+                    onJoinChannel={handleJoinChannel}
+                    marker={slots.marker}
+                    trailer={slots.trailer}
+                  />
                 );
-              }
-              const slots = props.source.slots(row.msg);
-              return (
-                <ScrollbackLine
-                  msg={row.msg}
-                  userNick={userNick()}
-                  networkSlug={props.networkSlug}
-                  onNickClick={handleNickClick}
-                  onNickContextMenu={handleNickContextMenu}
-                  onJoinChannel={handleJoinChannel}
-                  marker={slots.marker}
-                  trailer={slots.trailer}
-                />
-              );
-            }}
-          </For>
-        </Show>
+              }}
+            </For>
+          </Show>
+        </div>
       </div>
       {/* #280 — floating action stack, bottom-right of the message
           container. On mobile the "jump to next active window" affordance

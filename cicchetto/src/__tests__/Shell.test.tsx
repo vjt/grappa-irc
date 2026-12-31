@@ -283,7 +283,7 @@ vi.mock("../lib/scrollback", () => ({
   jumpToMessage: vi.fn(() => Promise.resolve(false)),
   // issue 2803 — same reason.
   tailUnheld: () => false,
-  returnToTail: vi.fn(() => Promise.resolve(true)),
+  returnToTail: vi.fn(() => Promise.resolve()),
 }));
 
 vi.mock("../lib/members", () => ({
