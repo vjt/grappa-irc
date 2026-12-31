@@ -40,13 +40,19 @@ export const release = (list: HTMLElement): void => {
   wrapper(list).style.marginBottom = "";
 };
 
-/** What hangs joins the flow, and the reader's line stays. */
+/**
+ * What hangs joins the flow, and the reader's line stays. WebKit drops the
+ * fraction of a position it is given, and at rest every row that comes in is a
+ * write: the fraction stays in the margin, or it would add up (4 px in ten rows,
+ * measured).
+ */
 export const letIn = (list: HTMLElement): void => {
-  const below = hanging(list);
-  if (below === 0) return;
-  const top = list.scrollTop;
+  if (hanging(list) === 0) return;
+  const top = list.scrollTop + marginOf(list);
   release(list);
-  list.scrollTop = top - below;
+  list.scrollTop = top;
+  const rest = top - list.scrollTop;
+  if (rest !== 0 && Math.abs(rest) < TAIL_SUBPIXEL_PX) hold(list, rest);
 };
 
 /** The newest row held is in view. Past the end is the bounce: not cut short. */

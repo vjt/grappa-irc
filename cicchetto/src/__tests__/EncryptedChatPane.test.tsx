@@ -705,7 +705,7 @@ describe("EncryptedChatPane", () => {
   });
 
   it("reads the chat once its last line has been seen, never while the reader is above it", async () => {
-    const pane = fakePane({ height: 150, row: linesOf(100), reachesHangingRows: false });
+    const pane = fakePane({ height: 150, row: linesOf(100), webkit: false });
     try {
       setChat({ nick: "Bob", open: true, unread: 3 });
       setRows([
@@ -2232,7 +2232,7 @@ describe("EncryptedChatPane, issue 2610 — the ciphertext view keeps the reader
             ? CIPHER_PX
             : PLAIN_PX,
         )(row),
-      reachesHangingRows: false,
+      webkit: false,
     });
     return pane.restore;
   };
@@ -2372,6 +2372,7 @@ describe("EncryptedChatPane, issue 2610 — the ciphertext view keeps the reader
       open(6);
       setWireView("azzurra/bob");
       await scrollUpTo(10);
+      await pane.rest();
       expect(firstInView()).toEqual({ id: "1", offset: -10 });
 
       setWireView(null);
@@ -2547,6 +2548,7 @@ describe("EncryptedChatPane, issue 2610 — the ciphertext view keeps the reader
         open(6);
         setWireView("azzurra/bob");
         await scrollUpTo(10);
+        await pane.rest();
         expect(firstInView()).toEqual({ id: "1", offset: -10 });
 
         expect(screen.queryByTestId("scroll-to-bottom")).not.toBeNull();

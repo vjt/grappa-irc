@@ -21,8 +21,8 @@ export type FakePane = {
   rowHeight(match: string, px: number): void;
   /** The reader moves the pane to `scrollTop`; the browser clamps and says so. */
   scrollTo(px: number): void;
-  /** The movement is over. */
-  scrollEnd(): void;
+  /** Waits until the pane takes the movement for over: a quiet, then a frame. */
+  rest(): Promise<void>;
   position(): number;
   /** Where the top of the row `match` selects stands, from the top of the view. */
   lineAt(match: string): number;
@@ -37,8 +37,9 @@ export type FakePaneOptions = {
   height: number;
   /** Height of a row, read off the row as it is now if it is a function. */
   row: number | ((row: Element) => number);
-  /** WebKit alone: rows that hang under the end can be scrolled to. */
-  reachesHangingRows: boolean;
+  /** WebKit alone: rows that hang under the end can be scrolled to, and a
+   *  position that is written loses its fraction. */
+  webkit: boolean;
 };
 
 export function fakePane(options: FakePaneOptions): FakePane {
@@ -80,7 +81,7 @@ export function fakePane(options: FakePaneOptions): FakePane {
   };
   const content = (): number => layout().total;
   const margin = (): number => Number.parseFloat(wrapper()?.style.marginBottom ?? "") || 0;
-  const reach = (): number => (options.reachesHangingRows ? Math.max(0, -margin()) : 0);
+  const reach = (): number => (options.webkit ? Math.max(0, -margin()) : 0);
   const clamp = (px: number): number => {
     const max = reach();
     const min = Math.min(0, height - content() - margin());
@@ -172,7 +173,7 @@ export function fakePane(options: FakePaneOptions): FakePane {
         return;
       }
       written.push(px);
-      moveByPage(this, px);
+      moveByPage(this, options.webkit ? Math.trunc(px) : px);
     },
   }));
   patch(HTMLElement.prototype, "getBoundingClientRect", (old) => ({
@@ -205,8 +206,9 @@ export function fakePane(options: FakePaneOptions): FakePane {
     scrollTo: (px) => {
       if (move(px)) say(list());
     },
-    scrollEnd: () => {
-      list().dispatchEvent(new Event("scrollend"));
+    rest: async () => {
+      await new Promise((r) => setTimeout(r, 520));
+      for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(r));
     },
     position: top,
     lineAt: (match) => rowTop(find(match)),
