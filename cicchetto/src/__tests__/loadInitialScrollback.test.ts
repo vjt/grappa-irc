@@ -381,15 +381,15 @@ describe("#693 far-behind resume", () => {
     );
     const { applyJoinReply } = await import("../lib/readCursor");
     const { channelKey } = await import("../lib/channelKey");
-    const key = channelKey("net", "#drained");
-    applyJoinReply("net", "#drained", 500);
+    const key = channelKey("net", "#drained-reconnect");
+    applyJoinReply("net", "#drained-reconnect", 500);
     const fullPage = Array.from({ length: 200 }, (_, i) => row(501 + i));
     listMessagesAfterSpy.mockResolvedValue(fullPage);
     // Only 10 rows behind after that page — one more scroll closes it, so the
     // pane must NOT be thrown away.
     countMessagesAfterSpy.mockResolvedValue(probe(10));
 
-    await refreshScrollback("net", "#drained");
+    await refreshScrollback("net", "#drained-reconnect");
 
     expect(tailOf(scrollbackByChannel()[key])).toBe(700);
     expect(farBehindByChannel()[key]).toBeUndefined();
