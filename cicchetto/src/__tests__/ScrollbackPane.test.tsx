@@ -8406,6 +8406,32 @@ describe("ScrollbackPane — the reader's line stays (issue 2803)", () => {
       expect(following()).toBe("off");
     });
 
+    // Measured on 27.2: the row comes in after the lift and before the frame
+    // that brings the news of the movement.
+    it("a row between the lift and the next frame does not take them back", async () => {
+      await mount();
+      finger("touchstart");
+      finger("touchend");
+      setScrollback({ [KEY]: rows(101, 145) });
+      expect(margin()).toBe("-100px");
+      pane.scrollTo(-100);
+      const before = pane.lineAt(at(130));
+      await frames(3);
+      expect(pane.writes()).toEqual([]);
+      expect(pane.lineAt(at(130))).toBe(before);
+      expect(following()).toBe("off");
+    });
+
+    it("a row between the lift and the next frame is followed when nothing moved", async () => {
+      await mount();
+      finger("touchstart");
+      finger("touchend");
+      setScrollback({ [KEY]: rows(101, 145) });
+      await frames(3);
+      expect(margin()).toBe("");
+      expect(pane.inView(at(145))).toBe(true);
+    });
+
     it("a lift that leaves the pane coasting lets nothing in before the rest", async () => {
       await mountUp(100);
       finger("touchstart");

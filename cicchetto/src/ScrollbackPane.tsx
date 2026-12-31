@@ -1813,8 +1813,9 @@ const ScrollbackPane: Component<Props> = (props) => {
   const atTail = (): boolean =>
     listRef !== undefined && nearTail(listRef) && !props.source.history?.tailUnheld(key());
   // issue 2803 — a follower goes to each row that comes in, except under their
-  // own finger: the text they press on, or begin to drag, stays where it is.
-  const pinnedToTail = (): boolean => followMode() && !fingerDown;
+  // own finger: the text they press on, or begin to drag, stays where it is. Nor
+  // before the frame after the lift, which may bring the news that they moved.
+  const pinnedToTail = (): boolean => followMode() && !fingerDown && restFrame === undefined;
   // The row the store's cut must keep. A pane that follows needs none: it goes
   // to the bottom anyway. 0 = above the first row. An encrypted window shares
   // its key with the plain query, which is not on screen.
