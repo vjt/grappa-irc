@@ -355,6 +355,12 @@ import { dropE2eRequest, putE2eRequest } from "../lib/e2eRequests";
 // input the derivation reads. Network id 1 is what the mocked
 // `networkIdBySlug` above answers for every slug.
 import { DEFAULT_ISUPPORT, seedIsupport } from "../lib/isupport";
+// #310 — the #243 re-tap command signal. NOT mocked (real module): driving
+// it exercises the SAME `scrollToBottomGesture` the floating scroll-to-bottom
+// button's onClick invokes, so the unit test can prove the shared gesture
+// advances the read cursor without needing the button to render (jsdom's
+// zero-geometry keeps `atBottom` true, so the button never mounts).
+import { requestJumpToMessage } from "../lib/jumpToMessageCommand";
 // #222 — the REAL presence-filter module (not mocked). Its per-channel pref
 // signal drives the rows() render filter; these imports let the wiring test
 // seed/clear explicit prefs. `channelKey` is mocked above to `${slug} ${name}`
@@ -371,11 +377,6 @@ import {
   grappaScrollback,
   type ScrollbackSource,
 } from "../lib/scrollbackSource";
-// #310 — the #243 re-tap command signal. NOT mocked (real module): driving
-// it exercises the SAME `scrollToBottomGesture` the floating scroll-to-bottom
-// button's onClick invokes, so the unit test can prove the shared gesture
-// advances the read cursor without needing the button to render (jsdom's
-// zero-geometry keeps `atBottom` true, so the button never mounts).
 import { requestScrollToBottom } from "../lib/scrollToBottomCommand";
 import { appendTopicShow } from "../lib/topicShow";
 import { dismissWhoisCard, setWhoisBundle } from "../lib/whoisCard";
@@ -8214,6 +8215,96 @@ describe("ScrollbackPane — the reader's line stays (issue 2803)", () => {
     await frames(3);
     expect(pane.inView(at(140))).toBe(true);
     expect(following()).toBe("off");
+  });
+
+  describe("a jump to a row that hangs lets it in first", () => {
+    // 141 to 160 came in below a reader who is up; 150 is what they jump to.
+    const hang = async (): Promise<void> => {
+      await mountUp(100);
+      setScrollback({ [KEY]: rows(101, 160) });
+      await frames(3);
+      expect(pane.inView(at(150))).toBe(false);
+    };
+
+    it("a mention", async () => {
+      setUserNick("vjt");
+      await mountUp(100);
+      const came = rows(101, 160).map((m) => (m.id === 150 ? { ...m, body: "hey vjt" } : m));
+      setScrollback({ [KEY]: came });
+      await frames(3);
+      expect(pane.inView(at(150))).toBe(false);
+      button()?.click();
+      expect(pane.inView(at(150))).toBe(true);
+    });
+
+    it("the message asked for, already in the window", async () => {
+      await hang();
+      const { jumpToMessage } = await import("../lib/scrollback");
+      vi.mocked(jumpToMessage).mockResolvedValueOnce(true);
+      requestJumpToMessage("freenode", channel, 150);
+      await frames(4);
+      expect(pane.inView(at(150))).toBe(true);
+      expect(following()).toBe("off");
+    });
+
+    // Before the paint, in the same task the rows came in (#1089).
+    it("the message asked for, as the page that has it lands", async () => {
+      await mountUp(100);
+      setScrollback({ [KEY]: rows(101, 145) });
+      await frames(3);
+      const { jumpToMessage } = await import("../lib/scrollback");
+      vi.mocked(jumpToMessage).mockReturnValueOnce(new Promise(() => {}));
+      requestJumpToMessage("freenode", channel, 160);
+      setScrollback({ [KEY]: rows(101, 160) });
+      expect(pane.inView(at(160))).toBe(true);
+    });
+  });
+
+  // The desktop engines throw a reader who is turning the wheel when rows land
+  // above them; the position written over again stops it.
+  describe("rows that land while the wheel turns", () => {
+    const wheel = (): void => {
+      list().dispatchEvent(new WheelEvent("wheel", { deltaY: -4 }));
+    };
+    const touch = (): void => {
+      const down = new Event("touchstart", { bubbles: true });
+      Object.defineProperty(down, "touches", { value: [{ identifier: 1, clientY: 100 }] });
+      Object.defineProperty(down, "changedTouches", { value: [{ identifier: 1, clientY: 100 }] });
+      list().dispatchEvent(down);
+    };
+
+    it.each([
+      ["a page above", 61, 140],
+      ["a page above and rows below", 61, 145],
+    ])("%s: the position is written over, and the line stays", async (_name, from, to) => {
+      await mountUp(300);
+      wheel();
+      const before = pane.lineAt(at(120));
+      setScrollback({ [KEY]: rows(from, to) });
+      expect(pane.writes()).toEqual([-299, -300]);
+      expect(pane.lineAt(at(120))).toBe(before);
+      await frames(3);
+      expect(pane.lineAt(at(120))).toBe(before);
+      expect(following()).toBe("off");
+    });
+
+    it("a finger since then: nothing is written", async () => {
+      await mountUp(300);
+      wheel();
+      touch();
+      setScrollback({ [KEY]: rows(61, 140) });
+      await frames(3);
+      expect(pane.writes()).toEqual([]);
+    });
+
+    it("a follower: nothing is written", async () => {
+      await mount();
+      wheel();
+      setScrollback({ [KEY]: rows(101, 141) });
+      await frames(3);
+      expect(pane.writes()).toEqual([]);
+      expect(pane.inView(at(141))).toBe(true);
+    });
   });
 
   // #253 — the keyboard opens while the reader is up: the marker stays put.

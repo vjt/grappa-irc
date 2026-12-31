@@ -54,3 +54,20 @@ export const toTail = (list: HTMLElement): void => {
   release(list);
   if (list.scrollTop < 0) list.scrollTop = 0;
 };
+
+/**
+ * The position, written over with itself. A wheel's scroll runs on a place the
+ * engine has taken note of, and rows that land above move the origin of a
+ * reversed pane without the running scroll hearing of it: the reader is thrown
+ * up by the height of those rows. Measured on Linux, on a page with none of our
+ * code: Chromium 13 landings of 24, WebKit 21, Firefox none; with the two writes
+ * none of 72. The cause is inferred. Chromium has it on file as issue 40766643
+ * ("flex: column-reverse breaks addition of new elements when scroll transition
+ * is in progress"); no WebKit bug was found. The first write must differ, or the
+ * second one is no change.
+ */
+export const rewrite = (list: HTMLElement): void => {
+  const top = list.scrollTop;
+  list.scrollTop = top + 1;
+  list.scrollTop = top;
+};

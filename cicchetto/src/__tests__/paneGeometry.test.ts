@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { fromTail, fromTop, hanging, hold, letIn, release, toTail } from "../lib/paneGeometry";
+import {
+  fromTail,
+  fromTop,
+  hanging,
+  hold,
+  letIn,
+  release,
+  rewrite,
+  toTail,
+} from "../lib/paneGeometry";
 import { type FakePane, fakePane } from "./helpers/fakePane";
 
 // 20 rows of 20 px in a pane of 100: 300 px to scroll.
@@ -128,6 +137,15 @@ describe.each([
     pane.writes();
     toTail(list);
     expect(pane.writes()).toEqual([]);
+  });
+
+  it("rewrite writes another position and then the same one", () => {
+    mount(reaches);
+    pane.scrollTo(-100);
+    pane.writes();
+    rewrite(list);
+    expect(pane.writes()).toEqual([-99, -100]);
+    expect(pane.position()).toBe(-100);
   });
 
   it("release forgets what hangs and writes nothing", () => {

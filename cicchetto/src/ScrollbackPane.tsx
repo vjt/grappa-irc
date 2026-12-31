@@ -69,7 +69,16 @@ import { nickEquals } from "./lib/nickEquals";
 import { bindNickLongPress } from "./lib/nickLongPress";
 import type { BanMenuTarget } from "./lib/opsMenu";
 import { overlayCount } from "./lib/overlayScrollLock";
-import { fromTail, fromTop, hanging, hold, letIn, release, toTail } from "./lib/paneGeometry";
+import {
+  fromTail,
+  fromTop,
+  hanging,
+  hold,
+  letIn,
+  release,
+  rewrite,
+  toTail,
+} from "./lib/paneGeometry";
 import {
   channelPresenceVisible,
   presenceRowVisible,
@@ -1556,6 +1565,11 @@ const ScrollbackPane: Component<Props> = (props) => {
   // #168 — the last position, so that onScroll can tell a movement UP. Whoever
   // writes the position moves this with it.
   let lastScrollTop = 0;
+  // issue 2803 — was the last input a wheel, and not a finger since? Rows that
+  // land then need the position written over (`rewrite`), and under a finger such
+  // a write is what iOS does not keep. The input is asked and not the platform:
+  // a tablet has a trackpad too.
+  let wheeling = false;
   // #196 / #219-general — where the reader was when a covering overlay opened
   // (any of them: every covering modal and drawer pushes into `overlayCount()`),
   // for the close to put them back. #608: the freeze itself derives from the live
@@ -2641,6 +2655,7 @@ const ScrollbackPane: Component<Props> = (props) => {
     // `onTouchMove` used to do.
     let touchStartY: number | null = null;
     const onTouchStartEl = (e: TouchEvent): void => {
+      wheeling = false;
       touchStartY = e.touches[0]?.clientY ?? null;
     };
     const onTouchMoveEl = (e: TouchEvent): void => {
@@ -3094,6 +3109,7 @@ const ScrollbackPane: Component<Props> = (props) => {
         // been stale for two releases.
         const anchor = mode === "marker-or-tail" ? activationAnchor() : null;
         if (anchor?.el.scrollIntoView) {
+          joinHanging(listRef);
           anchor.el.scrollIntoView({ block: anchor.block });
           // Set both concerns from the settled distance (layout is stable
           // inside the rAF×2). A far divider ⇒ false: `followMode` off so the
@@ -3679,14 +3695,18 @@ const ScrollbackPane: Component<Props> = (props) => {
     lastScrollTop = list.scrollTop;
   };
 
+  // issue 2803 — also before any jump: a row that hangs cannot be scrolled to.
+  const joinHanging = (list: HTMLDivElement): void => {
+    letIn(list);
+    lastScrollTop = list.scrollTop;
+  };
+
   // issue 2803 — what hangs under the end joins the pane once the reader is
   // exactly at the edge, where the pane cannot go on: from there they can only
   // be shown the rows, not have them pushed under their eyes. Asked at a scroll
   // and after a hold, since a reader who STANDS at the edge sends no event.
   const letInAtEdge = (list: HTMLDivElement): void => {
-    if (list.scrollTop < Math.min(0, hanging(list))) return;
-    letIn(list);
-    lastScrollTop = list.scrollTop;
+    if (list.scrollTop >= Math.min(0, hanging(list))) joinHanging(list);
   };
 
   // issue 2803 — the reader's line stays through a change of rows. One rule for
@@ -3759,6 +3779,7 @@ const ScrollbackPane: Component<Props> = (props) => {
         // still owns the settled read (`followMode`/`atBottomNow` from the real
         // distance) and corrects any pre-layout inaccuracy of this leg.
         const anchor = activationAnchor();
+        joinHanging(listRef);
         anchor?.el.scrollIntoView?.({ block: anchor.block });
         lastScrollTop = listRef.scrollTop;
         scrollToActivation("marker-or-tail", false);
@@ -3824,14 +3845,16 @@ const ScrollbackPane: Component<Props> = (props) => {
     }
     const { winner, reason } = resolveIntent(intents, k);
     logScrollDecision("content-change", intents, winner, reason);
-    if (winner === null) return;
     if (
-      winner.kind === "overlay-freeze" ||
-      winner.kind === "reflow-preserve" ||
-      winner.kind === "hold-line"
+      winner?.kind === "overlay-freeze" ||
+      winner?.kind === "reflow-preserve" ||
+      winner?.kind === "hold-line"
     ) {
       if (line !== null) keepLine(listRef, line);
-    } else dispatchScrollWrite(winner);
+    } else if (winner !== null) dispatchScrollWrite(winner);
+    // Whichever rows landed, a page or a refresh at join. A follower is at the
+    // origin, which does not move.
+    if (wheeling && !followMode()) rewrite(listRef);
   };
 
   // #608 (deep-review §6.2) — the W1 overlay-restore applier entrypoint: the
@@ -3902,7 +3925,8 @@ const ScrollbackPane: Component<Props> = (props) => {
     const intent: ScrollIntent = { kind: "mention-jump", key: k, lifetime: "one-shot" };
     const { winner, reason } = resolveIntent([intent], k);
     logScrollDecision("mention-jump", [intent], winner, reason);
-    if (!winner) return;
+    if (!winner || !listRef) return;
+    joinHanging(listRef);
     // issue 2091 — the ONE claim, and this is the only writer that makes it.
     // A smooth scroll emits one native `scroll` per frame, so without it every
     // frame landing inside a pager's threshold band fetches with nobody behind
@@ -4123,6 +4147,7 @@ const ScrollbackPane: Component<Props> = (props) => {
     // rescue from firing a spurious `maybeLoadOlder` that would stale the freeze
     // snapshot. Same predicate, same reason as onScroll — total consistency.
     if (isOverlayFrozen()) return;
+    wheeling = true;
     setLastInputEventAtMs(Date.now());
     // #230 — rescue the wheel ONLY when the content underfills the container.
     // When the loaded window is shorter than the viewport, `.scrollback` is
