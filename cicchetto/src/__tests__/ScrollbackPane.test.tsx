@@ -5600,11 +5600,8 @@ describe("ScrollbackPane", () => {
 
   // BUGHUNT-2: input-event gate. Programmatic scroll without preceding
   // pointerdown/wheel/touchmove/keydown does NOT arm the settle timer →
-  // setCursorIfAdvances is not called. The positive path (real input
-  // arms the gate + cursor advances) is covered by e2e B3 because the
-  // jsdom layout returns null for `lastFullyVisibleRowId` (no real
-  // viewport) so a jsdom positive test would not exercise the POST
-  // branch.
+  // setCursorIfAdvances is not called. The positive path needs a layout and
+  // takes the fake pane; e2e B3 covers it in a browser.
   //
   // #887 — the observation is now taken with the tab HIDDEN. Not a
   // convenience: jsdom's zero geometry makes every pane read as "at the
@@ -5655,6 +5652,27 @@ describe("ScrollbackPane", () => {
       await new Promise((r) => setTimeout(r, 700));
 
       expect(mockSetCursorIfAdvances).not.toHaveBeenCalled();
+    });
+
+    // A reader who stops short of the tail: the read-at-the-tail arm is out of
+    // it by geometry, so the settle timer alone can write.
+    it("a reader's own scroll marks the last row in view read, once it has stopped", async () => {
+      const pane = layout();
+      setScrollback({ "freenode #grappa": lines("#grappa", 1, 100) });
+      render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
+      await frames(3);
+      theList().dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      pane.scrollTo(-600);
+      mockSetCursorIfAdvances.mockClear();
+      await new Promise((r) => setTimeout(r, 300));
+      pane.scrollTo(-400);
+      await new Promise((r) => setTimeout(r, 300));
+      // 600 ms after the first event, 300 after the last: still moving.
+      expect(mockSetCursorIfAdvances).not.toHaveBeenCalled();
+      await waitFor(() => expect(mockSetCursorIfAdvances).toHaveBeenCalled());
+      expect(pane.inView(line(80))).toBe(true);
+      expect(pane.inView(line(81))).toBe(false);
+      expect(mockSetCursorIfAdvances.mock.calls).toEqual([["freenode", "#grappa", 80]]);
     });
   });
 
