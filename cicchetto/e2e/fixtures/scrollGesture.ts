@@ -43,7 +43,7 @@
 export type ScrollPane = {
   hover(): Promise<void>;
   wheel(deltaY: number): Promise<void>;
-  scrollTop(): Promise<number>;
+  fromTop(): Promise<number>;
 };
 
 export type ScrollGestureOptions = {
@@ -92,11 +92,11 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 // finished"; rest is the missing half, and unlike the distance it cannot be
 // true of a pane mid-jump.
 export async function waitForScrollRest(
-  pane: Pick<ScrollPane, "scrollTop">,
+  pane: Pick<ScrollPane, "fromTop">,
   opts: ScrollRestOptions,
 ): Promise<number> {
   const { timeoutMs, pollMs } = opts;
-  const read = (): Promise<number> => pane.scrollTop();
+  const read = (): Promise<number> => pane.fromTop();
   const rest = await sampleUntilRest(read, await read(), false, timeoutMs, pollMs);
 
   if (rest.settled === null) {
@@ -177,12 +177,12 @@ export async function scrollByGesture(
   opts: ScrollGestureOptions,
 ): Promise<ScrollGestureResult> {
   const { deltaY, timeoutMs, pollMs } = opts;
-  const from = await pane.scrollTop();
+  const from = await pane.fromTop();
 
   await pane.hover();
   await pane.wheel(deltaY);
 
-  const rest = await sampleUntilRest(() => pane.scrollTop(), from, true, timeoutMs, pollMs);
+  const rest = await sampleUntilRest(() => pane.fromTop(), from, true, timeoutMs, pollMs);
   if (rest.settled !== null) return { from, to: rest.settled };
 
   throw new Error(

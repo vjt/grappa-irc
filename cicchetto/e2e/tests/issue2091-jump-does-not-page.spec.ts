@@ -50,6 +50,7 @@ import { loginAs, scrollbackLine, scrollbackLines, selectChannel } from "../fixt
 import { assertMessagePersisted, GRAPPA_BASE_URL, type SeededUser } from "../fixtures/grappaApi";
 import { IrcPeer } from "../fixtures/ircClient";
 import { forwardPageDiagnostics } from "../fixtures/pageDiagnostics";
+import { moveScrollback, scrollbackGeometry } from "../fixtures/scrollbackPane";
 import { getSeededAdmin, NETWORK_SLUG } from "../fixtures/seedData";
 import { SEED_GAP_MS } from "../fixtures/specSubject";
 import { expect, test } from "../fixtures/test";
@@ -142,19 +143,11 @@ async function teardownDeepSubject(name: string): Promise<void> {
 }
 
 async function scrollToTop(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
-    if (el === null) return;
-    el.scrollTop = 0;
-    el.dispatchEvent(new Event("scroll"));
-  });
+  await moveScrollback(page, { fromTop: 0 });
 }
 
-async function scrollTopOf(page: Page): Promise<number> {
-  return await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
-    return el === null ? -1 : Math.round(el.scrollTop);
-  });
+async function fromTopOf(page: Page): Promise<number> {
+  return Math.round((await scrollbackGeometry(page)).fromTop);
 }
 
 // A CONDITION, not a delay: two consecutive reads with the same scrollTop mean
@@ -165,7 +158,7 @@ async function waitForScrollToSettle(page: Page): Promise<void> {
   await expect
     .poll(
       async () => {
-        const top = await scrollTopOf(page);
+        const top = await fromTopOf(page);
         const settled = prev !== null && top === prev;
         prev = top;
         return settled;
@@ -225,7 +218,7 @@ test.describe("issue 2091 — the arrow jumps without downloading the buffer", (
       // mention-jump branch and not the snap-to-tail one.
       await expect(page.locator(SCROLL_TO_BOTTOM)).toBeVisible({ timeout: 15_000 });
       await expect(page.locator(BADGE)).toHaveText("1", { timeout: 15_000 });
-      const topBeforeTap = await scrollTopOf(page);
+      const topBeforeTap = await fromTopOf(page);
 
       // ── the measurement ──────────────────────────────────────────────────
       paging.reset();
@@ -236,7 +229,7 @@ test.describe("issue 2091 — the arrow jumps without downloading the buffer", (
       // The gesture's visible outcome still happened. Without this, the count
       // could be satisfied by a tap that did nothing at all.
       expect(
-        await scrollTopOf(page),
+        await fromTopOf(page),
         "the tap must actually move the pane, or a zero fetch count is meaningless",
       ).toBeGreaterThan(topBeforeTap);
       await expect(page.locator(BADGE)).toHaveCount(0, { timeout: 15_000 });

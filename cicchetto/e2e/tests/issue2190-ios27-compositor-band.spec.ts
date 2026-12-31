@@ -42,6 +42,7 @@
 
 import type { Browser, Page } from "@playwright/test";
 import { loginAs, selectChannel } from "../fixtures/cicchettoPage";
+import { moveScrollback } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -124,13 +125,13 @@ type Geometry = {
 };
 
 async function measure(page: Page): Promise<Geometry> {
+  await moveScrollback(page, { fromTop: 0 });
   return page.evaluate(() => {
     const shell = document.querySelector(".shell");
     if (shell === null) throw new Error("no .shell — the app did not render");
     const scrollback = document.querySelector(".scrollback");
     if (scrollback === null) throw new Error("no .scrollback — the shell did not reach a channel");
-    scrollback.scrollTop = 0;
-    const first = scrollback.firstElementChild;
+    const first = scrollback.querySelector(".scrollback-rows > *");
     if (first === null) throw new Error("no scrollback rows — nothing to measure against");
     const topicBar = document.querySelector(".topic-bar");
     if (topicBar === null) throw new Error("no .topic-bar — the chrome under test is absent");

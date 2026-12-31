@@ -27,6 +27,7 @@ import {
   openMediaViewerInPlace,
   uploadImageAndGetLink,
 } from "../fixtures/mediaViewer";
+import { moveScrollbackToMiddle, scrollbackGeometry } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -46,20 +47,15 @@ test("#196 — opening the image preview keeps the message-list scroll position 
   // image lands at the tail (its exact position is irrelevant: it's opened via
   // el.click() below, not by scrolling to it).
   const { link } = await uploadImageAndGetLink(page, "x196.png");
-
-  const sc = page.getByTestId("scrollback");
   // Scroll to a deterministic MIDDLE position (away from both top and bottom).
   // A programmatic scroll fires onScroll → the pane leaves the tail
   // (atBottom=false), so no auto-follow will re-snap the position afterwards.
-  const before = await sc.evaluate((el) => {
-    el.scrollTop = Math.floor((el.scrollHeight - el.clientHeight) / 2);
-    return { top: el.scrollTop, max: el.scrollHeight - el.clientHeight };
-  });
+  const before = await moveScrollbackToMiddle(page);
   // Sanity: genuinely scrollable AND genuinely mid-list — otherwise the test
   // would pass trivially without exercising the preserve path.
-  expect(before.max).toBeGreaterThan(100);
-  expect(before.top).toBeGreaterThan(5);
-  expect(before.top).toBeLessThan(before.max - 5);
+  expect(before.scrollHeight - before.clientHeight).toBeGreaterThan(100);
+  expect(before.fromTop).toBeGreaterThan(5);
+  expect(before.fromTail).toBeGreaterThan(5);
 
   // Open the preview via the anchor's OWN click — fires the onClick
   // (preventDefault + the app's src/lib/mediaViewer) with NO Playwright
@@ -67,11 +63,11 @@ test("#196 — opening the image preview keeps the message-list scroll position 
   const viewer = await openMediaViewerInPlace(page, link);
 
   // The scroll position must NOT have moved when the overlay opened.
-  const during = await sc.evaluate((el) => el.scrollTop);
-  expect(Math.abs(during - before.top)).toBeLessThanOrEqual(3);
+  const during = (await scrollbackGeometry(page)).fromTop;
+  expect(Math.abs(during - before.fromTop)).toBeLessThanOrEqual(3);
 
   // Close the overlay — the position must STILL be where the reader left it.
   await closeMediaViewer(viewer);
-  const after = await sc.evaluate((el) => el.scrollTop);
-  expect(Math.abs(after - before.top)).toBeLessThanOrEqual(3);
+  const after = (await scrollbackGeometry(page)).fromTop;
+  expect(Math.abs(after - before.fromTop)).toBeLessThanOrEqual(3);
 });

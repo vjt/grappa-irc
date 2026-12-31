@@ -63,6 +63,7 @@
 import type { Page } from "@playwright/test";
 import { loginAs, scrollbackLines, selectChannel } from "../fixtures/cicchettoPage";
 import { fetchScrollbackPage, setReadCursorToId } from "../fixtures/grappaApi";
+import { scrollbackGeometry } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -84,23 +85,9 @@ const CLEAR_OF_TAIL_PX = 200;
 // the re-latch case — so the wait must clear it with margin.
 const SCROLL_SETTLE_WAIT_MS = 900;
 
-async function scrollbackGeometry(
-  page: Page,
-): Promise<{ scrollTop: number; scrollHeight: number; clientHeight: number }> {
-  return await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
-    if (!el) throw new Error("scrollback container not found");
-    return {
-      scrollTop: el.scrollTop,
-      scrollHeight: el.scrollHeight,
-      clientHeight: el.clientHeight,
-    };
-  });
-}
-
 async function distanceFromBottom(page: Page): Promise<number> {
   const g = await scrollbackGeometry(page);
-  return g.scrollHeight - g.scrollTop - g.clientHeight;
+  return g.fromTail;
 }
 
 // The divider's offset from the top of the scroll container's VIEWPORT.
@@ -124,7 +111,7 @@ async function markerRowIndex(page: Page): Promise<number> {
   return await page.evaluate(() => {
     const el = document.querySelector('[data-testid="scrollback"]') as HTMLElement | null;
     if (!el) throw new Error("scrollback container not found");
-    const kids = Array.from(el.children);
+    const kids = Array.from(el.querySelectorAll(".scrollback-rows > *"));
     const idx = kids.findIndex((c) => c.getAttribute("data-testid") === "unread-marker");
     if (idx < 0) throw new Error("unread-marker not among scrollback children");
     return idx;
@@ -232,7 +219,7 @@ test.describe("issue 2032 — a visibility-return resumes, it does not re-activa
     expect(await markerViewportOffset(page)).toBeLessThan(0);
     const beforeIndex = await markerRowIndex(page);
     const before = await scrollbackGeometry(page);
-    expect(before.scrollTop).toBeGreaterThan(CLEAR_OF_TAIL_PX);
+    expect(before.fromTop).toBeGreaterThan(CLEAR_OF_TAIL_PX);
 
     // Tap the link, leave the app, come back.
     await setTabHidden(page, true);
@@ -245,17 +232,15 @@ test.describe("issue 2032 — a visibility-return resumes, it does not re-activa
     //
     // RED pre-cure, two ways at once: the re-latch recomputes `rows()` and the
     // ref-keyed `<For>` drops scrollTop to 0, then the divider jump lands the
-    // reader on the re-latched divider — neither is `before.scrollTop`.
+    // reader on the re-latched divider — neither is `before.fromTop`.
     const after = await scrollbackGeometry(page);
-    expect(Math.abs(after.scrollTop - before.scrollTop)).toBeLessThanOrEqual(SCROLL_EPS_PX);
+    expect(Math.abs(after.fromTop - before.fromTop)).toBeLessThanOrEqual(SCROLL_EPS_PX);
 
     // Not tail-snapped (the #535 regression) and not stranded at the top (the
     // <For> recreation), stated as outcomes in their own right so a failure
     // names WHICH way the reader was moved.
-    expect(after.scrollHeight - after.scrollTop - after.clientHeight).toBeGreaterThan(
-      CLEAR_OF_TAIL_PX,
-    );
-    expect(after.scrollTop).toBeGreaterThan(CLEAR_OF_TAIL_PX);
+    expect(after.fromTail).toBeGreaterThan(CLEAR_OF_TAIL_PX);
+    expect(after.fromTop).toBeGreaterThan(CLEAR_OF_TAIL_PX);
 
     // The frozen divider stayed frozen: a resume is not a focus acquisition, so
     // it does not re-latch to the live cursor.

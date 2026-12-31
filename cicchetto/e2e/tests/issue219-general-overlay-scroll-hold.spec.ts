@@ -25,6 +25,11 @@
 
 import { composeSend, loginAs, selectChannel } from "../fixtures/cicchettoPage";
 import { IrcPeer } from "../fixtures/ircClient";
+import {
+  moveScrollback,
+  moveScrollbackToMiddle,
+  scrollbackGeometry,
+} from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -44,18 +49,13 @@ test("#219-general — a resize while a covering (non-media) modal is open must 
   const peer = await IrcPeer.connect({ nick: PEER_NICK });
   try {
     await peer.join(CHANNEL);
-
-    const sc = page.getByTestId("scrollback");
     // Scroll to a deterministic MIDDLE position (away from top and bottom). A
     // programmatic scroll fires onScroll → the pane leaves the tail
     // (atBottom=false), so any later tail-snap would be a visible jump.
-    const before = await sc.evaluate((el) => {
-      el.scrollTop = Math.floor((el.scrollHeight - el.clientHeight) / 2);
-      return { top: el.scrollTop, max: el.scrollHeight - el.clientHeight };
-    });
-    expect(before.max).toBeGreaterThan(100);
-    expect(before.top).toBeGreaterThan(5);
-    expect(before.top).toBeLessThan(before.max - 5);
+    const before = await moveScrollbackToMiddle(page);
+    expect(before.scrollHeight - before.clientHeight).toBeGreaterThan(100);
+    expect(before.fromTop).toBeGreaterThan(5);
+    expect(before.fromTail).toBeGreaterThan(5);
 
     // Open a covering NON-media modal: /names renders the full-viewport
     // NamesModal over the pane. This is the case #219's media-only gate missed.
@@ -64,8 +64,8 @@ test("#219-general — a resize while a covering (non-media) modal is open must 
     await expect(modal).toBeVisible({ timeout: 5_000 });
 
     // Position is preserved right after open (the overlay-snapshot open edge).
-    const afterOpen = await sc.evaluate((el) => el.scrollTop);
-    expect(Math.abs(afterOpen - before.top)).toBeLessThanOrEqual(10);
+    const afterOpen = (await scrollbackGeometry(page)).fromTop;
+    expect(Math.abs(afterOpen - before.fromTop)).toBeLessThanOrEqual(10);
 
     // Fire a viewport resize WHILE the modal is up — the same window-level
     // onResize → scrollToActivation("tail-only") authority the mobile
@@ -76,15 +76,15 @@ test("#219-general — a resize while a covering (non-media) modal is open must 
     await page.evaluate(() => window.dispatchEvent(new Event("resize")));
     await page.waitForTimeout(300);
 
-    const during = await sc.evaluate((el) => el.scrollTop);
-    expect(Math.abs(during - before.top)).toBeLessThanOrEqual(10);
+    const during = (await scrollbackGeometry(page)).fromTop;
+    expect(Math.abs(during - before.fromTop)).toBeLessThanOrEqual(10);
 
     // Close the modal (its close button) — position must STILL be held.
     await modal.locator(".names-modal-close").click();
     await expect(modal).toBeHidden({ timeout: 5_000 });
     await page.waitForTimeout(300);
-    const after = await sc.evaluate((el) => el.scrollTop);
-    expect(Math.abs(after - before.top)).toBeLessThanOrEqual(10);
+    const after = (await scrollbackGeometry(page)).fromTop;
+    expect(Math.abs(after - before.fromTop)).toBeLessThanOrEqual(10);
   } finally {
     await peer.disconnect("#219-general done");
   }
@@ -102,17 +102,10 @@ test("#219-general (regression guard) — message-follow is untouched: at the ta
   const peer = await IrcPeer.connect({ nick: PEER_NICK });
   try {
     await peer.join(CHANNEL);
-
-    const sc = page.getByTestId("scrollback");
     // Pin to the tail (following). scrollToActivation lands here on mount, but
     // assert it explicitly so the follow state is unambiguous.
-    await sc.evaluate((el) => {
-      el.scrollTop = el.scrollHeight;
-    });
-    const atTail = await sc.evaluate((el) => ({
-      dist: el.scrollHeight - el.scrollTop - el.clientHeight,
-    }));
-    expect(atTail.dist).toBeLessThanOrEqual(50);
+    const atTail = await moveScrollback(page, { fromTail: 0 });
+    expect(atTail.fromTail).toBeLessThanOrEqual(50);
 
     // A peer message arrives with NO overlay up. The #168 tail-follow MUST
     // fire — the freeze only engages while a covering overlay is open.
@@ -122,7 +115,7 @@ test("#219-general (regression guard) — message-follow is untouched: at the ta
     await page.waitForTimeout(300);
 
     // The pane followed to the bottom (the new line is at the tail).
-    const followed = await sc.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight);
+    const followed = (await scrollbackGeometry(page)).fromTail;
     expect(followed).toBeLessThanOrEqual(50);
   } finally {
     await peer.disconnect("#219-general follow done");

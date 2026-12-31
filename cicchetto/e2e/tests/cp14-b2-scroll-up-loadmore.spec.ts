@@ -23,6 +23,7 @@
 import type { Page } from "@playwright/test";
 import { loginAs, scrollbackLines, selectChannel } from "../fixtures/cicchettoPage";
 import { fetchAllMessagesAsc, setReadCursorToId } from "../fixtures/grappaApi";
+import { scrollbackGeometry } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -35,20 +36,6 @@ const REST_PAGE_SIZE = 50;
 // because the const isn't exported; if it changes, both sides need to
 // update — test stays in lockstep with the production threshold.
 const LOAD_MORE_THRESHOLD_PX = 200;
-
-async function scrollbackGeometry(
-  page: Page,
-): Promise<{ scrollTop: number; scrollHeight: number; clientHeight: number }> {
-  return await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
-    if (!el) throw new Error("scrollback container not found");
-    return {
-      scrollTop: el.scrollTop,
-      scrollHeight: el.scrollHeight,
-      clientHeight: el.clientHeight,
-    };
-  });
-}
 
 // Scroll the scrollback to the top with a REAL wheel gesture (mirrors
 // cursor-forward-only.spec.ts::scrollByPx / issue168 helpers).
@@ -134,24 +121,13 @@ test.describe("CP14 B2 — scroll-up triggers loadMore (no end-of-history bounce
       .poll(async () => await scrollbackLines(page).count(), { timeout: 10_000 })
       .toBeGreaterThan(initialCount);
 
-    // After the merge + position-restore, the user's view should be
-    // near the top of the (now larger) scrollback — NOT bounced to the
-    // bottom (the bug we're fixing) and NOT bounced to the previous
-    // tail-relative position. Specifically: scrollTop should still be
-    // a smallish value (the previously-visible rows are now further
-    // down the merged list — old scrollTop was 0, so new scrollTop
-    // should equal `newScrollHeight - oldScrollHeight + 0` which keeps
-    // those same rows pinned in the viewport).
+    // After the merge the reader still looks at the same rows — NOT bounced
+    // to the bottom (the bug this pins). They were at the oldest row, so what
+    // is above them now is the height of the page that came in.
     const g1 = await scrollbackGeometry(page);
-    // The old top is now further down by exactly the height of the
-    // new (older) rows that got prepended. Old scrollTop was 0 and
-    // we want the rows the user was looking at to still be in view —
-    // restored scrollTop = newH - oldH (since oldScrollTop was 0).
-    // So new scrollTop > 0 by exactly the prepended-rows height.
-    expect(g1.scrollTop).toBeGreaterThan(0);
+    expect(g1.fromTop).toBeGreaterThan(0);
     // And nowhere near the bottom — we did NOT auto-scroll-to-tail.
-    const distanceFromBottom = g1.scrollHeight - g1.scrollTop - g1.clientHeight;
-    expect(distanceFromBottom).toBeGreaterThan(LOAD_MORE_THRESHOLD_PX);
+    expect(g1.fromTail).toBeGreaterThan(LOAD_MORE_THRESHOLD_PX);
   });
 
   test("repeated scroll-up loads progressively older rows until exhausted", async ({ page }) => {

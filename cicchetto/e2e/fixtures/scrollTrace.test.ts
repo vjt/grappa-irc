@@ -26,8 +26,7 @@ const THRESHOLD = 50;
 const scroll = (t: number, scrollTop: number): TraceEvent => ({
   kind: "scroll",
   t,
-  scrollTop,
-  maxScroll: MAX_SCROLL,
+  fromTail: MAX_SCROLL - scrollTop,
 });
 const follow = (t: number, state: "on" | "off"): TraceEvent => ({
   kind: "follow",
@@ -231,7 +230,7 @@ describe("#1336/#1079 — classifyPostSend", () => {
     const lastRecorded = [...grewUnderneath].reverse().find((e) => e.kind === "scroll");
     if (lastRecorded === undefined || lastRecorded.kind !== "scroll")
       throw new Error("fixture must carry a geometry record");
-    expect(lastRecorded.maxScroll - lastRecorded.scrollTop).toBe(0);
+    expect(lastRecorded.fromTail).toBe(0);
 
     const verdict = classify(grewUnderneath, 585);
 
@@ -254,13 +253,13 @@ describe("#1336/#1079 — classifyPostSend", () => {
 // stillness, and this trace is the proof, kept rather than retold.
 const runOneFalseAccusation: readonly TraceEvent[] = [
   rows(183),
-  { kind: "scroll", t: 197, scrollTop: 354, maxScroll: 361 },
+  { kind: "scroll", t: 197, fromTail: 7 },
   rows(342),
   follow(347, "off"),
-  { kind: "scroll", t: 347, scrollTop: 7, maxScroll: 369 },
+  { kind: "scroll", t: 347, fromTail: 362 },
   rows(359),
-  { kind: "scroll", t: 364, scrollTop: 1055, maxScroll: 1417 },
-  { kind: "scroll", t: 380, scrollTop: 1078, maxScroll: 1417 },
+  { kind: "scroll", t: 364, fromTail: 362 },
+  { kind: "scroll", t: 380, fromTail: 339 },
   mark(538, "rest-exit", 1078),
   mark(557, "send", null),
   follow(572, "on"),

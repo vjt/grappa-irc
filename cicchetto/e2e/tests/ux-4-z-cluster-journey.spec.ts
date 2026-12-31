@@ -94,6 +94,7 @@ import {
   loginAs,
   openAdminConsole,
   openSettingsMobile,
+  scrollbackDistanceFromBottom,
   selectChannel,
   sidebarWindow,
 } from "../fixtures/cicchettoPage";
@@ -331,17 +332,9 @@ test("@webkit @touch UX-4-Z cluster — case-fix + home + sidebar collapse + clo
     // Allow the queueMicrotask in scrollToActivation to settle. Pin
     // on the scrollback container's scrollHeight - scrollTop ≈
     // clientHeight (tail-anchored) within a small tolerance.
-    const scrollState = await page.waitForFunction(
-      () => {
-        const sb = document.querySelector<HTMLElement>('[data-testid="scrollback"]');
-        if (!sb) return null;
-        const gap = sb.scrollHeight - (sb.scrollTop + sb.clientHeight);
-        return gap <= 20 ? "at-bottom" : null;
-      },
-      null,
-      { timeout: 5_000 },
-    );
-    expect(await scrollState.jsonValue()).toBe("at-bottom");
+    await expect
+      .poll(async () => await scrollbackDistanceFromBottom(page), { timeout: 5_000 })
+      .toBeLessThanOrEqual(20);
 
     // ─── Bucket G — *serv routing: no query auto-open ────────────────
     // `/msg nickserv help` dispatches a wire frame but the cic

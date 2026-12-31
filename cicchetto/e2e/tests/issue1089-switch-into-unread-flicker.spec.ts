@@ -62,6 +62,7 @@ import {
 } from "../fixtures/cicchettoPage";
 import { fetchScrollbackPage, setReadCursorToId } from "../fixtures/grappaApi";
 import { IrcPeer } from "../fixtures/ircClient";
+import { PANE_IN_PAGE, type PaneWindow } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specUser, test } from "../fixtures/test";
 
@@ -120,6 +121,7 @@ type Frame = {
 // — the very reason the pane resets scroll explicitly), but we re-query per
 // frame anyway so the probe survives any future re-mount.
 async function installFlickerProbe(page: Page, windowMs: number): Promise<void> {
+  await page.evaluate(PANE_IN_PAGE);
   await page.evaluate((windowMsArg) => {
     type Frame = {
       t: number;
@@ -138,6 +140,7 @@ async function installFlickerProbe(page: Page, windowMs: number): Promise<void> 
     // Name every scroll write on the container so the timeline distinguishes
     // the establishing write from the re-assert. Diagnostic only: both wrappers
     // delegate to the native behaviour, so production timing is unchanged.
+    const { __paneInPage: paneInPage } = window as unknown as PaneWindow;
     const target = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
     const desc = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop");
     if (target && desc?.get && desc?.set) {
@@ -177,7 +180,7 @@ async function installFlickerProbe(page: Page, windowMs: number): Promise<void> 
         w.__i1089frames.push({
           t,
           vis: getComputedStyle(el).visibility,
-          top: Math.round(el.scrollTop),
+          top: Math.round(paneInPage(el, null).fromTop),
           height: el.scrollHeight,
           client: el.clientHeight,
           marker: m

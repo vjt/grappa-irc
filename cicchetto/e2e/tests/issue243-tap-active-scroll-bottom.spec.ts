@@ -31,6 +31,7 @@ import {
   selectChannel,
 } from "../fixtures/cicchettoPage";
 import { restoreReadCursorToTail } from "../fixtures/grappaApi";
+import { moveScrollback } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -40,11 +41,7 @@ const SCROLL_BOTTOM_THRESHOLD_PX = 50;
 // Scroll to the top and fire a synthetic scroll so the Solid handler runs
 // loadMore (pulls older history, leaving the pane parked near the top).
 async function scrollToTop(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement;
-    el.scrollTop = 0;
-    el.dispatchEvent(new Event("scroll"));
-  });
+  await moveScrollback(page, { fromTop: 0 });
 }
 
 // Focus CHANNEL, exhaust loadMore so the pane is scrolled UP and NOT at

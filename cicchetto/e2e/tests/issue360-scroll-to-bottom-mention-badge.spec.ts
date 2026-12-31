@@ -35,6 +35,7 @@ import {
 import { assertMessagePersisted, partChannel } from "../fixtures/grappaApi";
 import { IrcPeer } from "../fixtures/ircClient";
 import { forwardPageDiagnostics } from "../fixtures/pageDiagnostics";
+import { moveScrollback, scrollbackGeometry } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -113,11 +114,7 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 // handler runs (recomputes the badge + flips atBottom). Fresh channel ⇒
 // loadMore finds no older history and is a no-op. Mirrors #243/#280.
 async function scrollToTop(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement;
-    el.scrollTop = 0;
-    el.dispatchEvent(new Event("scroll"));
-  });
+  await moveScrollback(page, { fromTop: 0 });
 }
 
 // #903 — the pane's RESTING geometry, then the button. The button renders
@@ -142,11 +139,8 @@ async function expectSettledNotAtBottom(page: Page): Promise<void> {
   await expect
     .poll(
       async () => {
-        const top = await page.evaluate(() => {
-          const el = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
-          return el === null ? null : Math.round(el.scrollTop);
-        });
-        const settled = top !== null && top === prev;
+        const top = Math.round((await scrollbackGeometry(page)).fromTop);
+        const settled = top === prev;
         prev = top;
         return settled;
       },

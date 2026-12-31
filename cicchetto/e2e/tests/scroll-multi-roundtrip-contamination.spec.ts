@@ -29,7 +29,6 @@
 // re-arms auto-follow. The leaving pane's user-scrolled-up state is
 // per-window and MUST NOT leak through the shared DOM node.
 
-import type { Page } from "@playwright/test";
 import {
   composeSend,
   loginAs,
@@ -38,6 +37,7 @@ import {
   sidebarWindow,
 } from "../fixtures/cicchettoPage";
 import { restoreReadCursorToTail } from "../fixtures/grappaApi";
+import { moveScrollback, scrollbackGeometry } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -51,32 +51,9 @@ const SCROLL_BOTTOM_THRESHOLD_PX = 50;
 // with any seeded peer.
 const EMPTY_QUERY_PEER = "no-dm-peer-roundtrip";
 
-async function scrollbackGeometry(
-  page: Page,
-): Promise<{ scrollTop: number; scrollHeight: number; clientHeight: number }> {
-  return await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
-    if (!el) throw new Error("scrollback container not found");
-    return {
-      scrollTop: el.scrollTop,
-      scrollHeight: el.scrollHeight,
-      clientHeight: el.clientHeight,
-    };
-  });
-}
-
 // Programmatically scroll the scrollback to the given scrollTop and
 // dispatch the synthetic scroll event so the Solid handler updates
 // `atBottom`. Same shape cp14-b2 uses.
-async function scrollScrollbackTo(page: Page, scrollTop: number): Promise<void> {
-  await page.evaluate((t) => {
-    const el = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
-    if (!el) throw new Error("scrollback container not found");
-    el.scrollTop = t;
-    el.dispatchEvent(new Event("scroll"));
-  }, scrollTop);
-}
-
 // Reset the cursor to tail so the marker doesn't appear mid-loop and
 // poison the "land at bottom" contract. Same guard the
 // marker-target-window-regression spec uses.
@@ -128,7 +105,7 @@ test.describe("scroll-multi-roundtrip — N back-and-forths preserve destination
     // of how the operator scrolled the source.
     for (let i = 0; i < 5; i++) {
       // Operator scrolls up to mid-history in #spec-wN.
-      await scrollScrollbackTo(page, 100);
+      await moveScrollback(page, { fromTop: 100 });
       // Bounce: query → channel.
       await sidebarWindow(page, NETWORK_SLUG, EMPTY_QUERY_PEER)
         .locator(".sidebar-window-btn")
@@ -146,7 +123,7 @@ test.describe("scroll-multi-roundtrip — N back-and-forths preserve destination
         .poll(
           async () => {
             const cur = await scrollbackGeometry(page);
-            return cur.scrollHeight - cur.scrollTop - cur.clientHeight;
+            return cur.fromTail;
           },
           { timeout: 5_000 },
         )

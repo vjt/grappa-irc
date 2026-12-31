@@ -15,7 +15,6 @@
 // bottom edge and nowhere near its top; on a fresh, EMPTY query the
 // `no messages yet` fallback does the same (the ruling names that case too).
 // RED before the fix on both counts (row at y ≈ pane top), GREEN after.
-import type { Page } from "@playwright/test";
 import {
   composeSend,
   loginAs,
@@ -28,6 +27,7 @@ import {
 } from "../fixtures/cicchettoPage";
 import { fetchScrollbackPage, setReadCursorToId } from "../fixtures/grappaApi";
 import { IrcPeer } from "../fixtures/ircClient";
+import { scrollbackGeometry } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -142,28 +142,13 @@ test("issue 2225 — the `no messages yet` fallback of an empty query sits at th
 // load-older with the wheel lever #230 established, and asserts two things
 // across the boundary: the newest row's box did not move (peluche's jump —
 // rows shoved down a viewport by a backlog landing above them — is exactly
-// this row moving), and the oldest row is still reachable at scrollTop 0
+// this row moving), and the oldest row is still reachable at the very top
 // (the top-clipping `justify-content: flex-end` would have failed here).
 // Both regimes are asserted as PRECONDITIONS so a viewport or row-height
 // change fails loudly instead of green-washing a spec that never crossed.
 
 // REST default page size (Grappa.Web.MessagesController.@default_limit).
 const REST_PAGE_SIZE = 50;
-
-async function paneGeometry(
-  page: Page,
-): Promise<{ scrollTop: number; scrollHeight: number; clientHeight: number; top: number }> {
-  return await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
-    if (!el) throw new Error("scrollback container not found");
-    return {
-      scrollTop: el.scrollTop,
-      scrollHeight: el.scrollHeight,
-      clientHeight: el.clientHeight,
-      top: el.getBoundingClientRect().top,
-    };
-  });
-}
 
 test.describe("issue 2225 — crossing from short to over-full", () => {
   // ~50 rows of the seeded corpus are ~1000px; 1300 tall leaves them
@@ -193,7 +178,7 @@ test.describe("issue 2225 — crossing from short to over-full", () => {
     // PRECONDITION 1 — short: the pane underfills, nothing to scroll.
     await expect
       .poll(async () => {
-        const g = await paneGeometry(page);
+        const g = await scrollbackGeometry(page);
         return g.scrollHeight - g.clientHeight;
       })
       .toBeLessThanOrEqual(0);
@@ -218,7 +203,7 @@ test.describe("issue 2225 — crossing from short to over-full", () => {
     // margin has collapsed to 0 and this is the regime the CSS comment claims.
     await expect
       .poll(async () => {
-        const g = await paneGeometry(page);
+        const g = await scrollbackGeometry(page);
         return g.scrollHeight - g.clientHeight;
       })
       .toBeGreaterThan(0);
@@ -234,25 +219,21 @@ test.describe("issue 2225 — crossing from short to over-full", () => {
       .toBeLessThanOrEqual(1);
 
     // The top is still reachable — measured as geometry, not by scrolling
-    // there: setting scrollTop to 0 fires CP14-B2's load-older, whose #1094
-    // prepend-preserve then moves scrollTop by the prepended height, so "the
-    // oldest row at scrollTop 0" is a moving target (measured: 1018px of new
-    // rows landed above it on the first attempt). What the boundary owes is
-    // narrower and static: in the over-full regime the OLDEST row starts at
-    // the content's top edge, within the pane's own padding. Below 0 means
-    // clipped above the top (what `justify-content: flex-end` does to an
-    // overflowing child, and what makes the top unreachable); well above the
-    // padding means the auto margin did NOT collapse and a phantom band of
-    // slack sits above the history. The FIRST CHILD, not the first
-    // `scrollback-line`: the corpus opens on a day separator (measured:
-    // 29.7px to the first message row, 8px of it padding), and the `::before`
-    // that carries the auto margin is not an element, so the first element
-    // child is the topmost real row of whatever kind.
-    const oldestOffset = await page.evaluate(() => {
+    // there: that would ask for the next older page, and the oldest row would
+    // be another one. What the boundary owes is narrower and static: in the
+    // over-full regime the OLDEST row starts where the browser's own scroll
+    // range starts, within the pane's padding. Below 0 means clipped above the
+    // top (what an overflowing child aligned at the end does); well above the
+    // padding means a phantom band of slack over the history. The first CHILD,
+    // not the first `scrollback-line`: the corpus opens on a day separator.
+    const g = await scrollbackGeometry(page);
+    const oldestInPane = await page.evaluate(() => {
       const pane = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement;
-      const first = pane.firstElementChild as HTMLElement;
-      return first.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop;
+      const first = pane.querySelector(".scrollback-rows > *") as HTMLElement;
+      return first.getBoundingClientRect().top - pane.getBoundingClientRect().top;
     });
+    // What the browser lets the reader go up from here, off its own numbers.
+    const oldestOffset = oldestInPane + (g.scrollHeight - g.clientHeight - g.fromTail);
     expect(
       oldestOffset,
       "the topmost row must start at the content's top edge, neither clipped above it nor floated below a slack band",

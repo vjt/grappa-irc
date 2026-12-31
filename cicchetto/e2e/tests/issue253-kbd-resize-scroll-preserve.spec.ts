@@ -29,6 +29,7 @@
 
 import { loginAs, selectChannel } from "../fixtures/cicchettoPage";
 import { restoreReadCursorToTail } from "../fixtures/grappaApi";
+import { moveScrollback, scrollbackGeometry } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -99,8 +100,6 @@ test.describe("#253 — keyboard/viewport resize must not yank a scrolled-up rea
     await loginAs(page, vjt);
     await selectChannel(page, NETWORK_SLUG, CHANNEL, { ownNick: specNick() });
 
-    const sc = page.getByTestId("scrollback");
-
     // #spec-wN seeds 200 lines → the pane overflows. Park the reader UP in history
     // (well above the tail) so `atBottom()` is false — the case the bug yanks.
     //
@@ -112,43 +111,16 @@ test.describe("#253 — keyboard/viewport resize must not yank a scrolled-up rea
     // `scrollTop` write (chromium does), so we dispatch it so the production
     // handler reads the real, updated scrollTop; (2) each step is its own
     // dispatch so `lastScrollTop` is max before the upward move registers.
-    const before = await sc.evaluate(
-      (el, { bottomThreshold, loadMoreThreshold }) => {
-        const max = el.scrollHeight - el.clientHeight;
-        el.scrollTop = max; // seat at the tail → onScroll sets atBottom=true, lastScrollTop=max
-        el.dispatchEvent(new Event("scroll"));
-        // Park ABOVE the tail (atBottom=false) but BELOW the loadMore-older
-        // trigger zone. #268 root cause (proven via a full-suite I253DBG dump):
-        // when #spec-wN renders SHORT — only the initial ~50-row REST page loaded,
-        // so max ≈ 600px on the iPhone-15 viewport — `Math.floor(max * 0.3)`
-        // lands at ~180px, INSIDE `maybeLoadOlder`'s `scrollTop <= 200` gate.
-        // The scroll-up then FIRES an infinite-scroll prepend; the browser's
-        // scroll-anchoring bumps ABSOLUTE scrollTop by the prepended height
-        // (observed: scrollHeight 1114→2162, scrollTop 182→1230, Δ==the
-        // prepend, atBottom stayed FALSE the whole time — so NOT a keyboard
-        // yank, a content-shift the absolute-scrollTop assertion misreads). In
-        // a TALL pane 30% clears the zone, so this only bit under full-suite
-        // load where the initial page hadn't grown. Clamp the park point above
-        // the zone so the scroll-up is a pure position change (no prepend
-        // confound); the assertion then measures the real contract — a
-        // keyboard/viewport shrink, which adds NO content, must not move
-        // scrollTop. A real yank (scrollToActivation → tail) is still caught.
-        const parkTop = Math.max(Math.floor(max * 0.3), loadMoreThreshold + 60);
-        el.scrollTop = parkTop; // scroll UP → onScroll sees st < lastScrollTop → atBottom=false
-        el.dispatchEvent(new Event("scroll"));
-        return {
-          top: el.scrollTop,
-          max,
-          distanceToBottom: el.scrollHeight - el.scrollTop - el.clientHeight,
-          overflows: max > bottomThreshold,
-        };
-      },
-      { bottomThreshold: SCROLL_BOTTOM_THRESHOLD_PX, loadMoreThreshold: LOAD_MORE_THRESHOLD_PX },
-    );
+    // Seated at the tail first, so that the move up is one the pane sees.
+    const { scrollHeight, clientHeight } = await moveScrollback(page, { fromTail: 0 });
+    const max = scrollHeight - clientHeight;
+    const before = await moveScrollback(page, {
+      fromTop: Math.max(Math.floor(max * 0.3), LOAD_MORE_THRESHOLD_PX + 60),
+    });
     await page.waitForTimeout(200); // let onScroll settle atBottom → false
     // Void the probe unless we are genuinely scrolled up in an overflowing pane.
-    expect(before.overflows).toBe(true);
-    expect(before.distanceToBottom).toBeGreaterThan(SCROLL_BOTTOM_THRESHOLD_PX);
+    expect(max).toBeGreaterThan(SCROLL_BOTTOM_THRESHOLD_PX);
+    expect(before.fromTail).toBeGreaterThan(SCROLL_BOTTOM_THRESHOLD_PX);
     // The follow-gate keys off `atBottom()`; the fix is only meaningful when it
     // is FALSE here. The floating scroll-to-bottom button renders `when
     // {!atBottom()}`, so its presence is the observable proof the scroll-up
@@ -165,8 +137,8 @@ test.describe("#253 — keyboard/viewport resize must not yank a scrolled-up rea
     // Wait out scrollToActivation's double-rAF so a would-be snap has landed
     // before we assert it did NOT happen (mirrors issue196 live-arrival).
     await page.waitForTimeout(500);
-    const during = await sc.evaluate((el) => el.scrollTop);
-    expect(Math.abs(during - before.top)).toBeLessThanOrEqual(5);
+    const during = (await scrollbackGeometry(page)).fromTop;
+    expect(Math.abs(during - before.fromTop)).toBeLessThanOrEqual(5);
   });
 
   test("@webkit @touch #253 — an at-bottom reader stays pinned to the tail when the keyboard opens", async ({
@@ -177,30 +149,21 @@ test.describe("#253 — keyboard/viewport resize must not yank a scrolled-up rea
     await loginAs(page, vjt);
     await selectChannel(page, NETWORK_SLUG, CHANNEL, { ownNick: specNick() });
 
-    const sc = page.getByTestId("scrollback");
-
     // Positive control (non-discriminating; documents intent): a reader
     // following the tail (`atBottom()` true) must STAY at the tail across the
     // resize — a shrinking viewport keeps the bottom visible. Both pre- and
     // post-fix re-pin here, so this passes either way; it guards against a fix
     // that over-corrects and stops following live.
-    const before = await sc.evaluate((el) => {
-      el.scrollTop = el.scrollHeight; // hard bottom
-      // Dispatch the scroll production onScroll needs (webkit fires none on a
-      // programmatic write) so it sets atBottom=true from distance<=threshold —
-      // don't lean on the cold-mount-at-tail state for the follow signal here.
-      el.dispatchEvent(new Event("scroll"));
-      return { overflows: el.scrollHeight - el.clientHeight > 0 };
-    });
+    const before = await moveScrollback(page, { fromTail: 0 });
     await page.waitForTimeout(200);
-    expect(before.overflows).toBe(true);
+    expect(before.scrollHeight).toBeGreaterThan(before.clientHeight);
 
     await simulateKeyboardOpen(page);
 
     // After the resize the pane must be back at the tail (distance-to-bottom
     // within threshold). expect.poll absorbs scrollToActivation's double-rAF.
     await expect
-      .poll(async () => sc.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight), {
+      .poll(async () => (await scrollbackGeometry(page)).fromTail, {
         timeout: 5_000,
       })
       .toBeLessThanOrEqual(SCROLL_BOTTOM_THRESHOLD_PX);

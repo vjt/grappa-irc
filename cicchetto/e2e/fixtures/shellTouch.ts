@@ -17,7 +17,8 @@
 // scroll is not iOS's either (feedback_playwright_webkit_not_ios_scroll). The
 // caller's context needs `hasTouch`.
 
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { scrollbackGeometry } from "./scrollbackPane";
 
 export type Pt = { x: number; y: number };
 
@@ -27,7 +28,7 @@ export type ScrollerDrag = {
   // and "nothing cancelled it" mean nothing.
   landsOnScroller: boolean;
   overflowPx: number;
-  scrollTopBefore: number;
+  topBefore: number;
   // What the window saw: every touchmove that reached it, and whether any was
   // cancelled. A window listener runs after every document one, the guard's
   // included, so it reads the final verdict — but only of the moves that were
@@ -38,7 +39,7 @@ export type ScrollerDrag = {
   moves: number;
   prevented: boolean;
   // Read once the drag (and any fling) has had its frames.
-  scrollTopAfter: number;
+  topAfter: number;
 };
 
 type Probe = { moves: number; prevented: boolean };
@@ -53,6 +54,14 @@ export async function dragScroller(page: Page, selector: string, pts: Pt[]): Pro
   const last = pts[pts.length - 1];
   if (!first || !last || pts.length < 3) throw new Error("need a start, a move and an end");
 
+  // How far its content is scrolled from the first line. The pane counts from
+  // its last one, so it is asked through its own reader.
+  const top = async (): Promise<number> =>
+    selector === SCROLLBACK
+      ? (await scrollbackGeometry(page)).fromTop
+      : await page.locator(selector).evaluate((el) => el.scrollTop);
+  const topBefore = await top();
+
   const pre = await page.evaluate(
     ({ sel, start }) => {
       const sc = document.querySelector<HTMLElement>(sel);
@@ -61,8 +70,6 @@ export async function dragScroller(page: Page, selector: string, pts: Pt[]): Pro
       // Reset per drag; the listener itself is bound once per page, or a second
       // drag would count every move twice.
       w.__shellTouchProbe = { moves: 0, prevented: false };
-      // …and the settle wait below starts with no memory of an earlier drag.
-      (window as unknown as { __lastTop?: number }).__lastTop = undefined;
       if (w.__shellTouchBound === undefined) {
         w.__shellTouchBound = true;
         window.addEventListener("touchmove", (e) => {
@@ -76,7 +83,6 @@ export async function dragScroller(page: Page, selector: string, pts: Pt[]): Pro
       return {
         landsOnScroller: hit !== null && sc.contains(hit),
         overflowPx: sc.scrollHeight - sc.clientHeight,
-        scrollTopBefore: sc.scrollTop,
       };
     },
     { sel: selector, start: first },
@@ -93,34 +99,32 @@ export async function dragScroller(page: Page, selector: string, pts: Pt[]): Pro
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await cdp.detach();
 
-  // Settled when two reads a frame apart agree: a fling may still be moving it.
-  await page.waitForFunction(
-    (sel) => {
-      const sc = document.querySelector<HTMLElement>(sel);
-      if (sc === null) return false;
-      const w = window as unknown as { __lastTop?: number };
-      const settled = w.__lastTop === sc.scrollTop;
-      w.__lastTop = sc.scrollTop;
-      return settled;
-    },
-    selector,
-    { polling: 100 },
-  );
+  // Settled when two reads agree: a fling may still be moving it.
+  let topAfter = await top();
+  await expect
+    .poll(
+      async () => {
+        const before = topAfter;
+        topAfter = await top();
+        return topAfter === before;
+      },
+      { intervals: [100], timeout: 10_000 },
+    )
+    .toBe(true);
 
-  const post = await page.evaluate((sel) => {
-    const sc = document.querySelector<HTMLElement>(sel);
-    const w = window as unknown as { __shellTouchProbe?: Probe };
-    return {
-      probe: w.__shellTouchProbe ?? { moves: 0, prevented: false },
-      top: sc?.scrollTop ?? -1,
-    };
-  }, selector);
+  const probe = await page.evaluate(
+    () =>
+      (window as unknown as { __shellTouchProbe?: Probe }).__shellTouchProbe ?? {
+        moves: 0,
+        prevented: false,
+      },
+  );
 
   return {
     ...pre,
-    moves: post.probe.moves,
-    prevented: post.probe.prevented,
-    scrollTopAfter: post.top,
+    topBefore,
+    ...probe,
+    topAfter,
   };
 }
 

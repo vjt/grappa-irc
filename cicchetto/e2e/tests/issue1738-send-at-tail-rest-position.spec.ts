@@ -98,6 +98,7 @@ import {
   scrollbackLines,
   selectChannel,
 } from "../fixtures/cicchettoPage";
+import { moveScrollback } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -155,9 +156,7 @@ async function parkAtTrueTail(page: Page, tag: string): Promise<void> {
   await composeSend(page, `i1738 ${tag} warmup ${Date.now()}`);
   await expect(page.locator('[data-testid="unread-marker"]')).toHaveCount(0, { timeout: 10_000 });
 
-  await page.getByTestId("scrollback").evaluate((el) => {
-    el.scrollTop = el.scrollHeight;
-  });
+  await moveScrollback(page, { fromTail: 0 });
   // Let `onScroll` observe the pin — without it the pane never learns it is at
   // the tail and the state the report describes cannot exist.
   await page.waitForTimeout(300);

@@ -55,9 +55,9 @@
 // this, the entire content fits on-screen and "is the tail at the bottom"
 // becomes unmeasurable.
 
-import type { Page } from "@playwright/test";
 import { loginAs, scrollbackLines, selectChannel } from "../fixtures/cicchettoPage";
 import { fetchScrollbackPage, setReadCursorToId } from "../fixtures/grappaApi";
+import { scrollbackGeometry } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -78,20 +78,6 @@ const REST_PAGE_SIZE = 50;
 // toBeInViewport — toBeInViewport is unreliable when scrollback content
 // fits entirely within the visible region (both first and last rows
 // can be "in viewport" simultaneously, defeating the contract).
-async function scrollbackGeometry(
-  page: Page,
-): Promise<{ scrollTop: number; scrollHeight: number; clientHeight: number }> {
-  return await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
-    if (!el) throw new Error("scrollback container not found");
-    return {
-      scrollTop: el.scrollTop,
-      scrollHeight: el.scrollHeight,
-      clientHeight: el.clientHeight,
-    };
-  });
-}
-
 test.describe("CP14 B1 — divider present vs absent: scroll always lands at bottom on window open", () => {
   // Force a tiny viewport so the seeded 50-row REST page reliably
   // overflows the scrollback area. Without this, chromium's default
@@ -138,7 +124,7 @@ test.describe("CP14 B1 — divider present vs absent: scroll always lands at bot
     await expect
       .poll(async () => {
         const cur = await scrollbackGeometry(page);
-        return cur.scrollHeight - cur.scrollTop - cur.clientHeight;
+        return cur.fromTail;
       })
       .toBeLessThanOrEqual(SCROLL_BOTTOM_THRESHOLD_PX);
   });
@@ -189,7 +175,7 @@ test.describe("CP14 B1 — divider present vs absent: scroll always lands at bot
     await expect
       .poll(async () => {
         const cur = await scrollbackGeometry(page);
-        return cur.scrollHeight - cur.scrollTop - cur.clientHeight;
+        return cur.fromTail;
       })
       .toBeGreaterThan(SCROLL_BOTTOM_THRESHOLD_PX);
   });

@@ -79,7 +79,6 @@
 // is vacuously true and "divider above the fold" is unmeasurable.
 
 import { writeFileSync } from "node:fs";
-import type { Page } from "@playwright/test";
 import {
   composeSend,
   installScrollTrace,
@@ -92,6 +91,7 @@ import {
   sidebarWindow,
 } from "../fixtures/cicchettoPage";
 import { fetchScrollbackPage, setReadCursorToId } from "../fixtures/grappaApi";
+import { scrollbackGeometry } from "../fixtures/scrollbackPane";
 import { assertTraceIsUsable, classifyPostSend } from "../fixtures/scrollTrace";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
@@ -110,20 +110,6 @@ const REST_PAGE_SIZE = 50;
 // any seeded sender. Using a deliberately-synthetic nick keeps the
 // fixture decoupled from any future seed expansion.
 const EMPTY_QUERY_PEER = "no-dm-peer-bnda3";
-
-async function scrollbackGeometry(
-  page: Page,
-): Promise<{ scrollTop: number; scrollHeight: number; clientHeight: number }> {
-  return await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
-    if (!el) throw new Error("scrollback container not found");
-    return {
-      scrollTop: el.scrollTop,
-      scrollHeight: el.scrollHeight,
-      clientHeight: el.clientHeight,
-    };
-  });
-}
 
 test.describe("scroll-on-window-switch — re-selecting a window snaps correctly", () => {
   test.use({ viewport: { width: 800, height: 300 } });
@@ -172,7 +158,7 @@ test.describe("scroll-on-window-switch — re-selecting a window snaps correctly
     await expect
       .poll(async () => {
         const cur = await scrollbackGeometry(page);
-        return cur.scrollHeight - cur.scrollTop - cur.clientHeight;
+        return cur.fromTail;
       })
       .toBeLessThanOrEqual(SCROLL_BOTTOM_THRESHOLD_PX);
 
@@ -189,7 +175,7 @@ test.describe("scroll-on-window-switch — re-selecting a window snaps correctly
     const g2 = await scrollbackGeometry(page);
     // Empty scrollback contains only the "no messages yet" placeholder
     // — scrollHeight ≈ clientHeight, scrollTop=0.
-    expect(g2.scrollTop).toBe(0);
+    expect(g2.fromTop).toBeLessThan(1);
 
     // Step 3 — switch back to the channel via the sidebar. THIS is the
     // bug-under-fix: pre-fix the length-effect doesn't fire (length
@@ -210,7 +196,7 @@ test.describe("scroll-on-window-switch — re-selecting a window snaps correctly
       .poll(
         async () => {
           const cur = await scrollbackGeometry(page);
-          return cur.scrollHeight - cur.scrollTop - cur.clientHeight;
+          return cur.fromTail;
         },
         { timeout: 5_000 },
       )
@@ -268,7 +254,7 @@ test.describe("scroll-on-window-switch — re-selecting a window snaps correctly
     await expect
       .poll(async () => {
         const cur = await scrollbackGeometry(page);
-        return cur.scrollHeight - cur.scrollTop - cur.clientHeight;
+        return cur.fromTail;
       })
       .toBeGreaterThan(SCROLL_BOTTOM_THRESHOLD_PX);
 
@@ -305,7 +291,7 @@ test.describe("scroll-on-window-switch — re-selecting a window snaps correctly
     await expect
       .poll(async () => {
         const cur = await scrollbackGeometry(page);
-        return cur.scrollHeight - cur.scrollTop - cur.clientHeight;
+        return cur.fromTail;
       })
       .toBeLessThanOrEqual(SCROLL_BOTTOM_THRESHOLD_PX);
     await expect(sentLine).toBeInViewport();
@@ -358,7 +344,7 @@ test.describe("scroll-on-window-switch — re-selecting a window snaps correctly
     await expect
       .poll(async () => {
         const cur = await scrollbackGeometry(page);
-        return cur.scrollHeight - cur.scrollTop - cur.clientHeight;
+        return cur.fromTail;
       })
       .toBeGreaterThan(SCROLL_BOTTOM_THRESHOLD_PX);
     const markerOffset = await page.evaluate(() => {
@@ -455,7 +441,7 @@ test.describe("scroll-on-window-switch — re-selecting a window snaps correctly
     await expect
       .poll(async () => {
         const cur = await scrollbackGeometry(page);
-        return cur.scrollHeight - cur.scrollTop - cur.clientHeight;
+        return cur.fromTail;
       })
       .toBeGreaterThan(SCROLL_BOTTOM_THRESHOLD_PX);
 
@@ -500,7 +486,7 @@ test.describe("scroll-on-window-switch — re-selecting a window snaps correctly
       await expect
         .poll(async () => {
           const cur = await scrollbackGeometry(page);
-          return cur.scrollHeight - cur.scrollTop - cur.clientHeight;
+          return cur.fromTail;
         })
         .toBeLessThanOrEqual(SCROLL_BOTTOM_THRESHOLD_PX);
     } catch (err) {
@@ -513,7 +499,7 @@ test.describe("scroll-on-window-switch — re-selecting a window snaps correctly
     // (2026-08-19, full suite run 1): the recorder had simply not been handed
     // the post-send `scroll` event yet.
     const settled = await scrollbackGeometry(page);
-    const finalDistancePx = settled.scrollHeight - settled.scrollTop - settled.clientHeight;
+    const finalDistancePx = settled.fromTail;
     const trace = await readScrollTrace(page);
     const verdict = classifyPostSend(trace, {
       thresholdPx: SCROLL_BOTTOM_THRESHOLD_PX,

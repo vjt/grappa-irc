@@ -129,6 +129,7 @@ import {
   setReadCursorToId,
 } from "../fixtures/grappaApi";
 import { IrcPeer } from "../fixtures/ircClient";
+import { moveScrollback, scrollbackGeometry } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, getSeededAdmin, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specUser, test } from "../fixtures/test";
 
@@ -161,17 +162,6 @@ const OUTCOME_TIMEOUT_MS = 10_000;
 // The tolerance `issue196-preview-scroll-preserve` uses for "the viewport did
 // not move": sub-pixel geometry, not a budget for a jump.
 const SCROLL_TOLERANCE_PX = 3;
-
-const scrollGeometry = (page: import("@playwright/test").Page) =>
-  page.evaluate(() => {
-    const el = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
-    if (el === null) throw new Error("#1229 spec: scrollback container missing");
-    return {
-      scrollTop: el.scrollTop,
-      scrollHeight: el.scrollHeight,
-      clientHeight: el.clientHeight,
-    };
-  });
 
 test.describe("#1229 — the unread retention bound", () => {
   test.use({ viewport: { width: 800, height: 400 } });
@@ -258,16 +248,10 @@ test.describe("#1229 — the unread retention bound", () => {
       // Scroll up into the read context. Not to the very top: that is the
       // `loadMore` trigger, and a prepend would move `scrollTop` for reasons
       // that have nothing to do with the bound.
-      await page.evaluate(() => {
-        const el = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
-        if (el === null) throw new Error("#1229 spec: scrollback container missing");
-        el.scrollTop = Math.floor(el.scrollHeight * 0.25);
-      });
-      const before = await scrollGeometry(page);
-      expect(before.scrollTop).toBeGreaterThan(0);
-      expect(before.scrollHeight - before.scrollTop - before.clientHeight).toBeGreaterThan(
-        SCROLL_TOLERANCE_PX,
-      );
+      const { scrollHeight } = await scrollbackGeometry(page);
+      const before = await moveScrollback(page, { fromTop: Math.floor(scrollHeight * 0.25) });
+      expect(before.fromTop).toBeGreaterThan(0);
+      expect(before.fromTail).toBeGreaterThan(SCROLL_TOLERANCE_PX);
 
       // The settle writer runs on a debounce; give it its window and then
       // prove it did NOT move the cursor. Forward-only refusal is what holds

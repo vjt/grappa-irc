@@ -26,6 +26,7 @@
 import {
   composeSend,
   loginAs,
+  scrollbackDistanceFromBottom,
   selectChannel,
   waitForDmListenerReady,
   waitForQueryWindowReady,
@@ -147,19 +148,10 @@ test("switching to tall window after focused send scrolls target to bottom", asy
     // expose scroll geometry directly. Allow a 50px slop for the
     // SCROLL_BOTTOM_THRESHOLD_PX in production code.
     await expect
-      .poll(
-        async () =>
-          page.evaluate(() => {
-            const sb = document.querySelector('[data-testid="scrollback"]');
-            if (!sb) return null;
-            const dist = sb.scrollHeight - sb.scrollTop - sb.clientHeight;
-            return dist;
-          }),
-        {
-          timeout: 5_000,
-          message: "scroll position should be at bottom (dist <= 50)",
-        },
-      )
+      .poll(async () => await scrollbackDistanceFromBottom(page), {
+        timeout: 5_000,
+        message: "scroll position should be at bottom (dist <= 50)",
+      })
       .toBeLessThanOrEqual(50);
   } finally {
     await peer.disconnect("marker-target T2 done");
