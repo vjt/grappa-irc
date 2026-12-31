@@ -6219,10 +6219,9 @@ describe("ScrollbackPane", () => {
 
     const fireTouch = (el: HTMLElement, type: string, ...clientYs: number[]): void => {
       const ev = new Event(type, { bubbles: true, cancelable: true });
-      Object.defineProperty(ev, "touches", {
-        value: clientYs.map((clientY) => ({ clientY })),
-        configurable: true,
-      });
+      const touches = clientYs.map((clientY, identifier) => ({ clientY, identifier }));
+      Object.defineProperty(ev, "touches", { value: touches, configurable: true });
+      Object.defineProperty(ev, "changedTouches", { value: touches, configurable: true });
       el.dispatchEvent(ev);
     };
 
@@ -8242,18 +8241,31 @@ describe("ScrollbackPane — the reader's line stays (issue 2803)", () => {
   describe("moving, and at rest", () => {
     const margin = (): string | undefined =>
       list().querySelector<HTMLElement>(".scrollback-rows")?.style.marginBottom;
-    // `left`: the fingers on the glass after it.
+    // `left`: the fingers on the glass after it, the pane's or not. `ids`: whose
+    // event it is.
     const finger = (
       type: "touchstart" | "touchend" | "touchcancel",
       on: Element = list(),
       left = type === "touchstart" ? 1 : 0,
+      ids = [1],
     ) => {
       const event = new Event(type, { bubbles: true });
       const points = Array.from({ length: left }, (_, i) => ({ identifier: i + 1, clientY: 100 }));
+      const changed = ids.map((identifier) => ({ identifier, clientY: 100 }));
       Object.defineProperty(event, "touches", { value: points });
-      Object.defineProperty(event, "changedTouches", { value: [{ identifier: 1, clientY: 100 }] });
+      Object.defineProperty(event, "changedTouches", { value: changed });
       on.dispatchEvent(event);
     };
+
+    // The lift of a finger that went down elsewhere is never heard here.
+    it("a finger outside the pane does not count", async () => {
+      await mount();
+      finger("touchstart");
+      finger("touchend", list(), 1);
+      await frames(2);
+      setScrollback({ [KEY]: rows(101, 141) });
+      expect(pane.inView(at(141))).toBe(true);
+    });
 
     it("at rest a row joins in the same task, and the way down has no wall", async () => {
       await mountUp(100);
@@ -8457,12 +8469,12 @@ describe("ScrollbackPane — the reader's line stays (issue 2803)", () => {
 
     it("one finger of two lifted is not the lift", async () => {
       await mount();
-      finger("touchstart", list(), 2);
+      finger("touchstart", list(), 2, [1, 2]);
       setScrollback({ [KEY]: rows(101, 145) });
       finger("touchend", list(), 1);
       await frames(3);
       expect(margin()).toBe("-100px");
-      finger("touchend");
+      finger("touchend", list(), 0, [2]);
       await frames(3);
       expect(pane.inView(at(145))).toBe(true);
     });
@@ -8649,6 +8661,17 @@ describe("ScrollbackPane — the reader's line stays (issue 2803)", () => {
       expect(pane.writes()).toEqual([]);
       expect(pane.inView(at(141))).toBe(true);
     });
+  });
+
+  // The rows a follower sees come in make no scroll event.
+  it("leaving marks read what came in at the tail, not what the last scroll saw", async () => {
+    const { setName } = await mount();
+    pane.scrollTo(-60);
+    pane.scrollTo(0);
+    setScrollback({ [KEY]: rows(101, 150), [OTHER]: rows(1, 40, "#other") });
+    mockSetCursorIfAdvances.mockClear();
+    setName("#other");
+    expect(mockSetCursorIfAdvances).toHaveBeenCalledWith("freenode", channel, 150);
   });
 
   // #981 — the activation found no rows and measured nothing. A pane that is at
