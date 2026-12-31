@@ -281,6 +281,9 @@ vi.mock("../lib/scrollback", () => ({
   // the pane) names every verb the pane can reach, these two among them.
   refreshScrollback: vi.fn(() => Promise.resolve()),
   jumpToMessage: vi.fn(() => Promise.resolve(false)),
+  // issue 2803 — same reason.
+  tailUnheld: () => false,
+  returnToTail: vi.fn(() => Promise.resolve(true)),
 }));
 
 vi.mock("../lib/members", () => ({

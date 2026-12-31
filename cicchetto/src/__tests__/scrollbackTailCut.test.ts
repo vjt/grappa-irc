@@ -337,6 +337,55 @@ describe("issue 2803 — the way back down", () => {
     expectRun();
   });
 
+  it("a full page after a gap nobody saw does not prove the tail: a live row opens no hole", async () => {
+    mockCursor.mockReturnValue(500);
+    const { store, arrive, held, expectRun } = await setup(50);
+    arrive(260);
+    // The socket was away: the server has rows this pane was never told of.
+    for (let i = 0; i < 300; i++) server.push(mkRow(server.length + 1));
+    mockCursor.mockReturnValue(2500);
+    // Its full page ends past the last held row, and short of the tail.
+    expect(await store.jumpToMessage(SLUG, NAME, 1000)).toBe(true);
+    expect(await store.jumpToMessage(SLUG, NAME, 500)).toBe(true);
+    await store.loadNewer(SLUG, NAME);
+    expect(held().at(-1)).toBeGreaterThan(3100);
+    expect(store.tailUnheld(key)).toBe(true);
+    arrive(1);
+    expectRun();
+    while (store.tailUnheld(key)) await store.loadNewer(SLUG, NAME);
+    expect(held().at(-1)).toBe(server.at(-1)?.id);
+    expectRun();
+  });
+
+  // A pane left on its last 50 rows, with the target far above them.
+  const jumpAbove = async (target: number, cursor: number) => {
+    const t = await setup(900);
+    mockCursor.mockReturnValue(cursor);
+    await t.store.returnToTail(SLUG, NAME);
+    const before = await t.badge();
+    expect(await t.store.jumpToMessage(SLUG, NAME, target)).toBe(true);
+    return { ...t, before };
+  };
+
+  it("a jump far above the read position keeps the whole unread count", async () => {
+    const { store, arrive, badge, before } = await jumpAbove(1000, 8950);
+    expect(before).toBe(5);
+    expect(await badge()).toBe(5);
+    expect(store.farBehindByChannel()[key]).toMatchObject({ missed: 5, resumeFrom: 8950 });
+    arrive(1);
+    expect(await badge()).toBe(6);
+  });
+
+  it("a jump whose region ends among the unread rows keeps the whole count too", async () => {
+    // after(6700) ends at 8700: 10 of the 40 unread rows are in the region.
+    const { store, arrive, badge, before } = await jumpAbove(6700, 8600);
+    expect(before).toBe(40);
+    expect(store.farBehindByChannel()[key]).toBeUndefined();
+    expect(await badge()).toBe(40);
+    arrive(1);
+    expect(await badge()).toBe(41);
+  });
+
   it("a cursor that comes back into the held rows turns the banner into the divider's count", async () => {
     const { store, arrive, badge } = await setup(900);
     mockCursor.mockReturnValue(9000);

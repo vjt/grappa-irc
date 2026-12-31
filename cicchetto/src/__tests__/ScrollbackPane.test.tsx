@@ -19,6 +19,8 @@ import {
   pushOverlay,
   __resetForTest as resetOverlayLock,
 } from "../lib/overlayScrollLock";
+// issue 2803 — the REAL seam: what the store would be told is the assertion.
+import { readerRow } from "../lib/readerRow";
 // #981 — the REAL shared signal the pane publishes its read-at-the-tail
 // answer into (the badge derivation in selection.ts reads it). Not mocked:
 // the pane is its only writer and what these tests assert IS the write.
@@ -124,8 +126,13 @@ const [loadingOlder, setLoadingOlder] = createSignal<Record<string, boolean>>({}
 const jumpToUnreadSpy = vi.fn((_slug: string, _name: string) => Promise.resolve(true));
 // Returns the id it marked read; the pane re-latches its frozen divider to it.
 const dismissFarBehindSpy = vi.fn((_slug: string, _name: string): number | null => 3);
+// issue 2803 — the windows whose newest rows the pane does not hold.
+const [unheld, setUnheld] = createSignal<Record<string, boolean>>({});
+const returnToTailSpy = vi.fn((_slug: string, _name: string) => Promise.resolve(true));
 vi.mock("../lib/scrollback", () => ({
   scrollbackByChannel: () => scrollback(),
+  tailUnheld: (key: string) => unheld()[key] ?? false,
+  returnToTail: (slug: string, name: string) => returnToTailSpy(slug, name),
   // BUGHUNT-2 B5: ScrollbackPane's onScroll calls `loadMore` when
   // scrollTop is near the top (CP14 B2). Stubbed as a no-op resolved
   // promise so the scroll-handler can complete without throwing on
@@ -442,6 +449,7 @@ beforeEach(() => {
   setDocVisible(true);
   setOwnSend(null);
   setLoadingOlder({});
+  setUnheld({});
   mockMembersByChannel.mockReturnValue({});
   // Reset the C5.0 auto-focus shown-set between tests (test seam, see ScrollbackPane.tsx).
   resetAutoFocusedJoinsForTest();
@@ -8919,5 +8927,229 @@ describe("issue 2577 — messages on their way to the window", () => {
     expect(screen.queryByTestId("scrollback-arriving")).toBeNull();
     expect(list.lastElementChild?.getAttribute("data-testid")).toBe("scrollback-line");
     expect(list.scrollTop).toBe(height - CLIENT);
+  });
+});
+
+// issue 2803 — the store may hold less than the window has: rows newer than the
+// last drawn one exist on the server. The bottom of the pane is then not the
+// tail, and nothing may treat it as such.
+describe("ScrollbackPane — a window whose tail is not held (issue 2803)", () => {
+  const KEY = "freenode #grappa" as ChannelKey;
+  const CLIENT = 300;
+  let origScrollIntoView: typeof Element.prototype.scrollIntoView;
+
+  beforeEach(() => {
+    setReadCursorStore({});
+    setFarBehind({});
+    setMeasuredUnread({});
+    returnToTailSpy.mockImplementation(() => Promise.resolve(true));
+    origScrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+  afterEach(() => {
+    Element.prototype.scrollIntoView = origScrollIntoView;
+  });
+
+  const rowsUpTo = (n: number): ScrollbackMessage[] =>
+    Array.from({ length: n }, (_, i) => ({
+      id: i + 1,
+      network: "freenode",
+      channel: "#grappa",
+      server_time: i + 1,
+      kind: "privmsg" as const,
+      sender: "alice",
+      body: `line ${i + 1}`,
+      meta: {},
+    }));
+  const frames = async (n: number): Promise<void> => {
+    for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+  };
+  const scrollTo = (list: HTMLDivElement, top: number): void => {
+    list.scrollTop = top;
+    list.dispatchEvent(new Event("scroll"));
+  };
+  const following = (list: HTMLDivElement): string | undefined => list.dataset.follow;
+
+  // Ten rows of 100 px in a box of 300, the reader at the top: up.
+  const mountUp = async () => {
+    setScrollback({ [KEY]: rowsUpTo(10) });
+    const view = render(() => (
+      <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />
+    ));
+    const list = screen.getByTestId("scrollback") as HTMLDivElement;
+    Object.defineProperty(list, "clientHeight", { value: CLIENT, configurable: true });
+    Object.defineProperty(list, "scrollHeight", {
+      get: () => list.querySelectorAll(".scrollback-line").length * 100,
+      configurable: true,
+    });
+    Object.defineProperty(list, "scrollTop", { value: 700, writable: true, configurable: true });
+    list.querySelectorAll(".scrollback-line").forEach((row, i) => {
+      Object.defineProperty(row, "offsetTop", { value: i * 100, configurable: true });
+      Object.defineProperty(row, "offsetHeight", { value: 100, configurable: true });
+    });
+    // Past the mount's own activation and settle poll.
+    await frames(40);
+    scrollTo(list, 700);
+    scrollTo(list, 0);
+    expect(following(list)).toBe("off");
+    mockSetCursorIfAdvances.mockClear();
+    return { list, ...view };
+  };
+
+  it("the bottom of the held rows does not arm the follow", async () => {
+    const { list } = await mountUp();
+    setUnheld({ [KEY]: true });
+    scrollTo(list, 700);
+    expect(following(list)).toBe("off");
+    expect(readingAtTailKey()).toBeNull();
+    expect(screen.queryByTestId("scroll-to-bottom")).not.toBeNull();
+  });
+
+  it("the page that lands there leaves the reader and their cursor where they are", async () => {
+    const { list } = await mountUp();
+    setUnheld({ [KEY]: true });
+    scrollTo(list, 700);
+    setScrollback({ [KEY]: rowsUpTo(30) });
+    // Laid out: without a box the tail-follow would never write, armed or not.
+    Object.defineProperty(list.lastElementChild, "offsetHeight", {
+      value: 100,
+      configurable: true,
+    });
+    await frames(5);
+    expect(list.scrollTop).toBe(700);
+    expect(mockSetCursorIfAdvances).not.toHaveBeenCalledWith("freenode", "#grappa", 30);
+  });
+
+  it("learning that nothing is missing arms it, with no scroll event to say so", async () => {
+    const { list } = await mountUp();
+    setUnheld({ [KEY]: true });
+    scrollTo(list, 700);
+    expect(following(list)).toBe("off");
+    setUnheld({});
+    expect(following(list)).toBe("on");
+    expect(readingAtTailKey()).toBe(KEY);
+  });
+
+  it("learning it while up arms nothing", async () => {
+    const { list } = await mountUp();
+    setUnheld({ [KEY]: true });
+    setUnheld({});
+    expect(following(list)).toBe("off");
+  });
+
+  it("an overlay that closes over the bottom of the held rows does not arm it", async () => {
+    const { list } = await mountUp();
+    setUnheld({ [KEY]: true });
+    scrollTo(list, 700);
+    pushOverlay(null);
+    await frames(3);
+    popOverlay(null);
+    await frames(3);
+    expect(following(list)).toBe("off");
+    expect(readingAtTailKey()).toBeNull();
+  });
+
+  it("an own send brings the tail back, and only when it is missing", async () => {
+    const { list } = await mountUp();
+    pushOwnSendSubmitted(KEY);
+    expect(returnToTailSpy).not.toHaveBeenCalled();
+    setUnheld({ [KEY]: true });
+    pushOwnSendSubmitted(KEY);
+    expect(returnToTailSpy).toHaveBeenCalledWith("freenode", "#grappa");
+    expect(following(list)).toBe("on");
+  });
+
+  it("the way to the bottom waits for the newest rows before it calls them read", async () => {
+    const { list } = await mountUp();
+    setUnheld({ [KEY]: true });
+    let land = (): void => {};
+    returnToTailSpy.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          land = () => {
+            batch(() => {
+              setScrollback({ [KEY]: rowsUpTo(30).slice(15) });
+              setUnheld({});
+            });
+            resolve(true);
+          };
+        }),
+    );
+    requestScrollToBottom();
+    await frames(2);
+    expect(mockSetCursorIfAdvances).not.toHaveBeenCalled();
+    land();
+    await waitFor(() =>
+      expect(mockSetCursorIfAdvances).toHaveBeenCalledWith("freenode", "#grappa", 30),
+    );
+    expect(following(list)).toBe("on");
+    expect(list.scrollTop).toBe(15 * 100 - CLIENT);
+  });
+
+  it("a tail that does not come leaves the reader where they are, not following", async () => {
+    const { list } = await mountUp();
+    setUnheld({ [KEY]: true });
+    returnToTailSpy.mockImplementation(() => Promise.resolve(false));
+    requestScrollToBottom();
+    await frames(3);
+    expect(returnToTailSpy).toHaveBeenCalledTimes(1);
+    expect(following(list)).toBe("off");
+    expect(list.scrollTop).toBe(0);
+    expect(mockSetCursorIfAdvances).not.toHaveBeenCalled();
+  });
+
+  it("a tail that comes after a window switch does not touch the new window", async () => {
+    setScrollback({ [KEY]: rowsUpTo(10), "freenode #other": rowsUpTo(4) });
+    const [name, setName] = createSignal("#grappa");
+    render(() => <ScrollbackPane networkSlug="freenode" channelName={name()} kind="channel" />);
+    await frames(40);
+    // The key change stops any smooth scroll with it; jsdom has none.
+    (screen.getByTestId("scrollback") as HTMLDivElement).scrollTo = vi.fn();
+    setUnheld({ [KEY]: true });
+    let resolve: (ok: boolean) => void = () => {};
+    returnToTailSpy.mockImplementation(() => new Promise((r) => (resolve = r)));
+    requestScrollToBottom();
+    setName("#other");
+    await frames(3);
+    mockSetCursorIfAdvances.mockClear();
+    setUnheld({});
+    resolve(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(mockSetCursorIfAdvances).not.toHaveBeenCalled();
+  });
+
+  it("tells the store which row the reader is on, and only while they are up", async () => {
+    const { list, unmount } = await mountUp();
+    expect(readerRow(KEY)).toBe(3);
+    expect(readerRow("freenode #other" as ChannelKey)).toBeNull();
+    scrollTo(list, 700);
+    expect(following(list)).toBe("on");
+    expect(readerRow(KEY)).toBeNull();
+    scrollTo(list, 200);
+    expect(readerRow(KEY)).toBe(5);
+    unmount();
+    expect(readerRow(KEY)).toBeNull();
+  });
+
+  it("an encrypted window, which shares the key of the plain query, says nothing", async () => {
+    setScrollback({ [KEY]: rowsUpTo(10) });
+    render(() => (
+      <SourcedPane
+        networkSlug="freenode"
+        channelName="#grappa"
+        kind="query"
+        source={{ ...grappaScrollback, history: null }}
+      />
+    ));
+    const list = screen.getByTestId("scrollback") as HTMLDivElement;
+    Object.defineProperty(list, "clientHeight", { value: CLIENT, configurable: true });
+    Object.defineProperty(list, "scrollHeight", { value: 1000, configurable: true });
+    Object.defineProperty(list, "scrollTop", { value: 700, writable: true, configurable: true });
+    await frames(40);
+    scrollTo(list, 700);
+    scrollTo(list, 0);
+    expect(following(list)).toBe("off");
+    expect(readerRow(KEY)).toBeNull();
   });
 });
