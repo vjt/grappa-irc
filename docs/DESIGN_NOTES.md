@@ -1381,11 +1381,16 @@ fetched on the way down. At the tail nothing changed. With `#1229`'s cut the new
 could not work: the pages just loaded went at the next row, 56–58 pages in ten swipes.
 
 - The store asks the pane which row is on screen (`lib/readerRow.ts`), and only when a
-  bound is crossed.
+  bound is crossed. For the unread bound the furthest UNREAD row goes: a read row that
+  goes brings that bound no nearer, and 400 of them went for one message.
 - "The tail is not held" is a state of the store. While it lasts a live row is counted
   and not appended. Before, a live row after a jump into the history was appended
   straight after the jump's page, and the rows between were never fetched. A full page
   never proves that the tail is held; a short one does.
+- Who needs the newest rows without the reader asking for the bottom (an answer moved
+  here from another window, the services console, the `$server` card) brings the tail
+  back with `regainTail`. The unread rows that leave the pane then open the far-behind
+  record: nobody read them.
 
 **On a desktop two writes remain.** While a wheel turns or a scroll key is at work, Chromium and WebKit throw the
 reader of a reversed pane up by the height of the rows that land above (13 and 21

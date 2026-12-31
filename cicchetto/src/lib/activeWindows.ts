@@ -8,7 +8,7 @@ import { moduleRoot } from "./moduleRoot";
 import { channelsBySlug, networks } from "./networks";
 import { notificationPrefs } from "./notificationPrefs";
 import { queryWindowsByNetwork } from "./queryWindows";
-import { farBehindByChannel, scrollbackByChannel } from "./scrollback";
+import { farBehindByChannel, newestKnownId, scrollbackByChannel } from "./scrollback";
 import { requestScrollToBottom } from "./scrollToBottomCommand";
 import {
   isActiveSelection,
@@ -219,15 +219,15 @@ function encryptedUnread(): Record<ChannelKey, number> {
   return out;
 }
 
-// Per-window activity id = newest local scrollback row id. Rows are ASC
-// by (server_time, id), so the last element is the newest. A window with
+// Per-window activity id = the newest row id known, which past a cut is not the
+// last row held (issue 2803). A window with
 // no local rows (seed-only unread) is absent from the map → treated as 0
 // (oldest) by `orderUnreadWindows`.
 function buildActivityIds(): Record<ChannelKey, number> {
   const out: Record<ChannelKey, number> = {};
   for (const [rawKey, rows] of Object.entries(scrollbackByChannel())) {
-    const last = rows[rows.length - 1];
-    if (last) out[rawKey as ChannelKey] = last.id;
+    const key = rawKey as ChannelKey;
+    if (rows.length > 0) out[key] = newestKnownId(key);
   }
   return out;
 }
