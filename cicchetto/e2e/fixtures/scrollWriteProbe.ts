@@ -19,13 +19,12 @@
 // so there is nothing to leak into.
 
 import type { Page } from "@playwright/test";
+import { PANE_IN_PAGE, type PaneWindow } from "./scrollbackPane";
 
 // One geometry reading of the scrollback container.
 export type ScrollSample = {
   readonly t: number;
-  readonly top: number;
-  readonly height: number;
-  readonly client: number;
+  readonly fromTail: number;
 };
 
 // One observed scroll write, with the position it found the pane at.
@@ -45,7 +44,7 @@ export type ScrollProbeReading = {
 // `scrollbackDistanceFromBottom` — the caller owns the rounding, because the
 // caller owns the threshold it is compared against.
 export function distanceOf(s: ScrollSample): number {
-  return s.height - s.top - s.client;
+  return s.fromTail;
 }
 
 // The writes that landed more than `graceMs` after the FIRST one.
@@ -71,10 +70,12 @@ export function delayedWrites(
 // programmatic write that lands between two scroll events is invisible to the
 // event alone, and that write is exactly the one under accusation.
 export async function installScrollProbe(page: Page, windowMs: number): Promise<void> {
+  await page.evaluate(PANE_IN_PAGE);
   await page.evaluate((windowMsArg) => {
+    const { __paneInPage: paneInPage } = window as unknown as PaneWindow;
     const el = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
     if (!el) throw new Error("scrollWriteProbe: scrollback container not found");
-    type Sample = { t: number; top: number; height: number; client: number };
+    type Sample = { t: number; fromTail: number };
     type WriteEvent = { t: number; kind: string; detail: string; before: number };
     const w = window as unknown as {
       __scrollProbeSamples: Sample[];
@@ -126,9 +127,7 @@ export async function installScrollProbe(page: Page, windowMs: number): Promise<
     const sample = () => {
       w.__scrollProbeSamples.push({
         t: Math.round(now()),
-        top: Math.round(getTop()),
-        height: el.scrollHeight,
-        client: el.clientHeight,
+        fromTail: paneInPage(el, null).fromTail,
       });
     };
     sample();
@@ -143,7 +142,7 @@ export async function installScrollProbe(page: Page, windowMs: number): Promise<
 
 // Read the recording back and print it. On a failure this dump is the whole
 // story: `writes` names every write and its timestamp (a delayed double-scroll
-// shows as a second entry ~0.5s in), `topChanges` is the compressed scrollTop
+// shows as a second entry ~0.5s in), `distances` is the compressed distance-from-the-tail
 // timeline with only the frames where the position actually moved.
 export async function dumpScrollProbe(page: Page, tag: string): Promise<ScrollProbeReading> {
   const samples = await page.evaluate(
@@ -152,15 +151,12 @@ export async function dumpScrollProbe(page: Page, tag: string): Promise<ScrollPr
   const writes = await page.evaluate(
     () => (window as unknown as { __scrollProbeWrites: ScrollWrite[] }).__scrollProbeWrites,
   );
-  const compact: Array<{ t: number; top: number; d: number }> = [];
-  let prevTop = Number.NaN;
+  const compact: Array<{ t: number; d: number }> = [];
   for (const s of samples) {
-    if (s.top !== prevTop) {
-      compact.push({ t: s.t, top: s.top, d: Math.round(distanceOf(s)) });
-      prevTop = s.top;
-    }
+    const d = Math.round(distanceOf(s));
+    if (d !== compact[compact.length - 1]?.d) compact.push({ t: s.t, d });
   }
   console.log(`[scroll-probe ${tag}] writes=${JSON.stringify(writes)}`);
-  console.log(`[scroll-probe ${tag}] topChanges=${JSON.stringify(compact)}`);
+  console.log(`[scroll-probe ${tag}] distances=${JSON.stringify(compact)}`);
   return { samples, writes };
 }

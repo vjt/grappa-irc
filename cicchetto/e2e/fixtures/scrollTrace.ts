@@ -26,8 +26,7 @@ export type TraceEvent =
   | {
       readonly kind: "scroll";
       readonly t: number;
-      readonly scrollTop: number;
-      readonly maxScroll: number;
+      readonly fromTail: number;
     }
   | { readonly kind: "follow"; readonly t: number; readonly follow: "on" | "off" }
   | { readonly kind: "rows"; readonly t: number }
@@ -120,9 +119,7 @@ export function classifyPostSend(
     // never reached the tail was disarmed by a direct write — the activation
     // class. Stated as positions rather than as event order, which the same
     // measurement showed is not reliable to a millisecond.
-    const reachedTail = after
-      .filter(isScroll)
-      .some((e) => e.maxScroll - e.scrollTop <= opts.thresholdPx);
+    const reachedTail = after.filter(isScroll).some((e) => e.fromTail <= opts.thresholdPx);
     return {
       kind: "FROZEN-AT-MARKER",
       distance,

@@ -69,6 +69,12 @@ import {
   type Response,
 } from "@playwright/test";
 import type { SeededUser } from "./grappaApi";
+import {
+  PANE_IN_PAGE,
+  type PaneWindow,
+  scrollbackGeometry,
+  scrollbackPane,
+} from "./scrollbackPane";
 import { type ScrollGestureResult, scrollByGesture, waitForScrollRest } from "./scrollGesture";
 import type { TraceEvent } from "./scrollTrace";
 import { describeUserTopicTimeout, watchPageConsole } from "./userTopicDiagnostics";
@@ -868,11 +874,8 @@ export function scrollbackLine(page: Page, kind: string, bodyMatch: string | Reg
 // The value is a raw float on purpose — every caller compares it against a
 // threshold, and rounding here would decide the sub-pixel band for all of them.
 export async function scrollbackDistanceFromBottom(page: Page): Promise<number | null> {
-  return await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
-    if (!el) return null;
-    return el.scrollHeight - el.scrollTop - el.clientHeight;
-  });
+  if ((await scrollbackPane(page).count()) === 0) return null;
+  return (await scrollbackGeometry(page)).fromTail;
 }
 
 // Issue 2031 — where one scrollback row sits relative to the pane that clips
@@ -927,7 +930,8 @@ export type RowClearance = {
 };
 
 export async function rowClearance(row: Locator): Promise<RowClearance> {
-  return await row.evaluate((el) => {
+  const { fromTail } = await scrollbackGeometry(row.page());
+  return await row.evaluate((el, distanceFromBottomPx) => {
     const pane = document.querySelector('[data-testid="scrollback"]') as HTMLElement | null;
     if (!pane) throw new Error("rowClearance: scrollback container not found");
     const r = el.getBoundingClientRect();
@@ -941,11 +945,11 @@ export async function rowClearance(row: Locator): Promise<RowClearance> {
       paneBottomPx: p.bottom,
       overflowBelowPx: r.bottom - p.bottom,
       overflowAbovePx: p.top - r.top,
-      distanceFromBottomPx: pane.scrollHeight - pane.scrollTop - pane.clientHeight,
+      distanceFromBottomPx,
       composeTopPx: composeTop,
       hiddenBehindComposePx: composeTop === null ? null : r.bottom - composeTop,
     };
-  });
+  }, fromTail);
 }
 
 // #237 — the on-JOIN inline topic line. NOT a `scrollback-line` (it is a
@@ -1787,7 +1791,7 @@ export async function pageScrollbackBy(
     {
       hover: () => pane.hover(),
       wheel: async (delta: number) => await page.mouse.wheel(0, delta),
-      scrollTop: () => pane.evaluate((el) => el.scrollTop),
+      fromTop: async () => (await scrollbackGeometry(page)).fromTop,
     },
     { deltaY, timeoutMs, pollMs: 50 },
   );
@@ -1816,9 +1820,8 @@ export async function pageScrollbackUp(
 // Sampling every 50 ms, matching `pageScrollbackBy`: two agreeing samples mean
 // the pane held still for 50 ms.
 export async function pageScrollbackRest(page: Page, timeoutMs: number): Promise<number> {
-  const pane = page.locator('[data-testid="scrollback"]');
   return await waitForScrollRest(
-    { scrollTop: () => pane.evaluate((el) => el.scrollTop) },
+    { fromTop: async () => (await scrollbackGeometry(page)).fromTop },
     {
       timeoutMs,
       pollMs: 50,
@@ -1837,6 +1840,7 @@ export async function pageScrollbackRest(page: Page, timeoutMs: number): Promise
 // consumes, so the trace has exactly the fidelity of the arm under study, and
 // nothing here can perturb the timing it is trying to measure.
 export async function installScrollTrace(page: Page): Promise<void> {
+  await page.addInitScript(PANE_IN_PAGE);
   await page.addInitScript(() => {
     type Recorded = Record<string, unknown>;
     const events: Recorded[] = [];
@@ -1853,6 +1857,7 @@ export async function installScrollTrace(page: Page): Promise<void> {
       mark: (name, value) => push({ kind: "mark", t: at(), name, value }),
     };
 
+    const { __paneInPage: paneInPage } = window as unknown as PaneWindow;
     let attached: Element | null = null;
     const attach = (el: HTMLElement): void => {
       attached = el;
@@ -1862,8 +1867,7 @@ export async function installScrollTrace(page: Page): Promise<void> {
           push({
             kind: "scroll",
             t: at(),
-            scrollTop: Math.round(el.scrollTop),
-            maxScroll: Math.round(el.scrollHeight - el.clientHeight),
+            fromTail: Math.round(paneInPage(el, null).fromTail),
           }),
         { passive: true },
       );
@@ -1875,12 +1879,13 @@ export async function installScrollTrace(page: Page): Promise<void> {
       // A rows recreation is the list DOM being rebuilt under the pane, not
       // one row appended: only a change of the FIRST child's identity counts,
       // or every arriving message would read as a recreation.
-      let firstRow = el.firstElementChild;
+      const list = el.querySelector(".scrollback-rows") ?? el;
+      let firstRow = list.firstElementChild;
       new MutationObserver(() => {
-        if (el.firstElementChild === firstRow) return;
-        firstRow = el.firstElementChild;
+        if (list.firstElementChild === firstRow) return;
+        firstRow = list.firstElementChild;
         push({ kind: "rows", t: at() });
-      }).observe(el, { childList: true });
+      }).observe(list, { childList: true });
     };
 
     const find = (): void => {

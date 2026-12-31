@@ -53,6 +53,7 @@
 import type { Page } from "@playwright/test";
 import { loginAs, scrollbackLines, selectChannel } from "../fixtures/cicchettoPage";
 import { fetchAllMessagesAsc, setReadCursorToId } from "../fixtures/grappaApi";
+import { scrollbackGeometry } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -60,20 +61,6 @@ const CHANNEL = AUTOJOIN_CHANNELS[0];
 
 // REST default page size (Grappa.Web.MessagesController.@default_limit).
 const REST_PAGE_SIZE = 50;
-
-async function scrollbackGeometry(
-  page: Page,
-): Promise<{ scrollTop: number; scrollHeight: number; clientHeight: number }> {
-  return await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
-    if (!el) throw new Error("scrollback container not found");
-    return {
-      scrollTop: el.scrollTop,
-      scrollHeight: el.scrollHeight,
-      clientHeight: el.clientHeight,
-    };
-  });
-}
 
 // Dispatch a synthetic single-finger vertical drag on the `.scrollback`
 // element: touchstart at `startY`, one touchmove at `endY`. `endY > startY`

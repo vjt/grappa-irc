@@ -50,6 +50,7 @@ import {
   scrollbackLines,
   selectChannel,
 } from "../fixtures/cicchettoPage";
+import { moveScrollback, scrollbackGeometry } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -90,15 +91,10 @@ test("#1701 — tuning a station under the open picker leaves the reader ON the 
   await composeSend(page, "arr1701-last-line");
   await expect(page.getByText("arr1701-last-line")).toBeVisible({ timeout: 15_000 });
 
-  const sc = page.getByTestId("scrollback");
-
   // Pin AND let onScroll measure it — the measurement is the precondition, the
   // same one #1121's helper spells out: without it the pane never learns it is
   // at the tail and the state the bug needs cannot exist.
-  const before = await sc.evaluate((el) => {
-    el.scrollTop = el.scrollHeight;
-    return { clientHeight: el.clientHeight };
-  });
+  const before = await moveScrollback(page, { fromTail: 0 });
   await page.waitForTimeout(300);
   await expect
     .poll(() => scrollbackDistanceFromBottom(page), { timeout: 5_000 })
@@ -123,10 +119,7 @@ test("#1701 — tuning a station under the open picker leaves the reader ON the 
   // here, at the premise, rather than pass for the wrong reason below.
   await expect(picker).toBeVisible();
 
-  const during = await sc.evaluate((el) => ({
-    clientHeight: el.clientHeight,
-    distanceToBottom: el.scrollHeight - el.scrollTop - el.clientHeight,
-  }));
+  const during = await scrollbackGeometry(page);
 
   // The bar really took its space out of the scroll container — measured, not
   // assumed, because every assertion below is vacuous without it.
@@ -138,7 +131,7 @@ test("#1701 — tuning a station under the open picker leaves the reader ON the 
   // the fix lands on the close edge, deliberately, rather than teaching a
   // container change to outrank the freeze (which is the signal #219 exists to
   // suppress). Pinned so a future widening of the freeze is visible here.
-  expect(during.distanceToBottom).toBeGreaterThan(shrink - TAIL_EPSILON_PX);
+  expect(during.fromTail).toBeGreaterThan(shrink - TAIL_EPSILON_PX);
 
   await page.getByTestId("rail-radio-picker-close").click();
   await expect(picker).toBeHidden();

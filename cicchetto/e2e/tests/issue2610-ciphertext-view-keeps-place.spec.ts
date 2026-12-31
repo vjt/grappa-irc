@@ -35,6 +35,7 @@ import {
   peerPage,
   send,
 } from "../fixtures/encryptedQuery";
+import { paneInPage } from "../fixtures/scrollbackPane";
 import { provisionPeerSubject, teardownSpecSubject } from "../fixtures/specSubject";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -54,26 +55,24 @@ const EPS = 2;
 // and whether the pane follows new lines.
 type Place = { id: string; offset: number; height: number; belowTail: number; follow: string };
 
-const place = (page: Page): Promise<Place> =>
-  page
-    .getByTestId("e2e-pane")
-    .getByTestId("scrollback")
-    .evaluate((list) => {
-      const top = list.getBoundingClientRect().top;
-      const lines = Array.from(
-        list.querySelectorAll<HTMLElement>('[data-testid="scrollback-line"]'),
-      );
-      const first = lines.find((l) => l.getBoundingClientRect().bottom > top + 1);
-      if (first === undefined) throw new Error("no line in view");
-      const box = first.getBoundingClientRect();
-      return {
-        id: first.dataset.msgId ?? "",
-        offset: box.top - top,
-        height: box.height,
-        belowTail: list.scrollHeight - list.scrollTop - list.clientHeight,
-        follow: list.dataset.follow ?? "",
-      };
-    });
+const place = async (page: Page): Promise<Place> => {
+  const pane = page.getByTestId("e2e-pane").getByTestId("scrollback");
+  const { fromTail } = await pane.evaluate(paneInPage, null);
+  const line = await pane.evaluate((list) => {
+    const top = list.getBoundingClientRect().top;
+    const lines = Array.from(list.querySelectorAll<HTMLElement>('[data-testid="scrollback-line"]'));
+    const first = lines.find((l) => l.getBoundingClientRect().bottom > top + 1);
+    if (first === undefined) throw new Error("no line in view");
+    const box = first.getBoundingClientRect();
+    return {
+      id: first.dataset.msgId ?? "",
+      offset: box.top - top,
+      height: box.height,
+      follow: list.dataset.follow ?? "",
+    };
+  });
+  return { ...line, belowTail: fromTail };
+};
 
 // The view is the same place as `before`: the same line at its top, as far
 // from the top edge as it was. Polled, then read again a moment later, so a
@@ -187,7 +186,7 @@ test("flipping an encrypted chat to its ciphertext and back keeps the reader's p
         const lines = Array.from(
           list.querySelectorAll<HTMLElement>('[data-testid="scrollback-line"]'),
         );
-        const listTop = list.getBoundingClientRect().top - list.scrollTop;
+        const listTop = list.querySelector(".scrollback-rows")?.getBoundingClientRect().top ?? 0;
         const maxTop = list.scrollHeight - list.clientHeight;
         // The furthest line whose top can sit at the view's top 100px clear of
         // the bottom, and never the chat's first line.

@@ -29,7 +29,7 @@ function fakePane(script: readonly number[]): Recorded {
       wheel: async (deltaY: number) => {
         calls.push(`wheel:${deltaY}`);
       },
-      scrollTop: async () => {
+      fromTop: async () => {
         const value = script[Math.min(reads, script.length - 1)] ?? 0;
         reads += 1;
         calls.push(`read:${value}`);
@@ -85,7 +85,7 @@ describe("#1336 — scrollByGesture", () => {
     const pane: ScrollPane = {
       hover: async () => {},
       wheel: async () => {},
-      scrollTop: async () => {
+      fromTop: async () => {
         value -= 10;
         return value;
       },
@@ -155,7 +155,7 @@ describe("#1336 S2 — waitForScrollRest, and the barrier it replaces", () => {
     const pane: ScrollPane = {
       hover: async () => {},
       wheel: async () => {},
-      scrollTop: async () => {
+      fromTop: async () => {
         value -= 10;
         return value;
       },
@@ -177,8 +177,8 @@ describe("#1336 S2 — waitForScrollRest, and the barrier it replaces", () => {
     // 20ms, and the spec then failed downstream on an anonymous number
     // instead of here, by name.
     const start = Date.now();
-    const movingPane: Pick<ScrollPane, "scrollTop"> = {
-      scrollTop: async () => 1078 - Math.floor((Date.now() - start) / 20),
+    const movingPane: Pick<ScrollPane, "fromTop"> = {
+      fromTop: async () => 1078 - Math.floor((Date.now() - start) / 20),
     };
     expect(
       await failureOf(waitForScrollRest(movingPane, { timeoutMs: 300, pollMs: 50 })),

@@ -37,7 +37,6 @@
 // `#bofh` via the e2e seeder sidecar; tiny 800×300 viewport so the 50-row
 // REST page overflows and scroll geometry is measurable).
 
-import type { Page } from "@playwright/test";
 import {
   composeSend,
   loginAs,
@@ -48,6 +47,7 @@ import {
   waitForScrollbackRefreshed,
 } from "../fixtures/cicchettoPage";
 import { fetchScrollbackPage, setReadCursorToId } from "../fixtures/grappaApi";
+import { scrollbackGeometry } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -59,20 +59,6 @@ const SCROLL_BOTTOM_THRESHOLD_PX = 50;
 
 // REST default page size (Grappa.Web.MessagesController.@default_limit).
 const REST_PAGE_SIZE = 50;
-
-async function scrollbackGeometry(
-  page: Page,
-): Promise<{ scrollTop: number; scrollHeight: number; clientHeight: number }> {
-  return await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
-    if (!el) throw new Error("scrollback container not found");
-    return {
-      scrollTop: el.scrollTop,
-      scrollHeight: el.scrollHeight,
-      clientHeight: el.clientHeight,
-    };
-  });
-}
 
 // Seed the SERVER-side read cursor at the given message id (server-owned
 // post-CP29 R-1..R-4; cic hydrates from the `/me` envelope on cold load).

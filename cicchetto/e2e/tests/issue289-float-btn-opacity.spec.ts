@@ -41,6 +41,7 @@ import {
   restoreReadCursorToTail,
 } from "../fixtures/grappaApi";
 import { IrcPeer } from "../fixtures/ircClient";
+import { moveScrollback } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -86,11 +87,7 @@ async function backgroundOf(page: Page, selector: string): Promise<string> {
 // Scroll to the top and fire a synthetic scroll so the Solid handler runs
 // loadMore (pulls older history, leaving the pane parked near the top).
 async function scrollToTop(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement;
-    el.scrollTop = 0;
-    el.dispatchEvent(new Event("scroll"));
-  });
+  await moveScrollback(page, { fromTop: 0 });
 }
 
 // Drive CHANNEL up into history (loadMore) until the pane is genuinely

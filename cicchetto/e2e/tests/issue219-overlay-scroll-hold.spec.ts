@@ -38,6 +38,7 @@ import {
   openMediaViewerInPlace,
   uploadImageAndGetLink,
 } from "../fixtures/mediaViewer";
+import { moveScrollbackToMiddle, scrollbackGeometry } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -55,25 +56,20 @@ test("#219 — a resize while the image viewer is open must NOT snap the list to
   // Upload an image so the scrollback carries a clickable media link. #spec-wN is
   // seeded with 200 lines → the pane is genuinely tall and scrollable.
   const { link } = await uploadImageAndGetLink(page, "x219.png");
-
-  const sc = page.getByTestId("scrollback");
   // Scroll to a deterministic MIDDLE position (away from both top and bottom).
   // A programmatic scroll fires onScroll → the pane leaves the tail
   // (atBottom=false).
-  const before = await sc.evaluate((el) => {
-    el.scrollTop = Math.floor((el.scrollHeight - el.clientHeight) / 2);
-    return { top: el.scrollTop, max: el.scrollHeight - el.clientHeight };
-  });
-  expect(before.max).toBeGreaterThan(100);
-  expect(before.top).toBeGreaterThan(5);
-  expect(before.top).toBeLessThan(before.max - 5);
+  const before = await moveScrollbackToMiddle(page);
+  expect(before.scrollHeight - before.clientHeight).toBeGreaterThan(100);
+  expect(before.fromTop).toBeGreaterThan(5);
+  expect(before.fromTail).toBeGreaterThan(5);
 
   // Open the preview via the anchor's OWN click (no Playwright scroll-into-view).
   const viewer = await openMediaViewerInPlace(page, link);
 
   // #196 covers the open EDGE — position is preserved right after open.
-  const afterOpen = await sc.evaluate((el) => el.scrollTop);
-  expect(Math.abs(afterOpen - before.top)).toBeLessThanOrEqual(3);
+  const afterOpen = (await scrollbackGeometry(page)).fromTop;
+  expect(Math.abs(afterOpen - before.fromTop)).toBeLessThanOrEqual(3);
 
   // #219 — now fire a viewport resize WHILE the overlay is up. On mobile this is
   // the visualViewport change a fullscreen modal triggers; here we drive the
@@ -89,12 +85,12 @@ test("#219 — a resize while the image viewer is open must NOT snap the list to
   // ~max. Assert it is HELD at the reader's mid-list position (abs distance),
   // never near the tail. RED pre-fix: it lands at/near before.max. GREEN
   // post-fix: it stays at before.top.
-  const during = await sc.evaluate((el) => el.scrollTop);
-  expect(Math.abs(during - before.top)).toBeLessThanOrEqual(10);
+  const during = (await scrollbackGeometry(page)).fromTop;
+  expect(Math.abs(during - before.fromTop)).toBeLessThanOrEqual(10);
 
   // Close — the position must STILL be where the reader left it.
   await closeMediaViewer(viewer);
   await page.waitForTimeout(300);
-  const after = await sc.evaluate((el) => el.scrollTop);
-  expect(Math.abs(after - before.top)).toBeLessThanOrEqual(10);
+  const after = (await scrollbackGeometry(page)).fromTop;
+  expect(Math.abs(after - before.fromTop)).toBeLessThanOrEqual(10);
 });

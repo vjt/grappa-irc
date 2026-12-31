@@ -48,6 +48,7 @@ import type { Page } from "@playwright/test";
 import { loginAs, scrollbackLine, scrollbackLines, selectChannel } from "../fixtures/cicchettoPage";
 import { fetchScrollbackPage, setReadCursorToId } from "../fixtures/grappaApi";
 import { IrcPeer } from "../fixtures/ircClient";
+import { scrollbackGeometry } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -59,23 +60,9 @@ const SCROLL_BOTTOM_THRESHOLD_PX = 50;
 const REST_PAGE_SIZE = 50;
 
 // Read the live scroll geometry off the [data-testid="scrollback"] container.
-async function scrollbackGeometry(
-  page: Page,
-): Promise<{ scrollTop: number; scrollHeight: number; clientHeight: number }> {
-  return await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
-    if (!el) throw new Error("scrollback container not found");
-    return {
-      scrollTop: el.scrollTop,
-      scrollHeight: el.scrollHeight,
-      clientHeight: el.clientHeight,
-    };
-  });
-}
-
 async function distanceFromBottom(page: Page): Promise<number> {
   const g = await scrollbackGeometry(page);
-  return g.scrollHeight - g.scrollTop - g.clientHeight;
+  return g.fromTail;
 }
 
 // `page.mouse.wheel` DISPATCHES the gesture and returns; it does not wait for
@@ -88,9 +75,9 @@ async function waitForScrollSettled(page: Page): Promise<void> {
   await expect
     .poll(
       async () => {
-        const { scrollTop } = await scrollbackGeometry(page);
-        const stable = scrollTop === last;
-        last = scrollTop;
+        const { fromTop } = await scrollbackGeometry(page);
+        const stable = fromTop === last;
+        last = fromTop;
         return stable;
       },
       { timeout: 5_000, intervals: [100] },
@@ -189,7 +176,7 @@ test.describe("#535 — visibility-return preserves the mid-backlog reader's pos
     await wheelBy(page, -600);
     await expect.poll(async () => await distanceFromBottom(page)).toBeGreaterThan(200);
     const before = await scrollbackGeometry(page);
-    expect(before.scrollTop).toBeGreaterThan(SCROLL_BOTTOM_THRESHOLD_PX);
+    expect(before.fromTop).toBeGreaterThan(SCROLL_BOTTOM_THRESHOLD_PX);
 
     // Leave the app (open the image link in an external tab) and come back.
     await setTabHidden(page, true);
@@ -202,8 +189,8 @@ test.describe("#535 — visibility-return preserves the mid-backlog reader's pos
     // preserved, NOT snapped to the bottom. RED pre-fix: scrollTop jumped to
     // the max and distance collapsed to <= threshold.
     const after = await scrollbackGeometry(page);
-    expect(after.scrollHeight - after.scrollTop - after.clientHeight).toBeGreaterThan(200);
-    expect(Math.abs(after.scrollTop - before.scrollTop)).toBeLessThanOrEqual(
+    expect(after.fromTail).toBeGreaterThan(200);
+    expect(Math.abs(after.fromTop - before.fromTop)).toBeLessThanOrEqual(
       SCROLL_BOTTOM_THRESHOLD_PX,
     );
     await expect(page.locator('[data-testid="unread-marker"]')).toHaveCount(0);
@@ -268,7 +255,7 @@ test.describe("#535 — visibility-return preserves the mid-backlog reader's pos
     // that constant is a 50px product band for classifying follow INTENT, and
     // reusing it as a tolerance would let a sub-band jump pass.
     const after = await scrollbackGeometry(page);
-    expect(Math.abs(after.scrollTop - before.scrollTop)).toBeLessThanOrEqual(2);
+    expect(Math.abs(after.fromTop - before.fromTop)).toBeLessThanOrEqual(2);
 
     // Still a divider, still above the reader, still not at the tail.
     await expect(marker).toHaveCount(1);
@@ -350,7 +337,7 @@ test.describe("#535 — visibility-return preserves the mid-backlog reader's pos
     await wheelBy(page, -600);
     await expect.poll(async () => await distanceFromBottom(page)).toBeGreaterThan(200);
     const before = await scrollbackGeometry(page);
-    expect(before.scrollTop).toBeGreaterThan(200);
+    expect(before.fromTop).toBeGreaterThan(200);
 
     const peer = await IrcPeer.connect({ nick: "vis535-gap-peer" });
     try {
@@ -381,8 +368,8 @@ test.describe("#535 — visibility-return preserves the mid-backlog reader's pos
       // (a small shift for the appended tail rows is fine; a tail-snap jumps it
       // to the max, a strand collapses it to ~0).
       const after = await scrollbackGeometry(page);
-      expect(Math.abs(after.scrollTop - before.scrollTop)).toBeLessThan(300);
-      expect(after.scrollHeight - after.scrollTop - after.clientHeight).toBeGreaterThan(200);
+      expect(Math.abs(after.fromTop - before.fromTop)).toBeLessThan(300);
+      expect(after.fromTail).toBeGreaterThan(200);
     } finally {
       await peer.disconnect("#535 gap test done");
     }

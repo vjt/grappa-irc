@@ -75,11 +75,11 @@ test("issue308 INC-A — a vertical drag from the edge never hijacks scroll (no 
   // room to scroll toward older rows (finger down → scrollTop decreases).
   expect(drag.landsOnScroller).toBe(true);
   expect(drag.overflowPx).toBeGreaterThan(400);
-  expect(drag.scrollTopBefore).toBeGreaterThan(200);
+  expect(drag.topBefore).toBeGreaterThan(200);
   expect(drag.moves).toBeGreaterThan(0);
 
   expect(drag.prevented).toBe(false); // vertical was left entirely to the browser
-  expect(drag.scrollTopAfter).toBeLessThan(drag.scrollTopBefore - 100); // …which scrolled it
+  expect(drag.topAfter).toBeLessThan(drag.topBefore - 100); // …which scrolled it
   await expect(page.locator(".shell-members.open")).toHaveCount(0);
 });
 

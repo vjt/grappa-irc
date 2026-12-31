@@ -123,7 +123,7 @@ test("issue2465 — a draft that OVERFLOWS keeps its native scroll under the gua
   expect(drag.overflowPx).toBeGreaterThan(80);
   expect(drag.moves).toBeGreaterThan(0);
   expect(drag.prevented).toBe(false);
-  expect(drag.scrollTopAfter).toBeGreaterThan(drag.scrollTopBefore);
+  expect(drag.topAfter).toBeGreaterThan(drag.topBefore);
   await expect(ta).toHaveValue(longDraft); // no recall hijacked it
 });
 

@@ -47,6 +47,7 @@
 import type { Page } from "@playwright/test";
 import { loginAs, scrollbackLines, selectChannel } from "../fixtures/cicchettoPage";
 import { fetchAllMessagesAsc, setReadCursorToId } from "../fixtures/grappaApi";
+import { scrollbackGeometry } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -73,12 +74,8 @@ const FETCH_HOLD_MS = 1_500;
 // this spec guards is ARM_AT_PX wide.
 const ANCHOR_TOLERANCE_PX = 12;
 
-async function scrollTop(page: Page): Promise<number> {
-  return await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement | null;
-    if (!el) throw new Error("scrollback container not found");
-    return el.scrollTop;
-  });
+async function fromTop(page: Page): Promise<number> {
+  return (await scrollbackGeometry(page)).fromTop;
 }
 
 // The id of the first row whose box is fully inside the viewport — the row the
@@ -170,11 +167,11 @@ test.describe("#1094 — the prepend preserve reads the geometry at the commit",
 
     // First flick: land inside the threshold but NOT at the top. This is what
     // arms the fetch, and the geometry here is what the pre-#1094 shape spent.
-    const from = await scrollTop(page);
+    const from = await fromTop(page);
     expect(from).toBeGreaterThan(LOAD_MORE_THRESHOLD_PX);
     await wheelOverScrollback(page, -(from - ARM_AT_PX));
     await expect
-      .poll(async () => await scrollTop(page), { timeout: 5_000 })
+      .poll(async () => await fromTop(page), { timeout: 5_000 })
       .toBeLessThanOrEqual(LOAD_MORE_THRESHOLD_PX);
 
     // CALIBRATION. Everything below is meaningless if the hold did not take:
@@ -188,7 +185,7 @@ test.describe("#1094 — the prepend preserve reads the geometry at the commit",
     // Second flick, WHILE the page is in flight: the operator carries on to
     // the very top. Nothing about this reaches the armed request.
     await wheelOverScrollback(page, -100_000);
-    await expect.poll(async () => await scrollTop(page), { timeout: 5_000 }).toBe(0);
+    await expect.poll(async () => await fromTop(page), { timeout: 5_000 }).toBeLessThan(1);
 
     // The row the reader is now looking at, and where it sits. Captured with
     // the fetch still out, so it is the state the commit has to preserve.

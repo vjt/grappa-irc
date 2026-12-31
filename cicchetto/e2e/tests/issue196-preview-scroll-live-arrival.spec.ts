@@ -30,6 +30,7 @@ import { loginAs, selectChannel } from "../fixtures/cicchettoPage";
 import { restoreReadCursorToTail } from "../fixtures/grappaApi";
 import { IrcPeer } from "../fixtures/ircClient";
 import { closeMediaViewer, openMediaViewer, uploadImageAndGetLink } from "../fixtures/mediaViewer";
+import { scrollbackGeometry } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -78,36 +79,32 @@ test.describe("#196 — preview overlay holds scroll across a live message arriv
         await expect(page.getByText(marker)).toBeVisible({ timeout: 10_000 });
       }
 
-      const sc = page.getByTestId("scrollback");
-
       // Put the image row near the BOTTOM of the viewport → maximal backlog
       // scrolled ABOVE it, so we are genuinely SCROLLED UP (atBottom=false) with
       // the image still VISIBLE for a real click (no Playwright scroll-into-view).
-      const before = await link.evaluate((el) => {
+      const parked = await link.evaluate((el) => {
         const row = el.closest(".scrollback-line") as HTMLElement;
         const scroll = document.querySelector('[data-testid="scrollback"]') as HTMLDivElement;
-        const max = scroll.scrollHeight - scroll.clientHeight;
-        const imageBottom = row.offsetTop + row.offsetHeight;
-        scroll.scrollTop = Math.min(max, Math.max(0, imageBottom - scroll.clientHeight + 24));
-        const rowRect = row.getBoundingClientRect();
         const scRect = scroll.getBoundingClientRect();
+        // The row's bottom 24 px above the pane's; the browser keeps it in range.
+        scroll.scrollTop += row.getBoundingClientRect().bottom + 24 - scRect.bottom;
+        const rowRect = row.getBoundingClientRect();
         return {
-          top: scroll.scrollTop,
-          distanceToBottom: scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight,
           rowVisible: rowRect.top >= scRect.top - 1 && rowRect.bottom <= scRect.bottom + 1,
         };
       });
+      const before = await scrollbackGeometry(page);
       await page.waitForTimeout(200); // let onScroll settle (atBottom → false)
       // Genuinely scrolled up AND the image is visible — else the probe is void.
-      expect(before.distanceToBottom).toBeGreaterThan(SCROLL_BOTTOM_THRESHOLD_PX);
-      expect(before.rowVisible).toBe(true);
+      expect(before.fromTail).toBeGreaterThan(SCROLL_BOTTOM_THRESHOLD_PX);
+      expect(parked.rowVisible).toBe(true);
 
       // Open the preview via a REAL click on the visible image.
       const viewer = await openMediaViewer(page, link);
 
       // Opening the overlay must not move the list.
-      const onOpen = await sc.evaluate((el) => el.scrollTop);
-      expect(Math.abs(onOpen - before.top)).toBeLessThanOrEqual(5);
+      const onOpen = (await scrollbackGeometry(page)).fromTop;
+      expect(Math.abs(onOpen - before.fromTop)).toBeLessThanOrEqual(5);
 
       // KEY: a peer line arrives WHILE the preview is open. This mutates
       // messages() → rows() recomputes → the <For> recreates the list DOM
@@ -119,14 +116,14 @@ test.describe("#196 — preview overlay holds scroll across a live message arriv
       peer.privmsg(CHANNEL, "arr196-DURING-overlay");
       await expect(page.getByText("arr196-DURING-overlay")).toBeAttached({ timeout: 15_000 });
       await page.waitForTimeout(400); // let the freeze re-assert / restore settle
-      const during = await sc.evaluate((el) => el.scrollTop);
-      expect(Math.abs(during - before.top)).toBeLessThanOrEqual(5);
+      const during = (await scrollbackGeometry(page)).fromTop;
+      expect(Math.abs(during - before.fromTop)).toBeLessThanOrEqual(5);
 
       // Close the preview — the position must STILL be where the reader left it.
       await closeMediaViewer(viewer);
       await page.waitForTimeout(400);
-      const after = await sc.evaluate((el) => el.scrollTop);
-      expect(Math.abs(after - before.top)).toBeLessThanOrEqual(5);
+      const after = (await scrollbackGeometry(page)).fromTop;
+      expect(Math.abs(after - before.fromTop)).toBeLessThanOrEqual(5);
     } finally {
       await peer.disconnect("#196 live-arrival done");
     }

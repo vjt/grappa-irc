@@ -34,6 +34,7 @@
 import { loginAs, scrollbackLine, selectChannel } from "../fixtures/cicchettoPage";
 import { IrcPeer } from "../fixtures/ircClient";
 import { closeMediaViewer, openMediaViewer, uploadImageAndGetLink } from "../fixtures/mediaViewer";
+import { moveScrollback, scrollbackGeometry } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -64,8 +65,6 @@ test.describe("#1121 — closing an overlay over a tail reader must not strand t
     // Upload an image → a clickable media link lands at the tail, where our
     // reader already is. No scroll-up here: being AT the tail IS the precondition.
     const { link } = await uploadImageAndGetLink(page, "arr1121.png");
-
-    const sc = page.getByTestId("scrollback");
     const scrollButton = page.locator('[data-testid="scroll-to-bottom"]');
 
     const peer = await IrcPeer.connect({ nick: PEER_NICK });
@@ -88,15 +87,9 @@ test.describe("#1121 — closing an overlay over a tail reader must not strand t
       // matter: the position is the precondition, and the measurement is what
       // arms `atBottomNow`/`tailGeometryMeasured` so the stale-true read the bug
       // depends on can exist at all.
-      const before = await sc.evaluate((el) => {
-        el.scrollTop = el.scrollHeight;
-        return {
-          top: el.scrollTop,
-          distanceToBottom: el.scrollHeight - el.scrollTop - el.clientHeight,
-        };
-      });
+      const before = await moveScrollback(page, { fromTail: 0 });
       await page.waitForTimeout(300);
-      expect(before.distanceToBottom).toBeLessThanOrEqual(SCROLL_BOTTOM_THRESHOLD_PX);
+      expect(before.fromTail).toBeLessThanOrEqual(SCROLL_BOTTOM_THRESHOLD_PX);
       // At the tail, so the button must be down — else the post-close assertion
       // would be measuring a button that was already there.
       await expect(scrollButton).toBeHidden({ timeout: 5_000 });
@@ -115,8 +108,8 @@ test.describe("#1121 — closing an overlay over a tail reader must not strand t
         await expect(page.getByText(marker)).toBeAttached({ timeout: 15_000 });
       }
       await page.waitForTimeout(400);
-      const during = await sc.evaluate((el) => el.scrollTop);
-      expect(Math.abs(during - before.top)).toBeLessThanOrEqual(5);
+      const during = (await scrollbackGeometry(page)).fromTop;
+      expect(Math.abs(during - before.fromTop)).toBeLessThanOrEqual(5);
 
       // Close it. The reader is now genuinely parked above a tail that moved.
       await closeMediaViewer(viewer);
@@ -126,10 +119,8 @@ test.describe("#1121 — closing an overlay over a tail reader must not strand t
       // content below and offers the way down. Pre-fix `atBottomNow` was
       // stale-true and this button never mounted: "non c'e' nessun bottone di
       // scroll".
-      const afterClose = await sc.evaluate((el) => ({
-        distanceToBottom: el.scrollHeight - el.scrollTop - el.clientHeight,
-      }));
-      expect(afterClose.distanceToBottom).toBeGreaterThan(SCROLL_BOTTOM_THRESHOLD_PX);
+      const afterClose = await scrollbackGeometry(page);
+      expect(afterClose.fromTail).toBeGreaterThan(SCROLL_BOTTOM_THRESHOLD_PX);
       await expect(scrollButton).toBeVisible({ timeout: 5_000 });
 
       // OBSERVABLE 2 — the follow intent survived, so the next line is tailed

@@ -56,6 +56,8 @@ const CHANNEL = AUTOJOIN_CHANNELS[0];
 // Mirror of ScrollbackPane.SCROLL_BOTTOM_THRESHOLD_PX = 50 (not exported; kept
 // in lockstep by hand — same as issue168 / cp14-b1 / issue580).
 const SCROLL_BOTTOM_THRESHOLD_PX = 50;
+// Mirror of `lib/scrollThresholds.ts` TAIL_SUBPIXEL_PX.
+const TAIL_SUBPIXEL_PX = 1;
 
 // REST default page size (Grappa.Web.MessagesController.@default_limit).
 const REST_PAGE_SIZE = 50;
@@ -110,10 +112,12 @@ test.describe("issue #625 — a single send must not jump the pane up before set
     // #625 CORE — no DELAYED second scroll write. A single send performs ONE
     // tail-follow; the regression's redundant follow-on poll fires its fail-safe
     // scroll ~0.5s later. RED on main; GREEN once that write is suppressed.
+    // Issue 2803: a pane that is at its newest row stays there without a write,
+    // so no write at all is right when no frame saw it leave.
     expect(
-      writes.length,
-      `expected the send's tail-follow write; writes=${JSON.stringify(writes)}`,
-    ).toBeGreaterThanOrEqual(1);
+      writes.length >= 1 || samples.every((x) => distanceOf(x) <= TAIL_SUBPIXEL_PX),
+      `no tail-follow write, yet the pane left its tail; writes=${JSON.stringify(writes)}`,
+    ).toBe(true);
     const late = delayedWrites(writes, SETTLE_GRACE_MS);
     expect(
       late,
