@@ -42,7 +42,7 @@
 
 import type { Browser, Page } from "@playwright/test";
 import { loginAs, selectChannel } from "../fixtures/cicchettoPage";
-import { moveScrollback } from "../fixtures/scrollbackPane";
+import { PANE_IN_PAGE, type PaneWindow } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specNick, specUser, test } from "../fixtures/test";
 
@@ -125,12 +125,19 @@ type Geometry = {
 };
 
 async function measure(page: Page): Promise<Geometry> {
-  await moveScrollback(page, { fromTop: 0 });
+  await page.evaluate(PANE_IN_PAGE);
   return page.evaluate(() => {
     const shell = document.querySelector(".shell");
     if (shell === null) throw new Error("no .shell — the app did not render");
     const scrollback = document.querySelector(".scrollback");
     if (scrollback === null) throw new Error("no .scrollback — the shell did not reach a channel");
+    // Moved and measured in ONE task: the oldest row asks for the page above it,
+    // and between two calls that page can land and be the first row instead.
+    const { __paneInPage: paneInPage } = window as unknown as PaneWindow;
+    // A scroll position is whole pixels here and the rows are not: what is left
+    // hidden above the first row is under a pixel, and counted with it below.
+    const { fromTop } = paneInPage(scrollback, { fromTop: 0 });
+    if (fromTop >= 1) throw new Error(`the pane is not at its oldest row: ${fromTop}px left`);
     const first = scrollback.querySelector(".scrollback-rows > *");
     if (first === null) throw new Error("no scrollback rows — nothing to measure against");
     const topicBar = document.querySelector(".topic-bar");
@@ -144,7 +151,7 @@ async function measure(page: Page): Promise<Geometry> {
     return {
       shellPaddingTop: Number.parseFloat(getComputedStyle(shell).paddingTop),
       topicBarTop: topicBar.getBoundingClientRect().top,
-      firstRowTop: first.getBoundingClientRect().top,
+      firstRowTop: first.getBoundingClientRect().top + fromTop,
       // The surfaces the cure deliberately does NOT reach: they are
       // `position: fixed` and anchor themselves to the inset, so they sit
       // outside `.shell`'s padding box and stay under the veil. Pinned as
