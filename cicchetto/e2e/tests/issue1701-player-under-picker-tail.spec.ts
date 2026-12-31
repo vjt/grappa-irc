@@ -126,12 +126,12 @@ test("#1701 — tuning a station under the open picker leaves the reader ON the 
   const shrink = before.clientHeight - during.clientHeight;
   expect(shrink).toBeGreaterThan(20);
 
-  // And the reader was left behind by exactly that much, because the freeze ate
-  // the re-pin. This is the defect observed live, and it is TRUE ON BOTH BUILDS:
-  // the fix lands on the close edge, deliberately, rather than teaching a
-  // container change to outrank the freeze (which is the signal #219 exists to
-  // suppress). Pinned so a future widening of the freeze is visible here.
-  expect(during.fromTail).toBeGreaterThan(shrink - TAIL_EPSILON_PX);
+  // And the reader is still on the tail, with the freeze up and nobody writing.
+  // This line used to pin the opposite, `fromTail > shrink`: the pane counted
+  // from its oldest row, a shorter box uncovered the end, and the freeze ate the
+  // re-pin. It counts from the newest row now (issue 2803), so a box that loses
+  // height at the bottom keeps its end by itself.
+  expect(during.fromTail).toBeLessThanOrEqual(TAIL_EPSILON_PX);
 
   await page.getByTestId("rail-radio-picker-close").click();
   await expect(picker).toBeHidden();

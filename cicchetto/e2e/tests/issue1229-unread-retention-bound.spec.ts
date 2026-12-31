@@ -45,7 +45,18 @@
 // pane that is simultaneously raising "N unread — jump back". The assertions
 // below are that criterion, checked from outside.
 //
-// ── What this spec pins, and why each assertion is here ──────────────────
+// ── Issue 2803: which end goes depends on where the reader is ─────────────
+//
+// "He looks at the tail" was an assumption too. The store now asks the pane
+// for the reader's row and drops the end FURTHEST from it, still a prefix or a
+// suffix, never the interior. So there are two tests on one setup:
+//
+//   * AT THE TAIL — everything above, unchanged: the list below is his.
+//   * UP IN HISTORY — his rows, the divider and the read context stay, no bar.
+//     The row that crossed is not kept, it is counted, and it comes back from
+//     the server when he goes down, with no hole on the way.
+//
+// ── What the test at the tail pins, and why each assertion is here ──────────────────
 //
 // The gesture is ONE live PRIVMSG, not a flood. The cursor is planted so the
 // window sits at exactly one page of unread — the widest window every path
@@ -72,11 +83,14 @@
 //      is a PREFIX. Pinning both ends is what separates the collapse from an
 //      excision that merely happened to take the row this spec sampled.
 //
-// Scrolling up is also what keeps the precondition alive: `setCursorIfAdvances`
-// is forward-only, so with the pane scrolled into the read context the settle
-// writer can only propose an id BELOW the planted cursor, and is refused. A
-// pane left at the tail would advance the cursor to the newest row, unread
-// would fall to zero, and the ceiling would never be approached.
+// What keeps the precondition alive: `setCursorIfAdvances` is forward-only, so
+// with the pane scrolled into the read context the settle writer can only
+// propose an id BELOW the planted cursor, and is refused. A pane at the tail
+// would advance the cursor to the newest row, unread would fall to zero, and
+// the ceiling would never be approached — unless nobody is looking. So the
+// reader at the tail is one whose page is HIDDEN: it is hidden from the read
+// context (the hide writes the cursor too, and is refused the same way), and
+// moved to the tail after. That the cursor stayed is asserted, not assumed.
 //
 // ── Why the peer joins during SETUP, and not as part of the gesture ──────
 //
@@ -121,7 +135,8 @@
 // filed for: that reproduces with the admin pane focused and zero scrollback
 // rows mounted, so no scrollback bound can explain it.
 
-import { loginAs, selectChannel } from "../fixtures/cicchettoPage";
+import type { Locator, Page } from "@playwright/test";
+import { loginAs, selectChannel, sidebarMessageBadge } from "../fixtures/cicchettoPage";
 import {
   fetchAllMessagesAsc,
   getReadCursor,
@@ -129,7 +144,8 @@ import {
   setReadCursorToId,
 } from "../fixtures/grappaApi";
 import { IrcPeer } from "../fixtures/ircClient";
-import { moveScrollback, scrollbackGeometry } from "../fixtures/scrollbackPane";
+import { setPageVisibility } from "../fixtures/push";
+import { moveScrollback, scrollbackGeometry, scrollbackPane } from "../fixtures/scrollbackPane";
 import { AUTOJOIN_CHANNELS, getSeededAdmin, NETWORK_SLUG } from "../fixtures/seedData";
 import { expect, specUser, test } from "../fixtures/test";
 
@@ -162,6 +178,170 @@ const OUTCOME_TIMEOUT_MS = 10_000;
 // The tolerance `issue196-preview-scroll-preserve` uses for "the viewport did
 // not move": sub-pixel geometry, not a budget for a jump.
 const SCROLL_TOLERANCE_PX = 3;
+// Past `READ_AT_TAIL_SETTLE_MS` (500 ms), as issue887 waits for it.
+const PAST_READ_AT_TAIL_SETTLE_MS = 1_500;
+
+const CROSSING_ROW = "the row that crosses the ceiling";
+
+const farBehindBar = (page: Page): Locator => page.locator('[data-testid="far-behind-bar"]');
+const unreadMarker = (page: Page): Locator => page.locator('[data-testid="unread-marker"]');
+const lineWith = (page: Page, body: string): Locator =>
+  page.locator(`.scrollback-line:has-text(${JSON.stringify(body)})`);
+
+type Scene = {
+  readonly channel: string;
+  readonly token: string;
+  readonly peer: IrcPeer;
+  readonly cursorId: number;
+  /** Presence rows past the cursor: raw unread that no message count carries. */
+  readonly presencePast: number;
+  readonly oldestUnreadLine: Locator;
+  readonly readContextLine: Locator;
+};
+
+// THE RULING, for both readers.
+async function expectNoHole(page: Page, scene: Scene): Promise<void> {
+  // (3) THE RULING — "basta che lo scroll sia contiguo e non ci siano
+  // buchi". What the pane still holds must be an unbroken run of the
+  // channel as the server orders it: take the DOM's ids, find where the
+  // first one sits in the server's list, and require the rest to follow it
+  // one for one. A hole anywhere inside the retained range fails here, and
+  // nothing weaker can see one (see the moduledoc on global ids).
+  const serverIds = (await fetchAllMessagesAsc(scene.token, NETWORK_SLUG, scene.channel)).map(
+    (r) => r.id,
+  );
+  const domIds = await page.$$eval(".scrollback-line[data-msg-id]", (els) =>
+    els.map((el) => Number((el as HTMLElement).dataset.msgId)),
+  );
+  expect(domIds.length).toBeGreaterThan(0);
+  const start = serverIds.indexOf(domIds[0] as number);
+  expect(start, "the pane's oldest row is not one the server served").toBeGreaterThanOrEqual(0);
+  expect(domIds, "the retained range has a hole in it").toEqual(
+    serverIds.slice(start, start + domIds.length),
+  );
+}
+
+// Exactly one page of unread, the reader up in the read context, the cursor
+// planted and proved to stay. Then the scenario, and the peer leaves.
+async function atTheCeiling(page: Page, scenario: (scene: Scene) => Promise<void>): Promise<void> {
+  if (!CHANNEL) throw new Error("AUTOJOIN_CHANNELS empty");
+  const vjt = specUser();
+  const admin = getSeededAdmin();
+
+  await resetSubject(
+    admin.token,
+    vjt.name,
+    { [NETWORK_SLUG]: AUTOJOIN_CHANNELS },
+    { [NETWORK_SLUG]: [{ name: CHANNEL, seedCount: SEED_COUNT, seedSender: SEED_SENDER }] },
+  );
+
+  const peer = await IrcPeer.connect({ nick: PEER_NICK });
+  try {
+    await peer.join(CHANNEL);
+    // `join()` resolves on the ircd's echo to the PEER, which says nothing
+    // about grappa having persisted the row it produces on OUR session. The
+    // cursor is planted by id, so wait for that row to exist before reading
+    // the ids — otherwise it lands above the cursor and is unread after all,
+    // which is the whole failure this ordering exists to prevent.
+    await expect
+      .poll(
+        async () => {
+          const seen = await fetchAllMessagesAsc(vjt.token, NETWORK_SLUG, CHANNEL);
+          return seen.some((r) => r.kind === "join" && r.sender === PEER_NICK);
+        },
+        { timeout: OUTCOME_TIMEOUT_MS },
+      )
+      .toBe(true);
+
+    const rows = await fetchAllMessagesAsc(vjt.token, NETWORK_SLUG, CHANNEL);
+    expect(rows.length).toBeGreaterThan(UNREAD_BEFORE + 20);
+
+    const cursorRow = rows[rows.length - 1 - UNREAD_BEFORE];
+    const oldestUnread = rows[rows.length - UNREAD_BEFORE];
+    const readContextRow = rows[rows.length - 1 - UNREAD_BEFORE - 10];
+    if (!cursorRow || !oldestUnread?.body || !readContextRow?.body) {
+      throw new Error("#1229 spec: a seeded row is missing, or has no body");
+    }
+    // Precondition, guarded rather than assumed: exactly AT the ceiling. One
+    // row above and the pane would already be far behind on load. This is
+    // also what proves the peer's JOIN landed BELOW the cursor — if it had
+    // not, this count would be one too high.
+    expect(rows.filter((r) => r.id > cursorRow.id).length).toBe(UNREAD_BEFORE);
+
+    // #2037 A — the banner's number is the MESSAGES bucket now, not the raw
+    // row count, so the expectation below is derived from the fixture rather
+    // than being `UNREAD_BOUND + 1`. See the comment at that assertion.
+    //
+    // The two kinds are NAMED rather than the content predicate mirrored:
+    // this fixture puts exactly PRIVMSGs and JOINs past the cursor (the
+    // peer's JOIN, and vjt's own autojoin self-JOIN — which lands AFTER the
+    // seeded block, because the reset purges and seeds BEFORE it respawns
+    // the session). The `every` below is what keeps that exact: a third kind
+    // appearing fails here instead of quietly skewing the count.
+    //
+    // `capScrollbackRing`'s content twin filters `isContentKind` with NO
+    // own-nick arm, so on this path the self-JOIN drops out as a KIND and
+    // not as an own row — which is why counting joins is the whole of it.
+    const past = rows.filter((r) => r.id > cursorRow.id);
+    expect(
+      past.every((r) => r.kind === "privmsg" || r.kind === "join"),
+      "#1229 fixture grew a third row kind — the derivation below is no longer exact",
+    ).toBe(true);
+    const presencePast = past.filter((r) => r.kind === "join").length;
+    expect(presencePast, "no presence rows past the cursor — see the comment").toBeGreaterThan(0);
+
+    await setReadCursorToId(vjt.token, NETWORK_SLUG, CHANNEL, cursorRow.id);
+
+    await loginAs(page, vjt);
+    await selectChannel(page, NETWORK_SLUG, CHANNEL);
+
+    await expect(unreadMarker(page)).toBeAttached({ timeout: OUTCOME_TIMEOUT_MS });
+    await expect(farBehindBar(page)).toHaveCount(0);
+
+    // Scroll up into the read context. Not to the very top: that is the
+    // `loadMore` trigger, and a prepend would move `scrollTop` for reasons
+    // that have nothing to do with the bound.
+    // The divider goes to the pane's bottom edge, so that every row on screen is
+    // a read one: a fixed share of the height had put him 25 rows past it.
+    const paneTop = (await scrollbackPane(page).boundingBox())?.y;
+    const markerTop = (await unreadMarker(page).boundingBox())?.y;
+    if (paneTop === undefined || markerTop === undefined) throw new Error("#1229 spec: no box");
+    const landed = await scrollbackGeometry(page);
+    const before = await moveScrollback(page, {
+      fromTop: landed.fromTop + markerTop - paneTop - landed.clientHeight,
+    });
+    expect(before.fromTop).toBeGreaterThan(0);
+    expect(before.fromTail).toBeGreaterThan(SCROLL_TOLERANCE_PX);
+    await expect(unreadMarker(page)).not.toBeInViewport();
+
+    // The settle writer runs on a debounce; give it its window and then
+    // prove it did NOT move the cursor. Forward-only refusal is what holds
+    // the precondition, so it is asserted, not assumed.
+    await expect
+      .poll(() => getReadCursor(vjt.token, NETWORK_SLUG, CHANNEL), {
+        timeout: OUTCOME_TIMEOUT_MS,
+      })
+      .toBe(cursorRow.id);
+
+    const oldestUnreadLine = lineWith(page, oldestUnread.body);
+    const readContextLine = lineWith(page, readContextRow.body);
+    await expect(oldestUnreadLine).toHaveCount(1);
+    await expect(readContextLine).toHaveCount(1);
+
+    await scenario({
+      channel: CHANNEL,
+      token: vjt.token,
+      peer,
+      cursorId: cursorRow.id,
+      presencePast,
+      oldestUnreadLine,
+      readContextLine,
+    });
+  } finally {
+    // Off the network, not just off the channel: the next test wants the nick.
+    await peer.disconnect("#1229 done");
+  }
+}
 
 test.describe("#1229 — the unread retention bound", () => {
   test.use({ viewport: { width: 800, height: 400 } });
@@ -169,114 +349,21 @@ test.describe("#1229 — the unread retention bound", () => {
   test("crossing one page of unread collapses to a CONTIGUOUS tail window and raises the far-behind bar (#1538)", async ({
     page,
   }) => {
-    if (!CHANNEL) throw new Error("AUTOJOIN_CHANNELS empty");
-    const vjt = specUser();
-    const admin = getSeededAdmin();
-
-    await resetSubject(
-      admin.token,
-      vjt.name,
-      { [NETWORK_SLUG]: AUTOJOIN_CHANNELS },
-      { [NETWORK_SLUG]: [{ name: CHANNEL, seedCount: SEED_COUNT, seedSender: SEED_SENDER }] },
-    );
-
-    const peer = await IrcPeer.connect({ nick: PEER_NICK });
-    try {
-      await peer.join(CHANNEL);
-      // `join()` resolves on the ircd's echo to the PEER, which says nothing
-      // about grappa having persisted the row it produces on OUR session. The
-      // cursor is planted by id, so wait for that row to exist before reading
-      // the ids — otherwise it lands above the cursor and is unread after all,
-      // which is the whole failure this ordering exists to prevent.
-      await expect
-        .poll(
-          async () => {
-            const seen = await fetchAllMessagesAsc(vjt.token, NETWORK_SLUG, CHANNEL);
-            return seen.some((r) => r.kind === "join" && r.sender === PEER_NICK);
-          },
-          { timeout: OUTCOME_TIMEOUT_MS },
-        )
-        .toBe(true);
-
-      const rows = await fetchAllMessagesAsc(vjt.token, NETWORK_SLUG, CHANNEL);
-      expect(rows.length).toBeGreaterThan(UNREAD_BEFORE + 20);
-
-      const cursorRow = rows[rows.length - 1 - UNREAD_BEFORE];
-      const oldestUnread = rows[rows.length - UNREAD_BEFORE];
-      const readContextRow = rows[rows.length - 1 - UNREAD_BEFORE - 10];
-      if (!cursorRow || !oldestUnread || !readContextRow) {
-        throw new Error("#1229 spec: seeded rows missing an index");
-      }
-      // Precondition, guarded rather than assumed: exactly AT the ceiling. One
-      // row above and the pane would already be far behind on load. This is
-      // also what proves the peer's JOIN landed BELOW the cursor — if it had
-      // not, this count would be one too high.
-      expect(rows.filter((r) => r.id > cursorRow.id).length).toBe(UNREAD_BEFORE);
-
-      // #2037 A — the banner's number is the MESSAGES bucket now, not the raw
-      // row count, so the expectation below is derived from the fixture rather
-      // than being `UNREAD_BOUND + 1`. See the comment at that assertion.
-      //
-      // The two kinds are NAMED rather than the content predicate mirrored:
-      // this fixture puts exactly PRIVMSGs and JOINs past the cursor (the
-      // peer's JOIN, and vjt's own autojoin self-JOIN — which lands AFTER the
-      // seeded block, because the reset purges and seeds BEFORE it respawns
-      // the session). The `every` below is what keeps that exact: a third kind
-      // appearing fails here instead of quietly skewing the count.
-      //
-      // `capScrollbackRing`'s content twin filters `isContentKind` with NO
-      // own-nick arm, so on this path the self-JOIN drops out as a KIND and
-      // not as an own row — which is why counting joins is the whole of it.
-      const past = rows.filter((r) => r.id > cursorRow.id);
-      expect(
-        past.every((r) => r.kind === "privmsg" || r.kind === "join"),
-        "#1229 fixture grew a third row kind — the derivation below is no longer exact",
-      ).toBe(true);
-      const presencePast = past.filter((r) => r.kind === "join").length;
-      expect(presencePast, "no presence rows past the cursor — see the comment").toBeGreaterThan(0);
-
-      await setReadCursorToId(vjt.token, NETWORK_SLUG, CHANNEL, cursorRow.id);
-
-      await loginAs(page, vjt);
-      await selectChannel(page, NETWORK_SLUG, CHANNEL);
-
-      const bar = page.locator('[data-testid="far-behind-bar"]');
-      const marker = page.locator('[data-testid="unread-marker"]');
-      await expect(marker).toBeAttached({ timeout: OUTCOME_TIMEOUT_MS });
-      await expect(bar).toHaveCount(0);
-
-      // Scroll up into the read context. Not to the very top: that is the
-      // `loadMore` trigger, and a prepend would move `scrollTop` for reasons
-      // that have nothing to do with the bound.
-      const { scrollHeight } = await scrollbackGeometry(page);
-      const before = await moveScrollback(page, { fromTop: Math.floor(scrollHeight * 0.25) });
-      expect(before.fromTop).toBeGreaterThan(0);
-      expect(before.fromTail).toBeGreaterThan(SCROLL_TOLERANCE_PX);
-
-      // The settle writer runs on a debounce; give it its window and then
-      // prove it did NOT move the cursor. Forward-only refusal is what holds
-      // the precondition, so it is asserted, not assumed.
-      await expect
-        .poll(() => getReadCursor(vjt.token, NETWORK_SLUG, CHANNEL), {
-          timeout: OUTCOME_TIMEOUT_MS,
-        })
-        .toBe(cursorRow.id);
-
-      const oldestUnreadLine = page.locator(
-        `.scrollback-line:has-text(${JSON.stringify(oldestUnread.body)})`,
-      );
-      const readContextLine = page.locator(
-        `.scrollback-line:has-text(${JSON.stringify(readContextRow.body)})`,
-      );
-      await expect(oldestUnreadLine).toHaveCount(1);
-      await expect(readContextLine).toHaveCount(1);
+    await atTheCeiling(page, async (scene) => {
+      await setPageVisibility(page, false);
+      const atTail = await moveScrollback(page, { fromTail: 0 });
+      expect(atTail.fromTail).toBeLessThanOrEqual(SCROLL_TOLERANCE_PX);
+      // Longer than the read-at-the-tail settle: a write that was coming has
+      // been and gone, and the cursor is where it was planted.
+      await page.waitForTimeout(PAST_READ_AT_TAIL_SETTLE_MS);
+      expect(await getReadCursor(scene.token, NETWORK_SLUG, scene.channel)).toBe(scene.cursorId);
 
       // ── The gesture: one live row, which makes the protected region one
       // past the ceiling.
-      peer.privmsg(CHANNEL, "the row that crosses the ceiling");
+      scene.peer.privmsg(scene.channel, CROSSING_ROW);
 
       // (2) the state transition, seen from outside
-      await expect(bar).toBeVisible({ timeout: OUTCOME_TIMEOUT_MS });
+      await expect(farBehindBar(page)).toBeVisible({ timeout: OUTCOME_TIMEOUT_MS });
       // The count is how far behind the operator actually is, taken BEFORE the
       // bite and so including the row that crossed — not the page still held.
       //
@@ -289,38 +376,56 @@ test.describe("#1229 — the unread retention bound", () => {
       // contrast this assertion exists for is still "the accumulated distance,
       // NOT the page still held", and the derivation keeps it anchored to
       // `UNREAD_BOUND + 1` instead of quietly becoming a new magic number.
-      await expect(bar).toContainText(String(UNREAD_BOUND + 1 - presencePast));
-      await expect(marker).toHaveCount(0);
+      await expect(farBehindBar(page)).toContainText(String(UNREAD_BOUND + 1 - scene.presencePast));
+      await expect(unreadMarker(page)).toHaveCount(0);
 
       // (4) a PREFIX drop: both the oldest unread AND the read context above
       // it are gone. The live row that crossed the ceiling is still there —
       // the tail is never what leaves.
-      await expect(oldestUnreadLine).toHaveCount(0);
-      await expect(readContextLine).toHaveCount(0);
-      await expect(
-        page.locator('.scrollback-line:has-text("the row that crosses the ceiling")'),
-      ).toHaveCount(1);
+      await expect(scene.oldestUnreadLine).toHaveCount(0);
+      await expect(scene.readContextLine).toHaveCount(0);
+      await expect(lineWith(page, CROSSING_ROW)).toHaveCount(1);
 
-      // (3) THE RULING — "basta che lo scroll sia contiguo e non ci siano
-      // buchi". What the pane still holds must be an unbroken run of the
-      // channel as the server orders it: take the DOM's ids, find where the
-      // first one sits in the server's list, and require the rest to follow it
-      // one for one. A hole anywhere inside the retained range fails here, and
-      // nothing weaker can see one (see the moduledoc on global ids).
-      const serverIds = (await fetchAllMessagesAsc(vjt.token, NETWORK_SLUG, CHANNEL)).map(
-        (r) => r.id,
-      );
-      const domIds = await page.$$eval(".scrollback-line[data-msg-id]", (els) =>
-        els.map((el) => Number((el as HTMLElement).dataset.msgId)),
-      );
-      expect(domIds.length).toBeGreaterThan(0);
-      const start = serverIds.indexOf(domIds[0] as number);
-      expect(start, "the pane's oldest row is not one the server served").toBeGreaterThanOrEqual(0);
-      expect(domIds, "the retained range has a hole in it").toEqual(
-        serverIds.slice(start, start + domIds.length),
-      );
-    } finally {
-      await peer.part(CHANNEL, "done");
-    }
+      await expectNoHole(page, scene);
+    });
+  });
+
+  test("a reader up in history keeps his rows and the divider; the row that crossed is counted and comes back on the way down (issue 2803)", async ({
+    page,
+  }) => {
+    await atTheCeiling(page, async (scene) => {
+      const badge = sidebarMessageBadge(page, NETWORK_SLUG, scene.channel);
+      const unread = UNREAD_BOUND - scene.presencePast;
+      await expect(badge).toHaveText(String(unread));
+      const before = await scrollbackGeometry(page);
+
+      scene.peer.privmsg(scene.channel, CROSSING_ROW);
+
+      // Counted: that is also how the spec knows the row has arrived, and
+      // without it every "still there" below would be true too early.
+      await expect(badge).toHaveText(String(unread + 1), { timeout: OUTCOME_TIMEOUT_MS });
+      await expect(lineWith(page, CROSSING_ROW)).toHaveCount(0);
+      await expect(farBehindBar(page)).toHaveCount(0);
+      await expect(unreadMarker(page)).toHaveCount(1);
+      await expect(scene.oldestUnreadLine).toHaveCount(1);
+      await expect(scene.readContextLine).toHaveCount(1);
+      const after = await scrollbackGeometry(page);
+      expect(Math.abs(after.fromTop - before.fromTop)).toBeLessThanOrEqual(SCROLL_TOLERANCE_PX);
+      await expectNoHole(page, scene);
+
+      // The way down, by the wheel: the newer page is asked for near the end of
+      // what is held, and brings the row.
+      await scrollbackPane(page).hover();
+      await expect
+        .poll(
+          async () => {
+            await page.mouse.wheel(0, 1_500);
+            return await lineWith(page, CROSSING_ROW).count();
+          },
+          { timeout: 30_000, intervals: [250] },
+        )
+        .toBe(1);
+      await expectNoHole(page, scene);
+    });
   });
 });
