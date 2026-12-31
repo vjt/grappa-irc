@@ -440,13 +440,9 @@ const lastFullyVisibleRowId = (listRef: HTMLDivElement): number | null => {
 
 // issue 2803 — where the reader is, said in a LINE: the first one in view
 // (partly is enough) and how far its top sits from the top of the view, negative
-// when it is cut off above. A scroll position names a place only while every
-// line keeps its height and nothing comes in between it and the end it is
-// counted from. "In view" means more than `TAIL_SUBPIXEL_PX` of the line shows:
-// a sliver of the line above is not the line being read. Null when none is.
-//
-// From the rects and not `offsetTop`: that is snapped to whole pixels, while a
-// line above can stick out by a fraction and pass for the line in view.
+// when it is cut off above. A sliver of the line above does not count
+// (`TAIL_SUBPIXEL_PX`), so the rects are read and not `offsetTop`, which is
+// snapped to whole pixels. Null when no line is in view.
 type LineInView = { id: string; offset: number };
 
 const viewTop = (list: HTMLDivElement): number => list.getBoundingClientRect().top + list.clientTop;
@@ -1575,7 +1571,10 @@ const ScrollbackPane: Component<Props> = (props) => {
   // means a finger known to be down, or a position that changed, by other hands
   // than ours, less than `SCROLL_SETTLE_DEBOUNCE_MS` ago. Not the timer above:
   // that one asks for a recent input, and a long coasting outlives it.
-  let fingerDown = false;
+  // The pane's own fingers, by identifier: `touches` counts one that rests
+  // elsewhere too, and its lift is never heard here.
+  const fingers = new Set<number>();
+  const fingerDown = (): boolean => fingers.size > 0;
   let restTimer: number | undefined;
   let restFrame: number | undefined;
   // issue 2803 — the line of a reader who is up, and the width it was read at.
@@ -1819,7 +1818,7 @@ const ScrollbackPane: Component<Props> = (props) => {
   // issue 2803 — a follower goes to each row that comes in, except under their
   // own finger: the text they press on, or begin to drag, stays where it is. Nor
   // before the frame after the lift, which may bring the news that they moved.
-  const pinnedToTail = (): boolean => followMode() && !fingerDown && restFrame === undefined;
+  const pinnedToTail = (): boolean => followMode() && !fingerDown() && restFrame === undefined;
   // The row the store's cut must keep. A pane that follows needs none: it goes
   // to the bottom anyway. 0 = above the first row. An encrypted window shares
   // its key with the plain query, which is not on screen.
@@ -2444,13 +2443,10 @@ const ScrollbackPane: Component<Props> = (props) => {
 
   // issue 2803 — the reader's line before the rows change, read while the OLD
   // lines are still in the DOM, for the length-effect to hold once the new ones
-  // are (`keepLine`). A pure computation and not an effect, because of WHEN it
-  // runs: Solid runs every memo and computed of an update before any effect, and
-  // the `<For>` swaps the line nodes in a render effect, so here the list is
-  // still laid out as the reader saw it, and by the length-effect it no longer
-  // is. Not read where there is no line to hold: a follower goes to the newest
-  // row, a reader at the tail of lines re-rendered in place (issue 2610) stays
-  // there by itself, and a switch of window is the activation's.
+  // are (`keepLine`). A computed and not an effect: Solid runs it before the
+  // `<For>` swaps the line nodes. Not read where there is no line to hold: a
+  // follower goes to the newest row, a reader at the tail of lines re-rendered in
+  // place (issue 2610) stays there, a switch of window is the activation's.
   let lineBefore: (LineInView & { rerendered: boolean; above: number }) | null = null;
   createComputed(
     on(
@@ -2672,7 +2668,7 @@ const ScrollbackPane: Component<Props> = (props) => {
     let touchStartY: number | null = null;
     const onTouchStartEl = (e: TouchEvent): void => {
       wheeling = false;
-      fingerDown = true;
+      for (const { identifier } of Array.from(e.changedTouches)) fingers.add(identifier);
       // The end is heard on what was touched: a row taken off the pane under the
       // finger still gets it, and has no way to pass it up.
       e.target?.addEventListener("touchend", onTouchEndEl, { passive: true });
@@ -2705,8 +2701,9 @@ const ScrollbackPane: Component<Props> = (props) => {
     };
     const onTouchEndEl = (e: Event): void => {
       touchStartY = null;
-      fingerDown = (e as TouchEvent).touches.length > 0;
-      if (!fingerDown) fingerGone();
+      for (const { identifier } of Array.from((e as TouchEvent).changedTouches))
+        fingers.delete(identifier);
+      if (!fingerDown()) fingerGone();
     };
     if (listRef) {
       listRef.addEventListener("touchstart", onTouchStartEl, { passive: true });
@@ -3489,7 +3486,7 @@ const ScrollbackPane: Component<Props> = (props) => {
       if (prev !== true || visible !== false) return;
       settleCursorToVisibleTail();
       // issue 2803 — a page put to sleep under a finger may never hear the lift.
-      if (fingerDown) fingerGone();
+      if (fingerDown()) fingerGone();
     }),
   );
 
@@ -3734,7 +3731,7 @@ const ScrollbackPane: Component<Props> = (props) => {
     if (list.scrollTop >= Math.min(0, hanging(list))) joinHanging(list);
   };
 
-  const atRest = (): boolean => !fingerDown && restTimer === undefined && restFrame === undefined;
+  const atRest = (): boolean => !fingerDown() && restTimer === undefined && restFrame === undefined;
 
   // At rest nothing hangs, and a reader within reach of the tail follows (#2382).
   const joinAtRest = (list: HTMLDivElement): void => {
@@ -3775,18 +3772,14 @@ const ScrollbackPane: Component<Props> = (props) => {
   // A reader still coasting is waited for; one who follows is not, unless the
   // frame brings the news that they moved.
   const fingerGone = (): void => {
-    fingerDown = false;
+    fingers.clear();
     if (followMode() || restTimer === undefined) restAtNextFrame();
   };
 
   // issue 2803 — the reader's line stays through a change of rows. One rule for
-  // all that comes in or goes away below them, message or not (a divider, a day,
-  // an answer to a command): what is held is the movement itself, so nothing has
-  // to be named or counted. Rows above the line move nothing, and nothing is
-  // written for them.
-  //
-  // Lines re-rendered in place (issue 2610) are held the same way: whatever
-  // changed height below, the margin is how far the line would have moved.
+  // all that comes in, goes away or changes height below them (issue 2610),
+  // message or not: the margin is how far the line would have moved, so nothing
+  // has to be named or counted. Rows above the line move nothing.
   const keepLine = (list: HTMLDivElement, line: LineInView): void => {
     const shift = movedBy(list, line);
     if (shift === null) release(list);
@@ -3862,6 +3855,8 @@ const ScrollbackPane: Component<Props> = (props) => {
         // for one who is not exactly there: an own send while up, a nudge.
         showTail(listRef);
         setAtBottomNow(atTail());
+        // They are read, and no scroll event says so: the leave arm asks the store.
+        visibleTailSnapshot.delete(key());
         // #981 — a measurement, and the only one when the activation found no
         // rows yet: a pane already at 0 sends no scroll event.
         setTailGeometryMeasured(true);
