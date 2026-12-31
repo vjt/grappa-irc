@@ -8651,6 +8651,18 @@ describe("ScrollbackPane — the reader's line stays (issue 2803)", () => {
     });
   });
 
+  // #981 — the activation found no rows and measured nothing. A pane that is at
+  // its newest row already does not scroll when they land, so no event does it.
+  it("rows that land after the activation: the pane says it is read at the tail", async () => {
+    setScrollback({ [KEY]: [] });
+    render(() => <ScrollbackPane networkSlug="freenode" channelName={channel} kind="channel" />);
+    await frames(4);
+    setScrollback({ [KEY]: rows(101, 140) });
+    await frames(3);
+    expect(pane.inView(at(140))).toBe(true);
+    expect(readingAtTailKey()).toBe(KEY);
+  });
+
   // #253 — the keyboard opens while the reader is up: the marker stays put.
   describe("the box changes height", () => {
     let boxMoved: () => void = () => {};

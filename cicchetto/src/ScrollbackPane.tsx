@@ -3862,6 +3862,9 @@ const ScrollbackPane: Component<Props> = (props) => {
         // for one who is not exactly there: an own send while up, a nudge.
         showTail(listRef);
         setAtBottomNow(atTail());
+        // #981 — a measurement, and the only one when the activation found no
+        // rows yet: a pane already at 0 sends no scroll event.
+        setTailGeometryMeasured(true);
         return;
       case "operator-tail": {
         // W7 — the explicit operator tail (scroll-to-bottom button / #243 re-tap /
