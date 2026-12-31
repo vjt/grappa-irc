@@ -465,7 +465,7 @@ beforeEach(() => {
 // issue 2803 — a pane with a layout, for the length of one test. Ten rows in
 // view unless told otherwise.
 const layout = (options: Partial<FakePaneOptions> = {}): FakePane => {
-  const pane = fakePane({ height: 200, row: 20, reachesHangingRows: false, ...options });
+  const pane = fakePane({ height: 200, row: 20, webkit: false, ...options });
   onTestFinished(pane.restore);
   return pane;
 };
@@ -5475,7 +5475,7 @@ describe("ScrollbackPane", () => {
       render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
       await frames(3);
       pane.scrollTo(-10);
-      pane.scrollEnd();
+      await pane.rest();
       expect(theList().dataset.follow).toBe("on");
       return pane;
     };
@@ -6109,7 +6109,7 @@ describe("ScrollbackPane", () => {
       render(() => <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />);
       await frames(3);
       pane.scrollTo(-10);
-      pane.scrollEnd();
+      await pane.rest();
       expect(theList().dataset.follow).toBe("on");
       return { pane, fire: () => roCallback?.([], {} as ResizeObserver) };
     };
@@ -6327,7 +6327,7 @@ describe("ScrollbackPane", () => {
     const nudged = async (): Promise<FakePane> => {
       const pane = await mount();
       pane.scrollTo(-10);
-      pane.scrollEnd();
+      await pane.rest();
       expect(theList().dataset.follow).toBe("on");
       return pane;
     };
@@ -6472,7 +6472,7 @@ describe("ScrollbackPane", () => {
         });
         const pane = await mount();
         pane.scrollTo(position);
-        pane.scrollEnd();
+        await pane.rest();
         pushOverlay(null);
         await frames(3);
         pane.resize(200 - BAR_PX);
@@ -7757,7 +7757,7 @@ describe("issue 2577 — messages on their way to the window", () => {
     theList().dispatchEvent(new Event("pointerdown", { bubbles: true }));
     pane.scrollTo(0);
     pane.scrollTo(-10);
-    pane.scrollEnd();
+    await pane.rest();
     const before = rowsOf().length;
     expect(theList().dataset.follow).toBe("on");
     expect(rowsOf().at(-1)?.dataset.testid).toBe("scrollback-arriving");
@@ -7979,7 +7979,7 @@ describe("ScrollbackPane — the reader's line stays (issue 2803)", () => {
     setMeasuredUnread({});
     returnToTailSpy.mockImplementation(() => Promise.resolve());
     // Ten rows in view.
-    pane = fakePane({ height: 200, row: 20, reachesHangingRows: false });
+    pane = fakePane({ height: 200, row: 20, webkit: false });
   });
   afterEach(() => {
     resetOverlayLock();
@@ -8020,11 +8020,10 @@ describe("ScrollbackPane — the reader's line stays (issue 2803)", () => {
     pane.writes();
     return { setName };
   };
-  // Up by `px`, the movement over.
+  // Up by `px`, and still moving: what comes in below hangs.
   const mountUp = async (px: number) => {
     const view = await mount();
     pane.scrollTo(-px);
-    pane.scrollEnd();
     pane.writes();
     mockSetCursorIfAdvances.mockClear();
     return view;
@@ -8079,9 +8078,9 @@ describe("ScrollbackPane — the reader's line stays (issue 2803)", () => {
   it.each([
     ["not reachable", false],
     ["reachable, as in WebKit", true],
-  ])("at the edge the hanging rows join the pane, %s", async (_name, reachesHangingRows) => {
+  ])("at the edge the hanging rows join the pane, %s", async (_name, webkit) => {
     pane.restore();
-    pane = fakePane({ height: 200, row: 20, reachesHangingRows });
+    pane = fakePane({ height: 200, row: 20, webkit });
     await mountUp(100);
     setScrollback({ [KEY]: rows(101, 145) });
     const before = pane.lineAt(at(130));
@@ -8100,6 +8099,7 @@ describe("ScrollbackPane — the reader's line stays (issue 2803)", () => {
     pane.scrollTo(-100);
     pane.scrollTo(0);
     expect(following()).toBe("off");
+    await pane.rest();
     const before = pane.lineAt(at(135));
     setScrollback({ [KEY]: rows(101, 160) });
     expect(pane.lineAt(at(135))).toBe(before);
@@ -8120,6 +8120,8 @@ describe("ScrollbackPane — the reader's line stays (issue 2803)", () => {
 
   it("a nudge that has ended within reach of the tail follows again", async () => {
     await mountUp(10);
+    expect(following()).toBe("off");
+    await pane.rest();
     expect(following()).toBe("on");
     expect(pane.position()).toBe(-10);
     setScrollback({ [KEY]: rows(101, 141) });
@@ -8129,12 +8131,13 @@ describe("ScrollbackPane — the reader's line stays (issue 2803)", () => {
 
   it("the end of a movement further up arms nothing", async () => {
     await mountUp(100);
+    await pane.rest();
     expect(following()).toBe("off");
   });
 
   it("the bounce past the end is no movement away", async () => {
     pane.restore();
-    pane = fakePane({ height: 200, row: 20, reachesHangingRows: false });
+    pane = fakePane({ height: 200, row: 20, webkit: false });
     await mount();
     let raw = 20;
     Object.defineProperty(list(), "scrollTop", { get: () => raw, configurable: true });
@@ -8148,7 +8151,6 @@ describe("ScrollbackPane — the reader's line stays (issue 2803)", () => {
     await mount();
     pane.scrollTo(-10);
     setScrollback({ [KEY]: rows(101, 141) });
-    pane.scrollEnd();
     expect(following()).toBe("off");
     expect(button()).not.toBeNull();
     mockSetCursorIfAdvances.mockClear();
@@ -8233,6 +8235,280 @@ describe("ScrollbackPane — the reader's line stays (issue 2803)", () => {
     await frames(3);
     expect(pane.inView(at(140))).toBe(true);
     expect(following()).toBe("off");
+  });
+
+  // One rule: while the pane is being moved, what comes in below hangs; at rest
+  // it joins at once, and the line stays either way.
+  describe("moving, and at rest", () => {
+    const margin = (): string | undefined =>
+      list().querySelector<HTMLElement>(".scrollback-rows")?.style.marginBottom;
+    // `left`: the fingers on the glass after it.
+    const finger = (
+      type: "touchstart" | "touchend" | "touchcancel",
+      on: Element = list(),
+      left = type === "touchstart" ? 1 : 0,
+    ) => {
+      const event = new Event(type, { bubbles: true });
+      const points = Array.from({ length: left }, (_, i) => ({ identifier: i + 1, clientY: 100 }));
+      Object.defineProperty(event, "touches", { value: points });
+      Object.defineProperty(event, "changedTouches", { value: [{ identifier: 1, clientY: 100 }] });
+      on.dispatchEvent(event);
+    };
+
+    it("at rest a row joins in the same task, and the way down has no wall", async () => {
+      await mountUp(100);
+      await pane.rest();
+      const before = pane.lineAt(at(130));
+      setScrollback({ [KEY]: rows(101, 145) });
+      expect(margin()).toBe("");
+      expect(pane.lineAt(at(130))).toBe(before);
+      expect(button()).not.toBeNull();
+      pane.scrollTo(0);
+      expect(pane.inView(at(145))).toBe(true);
+      expect(following()).toBe("on");
+    });
+
+    it("what hangs joins when the movement is over, and the line stays", async () => {
+      await mountUp(100);
+      const before = pane.lineAt(at(130));
+      setScrollback({ [KEY]: rows(101, 145) });
+      expect(margin()).toBe("-100px");
+      await pane.rest();
+      expect(margin()).toBe("");
+      expect(pane.lineAt(at(130))).toBe(before);
+      expect(following()).toBe("off");
+    });
+
+    it("a movement that goes on is not over", async () => {
+      await mountUp(100);
+      setScrollback({ [KEY]: rows(101, 145) });
+      await new Promise((r) => setTimeout(r, 300));
+      pane.scrollTo(-120);
+      await new Promise((r) => setTimeout(r, 300));
+      expect(margin()).toBe("-100px");
+      expect(pane.writes()).toEqual([]);
+    });
+
+    // A starved page hears of a movement late: its scroll event comes with the
+    // next frame, and a write before that would take the reader back.
+    it("the quiet alone is not rest: a scroll that comes with the frame goes first", async () => {
+      await mountUp(100);
+      setScrollback({ [KEY]: rows(101, 145) });
+      const asked = new Map<number, FrameRequestCallback>();
+      let n = 0;
+      vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => {
+        asked.set(++n, f);
+        return n;
+      });
+      vi.stubGlobal("cancelAnimationFrame", (id: number) => asked.delete(id));
+      try {
+        await new Promise((r) => setTimeout(r, 520));
+        setScrollback({ [KEY]: rows(101, 146) });
+        expect(margin()).toBe("-120px");
+        pane.scrollTo(-140);
+        for (const f of [...asked.values()]) f(0);
+        expect(margin()).toBe("-120px");
+        expect(pane.writes()).toEqual([]);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it("our own write is no movement: the next row joins too", async () => {
+      await mountUp(100);
+      await pane.rest();
+      setScrollback({ [KEY]: rows(101, 141) });
+      await frames(2);
+      setScrollback({ [KEY]: rows(101, 142) });
+      expect(margin()).toBe("");
+    });
+
+    it("lines drawn anew while moving are held without a write", async () => {
+      pane.restore();
+      const drawnAnew = (row: Element) => row.textContent?.includes("again") === true;
+      pane = fakePane({
+        height: 200,
+        row: (row) => (drawnAnew(row) ? 50 : 20),
+        webkit: false,
+      });
+      await mountUp(100);
+      setScrollback({ [KEY]: rows(101, 145) });
+      const before = pane.lineAt(at(126));
+      setScrollback({ [KEY]: rows(101, 145).map((m) => ({ ...m, body: `again ${m.id}` })) });
+      expect(pane.lineAt(at(126))).toBe(before);
+      expect(pane.writes()).toEqual([]);
+    });
+
+    it("a finger that rests on the pane keeps the rows out until it lifts", async () => {
+      await mountUp(100);
+      finger("touchstart");
+      await pane.rest();
+      setScrollback({ [KEY]: rows(101, 145) });
+      expect(margin()).toBe("-100px");
+      expect(pane.writes()).toEqual([]);
+      const before = pane.lineAt(at(130));
+      finger("touchend");
+      await frames(2);
+      expect(margin()).toBe("");
+      expect(pane.lineAt(at(130))).toBe(before);
+    });
+
+    it.each(["touchend", "touchcancel"] as const)(
+      "under a finger at the tail the text stays still, and is followed at the %s",
+      async (lift) => {
+        await mount();
+        finger("touchstart");
+        const before = pane.lineAt(at(135));
+        setScrollback({ [KEY]: rows(101, 145) });
+        await frames(3);
+        expect(pane.lineAt(at(135))).toBe(before);
+        expect(following()).toBe("on");
+        finger(lift);
+        await frames(2);
+        expect(pane.inView(at(145))).toBe(true);
+        expect(button()).toBeNull();
+      },
+    );
+
+    it("the bounce under a finger does not let the rows in", async () => {
+      await mount();
+      finger("touchstart");
+      setScrollback({ [KEY]: rows(101, 145) });
+      list().dispatchEvent(new Event("scroll"));
+      expect(pane.writes()).toEqual([]);
+      expect(following()).toBe("on");
+    });
+
+    it("a finger that took them up leaves them there", async () => {
+      await mount();
+      finger("touchstart");
+      setScrollback({ [KEY]: rows(101, 145) });
+      pane.scrollTo(-100);
+      const before = pane.lineAt(at(130));
+      finger("touchend");
+      await pane.rest();
+      expect(pane.lineAt(at(130))).toBe(before);
+      expect(following()).toBe("off");
+      expect(margin()).toBe("");
+    });
+
+    it("a finger that took them up is believed also when the page hears of it after the lift", async () => {
+      await mount();
+      finger("touchstart");
+      setScrollback({ [KEY]: rows(101, 145) });
+      finger("touchend");
+      expect(margin()).toBe("-100px");
+      pane.scrollTo(-100);
+      const before = pane.lineAt(at(130));
+      await frames(3);
+      expect(pane.writes()).toEqual([]);
+      expect(pane.lineAt(at(130))).toBe(before);
+      expect(following()).toBe("off");
+    });
+
+    it("a lift that leaves the pane coasting lets nothing in before the rest", async () => {
+      await mountUp(100);
+      finger("touchstart");
+      setScrollback({ [KEY]: rows(101, 145) });
+      pane.scrollTo(-120);
+      finger("touchend");
+      await frames(3);
+      expect(margin()).toBe("-100px");
+      await pane.rest();
+      expect(margin()).toBe("");
+    });
+
+    it("one who follows is not made to wait for the quiet at the lift", async () => {
+      await mount();
+      finger("touchstart");
+      setScrollback({ [KEY]: rows(101, 145) });
+      pane.scrollTo(-1);
+      expect(following()).toBe("on");
+      finger("touchend");
+      await frames(3);
+      expect(pane.inView(at(145))).toBe(true);
+    });
+
+    it("one finger of two lifted is not the lift", async () => {
+      await mount();
+      finger("touchstart", list(), 2);
+      setScrollback({ [KEY]: rows(101, 145) });
+      finger("touchend", list(), 1);
+      await frames(3);
+      expect(margin()).toBe("-100px");
+      finger("touchend");
+      await frames(3);
+      expect(pane.inView(at(145))).toBe(true);
+    });
+
+    it("the lift is heard on a row that is no longer in the pane", async () => {
+      await mount();
+      const touched = list().querySelector(at(101)) as Element;
+      finger("touchstart", touched);
+      setScrollback({ [KEY]: rows(102, 145) });
+      touched.remove();
+      finger("touchend", touched);
+      await frames(2);
+      expect(pane.inView(at(145))).toBe(true);
+    });
+
+    // A page put to sleep with a finger on it may never hear the lift.
+    it("a page that hides has no finger: the rows are let in and followed again", async () => {
+      await mount();
+      finger("touchstart");
+      setScrollback({ [KEY]: rows(101, 145) });
+      expect(margin()).toBe("-100px");
+      setDocVisible(false);
+      setDocVisible(true);
+      await frames(3);
+      expect(pane.inView(at(145))).toBe(true);
+      setScrollback({ [KEY]: rows(101, 146) });
+      await frames(3);
+      expect(pane.inView(at(146))).toBe(true);
+    });
+
+    it("a movement that ends under an overlay lets nothing in before the close", async () => {
+      await mountUp(100);
+      const before = pane.lineAt(at(130));
+      setScrollback({ [KEY]: rows(101, 145) });
+      pushOverlay(null);
+      await pane.rest();
+      expect(margin()).toBe("-100px");
+      popOverlay(null);
+      await frames(3);
+      expect(margin()).toBe("");
+      expect(pane.lineAt(at(130))).toBe(before);
+    });
+
+    it("an overlay that closes under a finger lets nothing in before the lift", async () => {
+      await mountUp(100);
+      await pane.rest();
+      finger("touchstart");
+      pushOverlay(null);
+      await frames(3);
+      setScrollback({ [KEY]: rows(101, 145) });
+      popOverlay(null);
+      await frames(3);
+      expect(margin()).toBe("-100px");
+      finger("touchend");
+      await frames(3);
+      expect(margin()).toBe("");
+    });
+
+    it("rows that came under an overlay join as it closes over a pane at rest", async () => {
+      await mountUp(100);
+      await pane.rest();
+      pushOverlay(null);
+      await frames(3);
+      const before = pane.lineAt(at(130));
+      setScrollback({ [KEY]: rows(101, 145) });
+      await frames(3);
+      expect(margin()).toBe("-100px");
+      popOverlay(null);
+      await frames(3);
+      expect(margin()).toBe("");
+      expect(pane.lineAt(at(130))).toBe(before);
+    });
   });
 
   describe("a jump to a row that hangs lets it in first", () => {

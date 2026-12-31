@@ -1570,6 +1570,14 @@ const ScrollbackPane: Component<Props> = (props) => {
   // a write is what iOS does not keep. The input is asked and not the platform:
   // a tablet has a trackpad too.
   let wheeling = false;
+  // issue 2803 — is the pane being moved? While it is, what comes in below the
+  // reader hangs under the end; at rest it joins at once (`rowsAtRest`). Moved
+  // means a finger known to be down, or a position that changed, by other hands
+  // than ours, less than `SCROLL_SETTLE_DEBOUNCE_MS` ago. Not the timer above:
+  // that one asks for a recent input, and a long coasting outlives it.
+  let fingerDown = false;
+  let restTimer: number | undefined;
+  let restFrame: number | undefined;
   // #196 / #219-general — where the reader was when a covering overlay opened
   // (any of them: every covering modal and drawer pushes into `overlayCount()`),
   // for the close to put them back. #608: the freeze itself derives from the live
@@ -1804,6 +1812,9 @@ const ScrollbackPane: Component<Props> = (props) => {
   // carry the reader, and the cursor after them, over each page that lands.
   const atTail = (): boolean =>
     listRef !== undefined && nearTail(listRef) && !props.source.history?.tailUnheld(key());
+  // issue 2803 — a follower goes to each row that comes in, except under their
+  // own finger: the text they press on, or begin to drag, stays where it is.
+  const pinnedToTail = (): boolean => followMode() && !fingerDown;
   // The row the store's cut must keep. A pane that follows needs none: it goes
   // to the bottom anyway. 0 = above the first row. An encrypted window shares
   // its key with the plain query, which is not on screen.
@@ -2443,7 +2454,7 @@ const ScrollbackPane: Component<Props> = (props) => {
         lineBefore = null;
         if (!listRef || prev === undefined || prev[1] !== k) return;
         const rerendered = sameLines(prev[0], next);
-        if (rerendered ? atTail() : followMode() && !isOverlayFrozen()) return;
+        if (rerendered ? atTail() : pinnedToTail() && !isOverlayFrozen()) return;
         const line = lineInView(listRef);
         lineBefore = line && { ...line, rerendered };
       },
@@ -2656,6 +2667,11 @@ const ScrollbackPane: Component<Props> = (props) => {
     let touchStartY: number | null = null;
     const onTouchStartEl = (e: TouchEvent): void => {
       wheeling = false;
+      fingerDown = true;
+      // The end is heard on what was touched: a row taken off the pane under the
+      // finger still gets it, and has no way to pass it up.
+      e.target?.addEventListener("touchend", onTouchEndEl, { passive: true });
+      e.target?.addEventListener("touchcancel", onTouchEndEl, { passive: true });
       touchStartY = e.touches[0]?.clientY ?? null;
     };
     const onTouchMoveEl = (e: TouchEvent): void => {
@@ -2682,14 +2698,14 @@ const ScrollbackPane: Component<Props> = (props) => {
         maybeLoadOlder();
       }
     };
-    const onTouchEndEl = (): void => {
+    const onTouchEndEl = (e: Event): void => {
       touchStartY = null;
+      fingerDown = (e as TouchEvent).touches.length > 0;
+      if (!fingerDown) fingerGone();
     };
     if (listRef) {
       listRef.addEventListener("touchstart", onTouchStartEl, { passive: true });
       listRef.addEventListener("touchmove", onTouchMoveEl, { passive: false });
-      listRef.addEventListener("touchend", onTouchEndEl, { passive: true });
-      listRef.addEventListener("touchcancel", onTouchEndEl, { passive: true });
     }
 
     // #1067 — the message gestures (left→right swipe = reply, hold = menu),
@@ -2869,8 +2885,6 @@ const ScrollbackPane: Component<Props> = (props) => {
       window.visualViewport?.removeEventListener("resize", onResize);
       listRef?.removeEventListener("touchstart", onTouchStartEl);
       listRef?.removeEventListener("touchmove", onTouchMoveEl);
-      listRef?.removeEventListener("touchend", onTouchEndEl);
-      listRef?.removeEventListener("touchcancel", onTouchEndEl);
       for (const t of settleTimers) window.clearTimeout(t);
       overflowObserver?.disconnect();
       // issue 2304 — the pill's band observer and its linger timer, torn down
@@ -2879,6 +2893,7 @@ const ScrollbackPane: Component<Props> = (props) => {
       dayBandObserver?.disconnect();
       if (dayMeasureFrame !== undefined) cancelAnimationFrame(dayMeasureFrame);
       disarmDatePill();
+      stillMoving();
       if (scrollSettleTimer !== undefined) {
         window.clearTimeout(scrollSettleTimer);
       }
@@ -3464,6 +3479,8 @@ const ScrollbackPane: Component<Props> = (props) => {
       if (prev === undefined) return;
       if (prev !== true || visible !== false) return;
       settleCursorToVisibleTail();
+      // issue 2803 — a page put to sleep under a finger may never hear the lift.
+      if (fingerDown) fingerGone();
     }),
   );
 
@@ -3701,12 +3718,51 @@ const ScrollbackPane: Component<Props> = (props) => {
     lastScrollTop = list.scrollTop;
   };
 
-  // issue 2803 — what hangs under the end joins the pane once the reader is
-  // exactly at the edge, where the pane cannot go on: from there they can only
-  // be shown the rows, not have them pushed under their eyes. Asked at a scroll
-  // and after a hold, since a reader who STANDS at the edge sends no event.
+  // issue 2803 — what hangs under the end joins the pane before the movement is
+  // over when the reader is exactly at the edge, where the pane cannot go on:
+  // else they would meet a wall with rows behind it.
   const letInAtEdge = (list: HTMLDivElement): void => {
     if (list.scrollTop >= Math.min(0, hanging(list))) joinHanging(list);
+  };
+
+  const atRest = (): boolean => !fingerDown && restTimer === undefined && restFrame === undefined;
+
+  // At rest nothing hangs, and a reader within reach of the tail follows (#2382).
+  const joinAtRest = (list: HTMLDivElement): void => {
+    joinHanging(list);
+    const near = atTail();
+    setAtBottomNow(near);
+    if (near) setFollowMode(nextFollowMode(followMode(), "reach-tail"));
+  };
+
+  // A movement is over. One who follows has rows hanging from under a finger
+  // only, and goes to the newest.
+  const rowsAtRest = (): void => {
+    restFrame = undefined;
+    if (!listRef || !atRest() || isOverlayFrozen()) return;
+    if (followMode() && hanging(listRef) !== 0) showTail(listRef);
+    joinAtRest(listRef);
+  };
+
+  const stillMoving = (): void => {
+    window.clearTimeout(restTimer);
+    if (restFrame !== undefined) cancelAnimationFrame(restFrame);
+    restTimer = restFrame = undefined;
+  };
+
+  // A frame more, always: a page short of frames hears of a movement late, and
+  // the browser sends the scroll event of a frame before it runs this. Without
+  // it the rows would join at a place the pane has long left.
+  const restAtNextFrame = (): void => {
+    stillMoving();
+    restFrame = requestAnimationFrame(rowsAtRest);
+  };
+
+  // A reader still coasting is waited for; one who follows is not, unless the
+  // frame brings the news that they moved.
+  const fingerGone = (): void => {
+    fingerDown = false;
+    if (followMode() || restTimer === undefined) restAtNextFrame();
   };
 
   // issue 2803 — the reader's line stays through a change of rows. One rule for
@@ -3715,30 +3771,20 @@ const ScrollbackPane: Component<Props> = (props) => {
   // to be named or counted. Rows above the line move nothing, and nothing is
   // written for them.
   //
-  // Lines re-rendered in place (issue 2610) are not rows that came in: there the
-  // position is written, and a line brought within reach of the tail follows
-  // from there, as `onScroll` would have it. What hangs changed height with the
-  // rest, so its margin says nothing any more: it joins the pane first.
-  const keepLine = (list: HTMLDivElement, line: LineInView & { rerendered: boolean }): void => {
-    if (line.rerendered) release(list);
+  // Lines re-rendered in place (issue 2610) are held the same way: whatever
+  // changed height below, the margin is how far the line would have moved.
+  const keepLine = (list: HTMLDivElement, line: LineInView): void => {
     const shift = movedBy(list, line);
     if (shift === null) release(list);
-    else if (Math.abs(shift) >= TAIL_SUBPIXEL_PX) {
-      if (!line.rerendered) hold(list, shift);
-      else {
-        list.scrollTop += shift;
-        lastScrollTop = list.scrollTop;
-      }
-    }
+    else if (Math.abs(shift) >= TAIL_SUBPIXEL_PX) hold(list, shift);
     if (isOverlayFrozen()) {
       // Read back and not worked out: shorter lines clamp the position before
       // anything is written.
-      if (line.rerendered && held) held = { ...held, top: list.scrollTop };
+      if (held) held = { ...held, top: list.scrollTop };
       return;
     }
-    letInAtEdge(list);
-    setAtBottomNow(atTail());
-    if (line.rerendered && atTail()) setFollowMode(nextFollowMode(followMode(), "reach-tail"));
+    if (atRest()) joinAtRest(list);
+    else setAtBottomNow(atTail());
   };
 
   // The box grew by `grown` px (it shrank if negative) under a reader who is up.
@@ -3840,7 +3886,7 @@ const ScrollbackPane: Component<Props> = (props) => {
     if (markerActivationPending() && activationAnchor() !== null) {
       intents.push({ kind: "marker-activation", key: k, lifetime: "sticky" });
     }
-    if (followMode()) {
+    if (pinnedToTail()) {
       intents.push({ kind: "tail-follow", key: k, lifetime: "sticky" });
     }
     const { winner, reason } = resolveIntent(intents, k);
@@ -3885,7 +3931,8 @@ const ScrollbackPane: Component<Props> = (props) => {
     lastScrollTop = listRef.scrollTop;
     // On the open edge the rows go on hanging: the reader is still held.
     if (isOverlayFrozen()) return;
-    letInAtEdge(listRef);
+    if (atRest()) joinHanging(listRef);
+    else letInAtEdge(listRef);
     // #1121 — the only place the pane can learn that the tail moved away while it
     // was held: nothing scrolled, so no event says it.
     setAtBottomNow(atTail());
@@ -4213,11 +4260,15 @@ const ScrollbackPane: Component<Props> = (props) => {
     // reader (or a write, which moves the baseline with it) changes the position
     // now, since rows above and below leave it alone (#168), and the bounce past
     // the tail comes back from above 0. Reaching the tail arms it again, and so
-    // does a movement that ENDS within reach of it (`onScrollEnd`).
+    // does a movement that ENDS within reach of it (`rowsAtRest`).
     const st = listRef.scrollTop;
+    if (st !== lastScrollTop) {
+      stillMoving();
+      restTimer = window.setTimeout(restAtNextFrame, SCROLL_SETTLE_DEBOUNCE_MS);
+    }
     const movedUp = st < lastScrollTop && st < -TAIL_SUBPIXEL_PX;
     lastScrollTop = st;
-    letInAtEdge(listRef);
+    if (!followMode()) letInAtEdge(listRef);
     const near = atTail();
     setAtBottomNow(near);
     if (movedUp) setFollowMode(nextFollowMode(followMode(), "scroll-up"));
@@ -4327,16 +4378,6 @@ const ScrollbackPane: Component<Props> = (props) => {
       window.clearTimeout(scrollSettleTimer);
     }
     scrollSettleTimer = window.setTimeout(settleCursorToVisibleTail, SCROLL_SETTLE_DEBOUNCE_MS);
-  };
-
-  // #2382 — a nudge that ends within reach of the tail is no departure: the next
-  // row is followed. Nothing is written, so an end sent in the middle of a
-  // coasting does no harm: the next event upward ends the follow again. Safari
-  // before 26.2 sends no `scrollend`; there the follow comes back at the next
-  // move down.
-  const onScrollEnd = (): void => {
-    if (isOverlayFrozen() || !atTail()) return;
-    setFollowMode(nextFollowMode(followMode(), "reach-tail"));
   };
 
   // #310 — the scroll-to-bottom GESTURE, shared by the floating button's
@@ -4785,7 +4826,6 @@ const ScrollbackPane: Component<Props> = (props) => {
         role="log"
         tabIndex={-1}
         onScroll={onScroll}
-        on:scrollend={onScrollEnd}
         onPointerDown={onPointerDown}
         onWheel={onWheel}
         onKeyDown={onKeyDown}

@@ -16,8 +16,8 @@ let pane: FakePane;
 let list: HTMLDivElement;
 const ROW = 20;
 
-const mount = (reachesHangingRows: boolean): void => {
-  pane = fakePane({ height: 100, row: ROW, reachesHangingRows });
+const mount = (webkit: boolean): void => {
+  pane = fakePane({ height: 100, row: ROW, webkit });
   document.body.innerHTML = `<div class="scrollback"><div class="scrollback-rows"></div></div>`;
   list = document.querySelector(".scrollback") as HTMLDivElement;
   for (let id = 1; id <= 20; id++) add(id);
@@ -116,6 +116,23 @@ describe.each([
     letIn(list);
     expect(pane.lineAt("#r19")).toBe(before);
     expect(pane.position()).toBe(0);
+  });
+
+  // At rest every row joins as it comes, so a rounding lost at each write would
+  // add up: 4 px in ten rows, measured in WebKit.
+  it("letIn keeps the line through many rows with a fraction in their height", () => {
+    mount(reaches);
+    pane.rowHeight(".tall", 20.4);
+    pane.scrollTo(-100);
+    const before = pane.lineAt("#r12");
+    for (let id = 21; id <= 40; id++) {
+      add(id);
+      list.querySelector(`#r${id}`)?.classList.add("tall");
+      hold(list, -20.4);
+      letIn(list);
+      expect(hanging(list)).toBe(0);
+    }
+    expect(Math.abs(pane.lineAt("#r12") - before)).toBeLessThan(0.01);
   });
 
   it("letIn writes nothing when nothing hangs", () => {
