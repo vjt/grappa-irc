@@ -4,8 +4,8 @@ defmodule GrappaWeb.MessagesLimitMirrorTest do
   limits, and until this file nothing compared a copy with its original.
 
   `@default_limit` (the unconfigured-client page size) is re-declared as
-  `REST_PAGE_SIZE` in 19 specs; `@max_http_limit` (the boundary ceiling)
-  as `MAX_HTTP_LIMIT` in 6. Twenty-five numbers kept in lockstep by hand,
+  `REST_PAGE_SIZE` in 20 specs; `@max_http_limit` (the boundary ceiling)
+  as `MAX_HTTP_LIMIT` in 6. Twenty-six numbers kept in lockstep by hand,
   with no witness: change the attribute and every spec keeps asserting
   the old page size, silently, because a Playwright spec seeds its own
   fixture and never asks the server what its default is.
@@ -59,9 +59,9 @@ defmodule GrappaWeb.MessagesLimitMirrorTest do
   # to the state #1646 measured. Landing either means changing the number
   # here, which is the moment someone reads this.
   @mirrors [
-    # 19 since issue 2311's `issue2311-date-pill-day-change.spec.ts` — the
+    # 20 since issue 2803's `issue2803-held-top-one-page.spec.ts` — the
     # count is the pin this test exists for, so the new spec reads it here.
-    {"REST_PAGE_SIZE", "default_limit", 19},
+    {"REST_PAGE_SIZE", "default_limit", 20},
     # 6 since issue 2641's `issue2641-far-behind-clears-the-float.spec.ts`,
     # whose seed guard holds the planted gap above the server's page.
     {"MAX_HTTP_LIMIT", "max_http_limit", 6}
