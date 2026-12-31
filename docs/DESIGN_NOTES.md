@@ -1363,7 +1363,15 @@ a command). A cut below the reader is the same thing with a positive margin.
 - At rest the join writes `scrollTop`. WebKit drops the fraction of a written position,
   4 px in ten rows, so the fraction stays in the margin.
 - The follow ends when the reader moves up, not 50 px later. The 50 px of #2382 still
-  say who follows again when a movement ENDS.
+  say who follows again when a movement ENDS. Between the lift of a finger and the
+  frame after it nobody is taken to the tail: that frame may bring the news that they
+  moved.
+- Another width gives every line another height, and a position then names another
+  place: 72–76 rows away when a phone is turned. So the line in view is remembered
+  with the width it was read at. A scroll event at another width is the browser's and
+  is left alone; the observer of the box puts the line back later in the same frame.
+- A pane that is at 0 already sends no scroll event when rows land. What used to wait
+  for that event has to read the distance itself: the badge of #981 stayed up 500 ms.
 
 **A full window loses the rows furthest from the reader.** This is the rule that
 `#1538` named and did not build for want of a viewport signal, and it changes what
@@ -1379,11 +1387,12 @@ could not work: the pages just loaded went at the next row, 56–58 pages in ten
   straight after the jump's page, and the rows between were never fetched. A full page
   never proves that the tail is held; a short one does.
 
-**On a desktop two writes remain.** While a wheel turns, Chromium and WebKit throw the
+**On a desktop two writes remain.** While a wheel turns or a scroll key is at work, Chromium and WebKit throw the
 reader of a reversed pane up by the height of the rows that land above (13 and 21
 landings of 24, on a page with none of our code; Firefox 0). Writing the position over
-with itself stops it. The condition is the wheel and not the platform: an iPad has a
-trackpad. Chromium has it as issue 40766643; no WebKit bug was found.
+with itself stops it, and is done only when rows landed ABOVE: for a row below it would
+cancel the scroll of the End key. The condition is the input and not the platform: an
+iPad has a trackpad and a keyboard. Chromium has it as issue 40766643; no WebKit bug was found.
 
 **Refused:** `scrollend` as the sign of rest (on 26.5 it came with the native pane
 still busy in 11 cases of 33); a second wait for a starved page; a test for iOS.
@@ -1391,4 +1400,6 @@ still busy in 11 cases of 33); a second wait for a starved page; a test for iOS.
 **Known, and left:** a page that lands while a finger drags past the top puts the
 pane 47–219 px further up, because the resistance past the edge ends; rows let in at the
 edge can stop the coasting on 26.5; a page without frames for most of a second can take
-a reader who has just left the tail back to it.
+a reader who has just left the tail back to it; on Chromium a row that comes in while
+the End key scrolls stops that scroll half way (inferred: the change of the margin ends
+it).
