@@ -23,6 +23,7 @@ import {
   runTopmostOverlayEscape,
 } from "../lib/overlayScrollLock";
 import { wireBody } from "../lib/sendPipeline";
+import { type FakePane, fakePane } from "./helpers/fakePane";
 import { pressAndClick } from "./helpers/pointerEvents";
 import { ruleBody, themeCss } from "./helpers/themeCss";
 
@@ -309,34 +310,12 @@ const composeShut = () => (within("e2e-pane").querySelector(".e2e-compose") as H
 const type = (text: string) => fireEvent.input(composer(), { target: { value: text } });
 const enter = () => fireEvent.keyDown(composer(), { key: "Enter" });
 
-// jsdom lays nothing out: a test stages the geometry it reads on the
-// prototype, for the elements `get` answers for, and every other element keeps
-// its native (zero) reading. A write to a staged element goes to `set`, or
-// nowhere when there is none (a reader holds the position). Returns the undo.
-const stage = (
-  name: string,
-  get: (el: HTMLElement) => number | undefined,
-  set: ((el: HTMLElement, value: number) => void) | null,
-): (() => void) => {
-  const native = Object.getOwnPropertyDescriptor(HTMLElement.prototype, name);
-  const inherited = Object.getOwnPropertyDescriptor(Element.prototype, name);
-  Object.defineProperty(HTMLElement.prototype, name, {
-    configurable: true,
-    get(this: HTMLElement) {
-      return get(this) ?? (native ?? inherited)?.get?.call(this);
-    },
-    set(this: HTMLElement, value: number) {
-      if (get(this) === undefined) (native ?? inherited)?.set?.call(this, value);
-      else set?.(this, value);
-    },
-  });
-  return () => {
-    if (native) Object.defineProperty(HTMLElement.prototype, name, native);
-    else delete (HTMLElement.prototype as unknown as Record<string, unknown>)[name];
-  };
-};
-
-const isList = (el: Element) => el.matches("[data-testid=scrollback]");
+// Row heights for a fake pane: the lines are `px` tall, the divider and the
+// arriving row take no room.
+const linesOf =
+  (px: number) =>
+  (row: Element): number =>
+    row.classList.contains("scrollback-line") ? px : 0;
 
 describe("EncryptedChatPane", () => {
   it("loads the chat it shows, names the peer as the chat spells it, and composes in the compose box", () => {
@@ -725,42 +704,8 @@ describe("EncryptedChatPane", () => {
     });
   });
 
-  // jsdom lays nothing out, so the window is read as a screen would show it:
-  // lines 100px tall in a 150px viewport, scrolled to `scrollTop`, which the
-  // pane cannot move (a phone's reader holds it).
-  const screenAt = (top: { value: number }) => {
-    const height = 100;
-    const lineIndex = (el: HTMLElement) =>
-      Array.from(
-        el.closest("[data-testid=scrollback]")?.querySelectorAll(".scrollback-line") ?? [],
-      ).indexOf(el);
-    const restores = [
-      stage(
-        "offsetTop",
-        (el) => (el.classList.contains("scrollback-line") ? lineIndex(el) * height : undefined),
-        null,
-      ),
-      stage(
-        "offsetHeight",
-        (el) => (el.classList.contains("scrollback-line") ? height : undefined),
-        null,
-      ),
-      stage("clientHeight", (el) => (isList(el) ? 150 : undefined), null),
-      stage(
-        "scrollHeight",
-        (el) => (isList(el) ? el.querySelectorAll(".scrollback-line").length * height : undefined),
-        null,
-      ),
-      stage("scrollTop", (el) => (isList(el) ? top.value : undefined), null),
-    ];
-    return () => {
-      for (const restore of restores) restore();
-    };
-  };
-
   it("reads the chat once its last line has been seen, never while the reader is above it", async () => {
-    const top = { value: 0 };
-    const restore = screenAt(top);
+    const pane = fakePane({ height: 150, row: linesOf(100), reachesHangingRows: false });
     try {
       setChat({ nick: "Bob", open: true, unread: 3 });
       setRows([
@@ -772,19 +717,19 @@ describe("EncryptedChatPane", () => {
       const list = within("e2e-pane").querySelector("[data-testid=scrollback]") as HTMLElement;
       // Seen: the first line only.
       list.dispatchEvent(new Event("pointerdown", { bubbles: true }));
-      list.dispatchEvent(new Event("scroll"));
+      pane.scrollTo(-150);
       await new Promise((resolve) => setTimeout(resolve, 900));
+      expect(pane.position()).toBe(-150);
       expect(readEncryptedChat).not.toHaveBeenCalled();
 
       // Down to the last line.
-      top.value = 150;
       list.dispatchEvent(new Event("pointerdown", { bubbles: true }));
-      list.dispatchEvent(new Event("scroll"));
+      pane.scrollTo(0);
       await waitFor(() => expect(readEncryptedChat).toHaveBeenCalledWith("azzurra", "bob"), {
         timeout: 2_000,
       });
     } finally {
-      restore();
+      pane.restore();
     }
   });
 
@@ -2273,63 +2218,23 @@ describe("EncryptedChatPane, issue 2610 — the ciphertext view keeps the reader
   const VIEWPORT_PX = 100;
 
   // What is under test is where the pane puts the reader when the lines change
-  // height, so jsdom gets a screen: lines stacked from 0, 20px tall in the
-  // plaintext and 60px in the ciphertext view, in a 100px viewport whose
-  // `scrollTop` clamps as a browser's does, also when the content under it
-  // shrinks. Every height is read off the line's CURRENT body, so a reading
-  // taken after the lines were replaced measures the new heights, and a cure
-  // that looked at the screen too late would say so.
+  // height, so jsdom gets a screen: lines 20px tall in the plaintext and 60px in
+  // the ciphertext view, in a 100px viewport. Every height is read off the line's
+  // CURRENT body, so a reading taken after the lines were replaced measures the
+  // new heights, and a cure that looked at the screen too late would say so.
+  let pane: FakePane;
   const stageScreen = () => {
-    let stored = 0;
-    const height = (line: Element) =>
-      line.querySelector(".scrollback-body")?.textContent?.startsWith("E2E ")
-        ? CIPHER_PX
-        : PLAIN_PX;
-    const linesOf = (list: Element | null) =>
-      Array.from(list?.querySelectorAll(".scrollback-line") ?? []);
-    const extent = (list: Element) => linesOf(list).reduce((sum, l) => sum + height(l), 0);
-    const maxTop = (list: Element) => Math.max(0, extent(list) - VIEWPORT_PX);
-    const top = (line: Element) => {
-      let y = 0;
-      for (const l of linesOf(line.closest("[data-testid=scrollback]"))) {
-        if (l === line) return y;
-        y += height(l);
-      }
-      return y;
-    };
-    const isLine = (el: Element) => el.classList.contains("scrollback-line");
-    // The same screen through `getBoundingClientRect`, the list's box at 0.
-    const nativeRect = Element.prototype.getBoundingClientRect;
-    Element.prototype.getBoundingClientRect = function (this: Element) {
-      const list = this.closest("[data-testid=scrollback]");
-      if (list === null || !(isLine(this) || isList(this))) return nativeRect.call(this);
-      const y = isList(this) ? 0 : top(this) - Math.min(stored, maxTop(list));
-      const h = isList(this) ? VIEWPORT_PX : height(this);
-      return { x: 0, y, top: y, bottom: y + h, left: 0, right: 0, width: 0, height: h } as DOMRect;
-    };
-    const restores = [
-      () => {
-        Element.prototype.getBoundingClientRect = nativeRect;
-      },
-      stage("offsetTop", (el) => (isLine(el) ? top(el) : undefined), null),
-      stage("offsetHeight", (el) => (isLine(el) ? height(el) : undefined), null),
-      stage("clientHeight", (el) => (isList(el) ? VIEWPORT_PX : undefined), null),
-      stage(
-        "scrollHeight",
-        (el) => (isList(el) ? Math.max(extent(el), VIEWPORT_PX) : undefined),
-        null,
-      ),
-      stage(
-        "scrollTop",
-        (el) => (isList(el) ? Math.min(stored, maxTop(el)) : undefined),
-        (el, value) => {
-          stored = Math.max(0, Math.min(value, maxTop(el)));
-        },
-      ),
-    ];
-    return () => {
-      for (const restore of restores) restore();
-    };
+    pane = fakePane({
+      height: VIEWPORT_PX,
+      row: (row) =>
+        linesOf(
+          row.querySelector(".scrollback-body")?.textContent?.startsWith("E2E ")
+            ? CIPHER_PX
+            : PLAIN_PX,
+        )(row),
+      reachesHangingRows: false,
+    });
+    return pane.restore;
   };
 
   // Twelve of Bob's messages, each with the payload it crossed IRC as.
@@ -2362,12 +2267,16 @@ describe("EncryptedChatPane, issue 2610 — the ciphertext view keeps the reader
       ? null
       : { id: line.dataset.msgId, offset: line.offsetTop - list.scrollTop };
   };
-  // How far the view sits above the last line: 0 at the bottom. Raw pixels,
+  // How far the last line ends below the view: 0 at the bottom. Raw pixels,
   // never the pane's 50px "following" band, which would hide a short miss.
   const belowTail = () => {
-    const list = scrollback();
-    return list.scrollHeight - list.scrollTop - list.clientHeight;
+    const last = lines().at(-1) as HTMLElement;
+    return last.getBoundingClientRect().bottom - VIEWPORT_PX;
   };
+  // The position that puts the point `px` below the oldest line's top at the top
+  // of the view.
+  const fromOldest = (px: number) =>
+    px + VIEWPORT_PX - lines().reduce((sum, line) => sum + line.offsetHeight, 0);
   const frames = (n: number) =>
     new Promise<void>((resolve) => {
       const step = (left: number) =>
@@ -2381,9 +2290,7 @@ describe("EncryptedChatPane, issue 2610 — the ciphertext view keeps the reader
     const list = scrollback();
     await waitFor(() => expect(belowTail()).toBe(0));
     list.dispatchEvent(new Event("pointerdown", { bubbles: true }));
-    list.dispatchEvent(new Event("scroll"));
-    list.scrollTop = top;
-    list.dispatchEvent(new Event("scroll"));
+    pane.scrollTo(fromOldest(top));
     expect(list.dataset.follow).toBe("off");
   };
 
@@ -2621,8 +2528,7 @@ describe("EncryptedChatPane, issue 2610 — the ciphertext view keeps the reader
 
         const list = scrollback();
         list.dispatchEvent(new Event("pointerdown", { bubbles: true }));
-        list.scrollTop += 5;
-        list.dispatchEvent(new Event("scroll"));
+        pane.scrollTo(pane.position() + 5);
         expect(belowTail()).toBe(175);
         expect(list.dataset.follow).toBe("on");
       } finally {
@@ -2643,12 +2549,17 @@ describe("EncryptedChatPane, issue 2610 — the ciphertext view keeps the reader
         await scrollUpTo(10);
         expect(firstInView()).toEqual({ id: "1", offset: -10 });
 
+        expect(screen.queryByTestId("scroll-to-bottom")).not.toBeNull();
         await holdLock();
         setWireView(null);
+        // Its scroll event comes and goes under the lock: the close is alone in
+        // telling the button.
+        await frames(3);
         await releaseLock();
         expect(firstInView()).toEqual({ id: "1", offset: -10 });
         expect(belowTail()).toBe(10);
         expect(scrollback().dataset.follow).toBe("on");
+        expect(screen.queryByTestId("scroll-to-bottom")).toBeNull();
       } finally {
         for (; held > 0; held -= 1) popOverlay(null);
         restore();
@@ -2675,9 +2586,11 @@ describe("EncryptedChatPane, issue 2610 — the ciphertext view keeps the reader
         // row still last.
         expect(belowTail()).toBeGreaterThan(50);
         expect(scrollback().dataset.follow).toBe("on");
-        expect(scrollback().lastElementChild?.matches("[data-testid=scrollback-arriving]")).toBe(
-          true,
-        );
+        expect(
+          scrollback()
+            .querySelector(".scrollback-rows")
+            ?.lastElementChild?.getAttribute("data-testid"),
+        ).toBe("scrollback-arriving");
 
         batch(() => {
           setRows(chatOf(17));
@@ -2704,7 +2617,7 @@ describe("EncryptedChatPane, issue 2610 — the ciphertext view keeps the reader
       await frames(4);
       expect(within("e2e-pane").querySelector("[data-testid=unread-marker]")).not.toBeNull();
       // Placed with no input of the reader's: the latch still holds.
-      scrollback().scrollTop = 70;
+      scrollback().scrollTop = fromOldest(70);
       expect(firstInView()).toEqual({ id: "4", offset: -10 });
 
       setWireView("azzurra/bob");

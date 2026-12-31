@@ -88,13 +88,6 @@ const CHANNEL = "#grappa";
 const KEY = channelKey(SLUG, CHANNEL);
 const DEFAULT_PAGE = 50;
 const CAUGHT_UP_AT = 1000;
-// #1094's prepend seam is the pane's scroll-geometry compensation. A store-level
-// test has no geometry to preserve, and `loadMore` documents `undefined` as a
-// legitimate answer, so the seam opens onto nothing here. Same spelling as
-// `scrollback.test.ts` / `scrollbackIngestCost.test.ts`.
-const noSeam = (): undefined => undefined;
-// issue 2803 — a pane nobody is scrolling: the page lands as soon as it is here.
-const atRest = (): Promise<void> => Promise.resolve();
 // A bound on the scroll-up loop below: the fake log is 6000 rows, so 120 pages
 // covers all of it. Reaching this means paging stopped making progress — a red
 // with a stack, not a five-second hang.
@@ -322,7 +315,7 @@ describe("issue 2050 — a far-behind badge the cursor has already retired", () 
     // thousands of rows above the read position, so the region is still
     // elsewhere. Without this step the arm cannot tell "retires when the hole
     // closes" from "retires as soon as you scroll".
-    await scrollback.loadMore(SLUG, CHANNEL, noSeam, atRest);
+    await scrollback.loadMore(SLUG, CHANNEL);
     expect(scrollback.farBehindByChannel()[KEY]).toBeDefined();
     expect(selection.messagesUnread()[KEY]).toBe(5003);
 
@@ -332,7 +325,7 @@ describe("issue 2050 — a far-behind badge the cursor has already retired", () 
     let pages = 1;
     while (scrollback.farBehindByChannel()[KEY] !== undefined) {
       expect(pages).toBeLessThan(PAGE_BUDGET);
-      await scrollback.loadMore(SLUG, CHANNEL, noSeam, atRest);
+      await scrollback.loadMore(SLUG, CHANNEL);
       pages++;
     }
 
@@ -396,7 +389,7 @@ describe("issue 2050 — a far-behind badge the cursor has already retired", () 
     expect(headBefore).toBe(CAUGHT_UP_AT + 1);
 
     // The operator scrolls up: the request goes out against THAT head.
-    const older = scrollback.loadMore(SLUG, CHANNEL, noSeam, atRest);
+    const older = scrollback.loadMore(SLUG, CHANNEL);
     expect(releaseOlder).not.toBeNull();
 
     // While it is on the wire the channel floods and the next resume gives up

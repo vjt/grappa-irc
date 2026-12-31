@@ -12,11 +12,7 @@
 //   1. intent precedence resolution,
 //   2. the followMode transition table (the PRIMARY reshape — `followMode`,
 //      the persistent "stick to the tail" intent, split out of the overloaded
-//      `atBottom` whose other half is the geometric `atBottomNow`),
-//   3. the measured-settle predicate (replaces the iOS-unreliable fixed
-//      rAF×2 — the off-by-one root).
-
-import { TAIL_SUBPIXEL_PX } from "./scrollThresholds";
+//      `atBottom` whose other half is the geometric `atBottomNow`).
 
 // The intent kinds, in precedence order high → low (from the #608 deep
 // review). `scroll-up` is deliberately NOT a kind: an operator scroll-up
@@ -28,7 +24,7 @@ export type ScrollIntentKind =
   | "reflow-preserve" // keep the reader's line across an in-place re-render (issue 2610)
   | "marker-activation" // jump to the unread divider on window activation
   | "tail-follow" // stick to the tail because followMode is on
-  | "prepend-preserve"; // preserve position across a top prepend (loadMore)
+  | "hold-line"; // keep the reader's line when rows come in or go away below it
 
 // Sticky intents persist until their end condition (overlay closes, operator
 // takes over, followMode turns off); one-shot intents are consumed the frame
@@ -48,7 +44,7 @@ export type ScrollIntent = {
 // High → low. Index = priority; earlier wins. Single source of truth for the
 // ordering the review confirmed:
 //   overlay-freeze ▸ operator-tail ▸ mention-jump ▸ reflow-preserve ▸
-//   marker-activation ▸ tail-follow ▸ prepend-preserve
+//   marker-activation ▸ tail-follow ▸ hold-line
 //
 // issue 2610 — `reflow-preserve` sits over the two content-change intents it
 // competes with. Over `tail-follow`: a reader within the bottom band reads as
@@ -67,7 +63,7 @@ const PRECEDENCE: readonly ScrollIntentKind[] = [
   "reflow-preserve",
   "marker-activation",
   "tail-follow",
-  "prepend-preserve",
+  "hold-line",
 ];
 
 export type Resolution = {
@@ -116,34 +112,4 @@ export function nextFollowMode(current: boolean, event: FollowModeEvent): boolea
     case "content-grow":
       return current;
   }
-}
-
-// A geometry sample taken on a tail-follow frame, after forcing a reflow: how
-// far the pane sits above its true tail (scrollHeight − scrollTop −
-// clientHeight) and the laid-out box height of the tail node.
-export type SettleSample = {
-  readonly distanceToTail: number;
-  readonly targetNodeHeight: number;
-};
-
-// Is there laid-out content below the fold to follow? The applier tails only
-// when this holds — replacing the fixed rAF×2, which is not a layout flush on
-// iOS WebKit (the #608 off-by-one root). Both conditions are required: a node
-// can be present in the DOM with a zero box before layout on iOS, and, for a
-// pane that was at its old tail, a stale pre-layout extent reads as "nothing
-// below the tail" until the row lands. A pane already more than the slack
-// above its tail (within the 50px reader slack, still following) is guarded by
-// the box alone: it is behind the tail before the row lays out, and tailing it
-// there is the follow it was owed anyway.
-//
-// issue 2382 — this used to ask "has the extent GROWN since the last tail
-// write", against a baseline the pane carried between polls. A send's two
-// halves land on two connections in either order, and when the POST resolves
-// first the divider collapses BEFORE the echo arrives: the extent shrinks by
-// the divider, then grows by a row no taller than it was, so measured against
-// the baseline nothing grew and the sent row was never followed. Distance to
-// the true tail is read fresh every frame and cannot go stale; the baseline
-// went with the question.
-export function isSettled(sample: SettleSample): boolean {
-  return sample.targetNodeHeight > 0 && sample.distanceToTail > TAIL_SUBPIXEL_PX;
 }

@@ -4247,32 +4247,31 @@ button.topic-bar-windows-opener {
      above a few top-aligned rows shoved them down a viewport; growing
      upward out of the fold, nothing visible moves.
 
-     This is a flex column so ONE zero-height first item (the `::before`
-     below) can take `margin-top: auto`, which is the ONLY safe idiom here.
-     NOT `justify-content: flex-end`: a scrollback is the overflowing-child
-     case by definition, and end-justified flex clips the TOP of an
-     overflowing child — `.login-scroll` and `.login-form` each paid for that
-     lesson once. The auto margin absorbs the slack while the rows are short
-     and collapses to 0 the moment they overflow, so the top of a full buffer
-     stays reachable. `.rail-actions` floors its launcher the same way.
-     Composes with the issue 2190 band clearance above rather than fighting
-     it: that padding scrolls away with the content, this margin does not.
-     Rows need no `flex-shrink` override: a column flex item's automatic
-     minimum is its content size, so text never shrinks below itself. */
+     issue 2803 — `column-reverse` around ONE child, the wrapper below, which
+     holds the rows in their normal order. The main axis starts at the bottom,
+     so a short buffer lies against the composer by itself, and the scroll
+     position counts from the NEWEST row (0 = tail, negative above): rows
+     added above a reader move nothing, and nothing has to be written while a
+     finger or a coasting scroll owns the position. `lib/paneGeometry.ts` is
+     the only code that knows the direction.
+
+     Still NOT `justify-content: flex-end`: on this axis it would send the
+     slack below the rows, and on an overflowing child end-justified flex clips
+     (`.login-scroll` and `.login-form` each paid for that lesson once).
+
+     `overflow-anchor: none` — Chromium and Firefox would otherwise move the
+     position themselves for rows that come in, on top of what the pane does. */
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
+  overflow-anchor: none;
 }
 
-/* issue 2225 — the slack-absorber. A pseudo-element rather than
-   `:first-child`, for two reasons. It is not in the DOM, so nothing
-   `ScrollbackPane` keys on `rows().length` or on children can see it
-   (#196/#230), and `<For>` keeps rendering rows as plain siblings. And it
-   leaves every real first child's own margin alone: `.peer-away-banner`
-   keeps its 0.25rem top gap in a full buffer, where an auto margin on the
-   banner itself would have resolved to 0 and taken the gap with it. */
-.scrollback::before {
-  content: "";
-  margin-top: auto;
+/* issue 2803 — the rows, in normal order. It must not shrink: its height is the
+   buffer's. `margin-bottom` is written by `paneGeometry` and by nothing else. */
+.scrollback-rows {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
 }
 
 /* issue 2190 — THE iOS/iPadOS 27 COMPOSITOR BAND. A PORKAROUND, and it is
@@ -5489,13 +5488,9 @@ html.is-ios27-band .shell {
 
 /* #1094 — the older-page fetch affordance. Container-anchored like the #133
    overlay and the #693 far-behind bar rather than in-flow at the top of
-   `.scrollback`, and here the reason is not just "don't resize the list": this
-   affordance accompanies the ONE mutation whose height delta the pane
-   measures and compensates (`applyPrependPreserve`). In flow it would add a
-   term to that delta at mount and subtract it again at the commit, and the
-   subtraction only cancels if it lands in the same flush as the prepend. Out
-   of `.scrollback` it is not in its `scrollHeight` at all, so there is no term
-   and nothing to keep in step. Full rationale in ScrollbackPane.tsx.
+   `.scrollback`: in flow it would grow the list when the fetch starts and
+   shrink it again at the commit. Out of `.scrollback` it is not in its
+   `scrollHeight` at all. Full rationale in ScrollbackPane.tsx.
 
    z-index 5 puts it one above the far-behind bar (4), which pins to the same
    top-0 strip and is opaque: when a far-behind pane pages older, the spinner

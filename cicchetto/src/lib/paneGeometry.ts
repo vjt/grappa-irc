@@ -1,0 +1,56 @@
+// issue 2803 — the one place that knows which way the scrollback is counted.
+//
+// The pane is `column-reverse`, so the browser counts `scrollTop` from the
+// NEWEST row: 0 is the tail and everything above it is negative. Rows added
+// above the reader then move nothing, and nothing has to be written while a
+// finger or a coasting scroll owns the position (iOS does not keep such a
+// write). What comes in or goes away BELOW the reader would move them, and the
+// bottom margin of the wrapper takes it up: a negative one makes the new rows
+// hang under the end of the pane, a positive one is the space of rows cut.
+//
+// `scrollHeight` is not used for a position: while rows hang, WebKit counts
+// them in it and the other engines do not.
+import { TAIL_SUBPIXEL_PX } from "./scrollThresholds";
+
+const wrapper = (list: HTMLElement): HTMLElement => list.firstElementChild as HTMLElement;
+
+const marginOf = (list: HTMLElement): number =>
+  Number.parseFloat(wrapper(list).style.marginBottom) || 0;
+
+/** Height of the rows under the end of the pane; negative for rows cut there. */
+export const hanging = (list: HTMLElement): number => {
+  const margin = marginOf(list);
+  return Math.abs(margin) < TAIL_SUBPIXEL_PX ? 0 : -margin;
+};
+
+/** Distance to the oldest row held. */
+export const fromTop = (list: HTMLElement): number =>
+  list.getBoundingClientRect().top - wrapper(list).getBoundingClientRect().top;
+
+/** Distance to the newest row held. */
+export const fromTail = (list: HTMLElement): number => hanging(list) - list.scrollTop;
+
+/** The reader's line moved by `shift`: it goes back, without a scroll write. */
+export const hold = (list: HTMLElement, shift: number): void => {
+  wrapper(list).style.marginBottom = `${marginOf(list) + shift}px`;
+};
+
+/** Nothing hangs any more, and the position is whatever that makes it. */
+export const release = (list: HTMLElement): void => {
+  wrapper(list).style.marginBottom = "";
+};
+
+/** What hangs joins the flow, and the reader's line stays. */
+export const letIn = (list: HTMLElement): void => {
+  const below = hanging(list);
+  if (below === 0) return;
+  const top = list.scrollTop;
+  release(list);
+  list.scrollTop = top - below;
+};
+
+/** The newest row held is in view. Past the end is the bounce: not cut short. */
+export const toTail = (list: HTMLElement): void => {
+  release(list);
+  if (list.scrollTop < 0) list.scrollTop = 0;
+};

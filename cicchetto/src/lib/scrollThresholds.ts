@@ -39,7 +39,10 @@ export const SCROLL_BOTTOM_THRESHOLD_PX = 50;
 
 // Distance from the bottom within which the pane IS at its true tail — the
 // slack is sub-pixel rounding (a fractional `scrollTop` on a high-DPR screen),
-// nothing more.
+// nothing more. issue 2803 — also the least movement of a line that is held and
+// the least margin that counts as rows hanging, for the same reason and no other:
+// the browser rounds a write (0.5 px measured at a let-in), and that rest must
+// not read as a row under the end.
 //
 // issue 2382 — this, not the 50px above, is what the tail-follow asks before it
 // writes. The 50px is a statement about the READER ("close enough to count as
