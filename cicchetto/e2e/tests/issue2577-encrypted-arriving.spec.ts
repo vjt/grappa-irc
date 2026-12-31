@@ -40,7 +40,8 @@ import { expect, specNick, specUser, test } from "../fixtures/test";
 const clouds = (page: Page) => page.getByTestId("e2e-pane").getByTestId("scrollback-arriving");
 
 /** The pane's last row, whatever it is: a line, a cloud, the divider. */
-const lastRow = (page: Page) => page.getByTestId("scrollback").locator(":scope > :last-child");
+const lastRow = (page: Page) =>
+  page.getByTestId("scrollback").locator(".scrollback-rows > :last-child");
 
 // The animation the first square of the first cloud runs, as the engine
 // computes it from the theme.
