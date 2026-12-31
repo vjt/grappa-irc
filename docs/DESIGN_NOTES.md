@@ -1283,7 +1283,7 @@ of #1094 was written and lost, the pane was still at the top, and it asked again
 | flick, bare scroller | 1–2 | 10 | 1 |
 | three flicks, bare scroller | 1–2 | 9 | 1 |
 | finger held, bare scroller | 24–27 | 28 | 1 |
-| flick, the real pane | not measured | 7, 6 | 1, 1 |
+| flick, the real pane | 2, 2 (26.5) | 7, 6 | 1, 1 (26.5: 1, 1) |
 
 **`loadMore` waits for the pane between the fetch and the prepend.** The pane
 answers when no finger is on it and the scroll a finger began has ended
@@ -1322,3 +1322,73 @@ of them asks for a page, so none can loop. `loadNewer` writes no position.
 
 **No browser of the e2e suite has a native touch scroller**, so its spec fakes the
 lost write. A green there says nothing about iOS itself.
+<!-- entry #2803b -->
+
+---
+
+## 2026-12-31 — #2803b: the scrollback counts from its newest row
+
+This replaces the cure of `#2803`. A page above, or a row below, no longer moves
+the line being read, so nothing has to be written while the reader swipes.
+
+**What `#2803` got wrong.** It waited for the pane to be at rest, and a pane that
+coasts hides the fingers from the page. Who climbs with ten quick swipes is not at
+rest between them, so the page came up to 3.1 s late. At other times it took for rest
+what was not, and the late write threw the reader one whole page up.
+
+**What was tried, on the simulators, with the native offset recorded:**
+
+| | pages while swiping | the swipe | the line |
+|---|---|---|---|
+| wait for rest (`#2803`) | late | goes on | thrown a page up, 2 landings of 9 on 27.2, 2 of 14 on 26.5 |
+| the write with `overflow` hidden around it | yes | broken at each landing | up to 241 px off |
+| a spacer above | runs away: 24, 26 pages | goes on | up to 55,000 px empty |
+| `column-reverse`, no write | yes, 45–190 ms after arrival | goes on | kept |
+
+**The pane is `column-reverse` with one child, `.scrollback-rows`.** `scrollTop` is 0
+at the tail and negative above it. `lib/paneGeometry.ts` is the only file that knows
+this, and `e2e/fixtures/scrollbackPane.ts` is its twin for the specs: every other
+reader asks for the distance from the oldest row or from the newest.
+
+**One rule for rows below the reader: while the pane is moved they hang, at rest they
+join.** Hanging is a negative bottom margin on the wrapper, as high as the movement of
+the line, so nothing has to be named or counted (a message, the divider, an answer to
+a command). A cut below the reader is the same thing with a positive margin.
+
+- Moved = a finger is down, or a scroll event came less than 500 ms ago (the number of
+  the read-cursor timer), and then one frame more. A page short of frames hears of a
+  movement late, and a browser sends the scroll event of a frame before that frame's
+  callback. In the logs a page that got its frames was right 137 times of 137.
+- A reader who reaches the edge while moving gets the rows there: else a wall.
+- At rest the join writes `scrollTop`. WebKit drops the fraction of a written position,
+  4 px in ten rows, so the fraction stays in the margin.
+- The follow ends when the reader moves up, not 50 px later. The 50 px of #2382 still
+  say who follows again when a movement ENDS.
+
+**A full window loses the rows furthest from the reader.** This is the rule that
+`#1538` named and did not build for want of a viewport signal, and it changes what
+`#1229` shipped: a reader who is up keeps their rows, the divider and the read context
+past 200 unread, and gets no far-behind bar. What arrived is counted, not held, and is
+fetched on the way down. At the tail nothing changed. With `#1229`'s cut the new pane
+could not work: the pages just loaded went at the next row, 56–58 pages in ten swipes.
+
+- The store asks the pane which row is on screen (`lib/readerRow.ts`), and only when a
+  bound is crossed.
+- "The tail is not held" is a state of the store. While it lasts a live row is counted
+  and not appended. Before, a live row after a jump into the history was appended
+  straight after the jump's page, and the rows between were never fetched. A full page
+  never proves that the tail is held; a short one does.
+
+**On a desktop two writes remain.** While a wheel turns, Chromium and WebKit throw the
+reader of a reversed pane up by the height of the rows that land above (13 and 21
+landings of 24, on a page with none of our code; Firefox 0). Writing the position over
+with itself stops it. The condition is the wheel and not the platform: an iPad has a
+trackpad. Chromium has it as issue 40766643; no WebKit bug was found.
+
+**Refused:** `scrollend` as the sign of rest (on 26.5 it came with the native pane
+still busy in 11 cases of 33); a second wait for a starved page; a test for iOS.
+
+**Known, and left:** a page that lands while a finger drags past the top puts the
+pane 47–219 px further up, because the resistance past the edge ends; rows let in at the
+edge can stop the coasting on 26.5; a page without frames for most of a second can take
+a reader who has just left the tail back to it.
