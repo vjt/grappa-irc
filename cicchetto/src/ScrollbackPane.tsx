@@ -1617,6 +1617,37 @@ const ScrollbackPane: Component<Props> = (props) => {
   // UP (scrollTop decreased → leave the tail) from a programmatic content-
   // grow above the viewport (scrollTop unchanged → keep following).
   let lastScrollTop = 0;
+  // issue 2803 — does a finger own the position? One is on the pane, or the
+  // scroll it began has not ended (coasting, the bounce past the end). A
+  // `scrollTop` written meanwhile does not hold on iOS, so an older page waits
+  // here for the pane to be still: see `paneAtRest`. Only a scroll that follows
+  // a drag counts: Chromium and Firefox send no `scrollend` for one the layout
+  // made, and nothing would end the wait.
+  const fingers = new Set<number>();
+  let dragged = false;
+  let dragScrolling = false;
+  let restWaiters: (() => void)[] = [];
+  const releaseRestWaiters = (): void => {
+    const waiters = restWaiters;
+    restWaiters = [];
+    for (const resolve of waiters) resolve();
+  };
+  // A pane with nothing to scroll is always still: a finger does not move it
+  // (`touch-action: none`, #230).
+  const isAtRest = (): boolean =>
+    (fingers.size === 0 && !dragScrolling) ||
+    !listRef ||
+    listRef.scrollHeight <= listRef.clientHeight;
+  const paneAtRest = (): Promise<void> =>
+    isAtRest() ? Promise.resolve() : new Promise((resolve) => restWaiters.push(resolve));
+  const releaseIfAtRest = (): void => {
+    if (isAtRest()) releaseRestWaiters();
+  };
+  const onScrollEnd = (): void => {
+    dragged = false;
+    dragScrolling = false;
+    releaseIfAtRest();
+  };
   // #196 / #219-general — scrollTop snapshot captured when ANY covering
   // overlay opens, re-asserted across the overlay's open/close so a covered
   // pane never strands the reader (see the effect near the activation block
@@ -2742,8 +2773,15 @@ const ScrollbackPane: Component<Props> = (props) => {
     let touchStartY: number | null = null;
     const onTouchStartEl = (e: TouchEvent): void => {
       touchStartY = e.touches[0]?.clientY ?? null;
+      for (const t of e.changedTouches) fingers.add(t.identifier);
+      // On the touched node and not on the pane: a re-render can take the row
+      // out from under the finger, and its `touchend` then reaches only the row.
+      const touched = e.target as HTMLElement | null;
+      touched?.addEventListener("touchend", onTouchEndEl, { passive: true });
+      touched?.addEventListener("touchcancel", onTouchEndEl, { passive: true });
     };
     const onTouchMoveEl = (e: TouchEvent): void => {
+      dragged = true;
       setLastInputEventAtMs(Date.now());
       if (!listRef) return;
       // Single-finger drag only — a two-finger pinch is not a page-up intent
@@ -2767,14 +2805,14 @@ const ScrollbackPane: Component<Props> = (props) => {
         maybeLoadOlder();
       }
     };
-    const onTouchEndEl = (): void => {
+    const onTouchEndEl = (e: TouchEvent): void => {
       touchStartY = null;
+      for (const t of e.changedTouches) fingers.delete(t.identifier);
+      releaseIfAtRest();
     };
     if (listRef) {
       listRef.addEventListener("touchstart", onTouchStartEl, { passive: true });
       listRef.addEventListener("touchmove", onTouchMoveEl, { passive: false });
-      listRef.addEventListener("touchend", onTouchEndEl, { passive: true });
-      listRef.addEventListener("touchcancel", onTouchEndEl, { passive: true });
     }
 
     // #1067 — the message gestures (left→right swipe = reply, hold = menu),
@@ -2945,12 +2983,11 @@ const ScrollbackPane: Component<Props> = (props) => {
     );
 
     onCleanup(() => {
+      releaseRestWaiters();
       window.removeEventListener("resize", onResize);
       window.visualViewport?.removeEventListener("resize", onResize);
       listRef?.removeEventListener("touchstart", onTouchStartEl);
       listRef?.removeEventListener("touchmove", onTouchMoveEl);
-      listRef?.removeEventListener("touchend", onTouchEndEl);
-      listRef?.removeEventListener("touchcancel", onTouchEndEl);
       for (const t of settleTimers) window.clearTimeout(t);
       overflowObserver?.disconnect();
       // issue 2304 — the pill's band observer and its linger timer, torn down
@@ -3401,6 +3438,9 @@ const ScrollbackPane: Component<Props> = (props) => {
         // Programmatic activation `scrollIntoView` in scrollToActivation
         // must not inherit the leaving pane's timestamp.
         setLastInputEventAtMs(null);
+        // issue 2803 — a page of the window being left is not drawn here, so it
+        // has no still pane to wait for.
+        releaseRestWaiters();
 
         // 2026-06-01 (scroll-contamination fix): re-arm auto-follow on
         // every window activation. The `[data-testid="scrollback"]`
@@ -4476,15 +4516,20 @@ const ScrollbackPane: Component<Props> = (props) => {
     // yanking this (it re-asserts ONLY when a marker exists; a no-marker latch
     // falls through to the followMode tail-follow, which preserves here because the
     // operator scrolled UP).
-    void history.loadMore(props.networkSlug, props.channelName, () => {
-      // Re-read the ref rather than closing over the one the guard above
-      // proved: this runs a round trip later and the pane can have unmounted.
-      const list = listRef;
-      if (!list) return undefined;
-      const oldScrollHeight = list.scrollHeight;
-      const oldScrollTop = list.scrollTop;
-      return () => applyPrependPreserve(oldScrollHeight, oldScrollTop);
-    });
+    void history.loadMore(
+      props.networkSlug,
+      props.channelName,
+      () => {
+        // Re-read the ref rather than closing over the one the guard above
+        // proved: this runs a round trip later and the pane can have unmounted.
+        const list = listRef;
+        if (!list) return undefined;
+        const oldScrollHeight = list.scrollHeight;
+        const oldScrollTop = list.scrollTop;
+        return () => applyPrependPreserve(oldScrollHeight, oldScrollTop);
+      },
+      paneAtRest,
+    );
   };
 
   const onWheel = (e: WheelEvent): void => {
@@ -4547,6 +4592,8 @@ const ScrollbackPane: Component<Props> = (props) => {
 
   const onScroll = () => {
     if (!listRef) return;
+    // Older Safari (before 26.2) has no `scrollend`: nothing would clear it.
+    if (dragged && "onscrollend" in window) dragScrolling = true;
     // #196 (reopen) — while a covering overlay freezes the pane, EVERY scroll
     // event is an artifact of the ref-keyed <For> recreating the list DOM on a
     // rows() change (a message arriving under the overlay resets scrollTop to
@@ -5107,6 +5154,7 @@ const ScrollbackPane: Component<Props> = (props) => {
         role="log"
         tabIndex={-1}
         onScroll={onScroll}
+        on:scrollend={onScrollEnd}
         onPointerDown={onPointerDown}
         onWheel={onWheel}
         onKeyDown={onKeyDown}

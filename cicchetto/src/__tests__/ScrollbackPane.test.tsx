@@ -2258,6 +2258,147 @@ describe("ScrollbackPane", () => {
     });
   });
 
+  // issue 2803 — a position written while a finger or a coasting scroll moves
+  // the pane does not hold on iOS, so the store is told when the pane is still.
+  // jsdom sends no `scrollend` of its own: each case sends what the browser would.
+  describe("issue 2803 — the pane says when it is at rest", () => {
+    const touch = (on: HTMLElement, type: string, finger: number): void => {
+      const e = new Event(type, { bubbles: true, cancelable: true });
+      const point = { identifier: finger, clientY: 100 };
+      Object.defineProperty(e, "touches", { value: type === "touchend" ? [] : [point] });
+      Object.defineProperty(e, "changedTouches", { value: [point] });
+      on.dispatchEvent(e);
+    };
+
+    // Scrolls to the top band of an overflowing pane, by a flick that is still
+    // coasting or by something else than a finger, and answers `paneAtRest`.
+    const armed = (by: "flick" | "wheel") => {
+      setScrollback({ "freenode #grappa": fixture });
+      const view = render(() => (
+        <ScrollbackPane networkSlug="freenode" channelName="#grappa" kind="channel" />
+      ));
+      const list = screen.getByTestId("scrollback") as HTMLDivElement;
+      Object.defineProperty(list, "clientHeight", { value: 300, configurable: true });
+      Object.defineProperty(list, "scrollTop", { value: 40, writable: true, configurable: true });
+      Object.defineProperty(list, "scrollHeight", { value: 1000, configurable: true });
+      vi.mocked(loadMore).mockClear();
+      if (by === "flick") {
+        touch(list, "touchstart", 1);
+        touch(list, "touchmove", 1);
+        touch(list, "touchend", 1);
+      }
+      list.dispatchEvent(new Event("scroll"));
+      const paneAtRest = vi.mocked(loadMore).mock.calls[0]?.[3];
+      if (!paneAtRest) throw new Error("the scroll to the top asked for no page");
+      const rested = async (): Promise<() => boolean> => {
+        let done = false;
+        void paneAtRest().then(() => {
+          done = true;
+        });
+        await Promise.resolve();
+        return () => done;
+      };
+      const flush = (): Promise<void> => Promise.resolve();
+      return { list, view, rested, flush };
+    };
+
+    it("waits for the end of the scroll", async () => {
+      const { list, rested, flush } = armed("flick");
+      const done = await rested();
+      expect(done()).toBe(false);
+
+      list.dispatchEvent(new Event("scrollend"));
+      await flush();
+      expect(done()).toBe(true);
+    });
+
+    it("does not wait for a scroll no finger began", async () => {
+      // A wheel or a key keeps what is written. A scroll made by the layout has
+      // no `scrollend` in Chromium and Firefox: nothing would end this wait.
+      const { rested } = armed("wheel");
+      expect((await rested())()).toBe(true);
+    });
+
+    it("waits for the last finger to lift, also when the scroll has ended", async () => {
+      const { list, rested, flush } = armed("flick");
+      touch(list, "touchstart", 1);
+      touch(list, "touchstart", 2);
+      list.dispatchEvent(new Event("scrollend"));
+      const done = await rested();
+      expect(done()).toBe(false);
+
+      touch(list, "touchend", 1);
+      await flush();
+      expect(done()).toBe(false);
+
+      touch(list, "touchend", 2);
+      await flush();
+      expect(done()).toBe(true);
+    });
+
+    it("hears the finger lift when the row it touched has left the DOM", async () => {
+      // A re-render under the finger: the browser still sends `touchend` to the
+      // row the touch began on, and from there it no longer bubbles to the pane.
+      const { list, rested, flush } = armed("flick");
+      const row = list.querySelector<HTMLElement>("[data-msg-id]");
+      if (!row) throw new Error("no row in the pane");
+      touch(row, "touchstart", 1);
+      list.dispatchEvent(new Event("scrollend"));
+      const done = await rested();
+      row.remove();
+      expect(done()).toBe(false);
+
+      touch(row, "touchend", 1);
+      await flush();
+      expect(done()).toBe(true);
+    });
+
+    it("does not wait on a pane with nothing to scroll", async () => {
+      // `touch-action: none` there: the finger moves nothing (#230).
+      const { list, rested } = armed("flick");
+      touch(list, "touchstart", 1);
+      Object.defineProperty(list, "scrollHeight", { value: 300, configurable: true });
+      expect((await rested())()).toBe(true);
+    });
+
+    it("ends the wait when the pane goes away", async () => {
+      const { view, rested, flush } = armed("flick");
+      const done = await rested();
+      view.unmount();
+      await flush();
+      expect(done()).toBe(true);
+    });
+
+    it("ends the wait when the pane turns to another window", async () => {
+      setScrollback({ "freenode #grappa": fixture, "freenode #other": fixture });
+      const [channel, setChannel] = createSignal("#grappa");
+      render(() => (
+        <ScrollbackPane networkSlug="freenode" channelName={channel()} kind="channel" />
+      ));
+      const list = screen.getByTestId("scrollback") as HTMLDivElement;
+      Object.defineProperty(list, "clientHeight", { value: 300, configurable: true });
+      Object.defineProperty(list, "scrollTop", { value: 40, writable: true, configurable: true });
+      Object.defineProperty(list, "scrollHeight", { value: 1000, configurable: true });
+      list.scrollTo = vi.fn(); // jsdom has none, and a window switch calls it
+      vi.mocked(loadMore).mockClear();
+      touch(list, "touchstart", 1);
+      list.dispatchEvent(new Event("scroll"));
+      let done = false;
+      void vi
+        .mocked(loadMore)
+        .mock.calls[0]?.[3]()
+        .then(() => {
+          done = true;
+        });
+      await Promise.resolve();
+      expect(done).toBe(false);
+
+      setChannel("#other");
+      await Promise.resolve();
+      expect(done).toBe(true);
+    });
+  });
+
   // #1094 second half — the loading affordance. `ScrollbackPane` had no
   // loading state at all on this path; the reader stared at a frozen pane for
   // the length of the fetch with nothing to say a fetch was happening.
@@ -6439,7 +6580,12 @@ describe("ScrollbackPane", () => {
       list.dispatchEvent(new WheelEvent("wheel", { deltaY: -120, bubbles: true }));
 
       await waitFor(() =>
-        expect(loadMore).toHaveBeenCalledWith("freenode", "#grappa", expect.any(Function)),
+        expect(loadMore).toHaveBeenCalledWith(
+          "freenode",
+          "#grappa",
+          expect.any(Function),
+          expect.any(Function),
+        ),
       );
     });
 
@@ -6865,6 +7011,8 @@ describe("ScrollbackPane", () => {
         value: clientYs.map((clientY) => ({ clientY })),
         configurable: true,
       });
+      const changed = clientYs.map((clientY, identifier) => ({ clientY, identifier }));
+      Object.defineProperty(ev, "changedTouches", { value: changed });
       el.dispatchEvent(ev);
     };
 
@@ -6886,7 +7034,12 @@ describe("ScrollbackPane", () => {
       fireTouch(list, "touchmove", 260);
 
       await waitFor(() =>
-        expect(loadMore).toHaveBeenCalledWith("freenode", "#grappa", expect.any(Function)),
+        expect(loadMore).toHaveBeenCalledWith(
+          "freenode",
+          "#grappa",
+          expect.any(Function),
+          expect.any(Function),
+        ),
       );
     });
 

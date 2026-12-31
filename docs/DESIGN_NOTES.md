@@ -1258,3 +1258,67 @@ try the guide (`docs/TRANSLATING.md`), and not kept. It took the file, one word 
 
 **The browser specs name their locale.** They read English, and the page now
 follows the browser, so `playwright.config.ts` says `en-US`.
+<!-- entry #2803 -->
+
+---
+
+## 2026-12-31 — #2803: an older page waits for the pane to be at rest
+
+On iOS 27 one flick to the top of a window fetched page after page. The restore
+of #1094 was written and lost, the pane was still at the top, and it asked again.
+
+**Who loses the write, measured on the simulators with a real `UIScrollView`.**
+
+- iOS 27: a `scrollTop` written while the pane coasts holds for one frame. Then the
+  deceleration goes on along its own curve (offset 160, written 3220, then 119, 112,
+  105). WebKit d390890aa stopped a write from interrupting the momentum.
+- iOS 26: the same write ends the deceleration and stays, so a flick did not loop.
+- Both: with the finger down, the next touch move puts the finger's position back
+  (WebKit bug 310358). The loop was already there on iOS 26, for a slow drag.
+- Scroll anchoring, new in Safari 27, is not the cause: with `overflow-anchor: none`
+  the loop is the same.
+
+| pages for one gesture | iOS 26.2 / 26.5 before | iOS 27.2 before | 27.2 after |
+|---|---|---|---|
+| flick, bare scroller | 1–2 | 10 | 1 |
+| three flicks, bare scroller | 1–2 | 9 | 1 |
+| finger held, bare scroller | 24–27 | 28 | 1 |
+| flick, the real pane | not measured | 7, 6 | 1, 1 |
+
+**`loadMore` waits for the pane between the fetch and the prepend.** The pane
+answers when no finger is on it and the scroll a finger began has ended
+(`scrollend`). The write
+then has nobody to fight, and the line being read stays where it is. No threshold,
+no time-out, no test for iOS. The price: the page shows when the coasting ends and
+not during it, with the loading sign up until then.
+
+**What counts as at rest:**
+
+- A pane with nothing to scroll always does, also with a finger on it (#230).
+- A scroll that no drag began. The wheel keeps the write in the specs of #1094
+  (trackpad momentum in Safari 27 on macOS is not measured), and Chromium and Firefox
+  send a `scroll` without a `scrollend` when the layout moves the position: waiting
+  for that one would never end.
+- Safari before 26.2 has no `scrollend`. There only the finger is waited for, which
+  should be enough: before d390890aa a write ends the coasting. Not measured there.
+- The end of a touch is heard on the touched node. A re-render can take that row out
+  of the DOM, and the event then never reaches the pane.
+
+**The state is remembered because it cannot be read.** No DOM property says that a
+finger is down or that a scroller coasts; both exist only as events. Comparing the
+position over two frames is not a reading either: near the end of the coasting the
+native offset stays the same for two frames (-4, -4, -3, -3) with the deceleration
+still running. What is left: after a drag that scrolled nothing, a layout scroll
+without `scrollend` holds a waiting page until the next scroll or window switch.
+
+**Refused:** to leave the position to the browser's anchoring (iOS 26 has none, and
+iOS 27 does not anchor in the bounce past the top: 12 pages); a `column-reverse`
+list, which also gives one page, but is another architecture for the pane.
+
+**The other position writes of the pane can lose to the coasting too, and are left
+alone:** the tail follow, the jump to a message, the re-anchor after a re-render, the
+restore after an overlay, and the write that stops a scroll on a window switch. None
+of them asks for a page, so none can loop. `loadNewer` writes no position.
+
+**No browser of the e2e suite has a native touch scroller**, so its spec fakes the
+lost write. A green there says nothing about iOS itself.

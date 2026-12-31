@@ -448,6 +448,15 @@ export const capScrollbackRing = (key: ChannelKey, rows: ScrollbackMessage[]): C
  */
 export type PrependCommitSeam = () => (() => void) | undefined;
 
+/**
+ * issue 2803 — resolves when nothing but the page moves the pane: no finger on
+ * it, no scroll running. `loadMore` waits for it between the fetch and the
+ * prepend, because a position written into a moving scroller does not hold on
+ * iOS: the finger or the coasting puts its own back. Asked once per page, and
+ * the pane answers it, for the same reason as the seam above.
+ */
+export type PaneAtRest = () => Promise<void>;
+
 const exports = identityScopedStore((onIdentityChange) => {
   const loadedChannels = new Set<ChannelKey>();
   // issue 2333 — the cold load currently running per key, so `jumpToMessage`
@@ -1478,6 +1487,7 @@ const exports = identityScopedStore((onIdentityChange) => {
     slug: string,
     name: string,
     aroundCommit: PrependCommitSeam,
+    paneAtRest: PaneAtRest,
   ): Promise<void> => {
     const t = token();
     if (!t) return;
@@ -1504,6 +1514,9 @@ const exports = identityScopedStore((onIdentityChange) => {
     // a `messages.id` value, eliminating same-ms ties that straddled
     // page boundaries pre-flip.
     const page = await fetchOlderPage(t, slug, name, oldest.id);
+    // Before the guards, not after: the window can move during this wait as it
+    // can during the fetch.
+    await paneAtRest();
     // Past a rotation the identity reset already emptied the in-flight set, so
     // releasing here would unlock a fetch belonging to whoever replaced us.
     if (identityMoved(t)) return;
