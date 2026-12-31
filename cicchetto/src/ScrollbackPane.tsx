@@ -1565,10 +1565,10 @@ const ScrollbackPane: Component<Props> = (props) => {
   // #168 — the last position, so that onScroll can tell a movement UP. Whoever
   // writes the position moves this with it.
   let lastScrollTop = 0;
-  // issue 2803 — was the last input a wheel, and not a finger since? Rows that
-  // land then need the position written over (`rewrite`), and under a finger such
-  // a write is what iOS does not keep. The input is asked and not the platform:
-  // a tablet has a trackpad too.
+  // issue 2803 — was the last input a wheel or a scroll key, and not a finger
+  // since? A page that lands then needs the position written over (`rewrite`),
+  // and under a finger such a write is what iOS does not keep. The input is asked
+  // and not the platform: a tablet has a trackpad and a keyboard too.
   let wheeling = false;
   // issue 2803 — is the pane being moved? While it is, what comes in below the
   // reader hangs under the end; at rest it joins at once (`rowsAtRest`). Moved
@@ -2447,7 +2447,7 @@ const ScrollbackPane: Component<Props> = (props) => {
   // is. Not read where there is no line to hold: a follower goes to the newest
   // row, a reader at the tail of lines re-rendered in place (issue 2610) stays
   // there by itself, and a switch of window is the activation's.
-  let lineBefore: (LineInView & { rerendered: boolean }) | null = null;
+  let lineBefore: (LineInView & { rerendered: boolean; above: number }) | null = null;
   createComputed(
     on(
       [rows, key],
@@ -2457,7 +2457,7 @@ const ScrollbackPane: Component<Props> = (props) => {
         const rerendered = sameLines(prev[0], next);
         if (rerendered ? atTail() : pinnedToTail() && !isOverlayFrozen()) return;
         const line = lineInView(listRef);
-        lineBefore = line && { ...line, rerendered };
+        lineBefore = line && { ...line, rerendered, above: fromTop(listRef) };
       },
       // Not deferred: `on` records the previous input only on a run it does
       // not skip, so a deferred first run would leave the first change after
@@ -3759,6 +3759,11 @@ const ScrollbackPane: Component<Props> = (props) => {
     restFrame = requestAnimationFrame(rowsAtRest);
   };
 
+  const movedNow = (): void => {
+    stillMoving();
+    restTimer = window.setTimeout(restAtNextFrame, SCROLL_SETTLE_DEBOUNCE_MS);
+  };
+
   // A reader still coasting is waited for; one who follows is not, unless the
   // frame brings the news that they moved.
   const fingerGone = (): void => {
@@ -3899,9 +3904,10 @@ const ScrollbackPane: Component<Props> = (props) => {
     ) {
       if (line !== null) keepLine(listRef, line);
     } else if (winner !== null) dispatchScrollWrite(winner);
-    // Whichever rows landed, a page or a refresh at join. A follower is at the
-    // origin, which does not move.
-    if (wheeling && !followMode()) rewrite(listRef);
+    // Rows landed above, a page or a refresh at join. Not for rows below alone:
+    // the write would cancel the scroll of a key (End, with a row coming in).
+    if (wheeling && line !== null && Math.abs(fromTop(listRef) - line.above) >= TAIL_SUBPIXEL_PX)
+      rewrite(listRef);
   };
 
   // #608 (deep-review §6.2) — the W1 overlay-restore applier entrypoint: the
@@ -4239,6 +4245,10 @@ const ScrollbackPane: Component<Props> = (props) => {
 
   const onKeyDown = (e: KeyboardEvent): void => {
     if (SCROLL_KEYS.has(e.key)) {
+      wheeling = true;
+      // The browser begins to scroll a frame from now: a row that joins before
+      // that is a write, and the write cancels the key.
+      movedNow();
       setLastInputEventAtMs(Date.now());
     }
   };
@@ -4263,10 +4273,7 @@ const ScrollbackPane: Component<Props> = (props) => {
     // the tail comes back from above 0. Reaching the tail arms it again, and so
     // does a movement that ENDS within reach of it (`rowsAtRest`).
     const st = listRef.scrollTop;
-    if (st !== lastScrollTop) {
-      stillMoving();
-      restTimer = window.setTimeout(restAtNextFrame, SCROLL_SETTLE_DEBOUNCE_MS);
-    }
+    if (st !== lastScrollTop) movedNow();
     const movedUp = st < lastScrollTop && st < -TAIL_SUBPIXEL_PX;
     lastScrollTop = st;
     if (!followMode()) letInAtEdge(listRef);

@@ -8608,6 +8608,30 @@ describe("ScrollbackPane — the reader's line stays (issue 2803)", () => {
       expect(following()).toBe("off");
     });
 
+    it("a scroll key counts as a wheel", async () => {
+      await mountUp(300);
+      list().dispatchEvent(new KeyboardEvent("keydown", { key: "PageUp", bubbles: true }));
+      setScrollback({ [KEY]: rows(61, 140) });
+      expect(pane.writes()).toEqual([-299, -300]);
+    });
+
+    // End is a scroll that the browser runs, and any write cancels it.
+    it.each([true, false])(
+      "a row below, right after a key (at rest: %s): nothing is written",
+      async (rest) => {
+        await mountUp(300);
+        if (rest) await pane.rest();
+        pane.writes();
+        const before = pane.lineAt(at(120));
+        list().dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
+        setScrollback({ [KEY]: rows(101, 141) });
+        expect(pane.writes()).toEqual([]);
+        expect(pane.lineAt(at(120))).toBe(before);
+        await pane.rest();
+        expect(list().querySelector<HTMLElement>(".scrollback-rows")?.style.marginBottom).toBe("");
+      },
+    );
+
     it("a finger since then: nothing is written", async () => {
       await mountUp(300);
       wheel();
