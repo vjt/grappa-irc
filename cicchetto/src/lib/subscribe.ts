@@ -38,7 +38,7 @@ import { canonicalQueryNick, queryWindowsByNetwork } from "./queryWindows";
 import { copyRailWhois } from "./railWhois";
 import { applyJoinReply, applyReadCursorSet } from "./readCursor";
 import { recordSeen } from "./reconnectBackfill";
-import { appendToScrollback, refreshScrollback } from "./scrollback";
+import { appendMovedRow, appendToScrollback, refreshScrollback } from "./scrollback";
 import { selectedChannel, setServerSeedCount } from "./selection";
 import { type ChannelJoinParams, joinChannel } from "./socket";
 import { socketHealth } from "./socketHealth";
@@ -365,7 +365,7 @@ moduleRoot(() => {
       // drop it into the generic body render and leak raw \x01 into the DOM
       // (#641). The PING arm can strip because it SYNTHESIZES a human body; here
       // there is nothing to synthesize — the reply already is the answer.
-      appendToScrollback(claim.sourceKey, { ...message, channel: claim.sourceChannel });
+      void appendMovedRow(claim.sourceKey, { ...message, channel: claim.sourceChannel });
       return true;
     }
 
@@ -373,7 +373,7 @@ moduleRoot(() => {
     if (typeof token !== "string") return false;
     const hit = resolvePing(networkId, message.sender, token, Date.now());
     if (hit === null) return false;
-    appendToScrollback(hit.sourceKey, {
+    void appendMovedRow(hit.sourceKey, {
       ...message,
       channel: hit.sourceChannel,
       body: t("subscribe.ctcpPingReply", { nick: message.sender, ms: `${hit.rttMs}` }),

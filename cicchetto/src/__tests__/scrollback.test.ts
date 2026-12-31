@@ -2202,12 +2202,38 @@ describe("capScrollbackRing — structural contiguity invariant (#1538)", () => 
       ];
       for (const cursor of positions) {
         mockGetReadCursor.mockReturnValue(cursor);
-        const capped = scrollback.capScrollbackRing(key, input);
+        const capped = scrollback.capScrollbackRing(key, input, () => null);
         assertContiguousRun(input, capped.rows, `size=${size} cursor=${cursor}`);
         // And the live tail is never what leaves: the newest row always stays.
         expect(capped.rows[capped.rows.length - 1], `size=${size} cursor=${cursor}`).toBe(
           input[input.length - 1],
         );
+      }
+    }
+  });
+
+  // issue 2803 — the same invariant with a reader up in the history. Which end
+  // goes depends on them; what never goes is the row they are on.
+  it("keeps the reader's row in a contiguous, bounded run wherever they are", async () => {
+    localStorage.setItem("grappa-token", "tok");
+    const scrollback = await import("../lib/scrollback");
+    const key = channelKey("freenode", "#grappa");
+    const bound = scrollback.UNREAD_RETENTION_CAP;
+    const ring = scrollback.SCROLLBACK_RING_CAP;
+    for (const size of [1, bound, bound + 1, bound + 50, ring, ring + 1, ring + 300]) {
+      const input = Array.from({ length: size }, (_, i) => mkRow(i + 1));
+      for (const cursor of [null, 0, 1, Math.floor(size / 2), size - 1, size, size + 10]) {
+        mockGetReadCursor.mockReturnValue(cursor);
+        for (const reader of [1, Math.ceil(size / 3), Math.ceil(size / 2), size]) {
+          const label = `size=${size} cursor=${cursor} reader=${reader}`;
+          const capped = scrollback.capScrollbackRing(key, input, () => reader);
+          assertContiguousRun(input, capped.rows, label);
+          expect(capped.rows, label).toContain(input[reader - 1]);
+          expect(capped.rows.length, label).toBeLessThanOrEqual(ring);
+          const unread = cursor === null ? 0 : capped.rows.filter((m) => m.id > cursor).length;
+          expect(unread, label).toBeLessThanOrEqual(bound);
+          expect(capped.tailDropped, label).toBe(capped.rows.at(-1) !== input.at(-1));
+        }
       }
     }
   });
@@ -2227,7 +2253,7 @@ describe("capScrollbackRing — structural contiguity invariant (#1538)", () => 
       ...Array.from({ length: 50 }, (_, i) => mkRow(cursor - 49 + i)),
       ...Array.from({ length: bound + 51 }, (_, i) => mkRow(cursor + 1 + i)),
     ];
-    const capped = scrollback.capScrollbackRing(key, input);
+    const capped = scrollback.capScrollbackRing(key, input, () => null);
     const ids = capped.rows.map((m) => m.id);
     for (let i = 1; i < ids.length; i++) {
       expect(ids[i], "a row went missing from the middle of the kept range").toBe(
