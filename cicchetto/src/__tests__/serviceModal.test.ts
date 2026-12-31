@@ -1,7 +1,11 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ScrollbackMessage } from "../lib/api";
+import { listMessages } from "../lib/api";
+import { setToken } from "../lib/auth";
 import { channelKey } from "../lib/channelKey";
-import { appendToScrollback } from "../lib/scrollback";
+import { applyReadCursorSet } from "../lib/readCursor";
+import { setReaderRow } from "../lib/readerRow";
+import { appendToScrollback, tailUnheld } from "../lib/scrollback";
 import { closeServiceModal, openServiceModal, serviceModalState } from "../lib/serviceModal";
 import { SERVER_WINDOW_NAME } from "../lib/windowKinds";
 
@@ -10,6 +14,11 @@ import { SERVER_WINDOW_NAME } from "../lib/windowKinds";
 // high-water mark captured at open, so the modal mirrors ONLY the service
 // notices that arrive WHILE it's open (spec: "capturing only while open") —
 // derived from the existing $server scrollback, no duplicated buffer.
+
+vi.mock(import("../lib/api"), async (original) => ({
+  ...(await original()),
+  listMessages: vi.fn(),
+}));
 
 const SLUG = "azzurra";
 
@@ -49,6 +58,23 @@ describe("serviceModal store (#290)", () => {
     openServiceModal(SLUG, "NickServ");
 
     expect(serviceModalState()?.sinceId).toBe(42);
+  });
+
+  // issue 2803 — past a cut the replies are counted and not held.
+  it("brings back a $server tail that is not held, and marks from the newest id known", async () => {
+    const slug = "svc-tail-cut";
+    const key = channelKey(slug, SERVER_WINDOW_NAME);
+    const line = (id: number) => queryNotice(slug, id, "NickServ", SERVER_WINDOW_NAME, `l ${id}`);
+    applyReadCursorSet(slug, SERVER_WINDOW_NAME, 1);
+    setToken("tok");
+    const leave = setReaderRow(() => 1);
+    for (let id = 1; id <= 210; id++) appendToScrollback(key, line(id));
+    leave();
+    expect(tailUnheld(key)).toBe(true);
+    vi.mocked(listMessages).mockResolvedValue([line(210), line(209)]);
+    openServiceModal(slug, "NickServ");
+    expect(serviceModalState()?.sinceId).toBe(210);
+    await vi.waitFor(() => expect(tailUnheld(key)).toBe(false));
   });
 
   // #661 — the server (#400) re-keys a services arrival to the service's OWN

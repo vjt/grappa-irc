@@ -134,6 +134,18 @@ describe("issue 2803 — which end the cut takes", () => {
     expectRun();
   });
 
+  it("read rows above the reader stay when only the unread ones are too many", async () => {
+    mockCursor.mockReturnValue(6000);
+    const { store, arrive, held, expectRun } = await setup(600);
+    arrive(200);
+    reader = 6000;
+    arrive(1);
+    expect(held()[0]).toBe(10);
+    expect(held().length).toBe(600 + store.UNREAD_RETENTION_CAP);
+    expect(store.tailUnheld(key)).toBe(true);
+    expectRun();
+  });
+
   it("never takes the reader's own row, wherever they are", async () => {
     mockCursor.mockReturnValue(0);
     const { arrive, held, expectRun } = await setup(200);
@@ -430,6 +442,38 @@ describe("issue 2803 — a row moved here from another window", () => {
     expect(store.tailUnheld(key)).toBe(false);
     expect(held().at(-1)).toBe(row.id);
     expect(held().at(-2)).toBe(server.at(-1)?.id);
+  });
+
+  // Nobody asked for the bottom: the unread rows that the swap takes out of the
+  // pane are said to be unread, and the banner holds the cursor.
+  it("leaves the unread rows unread", async () => {
+    mockCursor.mockReturnValue(500);
+    const { store, arrive, badge } = await setup(50);
+    reader = 100;
+    arrive(260);
+    await store.appendMovedRow(key, moved());
+    expect(store.farBehindByChannel()[key]?.resumeFrom).toBe(500);
+    expect(await badge()).toBeGreaterThanOrEqual(260);
+    expect(store.measuredUnreadByChannel()[key]).toBeUndefined();
+  });
+
+  it("is dropped if the account changed while the tail was fetched", async () => {
+    mockCursor.mockReturnValue(500);
+    const { api, store, arrive, held } = await setup(50);
+    reader = 100;
+    arrive(260);
+    let land: (rows: ScrollbackMessage[]) => void = () => {};
+    vi.mocked(api.listMessages).mockReturnValueOnce(
+      new Promise((resolve) => {
+        land = resolve;
+      }),
+    );
+    const done = store.appendMovedRow(key, moved());
+    const { setToken } = await import("../lib/auth");
+    setToken("someone-else");
+    land([]);
+    await done;
+    expect(held()).toEqual([]);
   });
 });
 

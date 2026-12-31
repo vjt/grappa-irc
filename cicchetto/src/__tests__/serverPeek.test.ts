@@ -147,6 +147,27 @@ describe("serverPeek store (issue 2625)", () => {
     expect(bodies(peek.serverPeekRows(SLUG))).toEqual(["Nickname vjt is registered"]);
   });
 
+  // issue 2803 — past a cut the replies are counted and not held.
+  it("shows the reply when the $server tail was not held", async () => {
+    const { peek, sb } = await load();
+    const { applyReadCursorSet } = await import("../lib/readCursor");
+    const { setReaderRow } = await import("../lib/readerRow");
+    const api = await import("../lib/api");
+    (await import("../lib/auth")).setToken("tok-2625");
+    applyReadCursorSet(SLUG, SERVER_WINDOW_NAME, 1);
+    const leave = setReaderRow(() => 1);
+    for (let id = 1; id <= 210; id++) sb.appendToScrollback(SERVER, row(id, `old ${id}`));
+    leave();
+    expect(sb.tailUnheld(SERVER)).toBe(true);
+    vi.mocked(api.listMessages).mockResolvedValue([row(210, "old 210")]);
+
+    peek.armServerPeek(SLUG);
+    await vi.waitFor(() => expect(sb.tailUnheld(SERVER)).toBe(false));
+    sb.appendToScrollback(SERVER, row(211, "the reply"));
+
+    expect(bodies(peek.serverPeekRows(SLUG))).toEqual(["the reply"]);
+  });
+
   it("keeps showing every line $server receives while open, so the next command's output appends", async () => {
     const { peek, sb } = await load();
     peek.armServerPeek(SLUG);

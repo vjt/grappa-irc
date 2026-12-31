@@ -2,7 +2,7 @@ import { createSignal } from "solid-js";
 import type { ScrollbackMessage } from "./api";
 import { channelKey } from "./channelKey";
 import { moduleRoot } from "./moduleRoot";
-import { scrollbackByChannel } from "./scrollback";
+import { newestKnownId, regainTail, scrollbackByChannel } from "./scrollback";
 import { SERVER_WINDOW_NAME } from "./windowKinds";
 
 // #290 — dedicated services console modal open/close store.
@@ -74,8 +74,12 @@ const exports_ = moduleRoot(() => {
     // (the common case — cic subscribes at connect). If either has not landed
     // yet and a later refresh backfills its pre-open notices above the mark,
     // they could surface once; display-only, so a benign, low-probability edge.
-    const rows = serviceMirrorRows(networkSlug, service);
-    const sinceId = rows.reduce((max, m) => (m.id > max ? m.id : max), 0);
+    let sinceId = 0;
+    for (const name of [SERVER_WINDOW_NAME, service]) {
+      sinceId = Math.max(sinceId, newestKnownId(channelKey(networkSlug, name)));
+      // issue 2803 — the replies are not held where the tail is not.
+      void regainTail(networkSlug, name);
+    }
     setServiceModalState({ networkSlug, service, sinceId });
   };
 

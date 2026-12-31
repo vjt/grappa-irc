@@ -332,18 +332,24 @@ export const capScrollbackRing = (
   // issue 2803 — while either is crossed, a row goes from the end FURTHEST from
   // the reader: the oldest for a reader at the tail, the newest for one up in
   // the history, where `loadNewer` brings them back. Never from inside: nothing
-  // declares such a hole and no paging repairs it (#1538).
+  // declares such a hole and no paging repairs it (#1538). For the unread bound
+  // the furthest UNREAD row is meant: a read one that goes brings it no nearer.
   const unreadFrom = firstUnread === -1 ? rows.length : firstUnread;
-  const crossed = (from: number, to: number): boolean =>
-    to - Math.max(from, unreadFrom) > UNREAD_RETENTION_CAP || to - from > SCROLLBACK_RING_CAP;
   let start = 0;
   let end = rows.length;
-  if (crossed(start, end)) {
+  const tooMany = (): boolean => end - start > SCROLLBACK_RING_CAP;
+  const tooManyUnread = (): boolean => end - Math.max(start, unreadFrom) > UNREAD_RETENTION_CAP;
+  if (tooMany() || tooManyUnread()) {
     const row = reader();
     let at = rows.length - 1;
     if (row !== null) while (at > 0 && (rows[at]?.id ?? 0) > row) at--;
-    while (crossed(start, end)) {
+    while (tooMany()) {
       if (at - start >= end - 1 - at) start++;
+      else end--;
+    }
+    while (tooManyUnread()) {
+      const oldest = Math.max(start, unreadFrom);
+      if (at - oldest >= end - 1 - at) start = oldest + 1;
       else end--;
     }
   }
@@ -555,6 +561,26 @@ const exports = identityScopedStore((onIdentityChange) => {
   >({});
 
   const tailUnheld = (key: ChannelKey): boolean => key in newestUnheldByChannel();
+
+  // The newest id known to be in the window, held or not; 0 = none.
+  const newestKnownId = (key: ChannelKey): number =>
+    newestUnheldByChannel()[key] ?? scrollbackByChannel()[key]?.at(-1)?.id ?? 0;
+
+  // What is unread as the pane stands, for who is about to swap its rows.
+  const heldUnread = (
+    key: ChannelKey,
+    slug: string,
+    name: string,
+    cursor: number,
+  ): { missed: number; events: number } => {
+    const ctx = unreadRowContextFor(slug, name);
+    const held = scrollbackByChannel()[key] ?? [];
+    const unread = held.filter((m) => m.id > cursor);
+    return {
+      missed: unreadMessagesAfter(held, cursor, null, measuredUnreadByChannel()[key], ctx),
+      events: countUnreadEvents(key, unread, ctx),
+    };
+  };
 
   // `newest` is the newest id known to exist past the held rows; null = the
   // pane holds the tail.
@@ -952,7 +978,9 @@ const exports = identityScopedStore((onIdentityChange) => {
   const appendMovedRow = async (key: ChannelKey, msg: ScrollbackMessage): Promise<void> => {
     const decoded = decodeChannelKey(key);
     if (decoded !== null && tailUnheld(key)) {
-      await returnToTail(decoded.slug, decoded.name);
+      const t = token();
+      await regainTail(decoded.slug, decoded.name);
+      if (t === null || identityMoved(t)) return;
       if (tailUnheld(key)) console.warn("[scrollback] moved row not shown: tail not held", key);
     }
     appendToScrollback(key, msg);
@@ -1031,7 +1059,16 @@ const exports = identityScopedStore((onIdentityChange) => {
   // (the next `?after=` starts above it). Those rows sit at/after the tail, so
   // keeping them opens no hole; everything OLDER than the page is the
   // abandoned region and must go.
-  const replaceWithTail = async (t: string, slug: string, name: string): Promise<boolean> => {
+  //
+  // `asked`: did the reader ask for the bottom? If not, the unread rows that the
+  // swap takes out of the pane stay unread (issue 2803): counted before it, they
+  // open the far-behind record, which freezes the cursor.
+  const replaceWithTail = async (
+    t: string,
+    slug: string,
+    name: string,
+    asked: boolean,
+  ): Promise<boolean> => {
     const key = channelKey(slug, name);
     const page = await listMessages(t, slug, name);
     if (identityMoved(t)) return false;
@@ -1039,6 +1076,17 @@ const exports = identityScopedStore((onIdentityChange) => {
     const newest = rows[rows.length - 1]?.id ?? 0;
     batch(() => {
       const known = newestUnheldByChannel()[key];
+      const cursor = getReadCursor(slug, name);
+      if (!asked && cursor !== null && !farBehindByChannel()[key] && !holdsCursor(rows, cursor)) {
+        const { missed, events } = heldUnread(key, slug, name, cursor);
+        if (missed + events > 0) {
+          clearMeasuredUnread(key);
+          setFarBehindByChannel((prev) => ({
+            ...prev,
+            [key]: { missed, events, resumeFrom: cursor },
+          }));
+        }
+      }
       setScrollbackByChannel((prev) => {
         // issue 2803 — with the tail unheld, no held row is a live one.
         const live = known === undefined ? (prev[key] ?? []).filter((m) => m.id > newest) : [];
@@ -1059,7 +1107,8 @@ const exports = identityScopedStore((onIdentityChange) => {
     events: number,
     resumeFrom: number,
   ): Promise<void> => {
-    if (!(await replaceWithTail(t, slug, name))) return;
+    // The caller has measured what is unread, and writes the record itself.
+    if (!(await replaceWithTail(t, slug, name, true))) return;
     const key = channelKey(slug, name);
     setFarBehindByChannel((prev) => ({ ...prev, [key]: { missed, events, resumeFrom } }));
     // issue 2803 — rows that arrived during the fetch were counted, not added.
@@ -1070,11 +1119,19 @@ const exports = identityScopedStore((onIdentityChange) => {
   // held (the button, an own send). The unread records stay as they are: what
   // was not read is still not read. If the page does not come the pane is
   // untouched, and `tailUnheld` still says so.
-  const returnToTail = async (slug: string, name: string): Promise<void> => {
+  const returnToTail = (slug: string, name: string): Promise<void> => swapToTail(slug, name, true);
+
+  // issue 2803 — the same for who needs the newest rows without the reader asking
+  // for the bottom: a moved row, a view that mirrors this window.
+  const regainTail = async (slug: string, name: string): Promise<void> => {
+    if (tailUnheld(channelKey(slug, name))) await swapToTail(slug, name, false);
+  };
+
+  const swapToTail = async (slug: string, name: string, asked: boolean): Promise<void> => {
     const t = token();
     if (!t) return;
     try {
-      if (!(await replaceWithTail(t, slug, name))) return;
+      if (!(await replaceWithTail(t, slug, name, asked))) return;
     } catch (err) {
       console.error("[scrollback] returnToTail failed", slug, name, err);
       return;
@@ -1376,20 +1433,7 @@ const exports = identityScopedStore((onIdentityChange) => {
       if (holed && probe === null) return false;
       // issue 2803 — counted BEFORE the swap: the region may stop short of the
       // unread rows, and they cannot be counted once they are out of the pane.
-      const ctx = unreadRowContextFor(slug, name);
-      const held = scrollbackByChannel()[key] ?? [];
-      const missed = unreadMessagesAfter(
-        held,
-        cursor ?? 0,
-        null,
-        measuredUnreadByChannel()[key],
-        ctx,
-      );
-      const events = countUnreadEvents(
-        key,
-        held.filter((m) => m.id > (cursor ?? 0)),
-        ctx,
-      );
+      const { missed, events } = heldUnread(key, slug, name, cursor ?? 0);
       batch(() => {
         leaveTail(key, rows, afterPage.length === PAGE_LIMIT);
         clearMeasuredUnread(key);
@@ -2197,6 +2241,8 @@ const exports = identityScopedStore((onIdentityChange) => {
     purgeScrollback,
     refreshScrollback,
     returnToTail,
+    regainTail,
+    newestKnownId,
     sendMessage,
     lastOwnSend,
     lastLiveArrival,
@@ -2221,6 +2267,8 @@ export const measuredUnreadByChannel = exports.measuredUnreadByChannel;
 export const purgeScrollback = exports.purgeScrollback;
 export const refreshScrollback = exports.refreshScrollback;
 export const returnToTail = exports.returnToTail;
+export const regainTail = exports.regainTail;
+export const newestKnownId = exports.newestKnownId;
 export const sendMessage = exports.sendMessage;
 export const lastOwnSend = exports.lastOwnSend;
 export const lastLiveArrival = exports.lastLiveArrival;

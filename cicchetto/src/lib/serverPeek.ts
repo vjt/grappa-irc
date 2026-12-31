@@ -4,7 +4,7 @@ import { channelKey } from "./channelKey";
 import { getFontSizePx } from "./fontSize";
 import { identityScopedStore } from "./identityScopedStore";
 import { moduleRoot } from "./moduleRoot";
-import { lastLiveArrival, scrollbackByChannel } from "./scrollback";
+import { lastLiveArrival, newestKnownId, regainTail, scrollbackByChannel } from "./scrollback";
 import { selectedChannel } from "./selection";
 import { isMobile } from "./theme";
 import { SERVER_WINDOW_NAME } from "./windowKinds";
@@ -216,7 +216,9 @@ const peek = identityScopedStore((onIdentityChange) => {
     if (!allowed()) return;
     const st = state();
     if (st !== null && st.phase === "open" && st.networkSlug === networkSlug) return;
-    const sinceId = serverRows(networkSlug).reduce((max, m) => (m.id > max ? m.id : max), 0);
+    const sinceId = newestKnownId(channelKey(networkSlug, SERVER_WINDOW_NAME));
+    // issue 2803 — the replies are not held where the tail is not.
+    void regainTail(networkSlug, SERVER_WINDOW_NAME);
     setState({
       phase: "armed",
       networkSlug,
